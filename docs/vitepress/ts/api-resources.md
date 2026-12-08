@@ -757,7 +757,24 @@ When the package can't type one value of a union, it leaves that value out and p
 'note' => $this->is_published ? $this->opaqueNote() : null, // note: null
 ```
 
-The same happens to a `??`, a `match`, a write to a closure's or helper's parameter inside a block, and a key that one branch of a returned array writes, where the writes join, as [Local Variables and Narrowing](#local-variables-and-narrowing) describes. Some unions widen to `unknown` instead, such as a method you read as a value when one of its returns can't be typed.
+The same happens to a `??`, a `match`, a write to a closure's or helper's parameter inside a block, and a key that one branch of a returned array writes, where the writes join, as [Local Variables and Narrowing](#local-variables-and-narrowing) describes. It happens where `return` statements join too, in `toArray()`, in a closure, and in a method you read as a value, and where the renders of one [Inertia page](./routing.md#conditional-multi-component-routes) join. Outside a closure, where one of these joins would leave only `null`, `[]`, or an array of nothing but those, the key publishes `unknown` instead.
+
+A returned array that the package can't type at one key is left out too, where another return's array has the same keys, types that key, and types each other key at least as widely. Here `'summary' => $this->summary()` publishes `summary: { title: string }`:
+
+```php
+private function summary(): array
+{
+    if ($this->is_published) {
+        $summary = ['title' => $this->opaqueTitle()];
+
+        return $summary;
+    }
+
+    return ['title' => $this->title];
+}
+```
+
+Otherwise, such as where the untyped array has a key the typed one lacks, both arrays stay in the union, `unknown` key and all. So do two arrays where the typed one holds nothing but `null` and empty arrays at that key, since those say nothing about the value.
 
 When what's left is only `null`, an empty array, or both, the published type claims the value is always that. `ts:publish` prints a warning after its summary, naming the class, the line, and the value it left out:
 
@@ -767,7 +784,7 @@ App\Http\Resources\PostResource: The value on line 24 publishes `never[]`, an ar
 
 For a value left as `null`, the message reads "publishes `null`, as if it were always null", and for both, "publishes `null | never[]`, as if it were always null or an empty array".
 
-A value left out beside a typed one raises a warning too, because the published type may not cover everything Laravel sends. That covers a ternary, a `??`, a `match` and a conditional method's default, and the joins of a parameter's writes, a returned array's branches, a merge's two sides and a spread helper's returns. Here `opaqueTitle()` declares no return type either:
+A value left out beside a typed one raises a warning too, because the published type may not cover everything Laravel sends. That covers a ternary, a `??`, a `match` and a conditional method's default, and the joins of a parameter's writes, a returned array's branches, a merge's two sides, a method's, a closure's or a spread helper's returns, and an Inertia page's renders. Here `opaqueTitle()` declares no return type either:
 
 ```php
 'title' => $this->is_published ? $this->opaqueTitle() : $this->title, // title: string
@@ -783,6 +800,12 @@ Where a spread helper returns a variable that holds another method's array, the 
 
 ```text
 App\Http\Resources\PostResource: Key `label` leaves out what `$row` on line 42 holds there, which could not be typed beside the typed values it joins, so its published type may not admit every value it sends. Give what it reads a return type or a `@return` docblock.
+```
+
+An array left out for a key it couldn't type, as in `summary()` above, names that key:
+
+```text
+App\Http\Resources\PostResource: The value on line 52 leaves out `$summary`, whose `title` could not be typed, so its published type may not admit every value it sends. Give what it reads a return type or a `@return` docblock.
 ```
 
 Give the method a return type or a `@return` docblock, and its value joins the union again. An inline [`@var`](#typing-a-variable-with-var) that types the variable also removes the warning. `--quiet` hides every warning.
@@ -1019,7 +1042,7 @@ headline: string;
 size: string | number;
 ```
 
-Every `return` counts, so one the package can't type leaves the key `unknown`. A method that yields or returns a closure publishes `unknown` too. A method with no return type that can end without returning a value adds `| null`. This reading applies to the methods in your app, not to a vendor package's methods.
+Every `return` counts. One the package can't type is left out beside the ones it types, with a warning, as [Values Left Out of a Union](#values-left-out-of-a-union) describes. A method that yields or returns a closure publishes `unknown` too. A method with no return type that can end without returning a value adds `| null`. This reading applies to the methods in your app, not to a vendor package's methods.
 
 A call to a method the resource declares takes that method's type, even when the backing model declares a method with the same name, because PHP runs the resource's method. Here the `Invoice` model declares `total(): string`, which formats the amount:
 
@@ -1474,6 +1497,42 @@ return [
     'early' => $early, // early: { meta: { id: number; name: string } }
 ];
 ```
+
+A read or a spread of the variable inside the `if`, `else` or `try` block that writes it publishes the keys written on the way to the read:
+
+```php
+$meta = ['id' => $this->id];
+$named = null;
+
+if ($request->boolean('with_name')) {
+    $meta['name'] = $this->name;
+    $named = $meta;
+}
+
+return [
+    'named' => $named, // named: { id: number; name: string } | null
+];
+```
+
+In a loop body or a `switch` case, the read sees those writes only where the body or case itself first assigns the variable whole, as in `$meta = [...]`.
+
+When the block always ends in `return` or `throw`, its writes reach only the reads inside it, and the code after the block reads the variable as it was before. Here `early` publishes `{ a: number; b: number }` and `late` publishes `{ a: number }`:
+
+```php
+$row = ['a' => 1];
+
+if ($this->is_pinned) {
+    $row['b'] = 2;
+
+    return ['early' => $row];
+}
+
+return ['late' => $row];
+```
+
+Where such a block sets the variable to `[]` and only an inner `if` gives it a key, the variable may still be empty at the read, and Laravel sends it as `[]`. After `$row = [];` and `if (…) { $row['by'] = $this->title; }`, a `['row' => $row]` later in that block publishes `row: { by: string } | never[]`.
+
+A write to a key computed at runtime, a compound write or an increment of a key (`.=`, `++`, `--`) inside the block, or a key written from another variable that holds one of the variable's keys, as in `$title = $row['title']; $row['label'] = $title;`, can hide the block's writes from the reads after it. Such a read publishes `unknown` or the variable as it was before the block, and so does a read in a loop body or `switch` case that doesn't first assign the variable whole. Write that value as an array literal instead, or set its key's type with [`#[TsCasts]`](#overriding-property-types-with-tscasts).
 
 For a variable that `toArray()` returns, the package follows each write the same way, as [Building the Array in a Variable](#building-the-array-in-a-variable) describes.
 
@@ -2278,6 +2337,7 @@ These rules decide each key:
 - **Loops**: a loop may run no times, so a key it first writes publishes optional, and a key it re-sets keeps the value it held before the loop as one more type.
 - **`try`, `catch`, and `switch`**: their bodies are read in order. A key first written in one publishes optional, and a key re-set in one takes its last write's type.
 - **A key written more than once in a row**: the key takes the type of its last write. `+=` adds only the keys the array doesn't have yet. Assigning a whole new array drops the keys written before it. Inside one branch, it replaces them for that branch only, so a key that one side lacks publishes optional.
+- **Compound writes**: a compound write to a key publishes PHP's result. `.=` gives `string`, and `-=`, `|=`, `<<=` and the like on a number or `null` give `number`. `++` turns `null` into a `number`, `--` leaves `null` as it is, and `++` leaves a boolean as it is. On a string, `++` and `--` publish `number | string`, because PHP may turn the string into a number. A `+=` of an array onto a key holding an array with named keys publishes PHP's array union. Inside a branch or a loop, the result joins the value the key held before.
 - **An `unset()`**: `unset($data['slug'])` removes the key, and so does `unset($data[$key])` when `$key` is a local you assign a string literal once. Inside a block, it makes the key optional instead. In `unset($data['name'], $data[$hidden])`, the package removes `name` but can't follow `$data[$hidden]`. An index signature from an [interpolated key](#interpolated-keys) stays after an `unset()` of a literal key it matches, since its value already admits `undefined`.
 - **Other `return` statements**: the variable counts as one branch beside the method's other returns, so a `return []` guard, or a returned array literal that leaves a key out, makes that key optional.
 
@@ -2327,7 +2387,7 @@ export interface CategorySummaryResource {
 
 A value one branch writes that the package can't type is left out of the key's type, as [Values Left Out of a Union](#values-left-out-of-a-union) describes.
 
-The package doesn't follow `$data[] = ...`, a key computed at runtime, such as `$data[$key]` where `$key` isn't a local holding one string literal, or a nested key such as `$data['meta']['label']`, whether written or passed to `unset()`. It also reads the method in one pass. A key written after an early `return $data;` publishes required when that write always runs, though the early return sends the array without it. A `continue` or `break` isn't followed either, so in a loop body, a write after an `if` that ends in `continue` replaces the `if`'s write, though Laravel can send the `if`'s value. In each case, return an array literal on each path, or list the keys with [`#[TsCasts]`](#overriding-property-types-with-tscasts), which can also mark a key optional.
+The package doesn't follow `$data[] = ...`, a key computed at runtime, such as `$data[$key]` where `$key` isn't a local holding one string literal, or a nested key such as `$data['meta']['label']`, whether written or passed to `unset()`. A key write inside an expression, as in `$ok && ($data['k'] = 5)`, or through a reference, as after `$alias = &$data`, leaves the key with the type it had before. It also reads the method in one pass. A key written after an early `return $data;` publishes required when that write always runs, though the early return sends the array without it. A `continue` or `break` isn't followed either, so in a loop body, a write after an `if` that ends in `continue` replaces the `if`'s write, though Laravel can send the `if`'s value. In each case, return an array literal on each path, or list the keys with [`#[TsCasts]`](#overriding-property-types-with-tscasts), which can also mark a key optional.
 
 `+` publishes PHP's array union, where the left side's keys win and the right side adds the keys it lacks. That holds in a key's value, so `['code' => 'in'] + ['code' => 0, 'lane' => 2]` publishes `{ code: string; lane: number }`, and in a whole return, such as `return parent::toArray($request) + ['note' => 'none'];`. Either side can be a local holding an array: with `$defaults = ['note' => 'none', 'id' => 'x']`, `return ['id' => $this->id] + $defaults;` publishes `id: number` and `note: string`.
 
