@@ -167,6 +167,13 @@ is upgraded, re-running `pnpm php:parity` regenerates every file, and any
 behavioural drift shows up as an ordinary diff in `docs/php-parity/` for
 review — the same way a schema migration shows up as a diff.
 
+## Oracle versions
+
+Transcripts are recorded on PHP 8.6.0, and each file's `meta` names the PHP, ICU and Laravel versions it was
+recorded against, so an ICU change shows up in the diff. `Number/ordinal.json` and `Php/NumberFormatter.json` stay
+on their ICU 78.3 recording, the ICU Node ships (their `meta` has no `icu`), until `@tolki/num` moves to ICU 79.
+After a full `pnpm php:parity`, restore those two files with `git checkout --`.
+
 `docs/php-parity/` is listed in `.prettierignore` on purpose: these files
 are PHP's own `JSON_PRETTY_PRINT` output, left exactly as `emit()` wrote it.
 If Prettier were allowed to reformat them, every regeneration would carry a

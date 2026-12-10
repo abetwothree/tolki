@@ -111,7 +111,11 @@ function frameworkVersion(): string
 function emit(): void
 {
     $payload = [
-        'meta' => ['php' => PHP_VERSION, 'laravel' => frameworkVersion()],
+        'meta' => [
+            'php' => PHP_VERSION,
+            'icu' => defined('INTL_ICU_VERSION') ? INTL_ICU_VERSION : null,
+            'laravel' => frameworkVersion(),
+        ],
         'probes' => $GLOBALS['__probes'],
     ];
 
