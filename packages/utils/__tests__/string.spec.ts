@@ -143,4 +143,32 @@ describe("Utils", () => {
             expect(Utils.phpTrim(" \t\f")).toBe("");
         });
     });
+
+    describe("phpLtrim", () => {
+        // docs/php-parity/Php/trim.json, "ltrim-default-characters"
+        it("strips only the leading characters PHP 8.6's ltrim() strips by default", () => {
+            expect(Utils.phpLtrim(" \t\fa\f\t ")).toBe("a\f\t ");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps a leading U+00A0", () => {
+            const value = `${String.fromCharCode(0xa0)}a`;
+
+            expect(Utils.phpLtrim(value)).toBe(value);
+        });
+    });
+
+    describe("phpRtrim", () => {
+        // docs/php-parity/Php/trim.json, "rtrim-default-characters"
+        it("strips only the trailing characters PHP 8.6's rtrim() strips by default", () => {
+            expect(Utils.phpRtrim(" \t\fa\f\t ")).toBe(" \t\fa");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps a trailing U+00A0", () => {
+            const value = `a${String.fromCharCode(0xa0)}`;
+
+            expect(Utils.phpRtrim(value)).toBe(value);
+        });
+    });
 });

@@ -19,6 +19,16 @@
             "label": "trim-all-whitespace",
             "php": "trim(\" \\t\\f\")",
             "value": ""
+        },
+        {
+            "label": "ltrim-default-characters",
+            "php": "ltrim(\" \\t\\fa\\f\\t \")",
+            "value": "a\f\t "
+        },
+        {
+            "label": "rtrim-default-characters",
+            "php": "rtrim(\" \\t\\fa\\f\\t \")",
+            "value": " \t\fa"
         }
     ]
 }

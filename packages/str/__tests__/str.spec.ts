@@ -729,6 +729,15 @@ describe("Str tests", () => {
     });
 
     describe("excerpt", () => {
+        it("keeps U+FEFF in front of the phrase", () => {
+            const bom = String.fromCharCode(0xfeff);
+
+            // docs/php-parity/Str/excerpt.json, "excerpt-keeps-bom-before-phrase"
+            expect(Str.excerpt(`${bom}is my name`, "my", { radius: 10 })).toBe(
+                "...is my name",
+            );
+        });
+
         it("Laravel tests", () => {
             expect(
                 Str.excerpt("This is a beautiful morning", "beautiful", {
@@ -1281,6 +1290,34 @@ describe("Str tests", () => {
     });
 
     describe("limit", () => {
+        it("keeps U+00A0 at the cut", () => {
+            const nbsp = String.fromCharCode(0xa0);
+
+            // docs/php-parity/Str/limit.json, "limit-cut-keeps-nbsp"
+            expect(Str.limit(`ab${nbsp}cd`, 3)).toBe(`ab${nbsp}...`);
+        });
+
+        it("keeps U+FEFF at the cut", () => {
+            const bom = String.fromCharCode(0xfeff);
+
+            // docs/php-parity/Str/limit.json, "limit-cut-keeps-bom"
+            expect(Str.limit(`ab${bom}cd`, 3)).toBe(`ab${bom}...`);
+        });
+
+        it("trims a form feed at the cut", () => {
+            // docs/php-parity/Str/limit.json, "limit-cut-trims-form-feed"
+            expect(Str.limit("ab\fcd", 3)).toBe("ab...");
+        });
+
+        it("keeps a leading U+00A0 when preserving words", () => {
+            const nbsp = String.fromCharCode(0xa0);
+
+            // docs/php-parity/Str/limit.json, "limit-preserve-words-keeps-leading-nbsp"
+            expect(Str.limit(`${nbsp}hello world foo`, 8, "...", true)).toBe(
+                `${nbsp}hello...`,
+            );
+        });
+
         it("reads a fractional negative limit as an int before it looks for a space", () => {
             // docs/php-parity/Str/limit.json, "limit-fractional-preserve-words"
             expect(Str.limit("ab cd ef", -2.5, "...", true)).toBe("ab...");
@@ -1448,6 +1485,18 @@ describe("Str tests", () => {
     });
 
     describe("words", () => {
+        it("keeps U+FEFF at the cut", () => {
+            const bom = String.fromCharCode(0xfeff);
+
+            // docs/php-parity/Str/words.json, "words-keeps-bom"
+            expect(Str.words(`one${bom} two three`, 1)).toBe(`one${bom}...`);
+        });
+
+        it("trims a form feed at the cut", () => {
+            // docs/php-parity/Str/words.json, "words-trims-form-feed"
+            expect(Str.words("one\f two three", 1)).toBe("one...");
+        });
+
         it("Laravel Tests", () => {
             expect(Str.words("Taylor Otwell", 1)).toBe("Taylor...");
             expect(Str.words("Taylor Otwell", 1, "___")).toBe("Taylor___");

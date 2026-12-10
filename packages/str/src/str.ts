@@ -12,7 +12,10 @@ import {
     isString,
     isUndefined,
     phpIntArgument,
+    phpLtrim,
+    phpRtrim,
     phpStringCast,
+    phpTrim,
     toLower,
 } from "@tolki/utils";
 
@@ -355,7 +358,7 @@ export function excerpt(
     const afterPhrase = String(matches[3]);
 
     // Left segment before phrase
-    const rawStart = ltrim(beforePhrase);
+    const rawStart = phpLtrim(beforePhrase);
     const startLen = Array.from(rawStart).length;
     const startSlice = substr(rawStart, Math.max(startLen - radius, 0), radius);
     let startOut = ltrim(startSlice);
@@ -364,7 +367,7 @@ export function excerpt(
     }
 
     // Right segment after phrase
-    const rawEnd = rtrim(afterPhrase);
+    const rawEnd = phpRtrim(afterPhrase);
     const endSlice = substr(rawEnd, 0, radius);
     let endOut = rtrim(endSlice);
     if (endOut !== rawEnd) {
@@ -820,14 +823,12 @@ export function limit(
     }
 
     if (!preserveWords) {
-        return strimWidth(value, limit).trimEnd() + end;
+        return phpRtrim(strimWidth(value, limit)) + end;
     }
 
-    value = stripTags(value)
-        .replace(/[\n\r]+/g, " ")
-        .trim();
+    value = phpTrim(stripTags(value).replace(/[\n\r]+/g, " "));
 
-    const trimmed = strimWidth(value, limit).trimEnd();
+    const trimmed = phpRtrim(strimWidth(value, limit));
 
     // A cut with no whitespace has no word to cut back to, and the pattern below would retry from every character.
     if (substr(value, limit, 1) === " " || !/\s/.test(trimmed)) {
@@ -880,7 +881,7 @@ export function words(
         return value;
     }
 
-    return matches[0].trimEnd() + end;
+    return phpRtrim(matches[0]) + end;
 }
 
 /**

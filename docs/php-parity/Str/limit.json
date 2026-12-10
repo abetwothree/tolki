@@ -154,6 +154,26 @@
                     "Implicit conversion from float -2.5 to int loses precision"
                 ]
             }
+        },
+        {
+            "label": "limit-cut-keeps-nbsp",
+            "php": "Str::limit(\"ab\\u{00A0}cd\", 3)",
+            "value": "ab\u00a0..."
+        },
+        {
+            "label": "limit-cut-keeps-bom",
+            "php": "Str::limit(\"ab\\u{FEFF}cd\", 3)",
+            "value": "ab\ufeff..."
+        },
+        {
+            "label": "limit-cut-trims-form-feed",
+            "php": "Str::limit(\"ab\\fcd\", 3)",
+            "value": "ab..."
+        },
+        {
+            "label": "limit-preserve-words-keeps-leading-nbsp",
+            "php": "Str::limit(\"\\u{00A0}hello world foo\", 8, '...', true)",
+            "value": "\u00a0hello..."
         }
     ]
 }

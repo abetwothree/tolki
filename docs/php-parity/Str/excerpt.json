@@ -17,6 +17,11 @@
             "label": "excerpt-space-then-tab-before-phrase",
             "php": "Str::excerpt(\"foo \\tbar\", \"bar\")",
             "value": "foo \tbar"
+        },
+        {
+            "label": "excerpt-keeps-bom-before-phrase",
+            "php": "Str::excerpt(\"\\u{FEFF}is my name\", 'my', ['radius' => 10])",
+            "value": "...is my name"
         }
     ]
 }

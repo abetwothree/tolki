@@ -32,4 +32,9 @@ probe('limit-non-finite-width', "What Str::limit('abc', NAN) throws, and Str::li
 
 probe('limit-fractional-preserve-words', "Str::limit('ab cd ef', -2.5, '...', true), with PHP's deprecations", fn () => withDeprecations(fn () => Str::limit('ab cd ef', -2.5, '...', true)));
 
+probe('limit-cut-keeps-nbsp', 'Str::limit("ab\u{00A0}cd", 3)', fn () => Str::limit("ab\u{00A0}cd", 3));
+probe('limit-cut-keeps-bom', 'Str::limit("ab\u{FEFF}cd", 3)', fn () => Str::limit("ab\u{FEFF}cd", 3));
+probe('limit-cut-trims-form-feed', 'Str::limit("ab\fcd", 3)', fn () => Str::limit("ab\fcd", 3));
+probe('limit-preserve-words-keeps-leading-nbsp', 'Str::limit("\u{00A0}hello world foo", 8, \'...\', true)', fn () => Str::limit("\u{00A0}hello world foo", 8, '...', true));
+
 emit();
