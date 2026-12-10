@@ -490,6 +490,25 @@ describe("assembleDocsContent", () => {
         expect(unfiltered).toContain("dataCount();");
     });
 
+    it("points each page's links at its own heading when two pages share one", () => {
+        const pages = ["strings/first.md", "strings/second.md"];
+        const result = assembleDocsContent(pages, undefined, FIXTURE_ROOT);
+
+        expect(result).toContain("[after](#after)\n");
+        expect(result).toContain("[after](#after-1) [after again](#after-2)");
+    });
+
+    it("numbers past the slugs the README took before the pages", () => {
+        const result = assembleDocsContent(
+            ["strings/first.md"],
+            undefined,
+            FIXTURE_ROOT,
+            new Set(["after"]),
+        );
+
+        expect(result).toContain("[after](#after-1)");
+    });
+
     it("skips a missing doc file", () => {
         expect(assembleDocsContent(["does/not-exist.md"], "@tolki/arr")).toBe(
             "",
