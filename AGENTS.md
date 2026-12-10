@@ -325,6 +325,8 @@ function functionName<PossibleGeneric>(paramName: PossibleGeneric): ReturnType {
 }
 ```
 
+Cite Laravel's source by stub file and method, such as `Collection.php::random`, never by line number: a stub sync moves lines, not names. `scripts/__tests__/stub-citations.test.ts` checks that each cited method exists.
+
 ## Changesets
 
 A changeset becomes the published changelog, so write it for someone who knows a little programming but not this code base.

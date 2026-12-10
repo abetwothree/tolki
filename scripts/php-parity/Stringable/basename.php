@@ -10,7 +10,7 @@ require __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Str;
 
-// D3 — Stringable::basename (Stringable.php:97) and ::dirname (:277) wrap PHP's basename()/dirname().
+// D3 — Stringable::basename (Stringable.php::basename) and ::dirname wrap PHP's basename()/dirname().
 foreach ([
     'trailing name of a directory path'  => ['/framework/tests/Support', ''],
     'file name with extension'           => ['/framework/src/Str.php', ''],

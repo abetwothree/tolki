@@ -3568,7 +3568,7 @@ describe("Collection", () => {
             expect(result.all()).toEqual([5, 10]);
         });
 
-        // Arr.php:378 defaults $depth to INF. Array- and object-backed Collections must
+        // Arr.php::flatten defaults $depth to INF. Array- and object-backed Collections must
         // agree, per the unison rule.
         it("flattens fully by default, either backing", () => {
             expect(
@@ -8172,7 +8172,7 @@ describe("Collection", () => {
             });
         });
 
-        // Arr.php:754 casts via (array) $keys, so a bare key and a null key both work
+        // Arr.php::only casts via (array) $keys, so a bare key and a null key both work
         // directly, not just spread via varargs. Array- and object-backed Collections
         // must agree, per the unison rule.
         it("accepts a single key and a null key, either backing", () => {
@@ -10468,7 +10468,7 @@ describe("Collection", () => {
         });
 
         it("replaces without mutating, either backing", () => {
-            // Collection.php:1195 ends in newInstance(...), so neither the array-backed
+            // Collection.php::replace ends in newInstance(...), so neither the array-backed
             // nor the object-backed source collection's items may change.
             const fromArray = new Collection([1, 2]);
             const fromObject = new Collection({ a: 1, b: 2 });
@@ -14816,7 +14816,7 @@ describe("Collection", () => {
         });
 
         it("splices to the end with a single argument, either backing", () => {
-            // PHP branches on func_num_args === 1 (Collection.php:1780) — the one-arg
+            // PHP branches on func_num_args === 1 (Collection.php::splice) — the one-arg
             // form removes offset -> end for both backings, not nothing.
             const fromArray = new Collection(["f", "z"]);
             const fromObject = new Collection({ foo: "f", baz: "z" });

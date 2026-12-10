@@ -48,9 +48,9 @@ function frameworkPath(): string
 /**
  * Shim for a global enum the framework references but does not ship.
  *
- * `Arr.php:14` and `Collection.php:12` both `use SortDirection;` from the
+ * `Arr.php` and `Collection.php` both `use SortDirection;` from the
  * GLOBAL namespace, and `Collection::sortByMany` matches on
- * `SortDirection::Ascending` / `::Descending` (Collection.php:1661-1663) —
+ * `SortDirection::Ascending` / `::Descending` (Collection.php::sortByMany) —
  * but no such enum exists in the framework checkout (v13.25.0), in `vendor/`,
  * or in PHP 8.5 itself. Without this shim every `sortDesc` and multi-key
  * `sort` probe dies with `Error: Class "SortDirection" not found`.

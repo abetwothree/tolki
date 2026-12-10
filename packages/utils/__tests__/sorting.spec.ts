@@ -79,7 +79,7 @@ describe("createSortSpecComparator", () => {
     });
 
     it("returns a comparator descriptor untouched, even under forceDescending", () => {
-        // Collection.php:1666 runs a callable descriptor as authored; the
+        // Collection.php::sortByMany runs a callable descriptor as authored; the
         // sortByDesc rewrite only ever touches a comparison's [1] slot.
         const byAge = (a: Row, b: Row) => a.age - b.age;
 

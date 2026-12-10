@@ -158,6 +158,9 @@ separated by `;`. `scripts/__tests__/php-parity.test.ts` checks every
 citation in `packages/*/src` and `packages/*/__tests__`: the cited file must
 exist, and a quoted label must be one the cited files record.
 
+- Cite Laravel's source by stub file and method, such as `Collection.php::random`, never by line number: a stub
+  sync moves lines, not names. `scripts/__tests__/stub-citations.test.ts` checks that each cited method exists.
+
 ## Captured output is committed and reviewed
 
 Everything under `docs/php-parity/` is committed. That is deliberate:
