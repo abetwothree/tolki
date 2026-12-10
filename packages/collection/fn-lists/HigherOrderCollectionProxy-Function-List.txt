@@ -1,10 +1,9 @@
 
 Analyzing file: packages/collection/stubs/HigherOrderCollectionProxy.php
 
-Found 3 function(s):
+Found 2 function(s):
 
 METHOD DECLARATIONS:
-  public __construct($collection, $method) [line 34]
-  public __get($key) [line 46]
-  public __call($method, $parameters) [line 60]
+  public __get($key) [line 40]
+  public __call($method, $parameters) [line 54]
 
