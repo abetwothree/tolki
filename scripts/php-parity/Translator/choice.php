@@ -39,4 +39,14 @@ probe('choice-null-number', "t(T3)->choice('apples', null)", fn () => langTransl
 probe('choice-hyphen-locale-uses-default-rule', "t(['pt-BR' => ['g' => ['a' => 'one|many']]], 'pt-BR')->choice('g.a', 0)", fn () => langTranslator(['pt-BR' => ['g' => ['a' => 'one|many']]], 'pt-BR')->choice('g.a', 0));
 probe('choice-underscore-locale-uses-its-rule', "t(['pt_BR' => ['g' => ['a' => 'one|many']]], 'pt_BR')->choice('g.a', 0)", fn () => langTranslator(['pt_BR' => ['g' => ['a' => 'one|many']]], 'pt_BR')->choice('g.a', 0));
 
+// choice() takes the first of these locales that has the key, so fr_CA reaches fr's line and fr's plural rule.
+$fr = fn ($t) => tap($t, fn ($t) => $t->determineLocalesUsing(fn (array $l) => array_merge($l, ['fr'])));
+
+probe('choice-determined-locale-group-zero', "\$fr(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en'))->choice('messages.apples', 0)", fn () => $fr(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en'))->choice('messages.apples', 0));
+probe('choice-determined-locale-group-two', "\$fr(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en'))->choice('messages.apples', 2)", fn () => $fr(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en'))->choice('messages.apples', 2));
+probe('choice-determined-locale-json-zero', "\$fr(langTranslator(['fr' => ['apples' => 'une pomme|des pommes'], 'en' => []], 'fr_CA', 'en'))->choice('apples', 0)", fn () => $fr(langTranslator(['fr' => ['apples' => 'une pomme|des pommes'], 'en' => []], 'fr_CA', 'en'))->choice('apples', 0));
+probe('choice-tries-only-the-determined-locales', "tap(langTranslator(['de' => ['messages' => ['apples' => 'ein|viele']]]), fn (\$t) => \$t->determineLocalesUsing(fn () => ['de']))->choice('messages.apples', 0)", fn () => tap(langTranslator(['de' => ['messages' => ['apples' => 'ein|viele']]]), fn ($t) => $t->determineLocalesUsing(fn () => ['de']))->choice('messages.apples', 0));
+probe('choice-tries-the-requested-locale-first', "tap(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'de' => ['messages' => ['apples' => 'ein|viele']]], 'fr'), fn (\$t) => \$t->determineLocalesUsing(fn () => ['de']))->choice('messages.apples', 0)", fn () => tap(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'de' => ['messages' => ['apples' => 'ein|viele']]], 'fr'), fn ($t) => $t->determineLocalesUsing(fn () => ['de']))->choice('messages.apples', 0));
+probe('choice-without-resolver-keeps-key', "langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en')->choice('messages.apples', 0)", fn () => langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en')->choice('messages.apples', 0));
+
 emit();

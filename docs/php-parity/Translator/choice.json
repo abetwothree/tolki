@@ -120,6 +120,36 @@
             "label": "choice-underscore-locale-uses-its-rule",
             "php": "t(['pt_BR' => ['g' => ['a' => 'one|many']]], 'pt_BR')->choice('g.a', 0)",
             "value": "many"
+        },
+        {
+            "label": "choice-determined-locale-group-zero",
+            "php": "$fr(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en'))->choice('messages.apples', 0)",
+            "value": "une"
+        },
+        {
+            "label": "choice-determined-locale-group-two",
+            "php": "$fr(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en'))->choice('messages.apples', 2)",
+            "value": "des"
+        },
+        {
+            "label": "choice-determined-locale-json-zero",
+            "php": "$fr(langTranslator(['fr' => ['apples' => 'une pomme|des pommes'], 'en' => []], 'fr_CA', 'en'))->choice('apples', 0)",
+            "value": "une pomme"
+        },
+        {
+            "label": "choice-tries-only-the-determined-locales",
+            "php": "tap(langTranslator(['de' => ['messages' => ['apples' => 'ein|viele']]]), fn ($t) => $t->determineLocalesUsing(fn () => ['de']))->choice('messages.apples', 0)",
+            "value": "viele"
+        },
+        {
+            "label": "choice-tries-the-requested-locale-first",
+            "php": "tap(langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'de' => ['messages' => ['apples' => 'ein|viele']]], 'fr'), fn ($t) => $t->determineLocalesUsing(fn () => ['de']))->choice('messages.apples', 0)",
+            "value": "ein"
+        },
+        {
+            "label": "choice-without-resolver-keeps-key",
+            "php": "langTranslator(['fr' => ['messages' => ['apples' => 'une|des']], 'en' => ['messages' => []]], 'fr_CA', 'en')->choice('messages.apples', 0)",
+            "value": "messages.apples"
         }
     ]
 }
