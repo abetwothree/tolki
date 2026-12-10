@@ -2,7 +2,7 @@
 
 ## Stringable Utilities List
 
-`of(value)` returns a `Stringable` (so does `str(value)`), an object holding a string whose methods chain. Each method below has the same name and behavior as its Laravel `Stringable` counterpart.
+`of(value)` returns a `Stringable` (so does `str(value)`), an object holding a string whose methods chain. Each method below has the same name as its Laravel `Stringable` counterpart and follows its behavior. Where a method differs, its section says how.
 
 <div class="collection-method-list" markdown="1">
 
@@ -412,6 +412,10 @@ of("foo bar baz").explode(" ");
 // => ["foo", "bar", "baz"]
 ```
 
+::: info
+`explode` returns an array, where Laravel returns a collection.
+:::
+
 ### finish
 
 Cap a string with a single instance of a given value.
@@ -438,6 +442,10 @@ import { of } from "@tolki/str";
 String(of("TGFyYXZlbA==").fromBase64());
 // => "Laravel"
 ```
+
+::: info
+With `strict` set to `true`, input that is not valid Base64 returns `false`, where Laravel returns an empty string.
+:::
 
 Fluent form of [`fromBase64()`](./string-utilities-list.md#frombase64).
 
@@ -517,7 +525,7 @@ Fluent form of [`isAscii()`](./string-utilities-list.md#isascii).
 
 ### isBlank
 
-Determine if the given string is blank.
+Determine if the given string is blank. A string is blank when it is empty or only spaces, tabs or line breaks. A non-breaking space or a zero-width space is not blank.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -529,6 +537,9 @@ of("<p> </p>").stripTags().isBlank();
 // => true
 
 of("0").isBlank();
+// => false
+
+of("\u00A0").isBlank();
 // => false
 ```
 
@@ -656,6 +667,12 @@ of("5ace9ab9-e9cf-4ec6-a19d-5881212a452c").isUuid();
 
 of("Taylor").isUuid();
 // => false
+
+of("a0a2a2d2-0b87-4a18-83f2-2529882be2de").isUuid(4);
+// => true
+
+of("a0a2a2d2-0b87-4a18-83f2-2529882be2de").isUuid(1);
+// => false
 ```
 
 Fluent form of [`isUuid()`](./string-utilities-list.md#isuuid).
@@ -719,6 +736,14 @@ import { of } from "@tolki/str";
 
 of("The quick brown fox jumps over the lazy dog").limit(20).toString();
 // => "The quick brown fox..."
+
+of("The quick brown fox jumps over the lazy dog")
+  .limit(20, " (...)")
+  .toString();
+// => "The quick brown fox (...)"
+
+of("The quick brown fox").limit(12, "...", true).toString();
+// => "The quick..."
 ```
 
 Fluent form of [`limit()`](./string-utilities-list.md#limit).
@@ -777,6 +802,9 @@ of("taylor@example.com").mask("*", 3).toString();
 
 of("taylor@example.com").mask("*", -15, 3).toString();
 // => "tay***@example.com"
+
+of("taylor@example.com").mask("*", 4, -4).toString();
+// => "tayl**********.com"
 ```
 
 Fluent form of [`mask()`](./string-utilities-list.md#mask).
@@ -810,6 +838,10 @@ of("bar foo bar").matchAll("/bar/");
 of("bar fun bar fly").matchAll("/f(\\w*)/");
 // => ["un", "ly"]
 ```
+
+::: info
+`matchAll` returns an array, where Laravel returns a collection.
+:::
 
 Fluent form of [`matchAll()`](./string-utilities-list.md#matchall).
 
@@ -932,8 +964,8 @@ of("child").plural().toString();
 of("child").plural(1).toString();
 // => "child"
 
-of("car").plural(1000).toString();
-// => "cars"
+of("car").plural(1000, true).toString();
+// => "1,000 cars"
 ```
 
 Fluent form of [`plural()`](./string-utilities-list.md#plural).
@@ -1098,8 +1130,13 @@ Replace the patterns matching the given regular expression.
 ```javascript
 import { of } from "@tolki/str";
 
-of("(+1) 501-555-1000").replaceMatches("/[^A-Za-z0-9]++/", "").toString();
+of("(+1) 501-555-1000").replaceMatches("/[^A-Za-z0-9]+/", "").toString();
+// => "15015551000"
 ```
+
+::: info
+A pattern with a possessive quantifier such as `++` does not work yet, so Laravel's `/[^A-Za-z0-9]++/` example is written here with `+` ([#183](https://github.com/abetwothree/tolki/issues/183)).
+:::
 
 Fluent form of [`replaceMatches()`](./string-utilities-list.md#replacematches).
 
@@ -1150,7 +1187,7 @@ Fluent form of [`rtrim()`](./string-utilities-list.md#rtrim).
 
 ### scan
 
-Parse input from a string to a collection, according to a format.
+Parse input from a string to an array, according to a format.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -1158,6 +1195,10 @@ import { of } from "@tolki/str";
 of("filename.jpg").scan("%[^.].%s");
 // => ["filename", "jpg"]
 ```
+
+::: info
+`scan` returns an array, where Laravel returns a collection.
+:::
 
 ### singular
 
@@ -1211,6 +1252,10 @@ import { of } from "@tolki/str";
 of("one, two, three").split("[\\s,]+");
 // => ["one", "two", "three"]
 ```
+
+::: info
+`split` returns an array, where Laravel returns a collection. It takes the pattern without the `/…/` delimiters Laravel's pattern has ([#185](https://github.com/abetwothree/tolki/issues/185)).
+:::
 
 ### squish
 
@@ -1268,11 +1313,11 @@ of('<a href="https://laravel.com">Taylor <b>Otwell</b></a>')
   .stripTags()
   .toString();
 // => "Taylor Otwell"
-
-of('<a href="https://laravel.com">Taylor <b>Otwell</b></a>')
-  .stripTags("<b>")
-  .toString();
 ```
+
+::: info
+`stripTags` takes no allowed-tags argument, so it removes every tag, where Laravel keeps the tags you allow ([#184](https://github.com/abetwothree/tolki/issues/184)).
+:::
 
 Fluent form of [`stripTags()`](./string-utilities-list.md#striptags).
 
@@ -1509,6 +1554,10 @@ import { of } from "@tolki/str";
 of("Foo Bar").ucsplit();
 // => ["Foo ", "Bar"]
 ```
+
+::: info
+`ucsplit` returns an array, where Laravel returns a collection.
+:::
 
 Fluent form of [`ucsplit()`](./string-utilities-list.md#ucsplit).
 

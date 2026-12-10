@@ -1976,7 +1976,7 @@ const result = of("Laravel").upper();
 
 ### Stringable Utilities List
 
-`of(value)` returns a `Stringable` (so does `str(value)`), an object holding a string whose methods chain. Each method below has the same name and behavior as its Laravel `Stringable` counterpart.
+`of(value)` returns a `Stringable` (so does `str(value)`), an object holding a string whose methods chain. Each method below has the same name as its Laravel `Stringable` counterpart and follows its behavior. Where a method differs, its section says how.
 
 [after](#after-1) [afterLast](#afterlast-1) [apa](#apa-1) [append](#append) [ascii](#ascii-1) [basename](#basename) [before](#before-1) [beforeLast](#beforelast-1) [between](#between-1) [betweenFirst](#betweenfirst-1) [camel](#camel-1) [charAt](#charat-1) [chopEnd](#chopend-1) [chopStart](#chopstart-1) [contains](#contains-1) [containsAll](#containsall-1) [convertCase](#convertcase) [counted](#counted-1) [deduplicate](#deduplicate-1) [dirname](#dirname) [doesntContain](#doesntcontain-1) [doesntEndWith](#doesntendwith-1) [doesntStartWith](#doesntstartwith-1) [dump](#dump) [endsWith](#endswith-1) [exactly](#exactly) [excerpt](#excerpt-1) [explode](#explode) [finish](#finish-1) [fromBase64](#frombase64-1) [headline](#headline-1) [initials](#initials-1) [inlineMarkdown](#inlinemarkdown-1) [is](#is-1) [isAscii](#isascii-1) [isBlank](#isblank) [isEmpty](#isempty) [isJson](#isjson-1) [isMatch](#ismatch-1) [isNotBlank](#isnotblank) [isNotEmpty](#isnotempty) [isUlid](#isulid-1) [isUrl](#isurl-1) [isUuid](#isuuid-1) [jsonSerialize](#jsonserialize) [kebab](#kebab-1) [lcfirst](#lcfirst-1) [length](#length-1) [limit](#limit-1) [lower](#lower-1) [ltrim](#ltrim-1) [markdown](#markdown-1) [mask](#mask-1) [match](#match-1) [matchAll](#matchall-1) [newLine](#newline) [numbers](#numbers-1) [padBoth](#padboth-1) [padLeft](#padleft-1) [padRight](#padright-1) [pascal](#pascal-1) [pipe](#pipe) [plural](#plural-1) [pluralPascal](#pluralpascal-1) [pluralStudly](#pluralstudly-1) [position](#position-1) [prepend](#prepend) [remove](#remove-1) [repeat](#repeat-1) [replace](#replace-1) [replaceArray](#replacearray-1) [replaceEnd](#replaceend-1) [replaceFirst](#replacefirst-1) [replaceLast](#replacelast-1) [replaceMatches](#replacematches-1) [replaceStart](#replacestart-1) [reverse](#reverse-1) [rtrim](#rtrim-1) [scan](#scan) [singular](#singular-1) [slug](#slug-1) [snake](#snake-1) [split](#split) [squish](#squish-1) [start](#start-1) [startsWith](#startswith-1) [stripTags](#striptags-1) [studly](#studly-1) [substr](#substr-1) [substrCount](#substrcount-1) [substrReplace](#substrreplace-1) [swap](#swap-1) [take](#take-1) [test](#test) [title](#title-1) [toBase64](#tobase64-1) [toBoolean](#toboolean) [toDate](#todate) [toFloat](#tofloat) [toInteger](#tointeger) [toString](#tostring) [transliterate](#transliterate-1) [trim](#trim-1) [ucfirst](#ucfirst-1) [ucsplit](#ucsplit-1) [ucwords](#ucwords-1) [unless](#unless) [unwrap](#unwrap-1) [upper](#upper-1) [value](#value) [when](#when) [whenContains](#whencontains) [whenContainsAll](#whencontainsall) [whenDoesntEndWith](#whendoesntendwith) [whenEmpty](#whenempty) [whenEndsWith](#whenendswith) [whenExactly](#whenexactly) [whenIs](#whenis) [whenIsAscii](#whenisascii) [whenIsUlid](#whenisulid) [whenIsUuid](#whenisuuid) [whenNotEmpty](#whennotempty) [whenNotExactly](#whennotexactly) [whenStartsWith](#whenstartswith) [whenTest](#whentest) [wordCount](#wordcount-1) [words](#words-1) [wordWrap](#wordwrap-1) [wrap](#wrap-1)
 
@@ -2382,6 +2382,8 @@ of("foo bar baz").explode(" ");
 // => ["foo", "bar", "baz"]
 ```
 
+`explode` returns an array, where Laravel returns a collection.
+
 #### finish
 
 Cap a string with a single instance of a given value.
@@ -2408,6 +2410,8 @@ import { of } from "@tolki/str";
 String(of("TGFyYXZlbA==").fromBase64());
 // => "Laravel"
 ```
+
+With `strict` set to `true`, input that is not valid Base64 returns `false`, where Laravel returns an empty string.
 
 Fluent form of [`fromBase64()`](https://tolki.abe.dev/strings/string-utilities-list.html#frombase64).
 
@@ -2487,7 +2491,7 @@ Fluent form of [`isAscii()`](https://tolki.abe.dev/strings/string-utilities-list
 
 #### isBlank
 
-Determine if the given string is blank.
+Determine if the given string is blank. A string is blank when it is empty or only spaces, tabs or line breaks. A non-breaking space or a zero-width space is not blank.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -2499,6 +2503,9 @@ of("<p> </p>").stripTags().isBlank();
 // => true
 
 of("0").isBlank();
+// => false
+
+of("\u00A0").isBlank();
 // => false
 ```
 
@@ -2626,6 +2633,12 @@ of("5ace9ab9-e9cf-4ec6-a19d-5881212a452c").isUuid();
 
 of("Taylor").isUuid();
 // => false
+
+of("a0a2a2d2-0b87-4a18-83f2-2529882be2de").isUuid(4);
+// => true
+
+of("a0a2a2d2-0b87-4a18-83f2-2529882be2de").isUuid(1);
+// => false
 ```
 
 Fluent form of [`isUuid()`](https://tolki.abe.dev/strings/string-utilities-list.html#isuuid).
@@ -2689,6 +2702,14 @@ import { of } from "@tolki/str";
 
 of("The quick brown fox jumps over the lazy dog").limit(20).toString();
 // => "The quick brown fox..."
+
+of("The quick brown fox jumps over the lazy dog")
+  .limit(20, " (...)")
+  .toString();
+// => "The quick brown fox (...)"
+
+of("The quick brown fox").limit(12, "...", true).toString();
+// => "The quick..."
 ```
 
 Fluent form of [`limit()`](https://tolki.abe.dev/strings/string-utilities-list.html#limit).
@@ -2747,6 +2768,9 @@ of("taylor@example.com").mask("*", 3).toString();
 
 of("taylor@example.com").mask("*", -15, 3).toString();
 // => "tay***@example.com"
+
+of("taylor@example.com").mask("*", 4, -4).toString();
+// => "tayl**********.com"
 ```
 
 Fluent form of [`mask()`](https://tolki.abe.dev/strings/string-utilities-list.html#mask).
@@ -2780,6 +2804,8 @@ of("bar foo bar").matchAll("/bar/");
 of("bar fun bar fly").matchAll("/f(\\w*)/");
 // => ["un", "ly"]
 ```
+
+`matchAll` returns an array, where Laravel returns a collection.
 
 Fluent form of [`matchAll()`](https://tolki.abe.dev/strings/string-utilities-list.html#matchall).
 
@@ -2902,8 +2928,8 @@ of("child").plural().toString();
 of("child").plural(1).toString();
 // => "child"
 
-of("car").plural(1000).toString();
-// => "cars"
+of("car").plural(1000, true).toString();
+// => "1,000 cars"
 ```
 
 Fluent form of [`plural()`](https://tolki.abe.dev/strings/string-utilities-list.html#plural).
@@ -3068,8 +3094,11 @@ Replace the patterns matching the given regular expression.
 ```javascript
 import { of } from "@tolki/str";
 
-of("(+1) 501-555-1000").replaceMatches("/[^A-Za-z0-9]++/", "").toString();
+of("(+1) 501-555-1000").replaceMatches("/[^A-Za-z0-9]+/", "").toString();
+// => "15015551000"
 ```
+
+A pattern with a possessive quantifier such as `++` does not work yet, so Laravel's `/[^A-Za-z0-9]++/` example is written here with `+` ([#183](https://github.com/abetwothree/tolki/issues/183)).
 
 Fluent form of [`replaceMatches()`](https://tolki.abe.dev/strings/string-utilities-list.html#replacematches).
 
@@ -3120,7 +3149,7 @@ Fluent form of [`rtrim()`](https://tolki.abe.dev/strings/string-utilities-list.h
 
 #### scan
 
-Parse input from a string to a collection, according to a format.
+Parse input from a string to an array, according to a format.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -3128,6 +3157,8 @@ import { of } from "@tolki/str";
 of("filename.jpg").scan("%[^.].%s");
 // => ["filename", "jpg"]
 ```
+
+`scan` returns an array, where Laravel returns a collection.
 
 #### singular
 
@@ -3181,6 +3212,8 @@ import { of } from "@tolki/str";
 of("one, two, three").split("[\\s,]+");
 // => ["one", "two", "three"]
 ```
+
+`split` returns an array, where Laravel returns a collection. It takes the pattern without the `/…/` delimiters Laravel's pattern has ([#185](https://github.com/abetwothree/tolki/issues/185)).
 
 #### squish
 
@@ -3238,11 +3271,9 @@ of('<a href="https://laravel.com">Taylor <b>Otwell</b></a>')
   .stripTags()
   .toString();
 // => "Taylor Otwell"
-
-of('<a href="https://laravel.com">Taylor <b>Otwell</b></a>')
-  .stripTags("<b>")
-  .toString();
 ```
+
+`stripTags` takes no allowed-tags argument, so it removes every tag, where Laravel keeps the tags you allow ([#184](https://github.com/abetwothree/tolki/issues/184)).
 
 Fluent form of [`stripTags()`](https://tolki.abe.dev/strings/string-utilities-list.html#striptags).
 
@@ -3479,6 +3510,8 @@ import { of } from "@tolki/str";
 of("Foo Bar").ucsplit();
 // => ["Foo ", "Bar"]
 ```
+
+`ucsplit` returns an array, where Laravel returns a collection.
 
 Fluent form of [`ucsplit()`](https://tolki.abe.dev/strings/string-utilities-list.html#ucsplit).
 
