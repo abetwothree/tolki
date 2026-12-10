@@ -1,7 +1,8 @@
 {
     "meta": {
-        "php": "8.5.9",
-        "laravel": "v13.39.0-43-gb20bf7f442"
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.46.0-8-g6e22a17133"
     },
     "probes": [
         {
@@ -1007,6 +1008,66 @@
             "php": "$a = ['p' => (object) ['x' => 1]]; Arr::push($a, 'p', 1)",
             "threw": "InvalidArgumentException",
             "message": "Array value for key [p] must be an array, object found."
+        },
+        {
+            "label": "push-into-arrayobject-returns-it",
+            "php": "Arr::push($a = new ArrayObject(['tags' => ['php']]), 'tags', 'laravel', 'symfony')",
+            "value": {
+                "same": true,
+                "array": {
+                    "tags": [
+                        "php",
+                        "laravel",
+                        "symfony"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "push-into-arrayobject-missing-key",
+            "php": "Arr::push($a = new ArrayObject([]), 'missing', 'first')",
+            "value": {
+                "same": true,
+                "array": {
+                    "missing": [
+                        "first"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "push-into-collection-returns-it",
+            "php": "Arr::push($c = new Collection(['tags' => ['php']]), 'tags', 'laravel')",
+            "value": {
+                "same": true,
+                "array": {
+                    "tags": [
+                        "php",
+                        "laravel"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "push-into-arrayobject-dotted-returns-inner",
+            "php": "Arr::push($a = new ArrayObject(['x' => ['tags' => ['php']]]), 'x.tags', 'y')",
+            "value": {
+                "same": false,
+                "returned": {
+                    "tags": [
+                        "php",
+                        "y"
+                    ]
+                },
+                "array": {
+                    "x": {
+                        "tags": [
+                            "php",
+                            "y"
+                        ]
+                    }
+                }
+            }
         }
     ]
 }

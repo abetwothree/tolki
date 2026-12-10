@@ -122,4 +122,53 @@ describe("Utils", () => {
             expect(Utils.escapeWindowsShellArg("50% off")).toBe('"50% off"');
         });
     });
+
+    describe("phpTrim", () => {
+        // docs/php-parity/Php/trim.json, "trim-default-characters"
+        it("strips the characters PHP 8.6's trim() strips by default", () => {
+            expect(Utils.phpTrim(" \t\n\r\0\x0B\fa\f\x0B\0\r\n\t ")).toBe("a");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps U+00A0, U+FEFF, U+200B and U+0085, none of which PHP's trim() strips", () => {
+            const kept = String.fromCharCode(0xa0, 0xfeff, 0x200b);
+            const value = `${kept}a${String.fromCharCode(0x85)}`;
+
+            expect(Utils.phpTrim(value)).toBe(value);
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-all-whitespace"
+        it("keeps inner whitespace and empties an all-whitespace string", () => {
+            expect(Utils.phpTrim(" a b ")).toBe("a b");
+            expect(Utils.phpTrim(" \t\f")).toBe("");
+        });
+    });
+
+    describe("phpLtrim", () => {
+        // docs/php-parity/Php/trim.json, "ltrim-default-characters"
+        it("strips only the leading characters PHP 8.6's ltrim() strips by default", () => {
+            expect(Utils.phpLtrim(" \t\fa\f\t ")).toBe("a\f\t ");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps a leading U+00A0", () => {
+            const value = `${String.fromCharCode(0xa0)}a`;
+
+            expect(Utils.phpLtrim(value)).toBe(value);
+        });
+    });
+
+    describe("phpRtrim", () => {
+        // docs/php-parity/Php/trim.json, "rtrim-default-characters"
+        it("strips only the trailing characters PHP 8.6's rtrim() strips by default", () => {
+            expect(Utils.phpRtrim(" \t\fa\f\t ")).toBe(" \t\fa");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps a trailing U+00A0", () => {
+            const value = `a${String.fromCharCode(0xa0)}`;
+
+            expect(Utils.phpRtrim(value)).toBe(value);
+        });
+    });
 });

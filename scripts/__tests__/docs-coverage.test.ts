@@ -1,4 +1,11 @@
-import { readFileSync } from "node:fs";
+import {
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,7 +17,7 @@ import {
     type CoverageIssue,
     coverageReport,
     importedNames,
-    listCollectionMembers,
+    listClassMembers,
     listPackageExports,
     mismatchedVariantFences,
     parseCoverageArgs,
@@ -49,9 +56,12 @@ describe("listPackageExports", () => {
     });
 });
 
-describe("listCollectionMembers", () => {
-    it("lists public members only", () => {
-        const names = listCollectionMembers();
+const COLLECTION_SOURCE = "packages/collection/src/collection.ts";
+const STRINGABLE_SOURCE = "packages/str/src/stringable/index.ts";
+
+describe("listClassMembers", () => {
+    it("lists public Collection members only", () => {
+        const names = listClassMembers(COLLECTION_SOURCE, "Collection");
 
         for (const name of ["make", "toJSON", "length", "Symbol.iterator"]) {
             expect(names).toContain(name);
@@ -60,6 +70,19 @@ describe("listCollectionMembers", () => {
         expect(names).not.toContain("newInstance");
         expect(names).not.toContain("castToItems");
         expect(names).not.toContain("constructor");
+    });
+
+    it("lists public Stringable members only", () => {
+        const names = listClassMembers(STRINGABLE_SOURCE, "Stringable");
+
+        expect(names).toContain("isBlank");
+        expect(names).toContain("toString");
+        expect(names).not.toContain("constructor");
+        expect(names.filter((name) => name.startsWith("#"))).toEqual([]);
+    });
+
+    it("lists nothing for a class the file lacks", () => {
+        expect(listClassMembers(STRINGABLE_SOURCE, "Nope")).toEqual([]);
     });
 });
 
@@ -273,8 +296,40 @@ describe("coverageReport", () => {
         const found = ids(coverageReport({ docsRoot, page: "collections" }));
 
         expect(found).toEqual(
-            listCollectionMembers().map((name) => `collection:${name}`),
+            listClassMembers(COLLECTION_SOURCE, "Collection").map(
+                (name) => `collection:${name}`,
+            ),
         );
+    });
+
+    it("reports only the Stringable member a fixture page lacks", () => {
+        const members = listClassMembers(STRINGABLE_SOURCE, "Stringable");
+        const page = members
+            .filter((name) => name !== "isBlank")
+            .map((name) => `### ${name}\n`)
+            .join("\n");
+        const root = mkdtempSync(path.join(tmpdir(), "docs-coverage-"));
+
+        try {
+            mkdirSync(path.join(root, "strings"));
+            writeFileSync(
+                path.join(root, "strings", "stringable-utilities-list.md"),
+                page,
+            );
+
+            expect(coverageReport({ docsRoot: root, page: "strings" })).toEqual(
+                [
+                    {
+                        kind: "missing",
+                        page: "strings/stringable-utilities-list.md",
+                        owner: "str",
+                        name: "isBlank",
+                    },
+                ],
+            );
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
     });
 });
 
@@ -416,6 +471,14 @@ describe("documentation is complete", () => {
         expect(
             issues.filter(
                 (i) => i.kind === "missing" && i.page.startsWith("collections"),
+            ),
+        ).toEqual([]);
+    });
+
+    it("every public Stringable member has a section", () => {
+        expect(
+            issues.filter(
+                (i) => i.kind === "missing" && i.page.startsWith("strings"),
             ),
         ).toEqual([]);
     });

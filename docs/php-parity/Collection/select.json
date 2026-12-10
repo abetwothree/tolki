@@ -1,7 +1,8 @@
 {
     "meta": {
-        "php": "8.5.9",
-        "laravel": "v13.39.0-43-gb20bf7f442"
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.46.0-8-g6e22a17133"
     },
     "probes": [
         {
@@ -213,6 +214,45 @@
                     [
                         "p",
                         "prop-p"
+                    ]
+                ]
+            ]
+        },
+        {
+            "label": "select-preserves-keys-key-by",
+            "php": "pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->keyBy('id')->select('name'))",
+            "value": [
+                [
+                    10,
+                    [
+                        [
+                            "name",
+                            "Taylor"
+                        ]
+                    ]
+                ],
+                [
+                    20,
+                    [
+                        [
+                            "name",
+                            "Jess"
+                        ]
+                    ]
+                ]
+            ]
+        },
+        {
+            "label": "select-preserves-keys-filter",
+            "php": "pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->filter(fn ($i) => $i['id'] === 20)->select('name'))",
+            "value": [
+                [
+                    1,
+                    [
+                        [
+                            "name",
+                            "Jess"
+                        ]
                     ]
                 ]
             ]

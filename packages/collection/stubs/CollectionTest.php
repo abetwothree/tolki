@@ -25,8 +25,9 @@ use Illuminate\Tests\Support\Fixtures\TestJsonSerializeWithScalarValueObject;
 use Illuminate\Tests\Support\Fixtures\TestStringBackedEnum;
 use Illuminate\Tests\Support\Fixtures\TestTraversableAndJsonSerializableObject;
 use InvalidArgumentException;
+use JMac\Testing\Double;
+use JMac\Testing\Integrations\PHPUnit\VerifiesDoubles;
 use JsonSerializable;
-use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
@@ -38,11 +39,15 @@ use UnexpectedValueException;
 use ValueError;
 use WeakMap;
 
+use function Orchestra\Testbench\php_version_compare;
+
 include_once 'Fixtures/Common.php';
 include_once 'Fixtures/Enums.php';
 
 class SupportCollectionTest extends TestCase
 {
+    use VerifiesDoubles;
+
     #[DataProvider('collectionClassProvider')]
     public function testFirstReturnsFirstItemInCollection($collection)
     {
@@ -154,6 +159,32 @@ class SupportCollectionTest extends TestCase
         $data->sole(function ($value) {
             return $value === 'bar';
         });
+    }
+
+    public function testLazyCollectionSoleThrowsExceptionWhenItemsHaveTheSameKey()
+    {
+        $collection = LazyCollection::make(function () {
+            yield 'id' => 'first';
+            yield 'id' => 'second';
+        });
+
+        $this->expectExceptionObject(new MultipleItemsFoundException(2));
+
+        $collection->sole();
+    }
+
+    public function testLazyCollectionSoleFiltersUsingOriginalKeys()
+    {
+        $collection = LazyCollection::make(function () {
+            yield 'id' => 'first';
+            yield 'id' => 'second';
+        });
+
+        $this->assertSame('second', $collection->sole(fn ($value, $key) => $key === 'id' && $value === 'second'));
+
+        $this->expectExceptionObject(new MultipleItemsFoundException(2));
+
+        $collection->sole(fn ($value, $key) => $key === 'id');
     }
 
     #[DataProvider('collectionClassProvider')]
@@ -714,10 +745,10 @@ class SupportCollectionTest extends TestCase
     #[DataProvider('collectionClassProvider')]
     public function testToArrayCallsToArrayOnEachItemInCollection($collection)
     {
-        $item1 = Mockery::mock(Arrayable::class);
-        $item1->expects('toArray')->andReturn('foo.array');
-        $item2 = Mockery::mock(Arrayable::class);
-        $item2->expects('toArray')->andReturn('bar.array');
+        $item1 = Double::for(Arrayable::class);
+        $item1->expects('toArray')->returns('foo.array');
+        $item2 = Double::for(Arrayable::class);
+        $item2->expects('toArray')->returns('bar.array');
         $c = new $collection([$item1, $item2]);
         $results = $c->toArray();
 
@@ -739,10 +770,10 @@ class SupportCollectionTest extends TestCase
     #[DataProvider('collectionClassProvider')]
     public function testJsonSerializeCallsToArrayOrJsonSerializeOnEachItemInCollection($collection)
     {
-        $item1 = Mockery::mock(JsonSerializable::class);
-        $item1->expects('jsonSerialize')->andReturn('foo.json');
-        $item2 = Mockery::mock(Arrayable::class);
-        $item2->expects('toArray')->andReturn('bar.array');
+        $item1 = Double::for(JsonSerializable::class);
+        $item1->expects('jsonSerialize')->returns('foo.json');
+        $item2 = Double::for(Arrayable::class);
+        $item2->expects('toArray')->returns('bar.array');
         $c = new $collection([$item1, $item2]);
         $results = $c->jsonSerialize();
 
@@ -1050,7 +1081,7 @@ class SupportCollectionTest extends TestCase
             {
                 public $name = 'Alex';
 
-                public function active()
+                public function active(): bool
                 {
                     return true;
                 }
@@ -1059,7 +1090,7 @@ class SupportCollectionTest extends TestCase
             {
                 public $name = 'John';
 
-                public function active()
+                public function active(): bool
                 {
                     return false;
                 }
@@ -2218,6 +2249,7 @@ class SupportCollectionTest extends TestCase
     #[DataProvider('collectionClassProvider')]
     public function testSortByMany($collection)
     {
+        $sortLocaleString = php_version_compare('8.6', '>=') ? 5 : SORT_LOCALE_STRING;
         $defaultLocale = setlocale(LC_ALL, 0);
 
         $data = new $collection([['item' => '1'], ['item' => '10'], ['item' => 5], ['item' => 20]]);
@@ -2225,86 +2257,98 @@ class SupportCollectionTest extends TestCase
 
         sort($expected);
         $data = $data->sortBy(['item']);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         rsort($expected);
         $data = $data->sortBy([['item', 'desc']]);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         rsort($expected);
         $data = $data->sortBy([['item', false]]);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         rsort($expected);
         $data = $data->sortBy([['item', SortDirection::Descending]]);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         sort($expected, SORT_STRING);
         $data = $data->sortBy(['item'], SORT_STRING);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         rsort($expected, SORT_STRING);
         $data = $data->sortBy([['item', 'desc']], SORT_STRING);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         sort($expected, SORT_NUMERIC);
         $data = $data->sortBy(['item'], SORT_NUMERIC);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         rsort($expected, SORT_NUMERIC);
         $data = $data->sortBy([['item', 'desc']], SORT_NUMERIC);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         $data = new $collection([['item' => 'img1'], ['item' => 'img101'], ['item' => 'img10'], ['item' => 'img11']]);
         $expected = $data->pluck('item')->toArray();
 
         sort($expected, SORT_NUMERIC);
         $data = $data->sortBy(['item'], SORT_NUMERIC);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         sort($expected);
         $data = $data->sortBy(['item']);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         sort($expected, SORT_NATURAL);
         $data = $data->sortBy(['item'], SORT_NATURAL);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         $data = new $collection([['item' => 'img1'], ['item' => 'Img101'], ['item' => 'img10'], ['item' => 'Img11']]);
         $expected = $data->pluck('item')->toArray();
 
         sort($expected);
         $data = $data->sortBy(['item']);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         sort($expected, SORT_NATURAL | SORT_FLAG_CASE);
         $data = $data->sortBy(['item'], SORT_NATURAL | SORT_FLAG_CASE);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         sort($expected, SORT_FLAG_CASE | SORT_STRING);
         $data = $data->sortBy(['item'], SORT_FLAG_CASE | SORT_STRING);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
 
         sort($expected, SORT_FLAG_CASE | SORT_NUMERIC);
         $data = $data->sortBy(['item'], SORT_FLAG_CASE | SORT_NUMERIC);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertEquals($expected, $data->pluck('item')->toArray());
+
+        setlocale(LC_ALL, 'en_US');
 
         $data = new $collection([['item' => 'Österreich'], ['item' => 'Oesterreich'], ['item' => 'Zeta']]);
         $expected = $data->pluck('item')->toArray();
 
         sort($expected);
         $data = $data->sortBy(['item']);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        $this->assertSame($expected, $data->pluck('item')->toArray());
 
-        sort($expected, SORT_LOCALE_STRING);
-        $data = $data->sortBy(['item'], SORT_LOCALE_STRING);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        if (php_version_compare('8.6', '>=')) {
+            usort($expected, [collator_create($defaultLocale), 'compare']);
+        } else {
+            sort($expected, SORT_LOCALE_STRING);
+        }
+
+        $data = $data->sortBy(['item'], $sortLocaleString);
+        $this->assertSame($expected, $data->pluck('item')->toArray());
 
         setlocale(LC_ALL, 'de_DE');
 
-        sort($expected, SORT_LOCALE_STRING);
-        $data = $data->sortBy(['item'], SORT_LOCALE_STRING);
-        $this->assertEquals($data->pluck('item')->toArray(), $expected);
+        if (php_version_compare('8.6', '>=')) {
+            usort($expected, [collator_create('de_DE'), 'compare']);
+        } else {
+            sort($expected, SORT_LOCALE_STRING);
+        }
+
+        $data = $data->sortBy(['item'], $sortLocaleString);
+        $this->assertSame($expected, $data->pluck('item')->toArray());
 
         setlocale(LC_ALL, $defaultLocale);
     }
@@ -3754,10 +3798,10 @@ class SupportCollectionTest extends TestCase
     {
         $data = new $collection([['rating' => 1, 'url' => '1'], ['rating' => 1, 'url' => '1'], ['rating' => 2, 'url' => '2']]);
 
-        $result = $data->groupBy([$this, 'sortByRating']);
+        $result = $data->groupBy($this->sortByRating(...));
         $this->assertEquals([1 => [['rating' => 1, 'url' => '1'], ['rating' => 1, 'url' => '1']], 2 => [['rating' => 2, 'url' => '2']]], $result->toArray());
 
-        $result = $data->groupBy([$this, 'sortByUrl']);
+        $result = $data->groupBy($this->sortByUrl(...));
         $this->assertEquals([1 => [['rating' => 1, 'url' => '1'], ['rating' => 1, 'url' => '1']], 2 => [['rating' => 2, 'url' => '2']]], $result->toArray());
     }
 
@@ -4869,6 +4913,24 @@ class SupportCollectionTest extends TestCase
     }
 
     #[DataProvider('collectionClassProvider')]
+    public function testSelectPreservesKeys($collection)
+    {
+        $data = new $collection([
+            ['id' => 10, 'name' => 'Taylor'],
+            ['id' => 20, 'name' => 'Jess'],
+        ]);
+
+        $this->assertSame([
+            10 => ['name' => 'Taylor'],
+            20 => ['name' => 'Jess'],
+        ], $data->keyBy('id')->select('name')->all());
+
+        $this->assertSame([
+            1 => ['name' => 'Jess'],
+        ], $data->filter(fn ($item) => $item['id'] === 20)->select('name')->all());
+    }
+
+    #[DataProvider('collectionClassProvider')]
     public function testSelectWithArrayAccess($collection)
     {
         $data = new $collection([
@@ -5213,6 +5275,15 @@ class SupportCollectionTest extends TestCase
 
         $data = new $collection([1, 2, 3]);
         $data->random(4);
+    }
+
+    #[DataProvider('collectionClassProvider')]
+    public function testRandomThrowsAnExceptionUsingGlobalFunctionName($collection)
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $data = new $collection([1, 2, 3]);
+        $data->random('count');
     }
 
     #[DataProvider('collectionClassProvider')]
@@ -6292,7 +6363,7 @@ class SupportCollectionTest extends TestCase
 
         $wrongType = new $collection;
         $data = $collection::make([new \Error, new \Error, $wrongType]);
-        $this->expectExceptionObject(new UnexpectedValueException(sprintf("Collection should only include [%s] items, but '%s' found at position %d.", \Throwable::class, get_class($wrongType), 2)));
+        $this->expectExceptionObject(new UnexpectedValueException(sprintf("Collection should only include [%s] items, but '%s' found at position %d.", \Throwable::class, $wrongType::class, 2)));
         $data->ensure(\Throwable::class);
     }
 
@@ -6304,7 +6375,7 @@ class SupportCollectionTest extends TestCase
 
         $wrongType = new $collection;
         $data = $collection::make([new \Error, new \Error, $wrongType]);
-        $this->expectExceptionObject(new UnexpectedValueException(sprintf('Collection should only include [%s] items, but \'%s\' found at position %d.', implode(', ', [\Throwable::class, 'int']), get_class($wrongType), 2)));
+        $this->expectExceptionObject(new UnexpectedValueException(sprintf('Collection should only include [%s] items, but \'%s\' found at position %d.', implode(', ', [\Throwable::class, 'int']), $wrongType::class, 2)));
         $data->ensure([\Throwable::class, 'int']);
     }
 
@@ -6519,11 +6590,8 @@ class SupportCollectionTest extends TestCase
 
 class TestSupportCollectionHigherOrderItem
 {
-    public $name;
-
-    public function __construct($name = 'taylor')
+    public function __construct(public $name = 'taylor')
     {
-        $this->name = $name;
     }
 
     public function uppercase()
@@ -6601,11 +6669,8 @@ class TestAccessorEloquentTestStub
 
 class TestArrayAccessImplementation implements ArrayAccess
 {
-    private $arr;
-
-    public function __construct($arr)
+    public function __construct(private $arr)
     {
-        $this->arr = $arr;
     }
 
     public function offsetExists($offset): bool
@@ -6639,11 +6704,8 @@ class TestJsonSerializeToStringObject implements JsonSerializable
 
 class TestCollectionMapIntoObject
 {
-    public $value;
-
-    public function __construct($value)
+    public function __construct(public $value)
     {
-        $this->value = $value;
     }
 }
 

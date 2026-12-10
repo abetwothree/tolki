@@ -92,9 +92,9 @@ describe("choose", () => {
         );
     });
 
-    // docs/php-parity/MessageSelector/choose.json, "choose-inline-keeps-form-feed"
-    it("keeps a form feed", () => {
-        expect(choose("{1}\x0Bone\f|[2,*] many", 1, "en")).toBe("one\f");
+    // docs/php-parity/MessageSelector/choose.json, "choose-inline-trims-form-feed"
+    it("trims a form feed, as PHP 8.6's trim() does", () => {
+        expect(choose("{1}\x0Bone\f|[2,*] many", 1, "en")).toBe("one");
     });
 
     // docs/php-parity/MessageSelector/choose.json, "choose-inline-spans-lines"
@@ -102,9 +102,41 @@ describe("choose", () => {
         expect(choose("{1}a\r\nb|[2,*]c", 1, "en")).toBe("a\r\nb");
     });
 
-    // docs/php-parity/MessageSelector/choose.json, "choose-condition-with-spaces-is-text"
-    it("reads a condition with spaces as text", () => {
-        expect(choose("{ 1 } one|many", 1, "en")).toBe("{ 1 } one");
+    // docs/php-parity/MessageSelector/choose.json, "choose-condition-with-spaces-matches"
+    it("reads a condition padded with spaces", () => {
+        expect(choose("{ 1 } one|many", 1, "en")).toBe("one");
+    });
+
+    // docs/php-parity/MessageSelector/choose.json, "choose-condition-leading-spaces"
+    it("reads a condition after leading spaces", () => {
+        expect(choose("  {1} one|many", 1, "en")).toBe("one");
+    });
+
+    // docs/php-parity/MessageSelector/choose.json, "choose-condition-inner-comma-space-is-text"
+    it("reads a condition with a space beside its comma as text", () => {
+        expect(choose("{1 , 3} one|many", 2, "en")).toBe("many");
+    });
+
+    // docs/php-parity/MessageSelector/choose.json, "choose-condition-after-nbsp-is-text"
+    it("reads a condition after a non-breaking space as text", () => {
+        const nbsp = String.fromCharCode(0xa0);
+
+        expect(choose(`${nbsp}{1} one|many`, 1, "en")).toBe(`${nbsp}{1} one`);
+    });
+
+    // docs/php-parity/MessageSelector/choose.json, "choose-condition-padded-with-newlines"
+    it("reads a condition padded with newlines", () => {
+        expect(choose("{\n1\n}one|many", 1, "en")).toBe("one");
+    });
+
+    // docs/php-parity/MessageSelector/choose.json, "choose-condition-after-vertical-tab"
+    it("reads a condition after a vertical tab", () => {
+        expect(choose("\x0B{1} one|many", 1, "en")).toBe("one");
+    });
+
+    // docs/php-parity/MessageSelector/choose.json, "choose-strip-keeps-text-padding"
+    it("strips a padded condition but keeps the spaces around its text", () => {
+        expect(choose("{5} a| [2,4] b |c", 9, "en")).toBe(" b ");
     });
 
     // docs/php-parity/MessageSelector/choose.json, "choose-non-ascii-digit-is-text"

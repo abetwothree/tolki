@@ -1221,7 +1221,7 @@ Each interface holds one part of the model:
 
 - **`User`**: the columns. The enum columns `role` and `membership_level` use the enum's `{Enum}Type` union, which is how Eloquent serializes a backed enum to JSON. `settings` is an inline object type from a [`#[TsCasts]`](#tscasts) override.
 - **`UserResource`**: the same columns, with each enum column typed as a resolved enum instance. See [Enum-Typed Columns](#enum-typed-columns-modelresource).
-- **`UserMutators`**: the accessors, new-style `Attribute` or old-style `getXAttribute()`. Each accessor's PHPDoc description becomes a JSDoc comment. See [PHPDoc Descriptions](#phpdoc-descriptions).
+- **`UserMutators`**: the accessors, new-style `Attribute` or old-style `getXAttribute()`. Each accessor's PHPDoc description becomes a JSDoc comment. See [PHPDoc Descriptions](#phpdoc-descriptions-1).
 - **`UserRelations`**: every relation, including polymorphic ones and framework relations such as `notifications`, which is imported from a generated `illuminate/notifications` directory. Each relation also gets a `_count` and an `_exists` property, matching Laravel's [`withCount`](https://laravel.com/docs/eloquent-relationships#counting-related-models) and `withExists`.
 - **`UserAll` and `UserAllResource`**: the interfaces combined. `UserAll` is generated when the model has accessors or relations. `UserAllResource` is generated whenever the model has an enum-typed property, even with no accessors or relations.
 
@@ -2332,7 +2332,7 @@ The [Laravel TypeScript Publisher](https://github.com/abetwothree/laravel-ts-pub
 
 Use it when your frontend reads JSON from API resources. Each publish regenerates the interface from `toArray()`, so you don't maintain a second, hand-written type. A resource whose keys follow the value of another key it sends publishes a type alias instead, as [Discriminated Unions](#discriminated-unions) describes.
 
-By default, the package looks for resources in the `app/Http/Resources` directory. To change that, see [Filtering & Excluding](#filtering--excluding).
+By default, the package looks for resources in the `app/Http/Resources` directory. To change that, see [Filtering & Excluding](#filtering--excluding-1).
 
 Resources need the `@tolki/ts` runtime package only when they use `EnumResource::make()`, which publishes that package's `AsEnum<typeof Enum>` type. See [Installing `@tolki/ts`](https://tolki.abe.dev/ts/index.html#installing-tolki-ts) and [Enums](https://tolki.abe.dev/ts/enums.html).
 
@@ -2527,7 +2527,7 @@ Laravel's conditional methods publish optional properties (`?`), because the key
 | `$this->whenPivotLoadedAs('accessor', 'table')`           | The pivot is loaded under a custom accessor | `unknown`                                                                                                                              |
 | `$this->transform($value, $callback)`                     | `$value` is filled                          | `$callback`'s return type                                                                                                              |
 
-To see when `whenLoaded()` or a resource built around a relation adds `| null`, read [Nullable Relations](#nullable-relations).
+To see when `whenLoaded()` or a resource built around a relation adds `| null`, read [Nullable Relations](#nullable-relations-1).
 
 ##### `unless()` Is `when()` With the Condition Negated
 
@@ -2612,7 +2612,7 @@ The closure's return type becomes the property's type:
 'has_comments' => $this->whenExistsLoaded('comments', fn ($exists) => $exists), // has_comments?: boolean
 ```
 
-Here `author` is a relation that can't load `null`. When a relation is loaded as `null`, Laravel returns `null` without calling the closure, so a relation that can load `null` publishes `author_name?: string | null`. A `whenAggregated()` closure works the same way when its function is a string literal other than `'count'`, because SQL returns `NULL` for that aggregate over no rows. So `fn ($max) => ['max' => $max]` publishes `{ max: number } | null`, unless an accessor or `@property` on your model types the attribute without `null`. A closure that hands the relation to a resource's `collection()` adds `| null` only for a to-one relation that can load `null`. See [Nullable Relations](#nullable-relations) for which relations can load `null`.
+Here `author` is a relation that can't load `null`. When a relation is loaded as `null`, Laravel returns `null` without calling the closure, so a relation that can load `null` publishes `author_name?: string | null`. A `whenAggregated()` closure works the same way when its function is a string literal other than `'count'`, because SQL returns `NULL` for that aggregate over no rows. So `fn ($max) => ['max' => $max]` publishes `{ max: number } | null`, unless an accessor or `@property` on your model types the attribute without `null`. A closure that hands the relation to a resource's `collection()` adds `| null` only for a to-one relation that can load `null`. See [Nullable Relations](#nullable-relations-1) for which relations can load `null`.
 
 ##### `whenHas()`, `whenAppended()`, and `whenExistsLoaded()` Type From the Value You Pass
 
@@ -2737,7 +2737,7 @@ tags?: TagResource[];
 owner: UserResource | null;
 ```
 
-Inside another resource, Laravel sends a nested resource whose payload is `null` as `null`. So a resource built around a relation that can load `null` adds `| null`, as [Nullable Relations](#nullable-relations) describes. When the foreign key isn't nullable, `author` and `owner` publish `UserResource` without it. A list of resources, such as `tags`, never adds `| null`.
+Inside another resource, Laravel sends a nested resource whose payload is `null` as `null`. So a resource built around a relation that can load `null` adds `| null`, as [Nullable Relations](#nullable-relations-1) describes. When the foreign key isn't nullable, `author` and `owner` publish `UserResource` without it. A list of resources, such as `tags`, never adds `| null`.
 
 A resource built around a literal `null`, such as `new UserResource(null)`, publishes `null`.
 
@@ -2783,7 +2783,7 @@ owner_guessed?: UserResource; // the guessed UserResource is published
 attachment?: unknown; // AttachmentResource exists, but has #[TsExclude]
 ```
 
-Here `owner` can't load `null`. On a relation that can, `owner_guessed` publishes `UserResource | null`, as does `$this->owner?->toResource()`. See [Nullable Relations](#nullable-relations).
+Here `owner` can't load `null`. On a relation that can, `owner_guessed` publishes `UserResource | null`, as does `$this->owner?->toResource()`. See [Nullable Relations](#nullable-relations-1).
 
 A resource you name yourself is always used, even when this package doesn't publish it. That covers a class argument, `#[UseResource]` or `#[UseResourceCollection]`, and a collection's `#[Collects]` or `$collects`. When no resource matches at all, the property publishes `unknown`.
 
@@ -5965,7 +5965,7 @@ Broadcast events don't need the `@tolki/ts` runtime. The output is plain TypeScr
 
 Unlike [broadcast channels](https://tolki.abe.dev/ts/broadcast-channels.html), events are published one class at a time, like [enums](https://tolki.abe.dev/ts/enums.html), [models](https://tolki.abe.dev/ts/models.html) and [form requests](https://tolki.abe.dev/ts/form-requests.html). The output follows these rules:
 
-- **Discovery**: the package finds every class in `app/Events` that implements `ShouldBroadcast` or `ShouldBroadcastNow`. You can add directories and filter classes, as [Filtering & Excluding](#filtering--excluding) shows.
+- **Discovery**: the package finds every class in `app/Events` that implements `ShouldBroadcast` or `ShouldBroadcastNow`. You can add directories and filter classes, as [Filtering & Excluding](#filtering--excluding-2) shows.
 - **Payload**: each event's interface comes from its `broadcastWith()` method or its public properties. See [Broadcast Data](#broadcast-data).
 - **One file per event**: the directory mirrors the event's namespace, as for models and enums, and the file keeps the class name, so `App\Events\OrderShipped` becomes `app/events/OrderShipped.ts`.
 - **Index file**: every event also lands in one `broadcast-events.ts` index. See [The Combined Index File](#the-combined-index-file-broadcast-eventsts).
@@ -6012,7 +6012,7 @@ The interface follows these rules:
 - **Optional properties**: a property declared in the class body with a type and no default, such as `public string $label;` set in the constructor, is optional (`label?: string`). `json_encode()` leaves out a typed property that was never assigned, and the package can't see an assignment in the constructor. So a property your constructor always sets still gets the `?`. Give it a default, or promote it, to make it required.
 - **Nullable properties**: a nullable property is typed `| null`. Nullability alone never makes a key optional.
 
-In this example, three things come from a `#[TsCasts]` override on the class: `trackingNumber`'s template-literal type, `metadata`'s `Record<string, unknown>` type and the `?` on `metadata`. [Overriding Property Types With `#[TsCasts]`](#overriding-property-types-with-tscasts) shows the override. Without it, the two properties would have their inferred types (`string` and `unknown[] | null`), and `metadata` would be required.
+In this example, three things come from a `#[TsCasts]` override on the class: `trackingNumber`'s template-literal type, `metadata`'s `Record<string, unknown>` type and the `?` on `metadata`. [Overriding Property Types With `#[TsCasts]`](#overriding-property-types-with-tscasts-1) shows the override. Without it, the two properties would have their inferred types (`string` and `unknown[] | null`), and `metadata` would be required.
 
 ### Broadcast Data
 
@@ -6214,7 +6214,7 @@ export interface PostPinned {
 }
 ```
 
-The event's own JSON joins the type only when the package knows it. An event `make:event` generates uses `InteractsWithSockets`, whose untyped `$socket` property leaves that JSON unknown, so a key that can send such an event publishes `unknown`. Pass a default that returns a value, as `with_default` does, or type the key with [`#[TsCasts]`](#overriding-property-types-with-tscasts).
+The event's own JSON joins the type only when the package knows it. An event `make:event` generates uses `InteractsWithSockets`, whose untyped `$socket` property leaves that JSON unknown, so a key that can send such an event publishes `unknown`. Pass a default that returns a value, as `with_default` does, or type the key with [`#[TsCasts]`](#overriding-property-types-with-tscasts-1).
 
 A resource built around the call, such as `UserResource::make($this->when(…))`, is always sent too, so it publishes required.
 
@@ -6838,7 +6838,7 @@ A class with `#[TsExclude]` is skipped before anything else happens. The package
 
 On a method, accessor, relation, or action, the attribute removes only that member. The rest of the class publishes as usual.
 
-To leave out classes without adding the attribute, use the feature's filtering config instead, such as `models.excluded`. See [Configuration Reference](#configuration-reference) below.
+To leave out classes without adding the attribute, use the feature's filtering config instead, such as `models.excluded`. See [Configuration Reference](#configuration-reference-8) below.
 
 Broadcast channels don't support `#[TsExclude]`. A channel is a name string from `routes/channels.php`, not a PHP class, so there's nothing to put the attribute on. See [Broadcast Channels](https://tolki.abe.dev/ts/broadcast-channels.html#no-per-channel-attributes) for how to leave a channel out.
 
@@ -7977,7 +7977,7 @@ With `inertia.enabled` on (the default), the package builds the file from your m
 - **`EnumResource` ternaries and `null`**: each arm of a ternary or `match` is typed as Laravel sends it, in page props and shared data alike. Wrapping two different enums publishes `AsEnum<typeof Role> | AsEnum<typeof Status>`, and a wrap beside a bare case publishes `AsEnum<typeof Role> | StatusType`. Two enums that share a class name keep their own names, as in `AsEnum<typeof EnumsStatus> | AsEnum<typeof CrmStatus>`. A wrapped collection beside a bare case publishes `{ data: AsEnum<typeof Status>[] } | StatusType`. A wrap around an enum that may be `null` publishes `AsEnum<typeof Status> | never[]`, because Inertia sends `[]` for it, not `null`. Tell the two apart with `Array.isArray()`.
 - **Enum cases**: a bare case, such as `'defaultStatus' => Status::Draft`, is typed as the enum's type alias (`defaultStatus: StatusType`), which matches the value Laravel sends for a backed enum. The file imports the alias for you.
 - **Classes with `#[TsType]`**: a value of a class that has or inherits a `#[TsType]` is typed as that type, with its import, in shared data and page props alike. See [Custom Types](https://tolki.abe.dev/ts/custom-types.html).
-- **`errors`**: left out. `@inertiajs/core` already types `page.props.errors` as `Errors & ErrorBag`, and [`errorValueType`](#anatomy-of-the-generated-file) sharpens it. A `#[TsCasts]` or `@return` docblock entry named `errors` still adds one if you want it.
+- **`errors`**: left out. `@inertiajs/core` already types `page.props.errors` as `Errors & ErrorBag`, and [`errorValueType`](#anatomy-of-the-generated-file-1) sharpens it. A `#[TsCasts]` or `@return` docblock entry named `errors` still adds one if you want it.
 - **The output file**: the result is written to `inertia-config.d.ts`. Set `inertia.augmentation_filename` to change the name.
 
 `auth()->id()` and `Auth::id()` publish the type of the column the auth model identifies users by, with `| null`. That's the model's key, such as `number | null`, unless the model's `getAuthIdentifierName()` returns a literal column name. A model whose `getAuthIdentifierName()` returns `'email'` publishes `string | null`. An identifier column cast to an enum publishes `unknown`.

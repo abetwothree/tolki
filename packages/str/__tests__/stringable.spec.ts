@@ -1598,6 +1598,74 @@ describe("Stringable basic delegation", () => {
         });
     });
 
+    describe("isBlank", () => {
+        it("test is blank", () => {
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-empty"
+            expect(Str.of("").isBlank()).toBe(true);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-spaces"
+            expect(Str.of("   ").isBlank()).toBe(true);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-trim-default-set"
+            expect(Str.of("\t\n\r\0\x0B").isBlank()).toBe(true);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-form-feed"
+            expect(Str.of("\f").isBlank()).toBe(true);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-null"
+            expect(Str.of().isBlank()).toBe(true);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-stripped-tags-only-spaces"
+            expect(Str.of("<p>   </p>").stripTags().isBlank()).toBe(true);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-zero"
+            expect(Str.of("0").isBlank()).toBe(false);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-letter"
+            expect(Str.of("A").isBlank()).toBe(false);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-stripped-tags-text"
+            expect(Str.of("<p>Hello</p>").stripTags().isBlank()).toBe(false);
+        });
+
+        it("keeps a Unicode space that PHP's trim() keeps", () => {
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-no-break-space"
+            expect(Str.of(String.fromCharCode(0xa0)).isBlank()).toBe(false);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-zero-width-space"
+            expect(Str.of(String.fromCharCode(0x200b)).isBlank()).toBe(false);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-byte-order-mark"
+            expect(Str.of(String.fromCharCode(0xfeff)).isBlank()).toBe(false);
+            // docs/php-parity/Stringable/isBlank.json, "is-blank-next-line"
+            expect(Str.of(String.fromCharCode(0x85)).isBlank()).toBe(false);
+        });
+    });
+
+    describe("isNotBlank", () => {
+        it("test is not blank", () => {
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-empty"
+            expect(Str.of("").isNotBlank()).toBe(false);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-spaces"
+            expect(Str.of("   ").isNotBlank()).toBe(false);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-trim-default-set"
+            expect(Str.of("\t\n\r\0\x0B").isNotBlank()).toBe(false);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-form-feed"
+            expect(Str.of("\f").isNotBlank()).toBe(false);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-null"
+            expect(Str.of().isNotBlank()).toBe(false);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-stripped-tags-only-spaces"
+            expect(Str.of("<p>   </p>").stripTags().isNotBlank()).toBe(false);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-zero"
+            expect(Str.of("0").isNotBlank()).toBe(true);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-letter"
+            expect(Str.of("A").isNotBlank()).toBe(true);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-stripped-tags-text"
+            expect(Str.of("<p>Hello</p>").stripTags().isNotBlank()).toBe(true);
+        });
+
+        it("keeps a Unicode space that PHP's trim() keeps", () => {
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-no-break-space"
+            expect(Str.of(String.fromCharCode(0xa0)).isNotBlank()).toBe(true);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-zero-width-space"
+            expect(Str.of(String.fromCharCode(0x200b)).isNotBlank()).toBe(true);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-byte-order-mark"
+            expect(Str.of(String.fromCharCode(0xfeff)).isNotBlank()).toBe(true);
+            // docs/php-parity/Stringable/isNotBlank.json, "is-not-blank-next-line"
+            expect(Str.of(String.fromCharCode(0x85)).isNotBlank()).toBe(true);
+        });
+    });
+
     describe("toInteger", () => {
         it("Laravel tests", () => {
             expect(Str.of("10").toInteger()).toBe(10);

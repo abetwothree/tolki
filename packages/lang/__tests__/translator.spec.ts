@@ -1,7 +1,7 @@
 import type { LangLines } from "@tolki/lang";
 import { localeTag, normalizeLocale, Translator } from "@tolki/lang";
 import { InvalidArgumentException } from "@tolki/utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { mergeLocaleLines } from "../src/translator.js";
 
@@ -788,6 +788,107 @@ describe("Translator", () => {
                     "pt_BR",
                 ).choice("g.a", 0),
             ).toBe("many");
+        });
+
+        // docs/php-parity/Translator/choice.json, "choice-determined-locale-group-zero"
+        it("chooses by the first determined locale that has the key", () => {
+            const translator = new Translator(
+                {
+                    fr: { messages: { apples: "une|des" } },
+                    en: { messages: {} },
+                },
+                "fr_CA",
+            );
+            translator.setFallback("en");
+            translator.determineLocalesUsing((locales) => [...locales, "fr"]);
+
+            expect(translator.choice("messages.apples", 0)).toBe("une");
+        });
+
+        // docs/php-parity/Translator/choice.json, "choice-determined-locale-group-two"
+        it("chooses the plural form by the determined locale", () => {
+            const translator = new Translator(
+                {
+                    fr: { messages: { apples: "une|des" } },
+                    en: { messages: {} },
+                },
+                "fr_CA",
+            );
+            translator.setFallback("en");
+            translator.determineLocalesUsing((locales) => [...locales, "fr"]);
+
+            expect(translator.choice("messages.apples", 2)).toBe("des");
+        });
+
+        // docs/php-parity/Translator/choice.json, "choice-determined-locale-json-zero"
+        it("reads a JSON line from the first determined locale that has it", () => {
+            const translator = new Translator(
+                { fr: { apples: "une pomme|des pommes" }, en: {} },
+                "fr_CA",
+            );
+            translator.setFallback("en");
+            translator.determineLocalesUsing((locales) => [...locales, "fr"]);
+
+            expect(translator.choice("apples", 0)).toBe("une pomme");
+        });
+
+        // docs/php-parity/Translator/choice.json, "choice-tries-only-the-determined-locales"
+        it("tries the requested locale, then only the determined locales", () => {
+            const translator = new Translator(
+                { de: { messages: { apples: "ein|viele" } } },
+                "en",
+            );
+            translator.determineLocalesUsing(() => ["de"]);
+
+            expect(translator.choice("messages.apples", 0)).toBe("viele");
+        });
+
+        // docs/php-parity/Translator/choice.json, "choice-tries-the-requested-locale-first"
+        it("tries the requested locale first when the resolver drops it", () => {
+            const translator = new Translator(
+                {
+                    fr: { messages: { apples: "une|des" } },
+                    de: { messages: { apples: "ein|viele" } },
+                },
+                "fr",
+            );
+            translator.determineLocalesUsing(() => ["de"]);
+
+            expect(translator.choice("messages.apples", 0)).toBe("ein");
+        });
+
+        // docs/php-parity/Translator/choice.json, "choice-without-resolver-keeps-key"
+        it("keeps the key when no determined locale has it", () => {
+            const translator = withFallback(
+                {
+                    fr: { messages: { apples: "une|des" } },
+                    en: { messages: {} },
+                },
+                "fr_CA",
+                "en",
+            );
+
+            expect(translator.choice("messages.apples", 0)).toBe(
+                "messages.apples",
+            );
+        });
+
+        // docs/php-parity/Translator/choice.json, "choice-determined-locale-group-zero"
+        it("does not report a missing key for a candidate locale it skips", () => {
+            const missing = vi.fn();
+            const translator = new Translator(
+                {
+                    fr: { messages: { apples: "une|des" } },
+                    en: { messages: {} },
+                },
+                "fr_CA",
+            );
+            translator.setFallback("en");
+            translator.determineLocalesUsing((locales) => [...locales, "fr"]);
+            translator.handleMissingKeysUsing(missing);
+
+            expect(translator.choice("messages.apples", 0)).toBe("une");
+            expect(missing).not.toHaveBeenCalled();
         });
     });
 

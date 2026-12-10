@@ -475,16 +475,19 @@ export function githubSlug(text: string): string {
 }
 
 /**
- * Rewrite in-page `](#slug)` links from VitePress slugs to GitHub's, so they scroll on GitHub and npm.
+ * Gives each heading the anchor GitHub and npm give it, numbering past the anchors already taken.
  *
- * @param content - Markdown with VitePress anchors.
- * @returns The content with each matching in-page link pointing at the GitHub slug.
+ * @param markdown - Markdown whose headings to slug.
+ * @param used - Anchors taken earlier in the README; each new one is added to it.
+ * @returns Each heading's VitePress slug mapped to its GitHub anchor.
  */
-export function rewriteAnchorsForGitHub(content: string): string {
+function claimGitHubSlugs(
+    markdown: string,
+    used: Set<string>,
+): Map<string, string> {
     const slugs = new Map<string, string>();
-    const used = new Set<string>();
 
-    for (const heading of parseHeadings(content)) {
+    for (const heading of parseHeadings(markdown)) {
         const base = githubSlug(heading.text);
         let slug = base;
 
@@ -496,6 +499,21 @@ export function rewriteAnchorsForGitHub(content: string): string {
         slugs.set(heading.slug, slug);
     }
 
+    return slugs;
+}
+
+/**
+ * Rewrite in-page `](#slug)` links from VitePress slugs to GitHub's, so they scroll on GitHub and npm.
+ *
+ * @param content - Markdown with VitePress anchors.
+ * @param used - Anchors taken earlier in the README; the page's own are added to it.
+ * @returns The content with each matching in-page link pointing at the GitHub slug.
+ */
+export function rewriteAnchorsForGitHub(
+    content: string,
+    used: Set<string> = new Set(),
+): string {
+    const slugs = claimGitHubSlugs(content, used);
     let marker: string | null = null;
 
     return content
@@ -540,12 +558,14 @@ export function rewriteAnchorsForGitHub(content: string): string {
  *   every tab.
  * @param docsRoot - Directory the doc files resolve against. Defaults to
  *   docs/vitepress/.
+ * @param used - Anchors the README takes before these pages; the pages' own are added to it.
  * @returns Assembled and cleaned markdown content.
  */
 export function assembleDocsContent(
     docFiles: string[],
     packageName?: string,
     docsRoot?: string,
+    used: Set<string> = new Set(),
 ): string {
     const docsDir = docsRoot ?? path.join(MONOREPO_ROOT, "docs", "vitepress");
     const sections: string[] = [];
@@ -566,8 +586,9 @@ export function assembleDocsContent(
         const docDir = docFile.includes("/")
             ? docFile.slice(0, docFile.lastIndexOf("/"))
             : "";
+        // GitHub numbers a repeated heading across the whole README, so the pages share one set of anchors.
         const cleaned = stripVitepressSyntax(
-            rewriteAnchorsForGitHub(raw),
+            rewriteAnchorsForGitHub(raw, used),
             docDir,
         );
 
@@ -597,13 +618,6 @@ export function buildReadme(pkg: PackageInfo): boolean {
     }
 
     const readme = fs.readFileSync(pkg.readmePath, "utf-8");
-    const docsContent = assembleDocsContent(pkg.docFiles, pkg.name);
-
-    if (docsContent.length === 0) {
-        console.error(`  ❌ No documentation content assembled`);
-        return false;
-    }
-
     const startIndex = readme.indexOf(SENTINEL_START);
 
     let manualContent: string;
@@ -614,6 +628,22 @@ export function buildReadme(pkg: PackageInfo): boolean {
     } else {
         // Keep everything before the sentinel
         manualContent = readme.slice(0, startIndex).trimEnd();
+    }
+
+    const used = new Set<string>();
+
+    claimGitHubSlugs(manualContent, used);
+
+    const docsContent = assembleDocsContent(
+        pkg.docFiles,
+        pkg.name,
+        undefined,
+        used,
+    );
+
+    if (docsContent.length === 0) {
+        console.error(`  ❌ No documentation content assembled`);
+        return false;
     }
 
     const assembled = [

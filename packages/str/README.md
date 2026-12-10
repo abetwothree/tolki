@@ -1974,10 +1974,1876 @@ const result = of("Laravel").upper();
 
 ## Tolki Stringable Utilities List
 
-### Stringable utilities list
+### Stringable Utilities List
 
-The documentation for fluent string utilities is in the works. In the meantime, I recommend checking out the Laravel documentation for [Fluent strings](https://laravel.com/docs/12.x/strings#fluent-strings-method-list) since the JavaScript utilities are designed to mirror the Laravel ones as closely as possible.
+`of(value)` returns a `Stringable` (so does `str(value)`), an object holding a string whose methods chain. Each method below has the same name as its Laravel `Stringable` counterpart and follows its behavior. Where a method differs, its section says how.
 
-You're also welcomed to checkout the [source code](https://github.com/abetwothree/tolki/blob/master/packages/str/src/stringable/index.ts) for the list of available utilities.
+[after](#after-1) [afterLast](#afterlast-1) [apa](#apa-1) [append](#append) [ascii](#ascii-1) [basename](#basename) [before](#before-1) [beforeLast](#beforelast-1) [between](#between-1) [betweenFirst](#betweenfirst-1) [camel](#camel-1) [charAt](#charat-1) [chopEnd](#chopend-1) [chopStart](#chopstart-1) [contains](#contains-1) [containsAll](#containsall-1) [convertCase](#convertcase) [counted](#counted-1) [deduplicate](#deduplicate-1) [dirname](#dirname) [doesntContain](#doesntcontain-1) [doesntEndWith](#doesntendwith-1) [doesntStartWith](#doesntstartwith-1) [dump](#dump) [endsWith](#endswith-1) [exactly](#exactly) [excerpt](#excerpt-1) [explode](#explode) [finish](#finish-1) [fromBase64](#frombase64-1) [headline](#headline-1) [initials](#initials-1) [inlineMarkdown](#inlinemarkdown-1) [is](#is-1) [isAscii](#isascii-1) [isBlank](#isblank) [isEmpty](#isempty) [isJson](#isjson-1) [isMatch](#ismatch-1) [isNotBlank](#isnotblank) [isNotEmpty](#isnotempty) [isUlid](#isulid-1) [isUrl](#isurl-1) [isUuid](#isuuid-1) [jsonSerialize](#jsonserialize) [kebab](#kebab-1) [lcfirst](#lcfirst-1) [length](#length-1) [limit](#limit-1) [lower](#lower-1) [ltrim](#ltrim-1) [markdown](#markdown-1) [mask](#mask-1) [match](#match-1) [matchAll](#matchall-1) [newLine](#newline) [numbers](#numbers-1) [padBoth](#padboth-1) [padLeft](#padleft-1) [padRight](#padright-1) [pascal](#pascal-1) [pipe](#pipe) [plural](#plural-1) [pluralPascal](#pluralpascal-1) [pluralStudly](#pluralstudly-1) [position](#position-1) [prepend](#prepend) [remove](#remove-1) [repeat](#repeat-1) [replace](#replace-1) [replaceArray](#replacearray-1) [replaceEnd](#replaceend-1) [replaceFirst](#replacefirst-1) [replaceLast](#replacelast-1) [replaceMatches](#replacematches-1) [replaceStart](#replacestart-1) [reverse](#reverse-1) [rtrim](#rtrim-1) [scan](#scan) [singular](#singular-1) [slug](#slug-1) [snake](#snake-1) [split](#split) [squish](#squish-1) [start](#start-1) [startsWith](#startswith-1) [stripTags](#striptags-1) [studly](#studly-1) [substr](#substr-1) [substrCount](#substrcount-1) [substrReplace](#substrreplace-1) [swap](#swap-1) [take](#take-1) [test](#test) [title](#title-1) [toBase64](#tobase64-1) [toBoolean](#toboolean) [toDate](#todate) [toFloat](#tofloat) [toInteger](#tointeger) [toString](#tostring) [transliterate](#transliterate-1) [trim](#trim-1) [ucfirst](#ucfirst-1) [ucsplit](#ucsplit-1) [ucwords](#ucwords-1) [unless](#unless) [unwrap](#unwrap-1) [upper](#upper-1) [value](#value) [when](#when) [whenContains](#whencontains) [whenContainsAll](#whencontainsall) [whenDoesntEndWith](#whendoesntendwith) [whenEmpty](#whenempty) [whenEndsWith](#whenendswith) [whenExactly](#whenexactly) [whenIs](#whenis) [whenIsAscii](#whenisascii) [whenIsUlid](#whenisulid) [whenIsUuid](#whenisuuid) [whenNotEmpty](#whennotempty) [whenNotExactly](#whennotexactly) [whenStartsWith](#whenstartswith) [whenTest](#whentest) [wordCount](#wordcount-1) [words](#words-1) [wordWrap](#wordwrap-1) [wrap](#wrap-1)
+
+### Stringable Utilities Details
+
+#### after
+
+Return the remainder of a string after the first occurrence of a given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").after("This is").toString();
+// => " my name"
+```
+
+Fluent form of [`after()`](https://tolki.abe.dev/strings/string-utilities-list.html#after).
+
+#### afterLast
+
+Return the remainder of a string after the last occurrence of a given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("App\\Http\\Controllers\\Controller").afterLast("\\").toString();
+// => "Controller"
+```
+
+Fluent form of [`afterLast()`](https://tolki.abe.dev/strings/string-utilities-list.html#afterlast).
+
+#### apa
+
+Convert the given string to APA-style title case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("a nice title uses the correct case").apa().toString();
+// => "A Nice Title Uses the Correct Case"
+```
+
+Fluent form of [`apa()`](https://tolki.abe.dev/strings/string-utilities-list.html#apa).
+
+#### append
+
+Append the given values to the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").append(" Otwell").toString();
+// => "Taylor Otwell"
+```
+
+#### ascii
+
+Transliterate a UTF-8 value to ASCII.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("ü").ascii().toString();
+// => "u"
+```
+
+Fluent form of [`ascii()`](https://tolki.abe.dev/strings/string-utilities-list.html#ascii).
+
+#### basename
+
+Get the trailing name component of the path.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("/foo/bar/baz").basename().toString();
+// => "baz"
+
+of("/foo/bar/baz.jpg").basename(".jpg").toString();
+// => "baz"
+```
+
+#### before
+
+Get the portion of a string before the first occurrence of a given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").before("my name").toString();
+// => "This is "
+```
+
+Fluent form of [`before()`](https://tolki.abe.dev/strings/string-utilities-list.html#before).
+
+#### beforeLast
+
+Get the portion of a string before the last occurrence of a given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").beforeLast("is").toString();
+// => "This "
+```
+
+Fluent form of [`beforeLast()`](https://tolki.abe.dev/strings/string-utilities-list.html#beforelast).
+
+#### between
+
+Get the portion of a string between two given values.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").between("This", "name").toString();
+// => " is my "
+```
+
+Fluent form of [`between()`](https://tolki.abe.dev/strings/string-utilities-list.html#between).
+
+#### betweenFirst
+
+Get the smallest possible portion of a string between two given values.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("[a] bc [d]").betweenFirst("[", "]").toString();
+// => "a"
+```
+
+Fluent form of [`betweenFirst()`](https://tolki.abe.dev/strings/string-utilities-list.html#betweenfirst).
+
+#### camel
+
+Convert a value to camel case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo_bar").camel().toString();
+// => "fooBar"
+```
+
+Fluent form of [`camel()`](https://tolki.abe.dev/strings/string-utilities-list.html#camel).
+
+#### charAt
+
+Get the character at the specified index.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name.").charAt(6);
+// => "s"
+```
+
+Fluent form of [`charAt()`](https://tolki.abe.dev/strings/string-utilities-list.html#charat).
+
+#### chopEnd
+
+Remove the given string if it exists at the end of the current string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("https://laravel.com").chopEnd(".com").toString();
+// => "https://laravel"
+
+of("http://laravel.com").chopEnd([".com", ".io"]).toString();
+// => "http://laravel"
+```
+
+Fluent form of [`chopEnd()`](https://tolki.abe.dev/strings/string-utilities-list.html#chopend).
+
+#### chopStart
+
+Remove the given string if it exists at the start of the current string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("https://laravel.com").chopStart("https://").toString();
+// => "laravel.com"
+
+of("http://laravel.com").chopStart(["https://", "http://"]).toString();
+// => "laravel.com"
+```
+
+Fluent form of [`chopStart()`](https://tolki.abe.dev/strings/string-utilities-list.html#chopstart).
+
+#### contains
+
+Determine if a given string contains a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").contains("my");
+// => true
+
+of("This is my name").contains(["my", "foo"]);
+// => true
+
+of("This is my name").contains("MY", true);
+// => true
+```
+
+Fluent form of [`contains()`](https://tolki.abe.dev/strings/string-utilities-list.html#contains).
+
+#### containsAll
+
+Determine if a given string contains all array values.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").containsAll(["my", "name"]);
+// => true
+
+of("This is my name").containsAll(["MY", "NAME"], true);
+// => true
+```
+
+Fluent form of [`containsAll()`](https://tolki.abe.dev/strings/string-utilities-list.html#containsall).
+
+#### convertCase
+
+Convert the case of a string.
+
+```javascript
+import { of, CaseTypes } from "@tolki/str";
+
+of("Hello World").convertCase(CaseTypes.upper).toString();
+// => "HELLO WORLD"
+```
+
+#### counted
+
+Get the plural form of an English word with the count prepended.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("order").counted(1).toString();
+// => "1 order"
+
+of("order").counted(1000).toString();
+// => "1,000 orders"
+```
+
+Fluent form of [`counted()`](https://tolki.abe.dev/strings/string-utilities-list.html#counted).
+
+#### deduplicate
+
+Replace consecutive instances of a given character with a single character.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("The   Laravel   Framework").deduplicate().toString();
+// => "The Laravel Framework"
+
+of("The---Laravel---Framework").deduplicate("-").toString();
+// => "The-Laravel-Framework"
+```
+
+Fluent form of [`deduplicate()`](https://tolki.abe.dev/strings/string-utilities-list.html#deduplicate).
+
+#### dirname
+
+Get the parent directory's path.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("/foo/bar/baz").dirname().toString();
+// => "/foo/bar"
+
+of("/foo/bar/baz").dirname(2).toString();
+// => "/foo"
+```
+
+#### doesntContain
+
+Determine if a given string doesn't contain a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is name").doesntContain("my");
+// => true
+
+of("This is name").doesntContain(["my", "foo"]);
+// => true
+
+of("This is name").doesntContain("NAME", true);
+// => false
+```
+
+Fluent form of [`doesntContain()`](https://tolki.abe.dev/strings/string-utilities-list.html#doesntcontain).
+
+#### doesntEndWith
+
+Determine if a given string doesn't end with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").doesntEndWith("dog");
+// => true
+
+of("This is my name").doesntEndWith(["this", "foo"]);
+// => true
+
+of("This is my name").doesntEndWith(["name", "foo"]);
+// => false
+```
+
+Fluent form of [`doesntEndWith()`](https://tolki.abe.dev/strings/string-utilities-list.html#doesntendwith).
+
+#### doesntStartWith
+
+Determine if a given string doesn't start with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").doesntStartWith("That");
+// => true
+
+of("This is my name").doesntStartWith(["What", "That", "There"]);
+// => true
+```
+
+Fluent form of [`doesntStartWith()`](https://tolki.abe.dev/strings/string-utilities-list.html#doesntstartwith).
+
+#### dump
+
+Dump the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").dump();
+```
+
+#### endsWith
+
+Determine if a given string ends with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").endsWith("name");
+// => true
+
+of("This is my name").endsWith(["name", "foo"]);
+// => true
+
+of("This is my name").endsWith(["this", "foo"]);
+// => false
+```
+
+Fluent form of [`endsWith()`](https://tolki.abe.dev/strings/string-utilities-list.html#endswith).
+
+#### exactly
+
+Determine if the string is an exact match with the given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").exactly("Laravel");
+// => true
+```
+
+#### excerpt
+
+Extracts an excerpt from text that matches the first instance of a phrase.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").excerpt("my", { radius: 3 });
+// => "...is my na..."
+
+of("This is my name").excerpt("name", { radius: 3, omission: "(...) " });
+// => "(...) my name"
+```
+
+Fluent form of [`excerpt()`](https://tolki.abe.dev/strings/string-utilities-list.html#excerpt).
+
+#### explode
+
+Explode the string into an array.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo bar baz").explode(" ");
+// => ["foo", "bar", "baz"]
+```
+
+`explode` returns an array, where Laravel returns a collection.
+
+#### finish
+
+Cap a string with a single instance of a given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("this/string").finish("/").toString();
+// => "this/string/"
+
+of("this/string/").finish("/").toString();
+// => "this/string/"
+```
+
+Fluent form of [`finish()`](https://tolki.abe.dev/strings/string-utilities-list.html#finish).
+
+#### fromBase64
+
+Decode the Base64 encoded string.
+
+```javascript
+import { of } from "@tolki/str";
+
+String(of("TGFyYXZlbA==").fromBase64());
+// => "Laravel"
+```
+
+With `strict` set to `true`, input that is not valid Base64 returns `false`, where Laravel returns an empty string.
+
+Fluent form of [`fromBase64()`](https://tolki.abe.dev/strings/string-utilities-list.html#frombase64).
+
+#### headline
+
+Convert the given string to proper case for each word.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("taylor_otwell").headline().toString();
+// => "Taylor Otwell"
+
+of("EmailNotificationSent").headline().toString();
+// => "Email Notification Sent"
+```
+
+Fluent form of [`headline()`](https://tolki.abe.dev/strings/string-utilities-list.html#headline).
+
+#### initials
+
+Convert the given string to only its initials.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor Otwell").initials().upper().toString();
+// => "TO"
+```
+
+Fluent form of [`initials()`](https://tolki.abe.dev/strings/string-utilities-list.html#initials).
+
+#### inlineMarkdown
+
+Convert inline Markdown into HTML.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("**Laravel**").inlineMarkdown().toString();
+// => "<strong>Laravel</strong>"
+```
+
+Fluent form of [`inlineMarkdown()`](https://tolki.abe.dev/strings/string-utilities-list.html#inlinemarkdown).
+
+#### is
+
+Determine if a given string matches a given pattern.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foobar").is("foo*");
+// => true
+
+of("foobar").is("baz*");
+// => false
+```
+
+Fluent form of [`is()`](https://tolki.abe.dev/strings/string-utilities-list.html#is).
+
+#### isAscii
+
+Determine if a given string is 7 bit ASCII.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").isAscii();
+// => true
+
+of("ü").isAscii();
+// => false
+```
+
+Fluent form of [`isAscii()`](https://tolki.abe.dev/strings/string-utilities-list.html#isascii).
+
+#### isBlank
+
+Determine if the given string is blank. A string is blank when it is empty or only spaces, tabs or line breaks. A non-breaking space or a zero-width space is not blank.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("   ").isBlank();
+// => true
+
+of("<p> </p>").stripTags().isBlank();
+// => true
+
+of("0").isBlank();
+// => false
+
+of("\u00A0").isBlank();
+// => false
+```
+
+#### isEmpty
+
+Determine if the given string is empty.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("  ").trim().isEmpty();
+// => true
+
+of("Laravel").trim().isEmpty();
+// => false
+```
+
+#### isJson
+
+Determine if a given string is valid JSON.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("[1,2,3]").isJson();
+// => true
+
+of('{"first": "John", "last": "Doe"}').isJson();
+// => true
+
+of('{first: "John", last: "Doe"}').isJson();
+// => false
+```
+
+Fluent form of [`isJson()`](https://tolki.abe.dev/strings/string-utilities-list.html#isjson).
+
+#### isMatch
+
+Determine if a given string matches a given pattern.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo bar").isMatch("/foo (.*)/");
+// => true
+
+of("laravel").isMatch("/foo (.*)/");
+// => false
+```
+
+Fluent form of [`isMatch()`](https://tolki.abe.dev/strings/string-utilities-list.html#ismatch).
+
+#### isNotBlank
+
+Determine if the given string is not blank.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("   ").isNotBlank();
+// => false
+
+of("Laravel").isNotBlank();
+// => true
+```
+
+#### isNotEmpty
+
+Determine if the given string is not empty.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("  ").trim().isNotEmpty();
+// => false
+
+of("Laravel").trim().isNotEmpty();
+// => true
+```
+
+#### isUlid
+
+Determine if a given string is a valid ULID.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("01gd6r360bp37zj17nxb55yv40").isUlid();
+// => true
+
+of("Taylor").isUlid();
+// => false
+```
+
+Fluent form of [`isUlid()`](https://tolki.abe.dev/strings/string-utilities-list.html#isulid).
+
+#### isUrl
+
+Determine if a given value is a valid URL.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("http://example.com").isUrl();
+// => true
+
+of("Taylor").isUrl();
+// => false
+
+of("http://example.com").isUrl(["http", "https"]);
+// => true
+```
+
+Fluent form of [`isUrl()`](https://tolki.abe.dev/strings/string-utilities-list.html#isurl).
+
+#### isUuid
+
+Determine if a given string is a valid UUID.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("5ace9ab9-e9cf-4ec6-a19d-5881212a452c").isUuid();
+// => true
+
+of("Taylor").isUuid();
+// => false
+
+of("a0a2a2d2-0b87-4a18-83f2-2529882be2de").isUuid(4);
+// => true
+
+of("a0a2a2d2-0b87-4a18-83f2-2529882be2de").isUuid(1);
+// => false
+```
+
+Fluent form of [`isUuid()`](https://tolki.abe.dev/strings/string-utilities-list.html#isuuid).
+
+#### jsonSerialize
+
+Convert the object to a string when JSON encoded.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").jsonSerialize();
+// => "Laravel"
+```
+
+#### kebab
+
+Convert a string to kebab case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("fooBar").kebab().toString();
+// => "foo-bar"
+```
+
+Fluent form of [`kebab()`](https://tolki.abe.dev/strings/string-utilities-list.html#kebab).
+
+#### lcfirst
+
+Make a string's first character lowercase.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Foo Bar").lcfirst().toString();
+// => "foo Bar"
+```
+
+Fluent form of [`lcfirst()`](https://tolki.abe.dev/strings/string-utilities-list.html#lcfirst).
+
+#### length
+
+Return the length of the given string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").length();
+// => 7
+```
+
+Fluent form of [`length()`](https://tolki.abe.dev/strings/string-utilities-list.html#length).
+
+#### limit
+
+Limit the number of characters in a string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("The quick brown fox jumps over the lazy dog").limit(20).toString();
+// => "The quick brown fox..."
+
+of("The quick brown fox jumps over the lazy dog")
+  .limit(20, " (...)")
+  .toString();
+// => "The quick brown fox (...)"
+
+of("The quick brown fox").limit(12, "...", true).toString();
+// => "The quick..."
+```
+
+Fluent form of [`limit()`](https://tolki.abe.dev/strings/string-utilities-list.html#limit).
+
+#### lower
+
+Convert the given string to lower-case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("LARAVEL").lower().toString();
+// => "laravel"
+```
+
+Fluent form of [`lower()`](https://tolki.abe.dev/strings/string-utilities-list.html#lower).
+
+#### ltrim
+
+Left trim the string of the given characters.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("  Laravel  ").ltrim().toString();
+// => "Laravel  "
+
+of("/Laravel/").ltrim("/").toString();
+// => "Laravel/"
+```
+
+Fluent form of [`ltrim()`](https://tolki.abe.dev/strings/string-utilities-list.html#ltrim).
+
+#### markdown
+
+Convert GitHub flavored Markdown into HTML.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("# Laravel").markdown().toString();
+// => "<h1>Laravel</h1>\n"
+```
+
+Fluent form of [`markdown()`](https://tolki.abe.dev/strings/string-utilities-list.html#markdown).
+
+#### mask
+
+Masks a portion of a string with a repeated character.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("taylor@example.com").mask("*", 3).toString();
+// => "tay***************"
+
+of("taylor@example.com").mask("*", -15, 3).toString();
+// => "tay***@example.com"
+
+of("taylor@example.com").mask("*", 4, -4).toString();
+// => "tayl**********.com"
+```
+
+Fluent form of [`mask()`](https://tolki.abe.dev/strings/string-utilities-list.html#mask).
+
+#### match
+
+Get the string matching the given pattern.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo bar").match("/bar/").toString();
+// => "bar"
+
+of("foo bar").match("/foo (.*)/").toString();
+// => "bar"
+```
+
+Fluent form of [`match()`](https://tolki.abe.dev/strings/string-utilities-list.html#match).
+
+#### matchAll
+
+Get the string matching the given pattern.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("bar foo bar").matchAll("/bar/");
+// => ["bar", "bar"]
+
+of("bar fun bar fly").matchAll("/f(\\w*)/");
+// => ["un", "ly"]
+```
+
+`matchAll` returns an array, where Laravel returns a collection.
+
+Fluent form of [`matchAll()`](https://tolki.abe.dev/strings/string-utilities-list.html#matchall).
+
+#### newLine
+
+Append a new line to the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").newLine().append("Framework").toString();
+// => "Laravel\nFramework"
+```
+
+#### numbers
+
+Remove all non-numeric characters from a string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("(555) 123-4567").numbers().toString();
+// => "5551234567"
+```
+
+Fluent form of [`numbers()`](https://tolki.abe.dev/strings/string-utilities-list.html#numbers).
+
+#### padBoth
+
+Pad both sides of the string with another.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("James").padBoth(10, "_").toString();
+// => "__James___"
+
+of("James").padBoth(10).toString();
+// => "  James   "
+```
+
+Fluent form of [`padBoth()`](https://tolki.abe.dev/strings/string-utilities-list.html#padboth).
+
+#### padLeft
+
+Pad the left side of the string with another.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("James").padLeft(10, "-=").toString();
+// => "-=-=-James"
+
+of("James").padLeft(10).toString();
+// => "     James"
+```
+
+Fluent form of [`padLeft()`](https://tolki.abe.dev/strings/string-utilities-list.html#padleft).
+
+#### padRight
+
+Pad the right side of the string with another.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("James").padRight(10, "-").toString();
+// => "James-----"
+
+of("James").padRight(10).toString();
+// => "James     "
+```
+
+Fluent form of [`padRight()`](https://tolki.abe.dev/strings/string-utilities-list.html#padright).
+
+#### pascal
+
+Convert the string to Pascal case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo bar").pascal().toString();
+// => "FooBar"
+```
+
+Fluent form of [`pascal()`](https://tolki.abe.dev/strings/string-utilities-list.html#pascal).
+
+#### pipe
+
+Call the given callback and return a new string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo")
+  .pipe((str) => "bar")
+  .toString();
+// => "bar"
+
+of("Laravel")
+  .pipe((str) => str.upper())
+  .toString();
+// => "LARAVEL"
+```
+
+#### plural
+
+Get the plural form of an English word.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("car").plural().toString();
+// => "cars"
+
+of("child").plural().toString();
+// => "children"
+
+of("child").plural(1).toString();
+// => "child"
+
+of("car").plural(1000, true).toString();
+// => "1,000 cars"
+```
+
+Fluent form of [`plural()`](https://tolki.abe.dev/strings/string-utilities-list.html#plural).
+
+#### pluralPascal
+
+Pluralize the last word of an English, Pascal caps case string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("VerifiedHuman").pluralPascal().toString();
+// => "VerifiedHumans"
+```
+
+Fluent form of [`pluralPascal()`](https://tolki.abe.dev/strings/string-utilities-list.html#pluralpascal).
+
+#### pluralStudly
+
+Pluralize the last word of an English, studly caps case string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("VerifiedHuman").pluralStudly().toString();
+// => "VerifiedHumans"
+```
+
+Fluent form of [`pluralStudly()`](https://tolki.abe.dev/strings/string-utilities-list.html#pluralstudly).
+
+#### position
+
+Find the multi-byte safe position of the first occurrence of the given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Hello, World!").position("Hello");
+// => 0
+
+of("Hello, World!").position("W");
+// => 7
+```
+
+Fluent form of [`position()`](https://tolki.abe.dev/strings/string-utilities-list.html#position).
+
+#### prepend
+
+Prepend the given values to the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Framework").prepend("Laravel ").toString();
+// => "Laravel Framework"
+```
+
+#### remove
+
+Remove any occurrence of the given string in the subject.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Arkansas is quite beautiful!").remove("quite ").toString();
+// => "Arkansas is beautiful!"
+```
+
+Fluent form of [`remove()`](https://tolki.abe.dev/strings/string-utilities-list.html#remove).
+
+#### repeat
+
+Repeat the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("a").repeat(5).toString();
+// => "aaaaa"
+```
+
+Fluent form of [`repeat()`](https://tolki.abe.dev/strings/string-utilities-list.html#repeat).
+
+#### replace
+
+Replace the given value in the given string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel 6.x").replace("6.x", "7.x").toString();
+// => "Laravel 7.x"
+```
+
+Fluent form of [`replace()`](https://tolki.abe.dev/strings/string-utilities-list.html#replace).
+
+#### replaceArray
+
+Replace a given value in the string sequentially with an array.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("The event will take place between ? and ?")
+  .replaceArray("?", ["8:30", "9:00"])
+  .toString();
+// => "The event will take place between 8:30 and 9:00"
+```
+
+Fluent form of [`replaceArray()`](https://tolki.abe.dev/strings/string-utilities-list.html#replacearray).
+
+#### replaceEnd
+
+Replace the last occurrence of a given value if it appears at the end of the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Hello World").replaceEnd("World", "Laravel").toString();
+// => "Hello Laravel"
+
+of("Hello World").replaceEnd("Hello", "Laravel").toString();
+// => "Hello World"
+```
+
+Fluent form of [`replaceEnd()`](https://tolki.abe.dev/strings/string-utilities-list.html#replaceend).
+
+#### replaceFirst
+
+Replace the first occurrence of a given value in the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("the quick brown fox jumps over the lazy dog")
+  .replaceFirst("the", "a")
+  .toString();
+// => "a quick brown fox jumps over the lazy dog"
+```
+
+Fluent form of [`replaceFirst()`](https://tolki.abe.dev/strings/string-utilities-list.html#replacefirst).
+
+#### replaceLast
+
+Replace the last occurrence of a given value in the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("the quick brown fox jumps over the lazy dog")
+  .replaceLast("the", "a")
+  .toString();
+// => "the quick brown fox jumps over a lazy dog"
+```
+
+Fluent form of [`replaceLast()`](https://tolki.abe.dev/strings/string-utilities-list.html#replacelast).
+
+#### replaceMatches
+
+Replace the patterns matching the given regular expression.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("(+1) 501-555-1000").replaceMatches("/[^A-Za-z0-9]+/", "").toString();
+// => "15015551000"
+```
+
+A pattern with a possessive quantifier such as `++` does not work yet, so Laravel's `/[^A-Za-z0-9]++/` example is written here with `+` ([#183](https://github.com/abetwothree/tolki/issues/183)).
+
+Fluent form of [`replaceMatches()`](https://tolki.abe.dev/strings/string-utilities-list.html#replacematches).
+
+#### replaceStart
+
+Replace the first occurrence of the given value if it appears at the start of the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Hello World").replaceStart("Hello", "Laravel").toString();
+// => "Laravel World"
+
+of("Hello World").replaceStart("World", "Laravel").toString();
+// => "Hello World"
+```
+
+Fluent form of [`replaceStart()`](https://tolki.abe.dev/strings/string-utilities-list.html#replacestart).
+
+#### reverse
+
+Reverse the string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Hello World").reverse().toString();
+// => "dlroW olleH"
+```
+
+Fluent form of [`reverse()`](https://tolki.abe.dev/strings/string-utilities-list.html#reverse).
+
+#### rtrim
+
+Right trim the string of the given characters.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("  Laravel  ").rtrim().toString();
+// => "  Laravel"
+
+of("/Laravel/").rtrim("/").toString();
+// => "/Laravel"
+```
+
+Fluent form of [`rtrim()`](https://tolki.abe.dev/strings/string-utilities-list.html#rtrim).
+
+#### scan
+
+Parse input from a string to an array, according to a format.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("filename.jpg").scan("%[^.].%s");
+// => ["filename", "jpg"]
+```
+
+`scan` returns an array, where Laravel returns a collection.
+
+#### singular
+
+Get the singular form of an English word.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("cars").singular().toString();
+// => "car"
+
+of("children").singular().toString();
+// => "child"
+```
+
+Fluent form of [`singular()`](https://tolki.abe.dev/strings/string-utilities-list.html#singular).
+
+#### slug
+
+Generate a URL friendly "slug" from a given string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel Framework").slug("-").toString();
+// => "laravel-framework"
+```
+
+Fluent form of [`slug()`](https://tolki.abe.dev/strings/string-utilities-list.html#slug).
+
+#### snake
+
+Convert a string to snake case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("fooBar").snake().toString();
+// => "foo_bar"
+```
+
+Fluent form of [`snake()`](https://tolki.abe.dev/strings/string-utilities-list.html#snake).
+
+#### split
+
+Split a string using a regular expression or by length.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("one, two, three").split("[\\s,]+");
+// => ["one", "two", "three"]
+```
+
+`split` returns an array, where Laravel returns a collection. It takes the pattern without the `/…/` delimiters Laravel's pattern has ([#185](https://github.com/abetwothree/tolki/issues/185)).
+
+#### squish
+
+Remove all "extra" blank space from the given string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("    laravel    framework    ").squish().toString();
+// => "laravel framework"
+```
+
+Fluent form of [`squish()`](https://tolki.abe.dev/strings/string-utilities-list.html#squish).
+
+#### start
+
+Begin a string with a single instance of a given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("this/string").start("/").toString();
+// => "/this/string"
+
+of("/this/string").start("/").toString();
+// => "/this/string"
+```
+
+Fluent form of [`start()`](https://tolki.abe.dev/strings/string-utilities-list.html#start).
+
+#### startsWith
+
+Determine if a given string starts with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("This is my name").startsWith("This");
+// => true
+
+of("This is my name").startsWith(["This", "That"]);
+// => true
+```
+
+Fluent form of [`startsWith()`](https://tolki.abe.dev/strings/string-utilities-list.html#startswith).
+
+#### stripTags
+
+Strip HTML and PHP tags from the given string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of('<a href="https://laravel.com">Taylor <b>Otwell</b></a>')
+  .stripTags()
+  .toString();
+// => "Taylor Otwell"
+```
+
+`stripTags` takes no allowed-tags argument, so it removes every tag, where Laravel keeps the tags you allow ([#184](https://github.com/abetwothree/tolki/issues/184)).
+
+Fluent form of [`stripTags()`](https://tolki.abe.dev/strings/string-utilities-list.html#striptags).
+
+#### studly
+
+Convert a value to studly caps case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo_bar").studly().toString();
+// => "FooBar"
+```
+
+Fluent form of [`studly()`](https://tolki.abe.dev/strings/string-utilities-list.html#studly).
+
+#### substr
+
+Returns the portion of the string specified by the start and length parameters.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel Framework").substr(8).toString();
+// => "Framework"
+
+of("Laravel Framework").substr(8, 5).toString();
+// => "Frame"
+```
+
+Fluent form of [`substr()`](https://tolki.abe.dev/strings/string-utilities-list.html#substr).
+
+#### substrCount
+
+Returns the number of substring occurrences.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("bannana").substrCount("an");
+// => 2
+```
+
+Fluent form of [`substrCount()`](https://tolki.abe.dev/strings/string-utilities-list.html#substrcount).
+
+#### substrReplace
+
+Replace text within a portion of a string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("1300").substrReplace(":", 2).toString();
+// => "13:"
+
+of("The Framework").substrReplace(" Laravel", 3, 0).toString();
+// => "The Laravel Framework"
+```
+
+Fluent form of [`substrReplace()`](https://tolki.abe.dev/strings/string-utilities-list.html#substrreplace).
+
+#### swap
+
+Swap multiple keywords in a string with other keywords.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Tacos are great!")
+  .swap({
+    Tacos: "Burritos",
+    great: "fantastic",
+  })
+  .toString();
+// => "Burritos are fantastic!"
+```
+
+Fluent form of [`swap()`](https://tolki.abe.dev/strings/string-utilities-list.html#swap).
+
+#### take
+
+Take the first or last `limit` characters.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Build something amazing!").take(5).toString();
+// => "Build"
+```
+
+Fluent form of [`take()`](https://tolki.abe.dev/strings/string-utilities-list.html#take).
+
+#### test
+
+Determine if the string matches the given pattern.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel Framework").test("/Laravel/");
+// => true
+```
+
+#### title
+
+Convert the given string to proper case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("a nice title uses the correct case").title().toString();
+// => "A Nice Title Uses The Correct Case"
+```
+
+Fluent form of [`title()`](https://tolki.abe.dev/strings/string-utilities-list.html#title).
+
+#### toBase64
+
+Convert the string to Base64 encoding.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").toBase64().toString();
+// => "TGFyYXZlbA=="
+```
+
+Fluent form of [`toBase64()`](https://tolki.abe.dev/strings/string-utilities-list.html#tobase64).
+
+#### toBoolean
+
+Get the underlying string value as a boolean.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("true").toBoolean();
+// => true
+```
+
+#### toDate
+
+Get the underlying string value as a Date instance.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("2026-01-02T03:04:05Z").toDate()?.toISOString();
+// => "2026-01-02T03:04:05.000Z"
+```
+
+#### toFloat
+
+Get the underlying string value as a float.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("3.14").toFloat();
+// => 3.14
+```
+
+#### toInteger
+
+Get the underlying string value as an integer.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("42").toInteger();
+// => 42
+```
+
+#### toString
+
+Get the underlying string value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").toString();
+// => "Laravel"
+```
+
+#### transliterate
+
+Transliterate a string to its closest ASCII representation.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("ⓣⓔⓢⓣ@ⓛⓐⓡⓐⓥⓔⓛ.ⓒⓞⓜ").transliterate().toString();
+// => "test@laravel.com"
+```
+
+Fluent form of [`transliterate()`](https://tolki.abe.dev/strings/string-utilities-list.html#transliterate).
+
+#### trim
+
+Trim the string of the given characters.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("  Laravel  ").trim().toString();
+// => "Laravel"
+
+of("/Laravel/").trim("/").toString();
+// => "Laravel"
+```
+
+Fluent form of [`trim()`](https://tolki.abe.dev/strings/string-utilities-list.html#trim).
+
+#### ucfirst
+
+Make a string's first character uppercase.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo bar").ucfirst().toString();
+// => "Foo bar"
+```
+
+Fluent form of [`ucfirst()`](https://tolki.abe.dev/strings/string-utilities-list.html#ucfirst).
+
+#### ucsplit
+
+Split a string by uppercase characters.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Foo Bar").ucsplit();
+// => ["Foo ", "Bar"]
+```
+
+`ucsplit` returns an array, where Laravel returns a collection.
+
+Fluent form of [`ucsplit()`](https://tolki.abe.dev/strings/string-utilities-list.html#ucsplit).
+
+#### ucwords
+
+Capitalize the first character of each word in a string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("laravel framework").ucwords().toString();
+// => "Laravel Framework"
+```
+
+Fluent form of [`ucwords()`](https://tolki.abe.dev/strings/string-utilities-list.html#ucwords).
+
+#### unless
+
+Apply the callback if the given "value" is (or resolves to) falsy.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor")
+  .unless(false, (string) => string.append(" Otwell"))
+  .toString();
+// => "Taylor Otwell"
+```
+
+#### unwrap
+
+Unwrap the string with the given strings.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("-Laravel-").unwrap("-").toString();
+// => "Laravel"
+
+of('{framework: "Laravel"}').unwrap("{", "}").toString();
+// => 'framework: "Laravel"'
+```
+
+Fluent form of [`unwrap()`](https://tolki.abe.dev/strings/string-utilities-list.html#unwrap).
+
+#### upper
+
+Convert the given string to upper-case.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("laravel").upper().toString();
+// => "LARAVEL"
+```
+
+Fluent form of [`upper()`](https://tolki.abe.dev/strings/string-utilities-list.html#upper).
+
+#### value
+
+Get the underlying string value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").value();
+// => "Laravel"
+```
+
+#### when
+
+Apply the callback if the given "value" is (or resolves to) truthy.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor")
+  .when(true, (string) => string.append(" Otwell"))
+  .toString();
+// => "Taylor Otwell"
+
+of("Taylor")
+  .when(
+    false,
+    (string) => string.append(" Otwell"),
+    (string) => string.append(" Swift"),
+  )
+  .toString();
+// => "Taylor Swift"
+```
+
+#### whenContains
+
+Execute the given callback if the string contains a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("tony stark")
+  .whenContains("tony", (string) => string.title())
+  .toString();
+// => "Tony Stark"
+
+of("tony stark")
+  .whenContains(["tony", "hulk"], (string) => string.title())
+  .toString();
+// => "Tony Stark"
+```
+
+#### whenContainsAll
+
+Execute the given callback if the string contains all array values.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("tony stark")
+  .whenContainsAll(["tony", "stark"], (string) => string.title())
+  .toString();
+// => "Tony Stark"
+```
+
+#### whenDoesntEndWith
+
+Execute the given callback if the string doesn't end with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("disney world")
+  .whenDoesntEndWith("land", (string) => string.title())
+  .toString();
+// => "Disney World"
+```
+
+#### whenEmpty
+
+Execute the given callback if the string is empty.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("  ")
+  .trim()
+  .whenEmpty((string) => string.prepend("Laravel"))
+  .toString();
+// => "Laravel"
+```
+
+#### whenEndsWith
+
+Execute the given callback if the string ends with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("disney world")
+  .whenEndsWith("world", (string) => string.title())
+  .toString();
+// => "Disney World"
+```
+
+#### whenExactly
+
+Execute the given callback if the string is an exact match with the given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("laravel")
+  .whenExactly("laravel", (string) => string.title())
+  .toString();
+// => "Laravel"
+```
+
+#### whenIs
+
+Execute the given callback if the string matches a given pattern.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("foo/bar")
+  .whenIs("foo/*", (string) => string.append("/baz"))
+  .toString();
+// => "foo/bar/baz"
+```
+
+#### whenIsAscii
+
+Execute the given callback if the string is 7 bit ASCII.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("laravel")
+  .whenIsAscii((string) => string.title())
+  .toString();
+// => "Laravel"
+```
+
+#### whenIsUlid
+
+Execute the given callback if the string is a valid ULID.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("01gd6r360bp37zj17nxb55yv40")
+  .whenIsUlid((string) => string.substr(0, 8))
+  .toString();
+// => "01gd6r36"
+```
+
+#### whenIsUuid
+
+Execute the given callback if the string is a valid UUID.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("a0a2a2d2-0b87-4a18-83f2-2529882be2de")
+  .whenIsUuid((string) => string.substr(0, 8))
+  .toString();
+// => "a0a2a2d2"
+```
+
+#### whenNotEmpty
+
+Execute the given callback if the string is not empty.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Framework")
+  .whenNotEmpty((string) => string.prepend("Laravel "))
+  .toString();
+// => "Laravel Framework"
+```
+
+#### whenNotExactly
+
+Execute the given callback if the string is not an exact match with the given value.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("framework")
+  .whenNotExactly("laravel", (string) => string.title())
+  .toString();
+// => "Framework"
+```
+
+#### whenStartsWith
+
+Execute the given callback if the string starts with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("disney world")
+  .whenStartsWith("disney", (string) => string.title())
+  .toString();
+// => "Disney World"
+```
+
+#### whenTest
+
+Execute the given callback if the string matches the given pattern.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("laravel framework")
+  .whenTest("/laravel/", (string) => string.title())
+  .toString();
+// => "Laravel Framework"
+```
+
+#### wordCount
+
+Get the number of words a string contains.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Hello, world!").wordCount();
+// => 2
+```
+
+Fluent form of [`wordCount()`](https://tolki.abe.dev/strings/string-utilities-list.html#wordcount).
+
+#### words
+
+Limit the number of words in a string.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Perfectly balanced, as all things should be.").words(3, " >>>").toString();
+// => "Perfectly balanced, as >>>"
+```
+
+Fluent form of [`words()`](https://tolki.abe.dev/strings/string-utilities-list.html#words).
+
+#### wordWrap
+
+Wrap a string to a given number of characters.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("The quick brown fox").wordWrap(10).toString();
+// => "The quick\nbrown fox"
+```
+
+Fluent form of [`wordWrap()`](https://tolki.abe.dev/strings/string-utilities-list.html#wordwrap).
+
+#### wrap
+
+Wrap the string with the given strings.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Laravel").wrap('"').toString();
+// => '"Laravel"'
+
+of("is").wrap("This ", " Laravel!").toString();
+// => "This is Laravel!"
+```
+
+Fluent form of [`wrap()`](https://tolki.abe.dev/strings/string-utilities-list.html#wrap).
 
 <!-- AUTO-GENERATED-DOCS:END -->
