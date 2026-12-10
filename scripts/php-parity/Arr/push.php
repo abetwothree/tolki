@@ -311,4 +311,30 @@ probe('push-object-at-the-key', "\$a = ['p' => (object) ['x' => 1]]; Arr::push(\
     return ['unreachable' => $a];
 });
 
+// ==== laravel#62314: push() on an ArrayAccess target; the baseline for the follow-up that ports it.
+probe('push-into-arrayobject-returns-it', "Arr::push(\$a = new ArrayObject(['tags' => ['php']]), 'tags', 'laravel', 'symfony')", function () {
+    $a = new ArrayObject(['tags' => ['php']]);
+    $r = Arr::push($a, 'tags', 'laravel', 'symfony');
+
+    return ['same' => $r === $a, 'array' => $a->getArrayCopy()];
+});
+probe('push-into-arrayobject-missing-key', "Arr::push(\$a = new ArrayObject([]), 'missing', 'first')", function () {
+    $a = new ArrayObject([]);
+    $r = Arr::push($a, 'missing', 'first');
+
+    return ['same' => $r === $a, 'array' => $a->getArrayCopy()];
+});
+probe('push-into-collection-returns-it', "Arr::push(\$c = new Collection(['tags' => ['php']]), 'tags', 'laravel')", function () {
+    $c = new Collection(['tags' => ['php']]);
+    $r = Arr::push($c, 'tags', 'laravel');
+
+    return ['same' => $r === $c, 'array' => $c->all()];
+});
+probe('push-into-arrayobject-dotted-returns-inner', "Arr::push(\$a = new ArrayObject(['x' => ['tags' => ['php']]]), 'x.tags', 'y')", function () {
+    $a = new ArrayObject(['x' => ['tags' => ['php']]]);
+    $r = Arr::push($a, 'x.tags', 'y');
+
+    return ['same' => $r === $a, 'returned' => $r, 'array' => $a->getArrayCopy()];
+});
+
 emit();

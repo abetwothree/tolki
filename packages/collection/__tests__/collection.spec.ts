@@ -8500,6 +8500,26 @@ describe("Collection", () => {
                     },
                 ]);
             });
+
+            it("test select preserves keys", () => {
+                const rows = [
+                    { id: 10, name: "Taylor" },
+                    { id: 20, name: "Jess" },
+                ];
+                // docs/php-parity/Collection/select.json, "select-preserves-keys-key-by"
+                expect(collect(rows).keyBy("id").select("name").all()).toEqual({
+                    10: { name: "Taylor" },
+                    20: { name: "Jess" },
+                });
+                // JS-only: filter() renumbers a list, where PHP keeps key 1 ("select-preserves-keys-filter");
+                // see docs/vitepress/collections/differences.md
+                expect(
+                    collect(rows)
+                        .filter((item) => item.id === 20)
+                        .select("name")
+                        .all(),
+                ).toEqual([{ name: "Jess" }]);
+            });
         });
 
         it("selects an item's own keys, never its prototype's", () => {
@@ -10242,6 +10262,19 @@ describe("Collection", () => {
                     data.random(4);
                 }).toThrowError(
                     "You requested 4 items, but there are only 3 items available.",
+                );
+            });
+
+            it("test random throws an exception using global function name", () => {
+                // docs/php-parity/Collection/random.json, "random-global-function-name-throws"
+                const data = collect([1, 2, 3]);
+                expect(() => {
+                    data.random("count");
+                }).toThrowError(InvalidArgumentException);
+                expect(() => {
+                    data.random("count");
+                }).toThrowError(
+                    "You requested count items, but there are only 3 items available.",
                 );
             });
         });

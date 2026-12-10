@@ -217,6 +217,45 @@
                     ]
                 ]
             ]
+        },
+        {
+            "label": "select-preserves-keys-key-by",
+            "php": "pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->keyBy('id')->select('name'))",
+            "value": [
+                [
+                    10,
+                    [
+                        [
+                            "name",
+                            "Taylor"
+                        ]
+                    ]
+                ],
+                [
+                    20,
+                    [
+                        [
+                            "name",
+                            "Jess"
+                        ]
+                    ]
+                ]
+            ]
+        },
+        {
+            "label": "select-preserves-keys-filter",
+            "php": "pairs(the same rows->filter(fn ($i) => $i['id'] === 20)->select('name'))",
+            "value": [
+                [
+                    1,
+                    [
+                        [
+                            "name",
+                            "Jess"
+                        ]
+                    ]
+                ]
+            ]
         }
     ]
 }

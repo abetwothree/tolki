@@ -159,6 +159,12 @@
                     ]
                 ]
             }
+        },
+        {
+            "label": "random-global-function-name-throws",
+            "php": "(new Collection([1, 2, 3]))->random('count')",
+            "threw": "InvalidArgumentException",
+            "message": "You requested count items, but there are only 3 items available."
         }
     ]
 }
