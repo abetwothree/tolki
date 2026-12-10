@@ -169,6 +169,8 @@ Select a proper translation string based on the given number.
 
 Exported as `choose` from `@tolki/lang`. It splits the line on `|`, takes the first segment whose `{n}` or `[from,to]` condition matches, and otherwise picks the form the locale's plural rule gives. Pass the locale spelled as Laravel does, `en_US` and not `en-US`. See [`normalizeLocale`](#normalizelocale). <!-- docs/php-parity/MessageSelector/choose.json, "choose-laravel-data-00"; docs/php-parity/MessageSelector/choose.json, "choose-hyphen-locale" -->
 
+Whitespace may pad a condition and its brackets, so `{0} none | { 1 } one` reads both conditions. <!-- docs/php-parity/MessageSelector/choose.json, "choose-condition-with-spaces-matches" -->
+
 Laravel: [`MessageSelector::choose()`](https://laravel.com/docs/localization#pluralization)
 
 ```js
@@ -185,6 +187,9 @@ choose("{0} none|{1} one|[2,*] many", 5, "en");
 
 choose("item|items", 5, "en");
 // => "items"
+
+choose("{0} none | { 1 } one", 1, "en");
+// => "one"
 ```
 
 ### createHelpers

@@ -244,6 +244,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `phpIntArgument(value, message)` - reads a number passed where PHP declares an int parameter: drops its fraction, and throws `TypeError(message)` for `NAN`, an infinity or a number outside PHP's int range
   - `phpIntCast(value)` - casts a number as PHP's `(int)` cast does, as PHP also reads a comparator's answer and the operands of `%`: drops its fraction, turns `NAN` and the infinities into `0`, and keeps the low 64 bits past PHP's int range
   - `phpStringCast(value)` - casts a value as PHP's `(string)` cast does, as `implode()` casts each piece: an array is `"Array"`, `true` is `"1"`, and an object without its own `toString` throws
+  - `phpTrim(value)` - trims the characters PHP's `trim()` strips by default (PHP 8.6: space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f`); `String.prototype.trim` also strips Unicode spaces PHP keeps
   - `resolveTakeCount(count, size)` - returns how many items Laravel's `shift()` and `pop()` take for a count
   - `resolvePadLength(size)` - returns the length `array_pad()` pads to, read as PHP reads its int parameter
   - `resolveSpliceRange(size, offset, length)` - returns the `SpliceRange` (`{ start, count }`) that `array_splice()` resolves an offset and a length to

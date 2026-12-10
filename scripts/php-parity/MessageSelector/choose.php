@@ -45,9 +45,15 @@ probe('choose-first-segment-keeps-spaces', "choose('one | many', 1, 'en')", fn (
 probe('choose-inline-trims-php-whitespace', "choose(\"{1} \\t one \\n|[2,*] many\", 1, 'en')", fn () => $s->choose("{1} \t one \n|[2,*] many", 1, 'en'));
 probe('choose-inline-trims-nul-vertical-tab-and-carriage-return', "choose(\"{1}\\0\\x0Bone\\r|[2,*] many\", 1, 'en')", fn () => $s->choose("{1}\0\x0Bone\r|[2,*] many", 1, 'en'));
 probe('choose-inline-keeps-nbsp', "choose(\"{1}\\u{00A0}one\\u{00A0}|[2,*] many\", 1, 'en')", fn () => $s->choose("{1}\u{00A0}one\u{00A0}|[2,*] many", 1, 'en'));
-probe('choose-inline-keeps-form-feed', "choose(\"{1}\\x0Bone\\f|[2,*] many\", 1, 'en')", fn () => $s->choose("{1}\x0Bone\f|[2,*] many", 1, 'en'));
+probe('choose-inline-trims-form-feed', "choose(\"{1}\\x0Bone\\f|[2,*] many\", 1, 'en')", fn () => $s->choose("{1}\x0Bone\f|[2,*] many", 1, 'en'));
 probe('choose-inline-spans-lines', "choose(\"{1}a\\r\\nb|[2,*]c\", 1, 'en')", fn () => $s->choose("{1}a\r\nb|[2,*]c", 1, 'en'));
-probe('choose-condition-with-spaces-is-text', "choose('{ 1 } one|many', 1, 'en')", fn () => $s->choose('{ 1 } one|many', 1, 'en'));
+probe('choose-condition-with-spaces-matches', "choose('{ 1 } one|many', 1, 'en')", fn () => $s->choose('{ 1 } one|many', 1, 'en'));
+probe('choose-condition-leading-spaces', "choose('  {1} one|many', 1, 'en')", fn () => $s->choose('  {1} one|many', 1, 'en'));
+probe('choose-condition-inner-comma-space-is-text', "choose('{1 , 3} one|many', 2, 'en')", fn () => $s->choose('{1 , 3} one|many', 2, 'en'));
+probe('choose-condition-after-nbsp-is-text', "choose(\"\\u{00A0}{1} one|many\", 1, 'en')", fn () => $s->choose("\u{00A0}{1} one|many", 1, 'en'));
+probe('choose-condition-padded-with-newlines', "choose(\"{\\n1\\n}one|many\", 1, 'en')", fn () => $s->choose("{\n1\n}one|many", 1, 'en'));
+probe('choose-condition-after-vertical-tab', "choose(\"\\x0B{1} one|many\", 1, 'en')", fn () => $s->choose("\x0B{1} one|many", 1, 'en'));
+probe('choose-strip-keeps-text-padding', "choose('{5} a| [2,4] b |c', 9, 'en')", fn () => $s->choose('{5} a| [2,4] b |c', 9, 'en'));
 probe('choose-non-ascii-digit-is-text', "choose('{١}one|many', 1, 'en')", fn () => $s->choose('{١}one|many', 1, 'en'));
 probe('choose-range-empty-start', "choose('[,5] low|[6,*] high', 3, 'en')", fn () => $s->choose('[,5] low|[6,*] high', 3, 'en'));
 probe('choose-range-extra-comma', "choose('[1,2,3] a|b', 2, 'en')", fn () => $s->choose('[1,2,3] a|b', 2, 'en'));
