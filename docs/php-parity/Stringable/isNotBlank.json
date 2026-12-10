@@ -1,0 +1,74 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.46.0-8-g6e22a17133"
+    },
+    "probes": [
+        {
+            "label": "is-not-blank-empty",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": false
+        },
+        {
+            "label": "is-not-blank-spaces",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": false
+        },
+        {
+            "label": "is-not-blank-trim-default-set",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": false
+        },
+        {
+            "label": "is-not-blank-form-feed",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": false
+        },
+        {
+            "label": "is-not-blank-no-break-space",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": true
+        },
+        {
+            "label": "is-not-blank-zero-width-space",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": true
+        },
+        {
+            "label": "is-not-blank-byte-order-mark",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": true
+        },
+        {
+            "label": "is-not-blank-next-line",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": true
+        },
+        {
+            "label": "is-not-blank-zero",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": true
+        },
+        {
+            "label": "is-not-blank-letter",
+            "php": "Str::of($value)->isNotBlank()",
+            "value": true
+        },
+        {
+            "label": "is-not-blank-null",
+            "php": "Str::of(null)->isNotBlank()",
+            "value": false
+        },
+        {
+            "label": "is-not-blank-stripped-tags-only-spaces",
+            "php": "Str::of('<p>   </p>')->stripTags()->isNotBlank()",
+            "value": false
+        },
+        {
+            "label": "is-not-blank-stripped-tags-text",
+            "php": "Str::of('<p>Hello</p>')->stripTags()->isNotBlank()",
+            "value": true
+        }
+    ]
+}

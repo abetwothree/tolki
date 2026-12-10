@@ -714,4 +714,11 @@ describe("str type tests", () => {
             >();
         });
     });
+
+    describe("isBlank and isNotBlank", () => {
+        it("return a boolean", () => {
+            expectTypeOf(Str.of("a").isBlank()).toEqualTypeOf<boolean>();
+            expectTypeOf(Str.of("a").isNotBlank()).toEqualTypeOf<boolean>();
+        });
+    });
 });

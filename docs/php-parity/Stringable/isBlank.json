@@ -1,0 +1,74 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.46.0-8-g6e22a17133"
+    },
+    "probes": [
+        {
+            "label": "is-blank-empty",
+            "php": "Str::of($value)->isBlank()",
+            "value": true
+        },
+        {
+            "label": "is-blank-spaces",
+            "php": "Str::of($value)->isBlank()",
+            "value": true
+        },
+        {
+            "label": "is-blank-trim-default-set",
+            "php": "Str::of($value)->isBlank()",
+            "value": true
+        },
+        {
+            "label": "is-blank-form-feed",
+            "php": "Str::of($value)->isBlank()",
+            "value": true
+        },
+        {
+            "label": "is-blank-no-break-space",
+            "php": "Str::of($value)->isBlank()",
+            "value": false
+        },
+        {
+            "label": "is-blank-zero-width-space",
+            "php": "Str::of($value)->isBlank()",
+            "value": false
+        },
+        {
+            "label": "is-blank-byte-order-mark",
+            "php": "Str::of($value)->isBlank()",
+            "value": false
+        },
+        {
+            "label": "is-blank-next-line",
+            "php": "Str::of($value)->isBlank()",
+            "value": false
+        },
+        {
+            "label": "is-blank-zero",
+            "php": "Str::of($value)->isBlank()",
+            "value": false
+        },
+        {
+            "label": "is-blank-letter",
+            "php": "Str::of($value)->isBlank()",
+            "value": false
+        },
+        {
+            "label": "is-blank-null",
+            "php": "Str::of(null)->isBlank()",
+            "value": true
+        },
+        {
+            "label": "is-blank-stripped-tags-only-spaces",
+            "php": "Str::of('<p>   </p>')->stripTags()->isBlank()",
+            "value": true
+        },
+        {
+            "label": "is-blank-stripped-tags-text",
+            "php": "Str::of('<p>Hello</p>')->stripTags()->isBlank()",
+            "value": false
+        }
+    ]
+}
