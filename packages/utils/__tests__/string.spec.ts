@@ -130,7 +130,7 @@ describe("Utils", () => {
         });
 
         // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
-        it("keeps the Unicode spaces String.prototype.trim strips", () => {
+        it("keeps U+00A0, U+FEFF, U+200B and U+0085, none of which PHP's trim() strips", () => {
             const kept = String.fromCharCode(0xa0, 0xfeff, 0x200b);
             const value = `${kept}a${String.fromCharCode(0x85)}`;
 

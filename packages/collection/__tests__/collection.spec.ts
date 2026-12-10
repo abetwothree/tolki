@@ -8511,8 +8511,8 @@ describe("Collection", () => {
                     10: { name: "Taylor" },
                     20: { name: "Jess" },
                 });
-                // JS-only: filter() renumbers a list, where PHP keeps key 1 ("select-preserves-keys-filter");
-                // see docs/vitepress/collections/differences.md
+                // JS-only: filter() renumbers a list; PHP keeps key 1 (docs/vitepress/collections/differences.md).
+                // docs/php-parity/Collection/select.json, "select-preserves-keys-filter"
                 expect(
                     collect(rows)
                         .filter((item) => item.id === 20)

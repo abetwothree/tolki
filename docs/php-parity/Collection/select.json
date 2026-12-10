@@ -244,7 +244,7 @@
         },
         {
             "label": "select-preserves-keys-filter",
-            "php": "pairs(the same rows->filter(fn ($i) => $i['id'] === 20)->select('name'))",
+            "php": "pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->filter(fn ($i) => $i['id'] === 20)->select('name'))",
             "value": [
                 [
                     1,

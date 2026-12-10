@@ -3544,7 +3544,8 @@ export function skipWhile<TValue>(
  * Slice the underlying array items, like PHP's `array_slice()`. A READ operation that
  * extracts a subset without mutating; use `splice()` for a WRITE that removes items.
  *
- * @see Collection::slice — `packages/collection/stubs/Collection.php::slice`. Wraps `array_slice`, preserveKeys: true.
+ * @see Collection::slice — `packages/collection/stubs/Collection.php::slice`.
+ * Wraps `array_slice`, preserveKeys: true.
  *
  * @param data - The array to slice
  * @param offset - The starting index

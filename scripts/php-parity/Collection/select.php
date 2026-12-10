@@ -39,6 +39,6 @@ probe('C32-D-select-array-then-extra-arg', "(new Collection([['first' => 'T', 'l
 probe('C32-D-select-arrayaccess-rows', "(new Collection([new C32D_SelectAccess(['a' => 'offset-a', 'n' => null])]))->select('a', 'n', 'p', 'q', 'missing'), with public \$a = 'prop-a', \$p = 'prop-p', \$q = null", fn () => pairs((new Collection([new C32D_SelectAccess(['a' => 'offset-a', 'n' => null])]))->select('a', 'n', 'p', 'q', 'missing')));
 
 probe('select-preserves-keys-key-by', "pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->keyBy('id')->select('name'))", fn () => pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->keyBy('id')->select('name')));
-probe('select-preserves-keys-filter', "pairs(the same rows->filter(fn (\$i) => \$i['id'] === 20)->select('name'))", fn () => pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->filter(fn ($i) => $i['id'] === 20)->select('name')));
+probe('select-preserves-keys-filter', "pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->filter(fn (\$i) => \$i['id'] === 20)->select('name'))", fn () => pairs((new Collection([['id' => 10, 'name' => 'Taylor'], ['id' => 20, 'name' => 'Jess']]))->filter(fn ($i) => $i['id'] === 20)->select('name')));
 
 emit();

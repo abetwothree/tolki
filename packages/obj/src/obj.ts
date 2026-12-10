@@ -1140,7 +1140,7 @@ export function combine<TKeys, TValues, TCombineValue = TValues>(
         const key = keys[i] as string;
         // Writes go through `defineKey` so a `__proto__` key resolved from
         // `keysObject` becomes a real own key instead of reparenting `result`
-        // through the `__proto__` setter (see `isUnsafeKey`, AGENTS.md:189).
+        // through the `__proto__` setter (see `isUnsafeKey` in AGENTS.md's Code style section).
         defineKey(
             result as Record<string, TCombineValue>,
             key,
@@ -5005,7 +5005,7 @@ export function slice<TValue, TKey extends PropertyKey = PropertyKey>(
     for (const [key, value] of slicedEntries) {
         // Writes go through `defineKey` so a `__proto__` entry becomes a real
         // own key instead of reparenting `result` through the `__proto__`
-        // setter (see `isUnsafeKey`, AGENTS.md:189).
+        // setter (see `isUnsafeKey` in AGENTS.md's Code style section).
         defineKey(result, key, value);
     }
 
@@ -5980,8 +5980,8 @@ export function reject<TValue, TKey extends PropertyKey = PropertyKey>(
  *
  * Returns a new object rather than mutating `data`; a `null`/`undefined` replacer
  * is a no-op (`CollectionTest.php::testReplaceNull`). Writes go through `defineKey` so a
- * `__proto__` key on `replacerData` becomes a real own key (see `isUnsafeKey`,
- * AGENTS.md:189).
+ * `__proto__` key on `replacerData` becomes a real own key (see `isUnsafeKey`
+ * in AGENTS.md's Code style section).
  *
  * @see Collection::replace — `packages/collection/stubs/Collection.php::replace`. Wraps `array_replace`.
  *
@@ -6033,7 +6033,7 @@ export function replace<T1, T2>(
  * Builds a new object at every recursion level rather than mutating `data`. A
  * `null`/`undefined` replacer is a no-op (`CollectionTest.php::testReplaceRecursiveNull`). Only
  * `__proto__` is skipped on `replacerData` — the sole prototype-pollution hazard
- * (see `isUnsafeKey`, AGENTS.md:189); `constructor`/`prototype` write normally.
+ * (see `isUnsafeKey` in AGENTS.md's Code style section); `constructor`/`prototype` write normally.
  *
  * @see Collection::replaceRecursive — `packages/collection/stubs/Collection.php::replaceRecursive`.
  * Wraps `array_replace_recursive`.
@@ -6126,7 +6126,8 @@ function mergeRecursive(
  *
  * A Map is reversed from its insertion order, and its integer keys are renumbered over that reversed order.
  *
- * @see Collection::reverse — `packages/collection/stubs/Collection.php::reverse`. Wraps `array_reverse($items, true)`.
+ * @see Collection::reverse — `packages/collection/stubs/Collection.php::reverse`.
+ * Wraps `array_reverse($items, true)`.
  *
  * @param data - The object or Map to reverse.
  * @returns A new object with reversed entries.
@@ -6680,7 +6681,7 @@ export function filter<TValue, TKey extends PropertyKey = PropertyKey>(
         if (!isPhpFalsy(judged)) {
             // Writes go through `defineKey` so a `__proto__` key in `data`
             // becomes a real own key instead of reparenting `result` through
-            // the `__proto__` setter (see `isUnsafeKey`, AGENTS.md:189).
+            // the `__proto__` setter (see `isUnsafeKey` in AGENTS.md's Code style section).
             defineKey(result as Record<string, TValue>, key, value);
         }
     }
