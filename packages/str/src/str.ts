@@ -830,12 +830,13 @@ export function limit(
 
     const trimmed = phpRtrim(strimWidth(value, limit));
 
-    // A cut with no whitespace has no word to cut back to, and the pattern below would retry from every character.
-    if (substr(value, limit, 1) === " " || !/\s/.test(trimmed)) {
+    // PHP's pattern has no /u flag, so its \s is ASCII whitespace only.
+    // A cut with none has no word to cut back to, and the pattern below would retry from every character.
+    if (substr(value, limit, 1) === " " || !/[ \t\n\v\f\r]/.test(trimmed)) {
         return trimmed + end;
     }
 
-    return trimmed.replace(/(.*)\s.*/, "$1") + end;
+    return trimmed.replace(/(.*)[ \t\n\v\f\r].*/, "$1") + end;
 }
 
 /**

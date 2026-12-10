@@ -174,6 +174,40 @@
             "label": "limit-preserve-words-keeps-leading-nbsp",
             "php": "Str::limit(\"\\u{00A0}hello world foo\", 8, '...', true)",
             "value": "\u00a0hello..."
+        },
+        {
+            "label": "limit-preserve-words-leading-nbsp-no-space",
+            "php": "Str::limit(\"\\u{00A0}helloworld foo\", 8, '...', true)",
+            "value": "\u00a0hellowo..."
+        },
+        {
+            "label": "limit-preserve-words-leading-bom-no-space",
+            "php": "Str::limit(\"\\u{FEFF}helloworld foo\", 8, '...', true)",
+            "value": "\ufeffhellowo..."
+        },
+        {
+            "label": "limit-preserve-words-ascii-whitespace-breaks",
+            "php": "[Str::limit('hello world foo', 8, '...', true), Str::limit(\"hello\\tworld foo\", 8, '...', true), Str::limit(\"hello\\vworld foo\", 8, '...', true), Str::limit(\"hello\\fworld foo\", 8, '...', true)]",
+            "value": [
+                "hello...",
+                "hello...",
+                "hello...",
+                "hello..."
+            ]
+        },
+        {
+            "label": "limit-preserve-words-unicode-space-no-break",
+            "php": "[Str::limit(\"hello\\u{00A0}world foo\", 8, '...', true), Str::limit(\"hello\\u{3000}world foo\", 8, '...', true), Str::limit(\"ab cd\\u{00A0}efgh ij\", 8, '...', true)]",
+            "value": [
+                "hello\u00a0wo...",
+                "hello\u3000w...",
+                "ab..."
+            ]
+        },
+        {
+            "label": "limit-preserve-words-unicode-space-run",
+            "php": "Str::limit(str_repeat(\"x\\u{00A0}\", 100000), 100000, '...', true) === str_repeat(\"x\\u{00A0}\", 50000).'...'",
+            "value": true
         }
     ]
 }
