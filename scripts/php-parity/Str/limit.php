@@ -32,4 +32,24 @@ probe('limit-non-finite-width', "What Str::limit('abc', NAN) throws, and Str::li
 
 probe('limit-fractional-preserve-words', "Str::limit('ab cd ef', -2.5, '...', true), with PHP's deprecations", fn () => withDeprecations(fn () => Str::limit('ab cd ef', -2.5, '...', true)));
 
+probe('limit-cut-keeps-nbsp', 'Str::limit("ab\u{00A0}cd", 3)', fn () => Str::limit("ab\u{00A0}cd", 3));
+probe('limit-cut-keeps-bom', 'Str::limit("ab\u{FEFF}cd", 3)', fn () => Str::limit("ab\u{FEFF}cd", 3));
+probe('limit-cut-trims-form-feed', 'Str::limit("ab\fcd", 3)', fn () => Str::limit("ab\fcd", 3));
+probe('limit-preserve-words-keeps-leading-nbsp', 'Str::limit("\u{00A0}hello world foo", 8, \'...\', true)', fn () => Str::limit("\u{00A0}hello world foo", 8, '...', true));
+probe('limit-preserve-words-leading-nbsp-no-space', 'Str::limit("\u{00A0}helloworld foo", 8, \'...\', true)', fn () => Str::limit("\u{00A0}helloworld foo", 8, '...', true));
+probe('limit-preserve-words-leading-bom-no-space', 'Str::limit("\u{FEFF}helloworld foo", 8, \'...\', true)', fn () => Str::limit("\u{FEFF}helloworld foo", 8, '...', true));
+// The pattern has no /u flag, so its \s matches ASCII whitespace only.
+probe('limit-preserve-words-ascii-whitespace-breaks', '[Str::limit(\'hello world foo\', 8, \'...\', true), Str::limit("hello\tworld foo", 8, \'...\', true), Str::limit("hello\vworld foo", 8, \'...\', true), Str::limit("hello\fworld foo", 8, \'...\', true)]', fn () => [
+    Str::limit('hello world foo', 8, '...', true),
+    Str::limit("hello\tworld foo", 8, '...', true),
+    Str::limit("hello\vworld foo", 8, '...', true),
+    Str::limit("hello\fworld foo", 8, '...', true),
+]);
+probe('limit-preserve-words-unicode-space-no-break', '[Str::limit("hello\u{00A0}world foo", 8, \'...\', true), Str::limit("hello\u{3000}world foo", 8, \'...\', true), Str::limit("ab cd\u{00A0}efgh ij", 8, \'...\', true)]', fn () => [
+    Str::limit("hello\u{00A0}world foo", 8, '...', true),
+    Str::limit("hello\u{3000}world foo", 8, '...', true),
+    Str::limit("ab cd\u{00A0}efgh ij", 8, '...', true),
+]);
+probe('limit-preserve-words-unicode-space-run', 'Str::limit(str_repeat("x\u{00A0}", 100000), 100000, \'...\', true) === str_repeat("x\u{00A0}", 50000).\'...\'', fn () => Str::limit(str_repeat("x\u{00A0}", 100000), 100000, '...', true) === str_repeat("x\u{00A0}", 50000) . '...');
+
 emit();

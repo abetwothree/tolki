@@ -66,7 +66,7 @@ The `./` form uses the directory of the page that holds the link. The `../<dir>/
 
 VitePress turns `Symbol.iterator` into `#symbol-iterator`, but GitHub and npm drop the dot and give `#symboliterator`. `rewriteAnchorsForGitHub` computes both slugs for every heading outside fences, `-N` duplicate suffixes included, and rewrites each in-page `](#slug)` link to the GitHub one. It runs after the variant filter and before VitePress syntax is stripped. Links to unknown slugs and links inside fences are left alone.
 
-Known limit: the `-N` duplicate suffix is computed per source file, while a README joins three to five files, so two same-named headings in different pages both get the plain slug on GitHub.
+GitHub numbers a repeated heading across the whole README, so the slugs are claimed from one set: first the headings before the sentinel, then each page's in order. Each page's own VitePress slugs map to the anchors its headings get there, so a page's `#after` becomes `#after-1` when an earlier page has an `after` heading too.
 
 ## Publish path
 

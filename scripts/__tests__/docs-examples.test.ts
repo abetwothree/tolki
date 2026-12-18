@@ -321,6 +321,7 @@ describe("documented examples", () => {
         ...markdownUnder("docs/vitepress/arrays-objects"),
         ...markdownUnder("docs/vitepress/collections"),
         ...markdownUnder("docs/vitepress/localization"),
+        ...markdownUnder("docs/vitepress/strings"),
         "scripts/__tests__/fixtures/docs-examples.md",
     ];
     const examples = files.flatMap((file) =>

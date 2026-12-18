@@ -64,4 +64,6 @@ probe('C32-C-random-out-of-order-full-count', "(new Collection([2 => 'c', 0 => '
     'preserving-keys' => pairs((new Collection([2 => 'c', 0 => 'a', 1 => 'b']))->random(3, true)->all()),
 ]);
 
+probe('random-global-function-name-throws', "(new Collection([1, 2, 3]))->random('count')", fn () => (new Collection([1, 2, 3]))->random('count'));
+
 emit();

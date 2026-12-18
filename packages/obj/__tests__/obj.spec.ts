@@ -2691,7 +2691,7 @@ describe("Obj", () => {
         });
 
         it("resolves a literal dotted key before traversing", () => {
-            // Arr::exists is a literal array_key_exists check (Arr.php:507, :544) — it
+            // Arr::exists is a literal array_key_exists check (Arr.php::get, Arr.php::has) — it
             // must win over dot-path traversal. PHP-verified:
             // docs/php-parity/Arr/exists.json, "Arr::exists — literal dotted key".
             expect(Obj.exists({ "products.desk": {} }, "products.desk")).toBe(
@@ -3205,7 +3205,7 @@ describe("Obj", () => {
         });
 
         it("resolves a literal dotted key before traversing", () => {
-            // Arr::get calls Arr::exists first (Arr.php:507) — a literal key wins over
+            // Arr::get calls Arr::exists first (Arr.php::get) — a literal key wins over
             // path traversal even when it contains dots. PHP-verified:
             // docs/php-parity/Arr/get.json, "Arr::get — literal dotted key wins".
             expect(
@@ -4603,7 +4603,7 @@ describe("Obj", () => {
         });
 
         it("reads the entry itself for a null key and takes a callable key whole", () => {
-            // EnumeratesValues.php:1142-1159 — a callable key is the predicate, and
+            // EnumeratesValues.php::operatorForWhere — a callable key is the predicate, and
             // `data_get($item, null)` answers the item.
             expect(Obj.contains({ a: 1, b: 2 }, null, ">", 1)).toBe(true);
             expect(Obj.contains({ a: 1, b: 2 }, null, ">", 9)).toBe(false);
@@ -4906,7 +4906,7 @@ describe("Obj", () => {
 
         it("is case-sensitive", () => {
             // Captured via docs/php-parity/Collection/diff.json ("diff is
-            // case-sensitive"). CollectionTest.php:1617.
+            // case-sensitive"). CollectionTest.php::testDiffUsingWithCollection.
             expect(
                 Obj.diff(
                     { 0: "en_GB", 1: "fr", 2: "HR" },
@@ -5196,7 +5196,7 @@ describe("Obj", () => {
         });
 
         it("still matches on key AND value together (must not collapse into intersect)", () => {
-            // intersectAssoc keeps array_intersect_assoc semantics (CollectionTest.php:1836),
+            // intersectAssoc keeps array_intersect_assoc semantics (CollectionTest.php::testIntersectAssocCollection),
             // pinned so a future edit cannot collapse it into intersect's value-only rule.
             expect(
                 Obj.intersectAssoc(
@@ -6051,7 +6051,7 @@ describe("Obj", () => {
     });
 
     describe("flatten", () => {
-        it("flattens fully by default, matching Arr::flatten's INF default (Arr.php:378)", () => {
+        it("flattens fully by default, matching Arr::flatten's INF default (Arr.php::flatten)", () => {
             // Flatten used to default to depth 2, pinning a divergence from
             // Arr::flatten, whose $depth defaults to INF.
             const obj = {
@@ -7145,7 +7145,7 @@ describe("Obj", () => {
         });
 
         it("accepts a bare string key and a null key, like PHP's (array) cast", () => {
-            // Arr.php:754 casts via (array) $keys: null -> [], a bare string -> [key].
+            // Arr.php::only casts via (array) $keys: null -> [], a bare string -> [key].
             // obj used to iterate a bare string's characters and throw on null.
             expect(Obj.only({ foo: 1, bar: "baz" }, "bar")).toEqual({
                 bar: "baz",
@@ -7564,7 +7564,7 @@ describe("Obj", () => {
         });
 
         it("returns a plain object even for numeric-like mapped keys", () => {
-            // Arr::mapWithKeys (Arr.php:890) builds one plain array; there is no Map in
+            // Arr::mapWithKeys (Arr.php::mapWithKeys) builds one plain array; there is no Map in
             // PHP, so obj must not special-case numeric-like keys by returning a Map
             // either.
             const obj = { a: "x", b: "y" };
@@ -8196,7 +8196,7 @@ describe("Obj", () => {
         });
 
         it("throws when more items are requested than exist, even against an empty object", () => {
-            // Arr.php:987 checks `$requested > $count` ABOVE the empty guard, so an
+            // Arr.php::random checks `$requested > $count` ABOVE the empty guard, so an
             // empty object throws rather than returning null; a request of 0 or fewer
             // still short-circuits to {}.
             const obj = {};
@@ -8216,7 +8216,7 @@ describe("Obj", () => {
         });
 
         it("reindexes from zero by default", () => {
-            // Arr.php:981 defaults $preserveKeys = false.
+            // Arr.php::random defaults $preserveKeys = false.
             const result = Obj.random(
                 { one: "foo", two: "bar", three: "baz" },
                 2,
@@ -9709,7 +9709,7 @@ describe("Obj", () => {
             });
 
             it("honours per-key direction tuples", () => {
-                // Laravel: `true` and 'asc' sort ASCENDING (Collection.php:1661).
+                // Laravel: `true` and 'asc' sort ASCENDING (Collection.php::sortByMany).
                 const unsorted = {
                     a: { name: "Item", age: 2 },
                     b: { name: "Item", age: 10 },
@@ -10246,7 +10246,7 @@ describe("Obj", () => {
 
         describe("multi-key descriptors", () => {
             it("reverses every descriptor's own direction", () => {
-                // Mirrors Collection::sortByDesc (Collection.php:1706-1716): every
+                // Mirrors Collection::sortByDesc (Collection.php::sortByDesc): every
                 // key/tuple descriptor's direction is overridden to descending,
                 // regardless of what it specified.
                 const unsorted = {
@@ -10950,7 +10950,7 @@ describe("Obj", () => {
         });
 
         it("removes through to the end when no length is given", () => {
-            // PHP branches on func_num_args === 1 (Collection.php:1780); the one-arg
+            // PHP branches on func_num_args === 1 (Collection.php::splice); the one-arg
             // form must remove everything from offset to the end, not nothing.
             const data = { foo: "f", baz: "z" };
             const removed = Obj.splice(data, 1);
@@ -11433,7 +11433,7 @@ describe("Obj", () => {
         });
 
         it("emits the value for numeric keys and the key for truthy string keys", () => {
-            // Arr.php:1224, is_numeric($class) pushes the VALUE. Captured:
+            // Arr.php::toCssClasses, is_numeric($class) pushes the VALUE. Captured:
             // docs/php-parity/Arr/toCssClasses.json ("Arr::toCssClasses mixed keys")
             // -> "font-bold mt-4 ml-2".
             expect(
@@ -11569,7 +11569,7 @@ describe("Obj", () => {
         });
 
         it("emits the value for numeric keys and the key for truthy string keys", () => {
-            // Arr.php:1247, is_numeric($class) pushes the VALUE (finished with a
+            // Arr.php::toCssStyles, is_numeric($class) pushes the VALUE (finished with a
             // semicolon), not the key.
             expect(
                 Obj.toCssStyles({
@@ -11867,15 +11867,15 @@ describe("Obj", () => {
         });
 
         it("does not mutate its argument", () => {
-            // PHP is newInstance(array_replace(...)), Collection.php:1195.
+            // PHP is newInstance(array_replace(...)), Collection.php::replace.
             const data = { a: 1 };
             Obj.replace(data, { b: 2 });
             expect(data).toEqual({ a: 1 });
         });
 
         it("treats a null replacer as a no-op", () => {
-            // getArrayableItems(null) -> [] (EnumeratesValues.php:1125); pinned by
-            // CollectionTest.php:1517.
+            // getArrayableItems(null) -> [] (EnumeratesValues.php::getArrayableItems); pinned by
+            // CollectionTest.php::testReplaceNull.
             expect(Obj.replace({ a: 1 }, null)).toEqual({ a: 1 });
         });
 
@@ -12033,7 +12033,7 @@ describe("Obj", () => {
 
         it("numbers negative pad slots from zero, not backwards from -1", () => {
             // PHP-verified: array_pad(["a"=>1,"b"=>2], -5, 0) ->
-            // {"0":0,"1":0,"2":0,"a":1,"b":2} (Collection.php:1929, captured in
+            // {"0":0,"1":0,"2":0,"a":1,"b":2} (Collection.php::pad, captured in
             // docs/php-parity/Php/array_pad.json).
             expect(Obj.pad({ a: 1, b: 2 }, -5, 0)).toEqual({
                 0: 0,
@@ -12185,15 +12185,15 @@ describe("Obj", () => {
         });
 
         it("does not mutate its argument, including nested objects", () => {
-            // PHP is newInstance(array_replace_recursive(...)), Collection.php:1206.
+            // PHP is newInstance(array_replace_recursive(...)), Collection.php::replaceRecursive.
             const nested = { a: { x: 1 } };
             Obj.replaceRecursive(nested, { a: { y: 2 } });
             expect(nested).toEqual({ a: { x: 1 } });
         });
 
         it("treats a null replacer as a no-op", () => {
-            // getArrayableItems(null) -> [] (EnumeratesValues.php:1125); pinned by
-            // CollectionTest.php:1559.
+            // getArrayableItems(null) -> [] (EnumeratesValues.php::getArrayableItems); pinned by
+            // CollectionTest.php::testReplaceRecursiveNull.
             expect(Obj.replaceRecursive({ a: 1 }, null)).toEqual({ a: 1 });
         });
 

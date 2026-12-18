@@ -18,7 +18,7 @@ const absent = /* @__PURE__ */ Symbol("absent");
 
 /**
  * Get the values a pluck wildcard segment iterates over, mirroring
- * `data_get()`'s `is_iterable()` check (`helpers.php:90-94`): a PHP
+ * `data_get()`'s `is_iterable()` check: a PHP
  * `foreach` walks both arrays and associative arrays, so both a JS array
  * and a plain object count here — deliberately not `getAccessibleValues`,
  * which only expands arrays.

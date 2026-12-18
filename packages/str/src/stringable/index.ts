@@ -1,4 +1,4 @@
-import { isFunction, isInteger } from "@tolki/utils";
+import { isFunction, isInteger, phpTrim } from "@tolki/utils";
 
 import { ascii, slug } from "../ascii/index.js";
 import { fromBase64, toBase64 } from "../base64/index.js";
@@ -633,6 +633,24 @@ export class Stringable {
      */
     isNotEmpty(): boolean {
         return !this.isEmpty();
+    }
+
+    /**
+     * Determine if the given string is blank.
+     *
+     * @returns True if the string is empty or only PHP-trimmable whitespace, false otherwise.
+     */
+    isBlank(): boolean {
+        return phpTrim(this._value) === "";
+    }
+
+    /**
+     * Determine if the given string is not blank.
+     *
+     * @returns True if the string has a character PHP's trim() keeps, false otherwise.
+     */
+    isNotBlank(): boolean {
+        return !this.isBlank();
     }
 
     /**

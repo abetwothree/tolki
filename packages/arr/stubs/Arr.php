@@ -249,7 +249,7 @@ class Arr
     {
         $values = (array) $values;
 
-        return array_filter($array, function ($value) use ($values, $strict) {
+        return array_filter($array, function ($value) use ($values, $strict): bool {
             return ! in_array($value, $values, $strict);
         });
     }
@@ -668,7 +668,6 @@ class Arr
      *
      * An array is "associative" if it doesn't have sequential numerical keys beginning with zero.
      *
-     * @param  array  $array
      * @return ($array is list ? false : true)
      */
     public static function isAssoc(array $array)
@@ -739,7 +738,7 @@ class Arr
      */
     public static function prependKeysWith($array, $prependWith)
     {
-        return static::mapWithKeys($array, fn ($item, $key) => [$prependWith.$key => $item]);
+        return static::mapWithKeys($array, fn ($item, $key): array => [$prependWith.$key => $item]);
     }
 
     /**
@@ -766,7 +765,7 @@ class Arr
     {
         $values = (array) $values;
 
-        return array_filter($array, function ($value) use ($values, $strict) {
+        return array_filter($array, function ($value) use ($values, $strict): bool {
             return in_array($value, $values, $strict);
         });
     }
@@ -782,7 +781,7 @@ class Arr
     {
         $keys = static::wrap($keys);
 
-        return static::map($array, function ($item) use ($keys) {
+        return static::map($array, function ($item) use ($keys): array {
             $result = [];
 
             foreach ($keys as $key) {
@@ -856,8 +855,6 @@ class Arr
     /**
      * Run a map over each of the items in the array.
      *
-     * @param  array  $array
-     * @param  callable  $callback
      * @return array
      */
     public static function map(array $array, callable $callback)
@@ -980,7 +977,7 @@ class Arr
      */
     public static function random($array, $number = null, $preserveKeys = false)
     {
-        $requested = is_null($number) ? 1 : $number;
+        $requested = $number ?? 1;
 
         $count = count($array);
 
@@ -1058,12 +1055,9 @@ class Arr
     /**
      * Push an item into an array using "dot" notation.
      *
-     * @param  \ArrayAccess|array  $array
-     * @param  string|int|null  $key
-     * @param  mixed  $values
-     * @return array
+     * @phpstan-return ($array is array ? array : \ArrayAccess|array)
      */
-    public static function push(ArrayAccess|array &$array, string|int|null $key, mixed ...$values): array
+    public static function push(ArrayAccess|array &$array, string|int|null $key, mixed ...$values): ArrayAccess|array
     {
         $target = static::array($array, $key, []);
 
@@ -1281,7 +1275,7 @@ class Arr
      */
     public static function reject($array, callable $callback)
     {
-        return static::where($array, fn ($value, $key) => ! $callback($value, $key));
+        return static::where($array, fn ($value, $key): bool => ! $callback($value, $key));
     }
 
     /**
@@ -1321,7 +1315,7 @@ class Arr
      */
     public static function whereNotNull($array)
     {
-        return static::where($array, fn ($value) => ! is_null($value));
+        return static::where($array, fn ($value): bool => ! is_null($value));
     }
 
     /**

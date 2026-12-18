@@ -1,5 +1,5 @@
 /**
- * Checks the VitePress list pages against the packages: every export and public Collection member
+ * Checks the VitePress list pages against the packages: every export and public Collection and Stringable member
  * has a section, every in-page and cross-page anchor resolves, and every package tab imports its own package.
  *
  * Reads sources with the TypeScript AST because a TypeScript `private` method still exists at runtime.
@@ -25,12 +25,15 @@ export type CoverageIssue =
       };
 
 type PackageName = "arr" | "obj" | "data";
-type PageScope = "arrays-objects" | "collections";
+type PageScope = "arrays-objects" | "collections" | "strings";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DOCS_ROOT = path.join(ROOT, "docs", "vitepress");
 const UTILITIES_PAGE = "arrays-objects/utilities-list.md";
 const METHODS_PAGE = "collections/methods-list.md";
+const STRINGABLE_PAGE = "strings/stringable-utilities-list.md";
+const COLLECTION_SOURCE = "packages/collection/src/collection.ts";
+const STRINGABLE_SOURCE = "packages/str/src/stringable/index.ts";
 const PACKAGES: PackageName[] = ["arr", "obj", "data"];
 
 /**
@@ -100,18 +103,23 @@ function memberName(name: ts.PropertyName): string | null {
 }
 
 /**
- * Lists the public methods and getters of `class Collection`, statics included.
+ * Lists the public methods and getters of a class, statics included.
  *
+ * @param relativePath - The class's source file, from the repo root.
+ * @param className - The class name.
  * @returns The member names, once each, in source order.
  */
-export function listCollectionMembers(): string[] {
+export function listClassMembers(
+    relativePath: string,
+    className: string,
+): string[] {
     const names = new Set<string>();
-    const source = readSource("packages/collection/src/collection.ts");
+    const source = readSource(relativePath);
 
     for (const statement of source.statements) {
         if (
             !ts.isClassDeclaration(statement) ||
-            statement.name?.text !== "Collection"
+            statement.name?.text !== className
         ) {
             continue;
         }
@@ -387,8 +395,8 @@ function selected(
 }
 
 /**
- * Checks the list pages for missing names, and every page under arrays-objects and collections for broken anchors
- * and mismatched tabs.
+ * Checks the list pages for missing names, and every page under arrays-objects, collections and strings for broken
+ * anchors and mismatched tabs.
  *
  * @param options - `only` limits `missing` issues to those names; `page` keeps one section's issues;
  * `docsRoot` replaces `docs/vitepress`.
@@ -429,7 +437,7 @@ export function coverageReport(
         }
     }
 
-    for (const name of listCollectionMembers()) {
+    for (const name of listClassMembers(COLLECTION_SOURCE, "Collection")) {
         if (selected(options.only, "collection", name) && !headings.has(name)) {
             issues.push({
                 kind: "missing",
@@ -440,7 +448,30 @@ export function coverageReport(
         }
     }
 
-    for (const section of ["arrays-objects", "collections"]) {
+    const stringable = readPage(root, STRINGABLE_PAGE);
+    const stringableHeadings = new Set(
+        stringable === null
+            ? []
+            : parseHeadings(stringable)
+                  .filter((heading) => heading.level === 3)
+                  .map((heading) => heading.text),
+    );
+
+    for (const name of listClassMembers(STRINGABLE_SOURCE, "Stringable")) {
+        if (
+            selected(options.only, "str", name) &&
+            !stringableHeadings.has(name)
+        ) {
+            issues.push({
+                kind: "missing",
+                page: STRINGABLE_PAGE,
+                owner: "str",
+                name,
+            });
+        }
+    }
+
+    for (const section of ["arrays-objects", "collections", "strings"]) {
         const dir = path.join(root, section);
 
         if (!existsSync(dir)) {
@@ -523,7 +554,7 @@ export function parseCoverageArgs(
  */
 function main(argv: string[]): void {
     const usage =
-        "usage: docs-coverage [--only a,b,c] [--page arrays-objects|collections]";
+        "usage: docs-coverage [--only a,b,c] [--page arrays-objects|collections|strings]";
     const args = parseCoverageArgs(argv);
 
     if (args === null) {
@@ -538,7 +569,8 @@ function main(argv: string[]): void {
     if (
         page !== undefined &&
         page !== "arrays-objects" &&
-        page !== "collections"
+        page !== "collections" &&
+        page !== "strings"
     ) {
         console.error(usage);
         process.exitCode = 2;

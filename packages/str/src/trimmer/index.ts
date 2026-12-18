@@ -44,19 +44,25 @@ function escapeForClass(s: string): string {
  * @returns The string without its trailing run.
  */
 function stripEnd(value: string, characterClass: string): string {
-    const last = new RegExp(`[${characterClass}]$`, "u");
+    // Node 26's V8 misses an astral class member when only `$` anchors it.
+    const last = new RegExp(`^[${characterClass}]$`, "u");
     let end = value.length;
 
     // Reading one character at a time, at most two UTF-16 units, keeps this linear: a `[...]+$` pattern retries
     // from every character of an interior run.
     while (end > 0) {
-        const match = last.exec(value.slice(Math.max(end - 2, 0), end));
+        const width =
+            end >= 2 &&
+            /[\uDC00-\uDFFF]/.test(value[end - 1]!) &&
+            /[\uD800-\uDBFF]/.test(value[end - 2]!)
+                ? 2
+                : 1;
 
-        if (match === null) {
+        if (!last.test(value.slice(end - width, end))) {
             break;
         }
 
-        end -= match[0].length;
+        end -= width;
     }
 
     return value.slice(0, end);

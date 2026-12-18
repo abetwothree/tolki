@@ -127,7 +127,7 @@ reads;
 
 Get a translation according to an integer value.
 
-Exported as the `choice` method of `Translator`. It reads the line with `get()`, adds `count` to the replacements unless you gave one, and picks the form with [`choose`](#choose) for the locale that has the key, or the fallback locale. A key that names a group throws `TypeError`, as PHP's `explode()` does. With no fallback locale set, a key with no line uses plural index 0. <!-- docs/php-parity/Translator/choice.json, "choice-fills-count"; docs/php-parity/Translator/choice.json, "choice-on-a-group-throws"; docs/php-parity/Translator/choice.json, "choice-without-fallback-uses-first-form" -->
+Exported as the `choice` method of `Translator`. It reads the line with `get()`, adds `count` to the replacements unless you gave one, and picks the form with [`choose`](#choose) for the first locale that has the key, trying the requested locale and then the locales [`determineLocalesUsing`](#determinelocalesusing) gives, or the fallback locale. A key that names a group throws `TypeError`, as PHP's `explode()` does. With no fallback locale set, a key with no line uses plural index 0. <!-- docs/php-parity/Translator/choice.json, "choice-fills-count"; docs/php-parity/Translator/choice.json, "choice-determined-locale-group-zero"; docs/php-parity/Translator/choice.json, "choice-on-a-group-throws"; docs/php-parity/Translator/choice.json, "choice-without-fallback-uses-first-form" -->
 
 Laravel: [`choice()`](https://laravel.com/docs/localization#pluralization)
 
@@ -169,6 +169,8 @@ Select a proper translation string based on the given number.
 
 Exported as `choose` from `@tolki/lang`. It splits the line on `|`, takes the first segment whose `{n}` or `[from,to]` condition matches, and otherwise picks the form the locale's plural rule gives. Pass the locale spelled as Laravel does, `en_US` and not `en-US`. See [`normalizeLocale`](#normalizelocale). <!-- docs/php-parity/MessageSelector/choose.json, "choose-laravel-data-00"; docs/php-parity/MessageSelector/choose.json, "choose-hyphen-locale" -->
 
+Whitespace may pad a condition and its brackets, so `{0} none | { 1 } one` reads both conditions. Only spaces, tabs and line breaks count: a non-breaking space before a condition leaves the segment as text. <!-- docs/php-parity/MessageSelector/choose.json, "choose-condition-with-spaces-matches"; docs/php-parity/MessageSelector/choose.json, "choose-condition-after-nbsp-is-text" -->
+
 Laravel: [`MessageSelector::choose()`](https://laravel.com/docs/localization#pluralization)
 
 ```js
@@ -185,6 +187,9 @@ choose("{0} none|{1} one|[2,*] many", 5, "en");
 
 choose("item|items", 5, "en");
 // => "items"
+
+choose("{0} none | { 1 } one", 1, "en");
+// => "one"
 ```
 
 ### createHelpers

@@ -124,3 +124,64 @@ export function escapeWindowsShellArg(value: string): string {
 
     return `"${escaped}${"\\".repeat(backslashes * 2)}"`;
 }
+
+const PHP_TRIM_CHARACTERS = " \t\n\r\0\x0B\f";
+
+/**
+ * Trim the characters PHP's `trim()` strips by default; `String.prototype.trim` strips more.
+ *
+ * @param value - The string to trim.
+ * @returns The string without its leading and trailing space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f` characters.
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function phpTrim(value: string): string {
+    let start = 0;
+    let end = value.length;
+
+    while (start < end && PHP_TRIM_CHARACTERS.includes(value.charAt(start))) {
+        start++;
+    }
+
+    while (end > start && PHP_TRIM_CHARACTERS.includes(value.charAt(end - 1))) {
+        end--;
+    }
+
+    return value.slice(start, end);
+}
+
+/**
+ * Trim the leading characters PHP's `ltrim()` strips by default; `String.prototype.trimStart` strips more.
+ *
+ * @param value - The string to trim.
+ * @returns The string without its leading space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f` characters.
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function phpLtrim(value: string): string {
+    let start = 0;
+
+    while (
+        start < value.length &&
+        PHP_TRIM_CHARACTERS.includes(value.charAt(start))
+    ) {
+        start++;
+    }
+
+    return value.slice(start);
+}
+
+/**
+ * Trim the trailing characters PHP's `rtrim()` strips by default; `String.prototype.trimEnd` strips more.
+ *
+ * @param value - The string to trim.
+ * @returns The string without its trailing space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f` characters.
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function phpRtrim(value: string): string {
+    let end = value.length;
+
+    while (end > 0 && PHP_TRIM_CHARACTERS.includes(value.charAt(end - 1))) {
+        end--;
+    }
+
+    return value.slice(0, end);
+}

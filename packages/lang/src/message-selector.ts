@@ -3,6 +3,7 @@ import {
     isPhpNumeric,
     looseEqual,
     phpIntCast,
+    phpTrim,
 } from "@tolki/utils";
 
 /**
@@ -71,7 +72,11 @@ function extract(segments: string[], number: number): string | null {
  * @returns The segment's text when its condition matches, otherwise null.
  */
 function extractFromString(part: string, number: number): string | null {
-    const matches = /^[{[]([-?\d|*,.*]*)[}\]](.*)/s.exec(part);
+    // Not \s: PCRE's \s without /u is ASCII whitespace, while JavaScript's also matches U+00A0, U+FEFF and others.
+    const matches =
+        /^[ \t\n\v\f\r]*[{[][ \t\n\v\f\r]*([-?\d|*,.*]*)[ \t\n\v\f\r]*[}\]](.*)/s.exec(
+            part,
+        );
 
     if (matches === null) {
         return null;
@@ -117,7 +122,10 @@ function atMost(left: unknown, right: unknown): boolean {
  */
 function stripConditions(segments: string[]): string[] {
     return segments.map((part) => {
-        return part.replace(/^[{[][-?\d|*,.*]*[}\]]/, "");
+        return part.replace(
+            /^[ \t\n\v\f\r]*[{[][ \t\n\v\f\r]*[-?\d|*,.*]*[ \t\n\v\f\r]*[}\]]/,
+            "",
+        );
     });
 }
 
@@ -609,24 +617,4 @@ function getPluralRules(): Map<string, PluralRule> {
     );
 
     return pluralRules;
-}
-
-/**
- * Trim the characters PHP's `trim()` strips by default; `String.prototype.trim` strips more.
- */
-function phpTrim(value: string): string {
-    const characters = " \t\n\r\0\x0B";
-
-    let start = 0;
-    let end = value.length;
-
-    while (start < end && characters.includes(value.charAt(start))) {
-        start++;
-    }
-
-    while (end > start && characters.includes(value.charAt(end - 1))) {
-        end--;
-    }
-
-    return value.slice(start, end);
 }
