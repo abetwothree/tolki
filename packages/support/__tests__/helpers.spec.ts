@@ -341,16 +341,22 @@ describe("throwIf", () => {
         expect((error as Error).message).toBe("test");
     });
 
-    it("constructs an error class with the parameters", () => {
+    it("constructs an error class with the message", () => {
         // docs/php-parity/Helpers/throw_if.json, "throw-if-class-message"
         const error = thrownBy(() => throwIf(true, LogicException, "test"));
 
         expect(error).toBeInstanceOf(LogicException);
         expect((error as Error).message).toBe("test");
+    });
+
+    it("constructs RuntimeException with a message", () => {
         // docs/php-parity/Helpers/throw_if.json, "throw-if-runtime-class-message"
         expect(
             thrownBy(() => throwIf(true, RuntimeException, "Test Message")),
         ).toEqual(new RuntimeException("Test Message"));
+    });
+
+    it("constructs Error itself", () => {
         // JS-only: PHP names a class by string; JS passes the class, and `Error` itself is one
         expect(thrownBy(() => throwIf(true, Error, "plain"))).toEqual(
             new Error("plain"),
@@ -378,13 +384,16 @@ describe("throwIf", () => {
         expect(thrownBy(() => throwIf(true, () => new Error("test")))).toEqual(
             new Error("test"),
         );
+    });
+
+    it("calls a function with the parameters", () => {
         // docs/php-parity/Helpers/throw_if.json, "throw-if-closure-params"
         expect(
             thrownBy(() => throwIf(true, (m: string) => new Error(m), "test")),
         ).toEqual(new Error("test"));
     });
 
-    it("reads a function's result again", () => {
+    it("constructs the error class a function answers", () => {
         // docs/php-parity/Helpers/throw_if.json, "throw-if-closure-class-string"
         const constructed = thrownBy(() =>
             throwIf(true, () => LogicException, "test"),
@@ -392,6 +401,9 @@ describe("throwIf", () => {
 
         expect(constructed).toBeInstanceOf(LogicException);
         expect((constructed as Error).message).toBe("test");
+    });
+
+    it("wraps the message a function answers in a RuntimeException", () => {
         // docs/php-parity/Helpers/throw_if.json, "throw-if-closure-message-string"
         const fromString = thrownBy(() => throwIf(true, () => "text"));
 
@@ -399,7 +411,24 @@ describe("throwIf", () => {
         expect((fromString as Error).message).toBe("text");
     });
 
+    it("calls a function once and does not call the function it answers", () => {
+        const inner = vi.fn(() => new LogicException("inner"));
+        const outer = vi.fn(() => inner);
+
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-closure-class-string": the result is read once
+        const error = thrownBy(() => {
+            Reflect.apply(throwIf, undefined, [true, outer, "x"]);
+        });
+
+        expect(outer).toHaveBeenCalledTimes(1);
+        expect(inner).not.toHaveBeenCalled();
+        expect(error).toBe(inner);
+    });
+
     it("reads the condition with PHP's truthiness", () => {
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-false", "throw-if-zero-string",
+        // "throw-if-empty-string", "throw-if-zero-float", "throw-if-empty-array", "throw-if-null",
+        // "throw-if-false-string", "throw-if-array-zero", "throw-if-object"
         const returns: [string, unknown][] = [
             ["throw-if-false", false],
             ["throw-if-zero-string", "0"],
@@ -407,15 +436,16 @@ describe("throwIf", () => {
             ["throw-if-zero-float", 0],
             ["throw-if-empty-array", []],
             ["throw-if-null", null],
+            ["empty plain object", {}],
         ];
         const throws: [string, unknown][] = [
             ["throw-if-false-string", "false"],
             ["throw-if-array-zero", [0]],
+            // JS-only: a class instance stands for stdClass; a plain `{}` is a PHP array, so empty is falsy
             ["throw-if-object", new LogicException()],
         ];
 
         for (const [label, condition] of returns) {
-            // docs/php-parity/Helpers/throw_if.json, every "throw-if-*" row that returns the condition
             expect(
                 thrownBy(() => throwIf(condition, "x")),
                 label,
@@ -423,7 +453,6 @@ describe("throwIf", () => {
         }
 
         for (const [label, condition] of throws) {
-            // docs/php-parity/Helpers/throw_if.json, every "throw-if-*" row that throws a RuntimeException
             expect(
                 thrownBy(() => throwIf(condition, "x")),
                 label,
@@ -474,6 +503,9 @@ describe("throwUnless", () => {
     });
 
     it("reads the condition with PHP's truthiness", () => {
+        // docs/php-parity/Helpers/throw_unless.json, "throw-unless-zero-string", "throw-unless-empty-string",
+        // "throw-unless-zero-float", "throw-unless-empty-array", "throw-unless-null",
+        // "throw-unless-false-string", "throw-unless-array-zero", "throw-unless-object"
         const throws: [string, unknown][] = [
             ["throw-unless-zero-string", "0"],
             ["throw-unless-empty-string", ""],
@@ -484,11 +516,11 @@ describe("throwUnless", () => {
         const returns: [string, unknown][] = [
             ["throw-unless-false-string", "false"],
             ["throw-unless-array-zero", [0]],
+            // JS-only: a class instance stands for stdClass; a plain `{}` is a PHP array, so empty is falsy
             ["throw-unless-object", new LogicException()],
         ];
 
         for (const [label, condition] of throws) {
-            // docs/php-parity/Helpers/throw_unless.json, every "throw-unless-*" row that throws a RuntimeException
             expect(
                 thrownBy(() => throwUnless(condition, "x")),
                 label,
@@ -496,7 +528,6 @@ describe("throwUnless", () => {
         }
 
         for (const [label, condition] of returns) {
-            // docs/php-parity/Helpers/throw_unless.json, every "throw-unless-*" row that returns the condition
             expect(
                 thrownBy(() => throwUnless(condition, "x")),
                 label,

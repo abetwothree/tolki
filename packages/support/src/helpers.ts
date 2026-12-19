@@ -155,12 +155,12 @@ export function tap<TValue>(
 }
 
 /**
- * Throw the given exception if the given condition is truthy.
+ * Throw the given exception if the given condition is true.
  *
  * @sideEffects asserts
  * @param condition - The condition, read with PHP's truthiness
  * @param exception - An error, a message, an error class (constructed with the parameters), or a function
- *   (called with the parameters, its result read again). Defaults to a `RuntimeException`
+ *   (called with the parameters, once). Defaults to a `RuntimeException`
  * @param parameters - Passed to the error class or function
  * @throws The resolved error when the condition is truthy
  *
@@ -179,12 +179,12 @@ export function throwIf<T>(
 }
 
 /**
- * Throw the given exception unless the given condition is truthy.
+ * Throw the given exception unless the given condition is true.
  *
  * @sideEffects asserts
  * @param condition - The condition, read with PHP's truthiness
  * @param exception - An error, a message, an error class (constructed with the parameters), or a function
- *   (called with the parameters, its result read again). Defaults to a `RuntimeException`
+ *   (called with the parameters, once). Defaults to a `RuntimeException`
  * @param parameters - Passed to the error class or function
  * @throws The resolved error when the condition is falsy
  *
@@ -201,31 +201,33 @@ export function throwUnless<T>(
     }
 }
 
-// Only a class has an Error prototype; an arrow function has none, so it is called.
+// An arrow function has no prototype and a plain function's is not an Error, so only a class is constructed.
+function isErrorClass(value: unknown): value is ErrorClass {
+    return (
+        typeof value === "function" &&
+        (value === Error || value.prototype instanceof Error)
+    );
+}
+
 function resolveThrowable(
     exception: ThrowIfException,
     parameters: unknown[],
 ): Error {
-    if (typeof exception === "function") {
-        if (exception === Error || exception.prototype instanceof Error) {
-            return new (exception as new (...parameters: unknown[]) => Error)(
-                ...parameters,
-            );
-        }
+    let resolved: unknown = exception;
 
-        return resolveThrowable(
-            (
-                exception as (
-                    ...parameters: unknown[]
-                ) => Error | string | ErrorClass
-            )(...parameters),
-            parameters,
+    if (typeof resolved === "function" && !isErrorClass(resolved)) {
+        resolved = resolved(...parameters);
+    }
+
+    if (isErrorClass(resolved)) {
+        return new (resolved as new (...parameters: unknown[]) => Error)(
+            ...parameters,
         );
     }
 
-    return typeof exception === "string"
-        ? new RuntimeException(exception)
-        : exception;
+    return typeof resolved === "string"
+        ? new RuntimeException(resolved)
+        : (resolved as Error);
 }
 
 /**

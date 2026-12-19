@@ -192,6 +192,23 @@ declare const user: { name: string } | null;
 declare const err: string | null;
 declare const list: string[] | null;
 declare const flag: boolean;
+declare const num: number | null;
+declare const big: bigint;
+declare const mixed: 0 | 1 | "" | "0" | "a" | undefined;
+
+enum NumEnum {
+    A = 0,
+    B = 1,
+}
+
+enum StrEnum {
+    Empty = "",
+    Zero = "0",
+    Word = "a",
+}
+
+declare const numEnum: NumEnum;
+declare const strEnum: StrEnum;
 
 describe("throwIf", () => {
     it("narrows a nullable value to its PHP-falsy members", () => {
@@ -224,13 +241,53 @@ describe("throwIf", () => {
         expectTypeOf(check).toBeFunction();
     });
 
+    it("narrows a nullable number to 0 or null", () => {
+        function check(): void {
+            throwIf(num);
+            expectTypeOf(num).toEqualTypeOf<0 | null>();
+            expectTypeOf(num).not.toEqualTypeOf<number | null>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("narrows a bigint to 0n", () => {
+        function check(): void {
+            throwIf(big);
+            expectTypeOf(big).toEqualTypeOf<0n>();
+            expectTypeOf(big).not.toEqualTypeOf<bigint>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("keeps the falsy member of a numeric enum", () => {
+        function check(): void {
+            throwIf(numEnum);
+            expectTypeOf(numEnum).toEqualTypeOf<NumEnum.A>();
+            expectTypeOf(numEnum).not.toBeNever();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("keeps the falsy members of a string enum", () => {
+        function check(): void {
+            throwIf(strEnum);
+            expectTypeOf(strEnum).toEqualTypeOf<StrEnum.Empty | StrEnum.Zero>();
+            expectTypeOf(strEnum).not.toBeNever();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
     it("keeps the falsy strings and null possible for unknown", () => {
         function check(): void {
             throwIf(u);
 
             if (typeof u === "string") {
                 expectTypeOf(u).toEqualTypeOf<"" | "0">();
-                expectTypeOf(u).not.toBeNever();
+                expectTypeOf(u).not.toEqualTypeOf<string>();
             }
 
             if (u === null) {
@@ -248,6 +305,26 @@ describe("throwUnless", () => {
             throwUnless(user);
             expectTypeOf(user).toEqualTypeOf<{ name: string }>();
             expectTypeOf(user).not.toEqualTypeOf<{ name: string } | null>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("narrows a boolean to true", () => {
+        function check(): void {
+            throwUnless(flag);
+            expectTypeOf(flag).toEqualTypeOf<true>();
+            expectTypeOf(flag).not.toEqualTypeOf<boolean>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("removes every falsy literal from a union", () => {
+        function check(): void {
+            throwUnless(mixed);
+            expectTypeOf(mixed).toEqualTypeOf<1 | "a">();
+            expectTypeOf(mixed).not.toEqualTypeOf<0 | 1 | "" | "0" | "a">();
         }
 
         expectTypeOf(check).toBeFunction();

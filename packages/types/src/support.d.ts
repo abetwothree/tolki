@@ -45,15 +45,17 @@ export type NullIfUndefined<T> =
     | Exclude<T, undefined>
     | (undefined extends T ? null : never);
 
-type PhpFalsyMember<U> = U extends string
-    ? "" | "0"
-    : U extends number
-      ? 0
-      : U extends bigint
-        ? 0n
-        : U extends boolean
-          ? false
-          : U;
+type PhpFalsyMember<U> = U extends null | undefined | false | 0 | 0n | "" | "0"
+    ? U
+    : U extends string
+      ? "" | "0"
+      : U extends number
+        ? 0
+        : U extends bigint
+          ? 0n
+          : U extends boolean
+            ? false
+            : U;
 
 /**
  * What `throwIf(value)` proves once it returns: PHP-falsy strings, numbers, bigints and booleans narrow to their

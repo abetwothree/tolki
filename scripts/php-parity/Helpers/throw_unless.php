@@ -8,7 +8,11 @@ declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
-probe('throw-unless-exception-object', 'throw_unless(false, new LogicException)', fn () => throw_unless(false, new LogicException));
+probe(
+    'throw-unless-exception-object',
+    'throw_unless(false, new LogicException)',
+    fn () => throw_unless(false, new LogicException),
+);
 probe('throw-unless-default', 'throw_unless(false)', fn () => throw_unless(false));
 probe('throw-unless-message', "throw_unless(false, 'test')", fn () => throw_unless(false, 'test'));
 probe(
