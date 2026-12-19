@@ -134,6 +134,10 @@ function copyFrameworkFiles(): void {
     console.log(`  Files copied: ${totalCopied}`);
     console.log(`  Errors: ${totalErrors}`);
     console.log("═".repeat(50));
+
+    if (totalErrors > 0) {
+        process.exitCode = 1;
+    }
 }
 
 // Run the script
