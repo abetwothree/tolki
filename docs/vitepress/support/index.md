@@ -29,7 +29,17 @@ blank("  "); // true
 filled("Taylor"); // true
 ```
 
-Every helper has a section in the [Helpers List](/support/helpers-list).
+Importing the package as a namespace:
+
+```typescript
+import * as Support from "@tolki/support";
+
+Support.blank("  "); // true
+```
+
+A namespace import that reads its members by name shakes like named imports. See [Bundling and Tree-Shaking](https://tolki.abe.dev/tree-shaking.html#namespace-imports).
+
+Every helper has a section in the [Helpers List](https://tolki.abe.dev/support/helpers-list.html).
 
 ## How it differs from Laravel
 
@@ -37,7 +47,8 @@ The helpers follow Laravel's behaviour. These are the places where JavaScript ma
 
 - **`with` is `withValue`.** `with` is a reserved word in JavaScript, so the helper has another name. <!-- docs/php-parity/Helpers/with.json, "with-callback" -->
 - **`retry` returns a `Promise`.** PHP sleeps between attempts. JavaScript waits without blocking, so you `await` the result. <!-- docs/php-parity/Helpers/retry.json, "retry-sleep-closure" -->
-- **Truthiness is PHP's.** `when`, `throwIf`, `throwUnless` and `transform` read their condition as PHP does, so `"0"`, `0`, `""`, `[]` and `{}` are all false. <!-- docs/php-parity/Helpers/when.json, "when-zero-string"; docs/php-parity/Helpers/throw_if.json, "throw-if-zero-string" -->
+- **Truthiness is PHP's.** `when`, `throwIf` and `throwUnless` read their condition as PHP does, so `"0"`, `0`, `""`, `[]` and `{}` are all false. `transform` asks [filled](https://tolki.abe.dev/support/helpers-list.html#filled) instead, so `0` runs its callback and `"  "` does not. <!-- docs/php-parity/Helpers/when.json, "when-zero-string"; docs/php-parity/Helpers/throw_if.json, "throw-if-zero-string"; docs/php-parity/Helpers/transform.json, "transform-zero" -->
+- **`throwIf` and `throwUnless` return nothing.** Laravel's `throw_unless` returns the condition. These are TypeScript assertion functions, so they return `undefined` and narrow the type instead. <!-- docs/php-parity/Helpers/throw_unless.json, "throw-unless-returns-condition" -->
 - **`optional` needs a callback.** Laravel's `optional($value)` with no callback returns a proxy. JavaScript has `?.` for that, so only the callback form exists. <!-- docs/php-parity/Helpers/optional.json, "optional-zero" -->
 - **`blank` and `filled` narrow the type.** Their brands show in editor hovers, so you can see what a check proved. <!-- docs/php-parity/Helpers/blank.json, "blank-nan" -->
 
@@ -47,11 +58,11 @@ import { filled } from "@tolki/support";
 declare const name: string | null;
 
 if (filled(name)) {
-  // The hover shows `string & Filled`: null and "" are gone.
+  // The hover shows `string & Filled`: null is gone, and the brand shows the check ran.
   name;
 }
 ```
 
 ## Bundling
 
-A helper call whose result nothing uses drops out of your bundle, because the helpers are marked as free of side effects. The exceptions are `tap` and `retry`, which run your callback, and `throwIf` and `throwUnless`, which can throw. A call to any of the four is always kept.
+A helper call whose result nothing uses drops out of your bundle, because the helpers are marked as free of side effects. This holds even for a helper that runs a callback: `optional`, `transform`, `when`, `value` and `withValue` are marked this way, so a bundler may drop a call whose result is unused, callback included. Only `tap` and `retry` are kept for their callback's effect, and `throwIf` and `throwUnless`, which can throw, are kept too.

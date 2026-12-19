@@ -26,7 +26,7 @@ These are the helpers that can be used independently as single functions.
 
 ## Helpers Details
 
-Wherever a helper reads a condition, it reads it as PHP does: `"0"`, `0`, `""`, `null`, `[]` and `{}` are false, and `"00"` and `NaN` are true.
+`when`, `throwIf` and `throwUnless` read their condition as PHP does: `"0"`, `0`, `""`, `null`, `[]` and `{}` are false, and `"00"` and `NaN` are true.
 
 ### blank
 
@@ -316,6 +316,7 @@ throwIf(true, ValidationError, "Bad input");
 throwIf(true, (message) => new ValidationError(message), "Bad");
 // => throws ValidationError
 
+// An assertion function returns nothing, where Laravel's helper returns the condition.
 throwIf("0", "No user");
 // => undefined
 ```
@@ -335,6 +336,7 @@ throwUnless(false, "No user");
 throwUnless("0", "No user");
 // => throws RuntimeException
 
+// Nothing is returned, where Laravel's helper returns the condition.
 throwUnless("Taylor", "No user");
 // => undefined
 ```
