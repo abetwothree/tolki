@@ -694,3 +694,16 @@ enum SupportTestEnum: string
 {
     case A = 'a';
 }
+
+/** A fluent setter for `tap()`, whose proxy forwards the call and returns the object. */
+class SupportTestNamed
+{
+    public ?string $name = null;
+
+    public function setName(string $name): static
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+}

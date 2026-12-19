@@ -29,3 +29,12 @@ export type FilledNarrow<T> =
     | Extract<Spread<T>, number | boolean | bigint>
     | (Exclude<Spread<T>, number | boolean | bigint | null | undefined | ""> &
           Filled);
+
+/** What `tap(value)` returns: each method of `T` with its parameters, returning `T`; no other keys. */
+export type TapProxy<T> = {
+    [K in keyof T as T[K] extends (...args: never[]) => unknown
+        ? K
+        : never]: T[K] extends (...args: infer A) => unknown
+        ? (...args: A) => T
+        : never;
+};

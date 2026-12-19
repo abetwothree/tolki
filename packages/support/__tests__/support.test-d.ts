@@ -1,7 +1,7 @@
 import type { Blank, Filled } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
-import { blank, filled } from "../src/index.js";
+import { blank, filled, tap, transform, when } from "../src/index.js";
 
 declare const s: string | null;
 declare const m: string | number | boolean | null;
@@ -77,5 +77,46 @@ describe("unknown input", () => {
             expectTypeOf(u).toEqualTypeOf<null>();
             expectTypeOf(u).not.toBeNever();
         }
+    });
+});
+
+describe("when", () => {
+    it("returns the value type for a true condition", () => {
+        expectTypeOf(when(true, 1, "a")).toEqualTypeOf<number>();
+        expectTypeOf(when(true, 1, "a")).not.toEqualTypeOf<string>();
+    });
+
+    it("returns the default type for a false condition", () => {
+        expectTypeOf(when(false, 1, "a")).toEqualTypeOf<string>();
+        expectTypeOf(when(false, 1, "a")).not.toEqualTypeOf<number>();
+    });
+
+    it("returns the union for an unknown condition", () => {
+        expectTypeOf(when(u, 1, "a")).toEqualTypeOf<number | string>();
+    });
+});
+
+describe("tap", () => {
+    it("keeps the object type through a method call", () => {
+        const obj = { setName: (name: string) => name, id: 1 };
+
+        expectTypeOf(tap(obj).setName("x")).toEqualTypeOf<typeof obj>();
+        expectTypeOf(tap(obj).setName("x")).not.toEqualTypeOf<string>();
+        expectTypeOf(tap(obj)).not.toHaveProperty("id");
+    });
+
+    it("returns the value for a callback", () => {
+        expectTypeOf(tap(1, () => "x")).toEqualTypeOf<number>();
+    });
+});
+
+describe("transform", () => {
+    it("passes a FilledNarrow value to the callback", () => {
+        transform(s, (v) => {
+            expectTypeOf(v).toEqualTypeOf<string & Filled>();
+            expectTypeOf(v).not.toEqualTypeOf<string>();
+
+            return v;
+        });
     });
 });

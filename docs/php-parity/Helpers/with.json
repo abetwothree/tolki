@@ -1,0 +1,29 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "with-value-only",
+            "php": "with(5)",
+            "value": 5
+        },
+        {
+            "label": "with-callback",
+            "php": "with(5, fn ($n) => $n * 2)",
+            "value": 10
+        },
+        {
+            "label": "with-null",
+            "php": "with(null)",
+            "value": null
+        },
+        {
+            "label": "with-null-callback",
+            "php": "with(5, null)",
+            "value": 5
+        }
+    ]
+}

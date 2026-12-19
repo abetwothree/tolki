@@ -1,0 +1,29 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "optional-null",
+            "php": "optional(null, fn ($v) => 'ran')",
+            "value": null
+        },
+        {
+            "label": "optional-ten",
+            "php": "optional(10, fn ($n) => $n * 2)",
+            "value": 20
+        },
+        {
+            "label": "optional-zero",
+            "php": "optional(0, fn ($n) => $n + 1)",
+            "value": 1
+        },
+        {
+            "label": "optional-false",
+            "php": "optional(false, fn ($v) => 'ran')",
+            "value": "ran"
+        }
+    ]
+}

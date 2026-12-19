@@ -1,8 +1,15 @@
 import { collect } from "@tolki/collection";
 import { str } from "@tolki/str";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { blank, filled } from "../src/index.js";
+import {
+    blank,
+    filled,
+    optional,
+    tap,
+    transform,
+    withValue,
+} from "../src/index.js";
 
 class CountableFixture {
     constructor(private readonly size: number) {}
@@ -176,5 +183,146 @@ describe("filled", () => {
         for (const value of filledInputs) {
             expect(filled(value)).toBe(true);
         }
+    });
+});
+
+describe("optional", () => {
+    it("calls the callback with a present value", () => {
+        // docs/php-parity/Helpers/optional.json, "optional-ten"
+        expect(optional(10, (n) => n * 2)).toBe(20);
+    });
+
+    it("returns null for null without calling the callback", () => {
+        const callback = vi.fn(() => "ran");
+
+        // docs/php-parity/Helpers/optional.json, "optional-null"
+        expect(optional(null, callback)).toBeNull();
+        // JS-only: undefined reads as PHP's null
+        expect(optional(undefined, callback)).toBeNull();
+        expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("calls the callback for falsy values that are not null", () => {
+        // docs/php-parity/Helpers/optional.json, "optional-zero", "optional-false"
+        expect(optional(0, (n) => n + 1)).toBe(1);
+        expect(optional(false, () => "ran")).toBe("ran");
+    });
+});
+
+class Counter {
+    #count = 0;
+
+    name: string | null = null;
+
+    increment(): void {
+        this.#count++;
+    }
+
+    get count(): number {
+        return this.#count;
+    }
+
+    setName(name: string): this {
+        this.name = name;
+
+        return this;
+    }
+}
+
+describe("tap", () => {
+    it("returns the value after calling the callback", () => {
+        const object = { id: 1 };
+
+        // docs/php-parity/Helpers/tap.json, "tap-callback-mutates"
+        const result = tap(object, (o) => {
+            o.id = 2;
+        });
+
+        expect(result).toBe(object);
+        expect(result.id).toBe(2);
+        // docs/php-parity/Helpers/tap.json, "tap-callback-returns-value-not-result"
+        expect(tap(5, () => "ignored")).toBe(5);
+    });
+
+    it("forwards method calls and returns the value", () => {
+        const collection = collect([1]);
+
+        // docs/php-parity/Helpers/tap.json, "tap-proxy-forwards-and-returns-target"
+        expect(tap(collection).all()).toBe(collection);
+    });
+
+    it("returns a proxy for a null callback", () => {
+        const counter = new Counter();
+
+        // docs/php-parity/Helpers/tap.json, "tap-null-callback-proxy-sets-name",
+        // "tap-null-callback-proxy-runs-method"
+        expect(tap(counter, null).setName("x")).toBe(counter);
+        expect(counter.name).toBe("x");
+    });
+
+    it("runs a method that reads a private field", () => {
+        const counter = new Counter();
+
+        // JS-only: a Proxy receiver would throw on `#count`; PHP has no private-field proxy hazard
+        expect(tap(counter).increment()).toBe(counter);
+        expect(counter.count).toBe(1);
+    });
+
+    it("reads a non-method key as undefined", () => {
+        const counter = new Counter();
+        const proxy = Reflect.apply(tap, undefined, [counter]) as Record<
+            string,
+            unknown
+        >;
+
+        // JS-only: PHP's proxy has no property reads, only __call()
+        expect(proxy["name"]).toBeUndefined();
+        expect(proxy["missing"]).toBeUndefined();
+    });
+});
+
+describe("transform", () => {
+    it("calls the callback for a filled value", () => {
+        // docs/php-parity/Helpers/transform.json, "transform-filled"
+        expect(transform(5, (v) => v * 2)).toBe(10);
+        // docs/php-parity/Helpers/transform.json, "transform-zero", "transform-false"
+        expect(transform(0, () => "ran")).toBe("ran");
+        expect(transform(false, () => "ran")).toBe("ran");
+    });
+
+    it("returns the default for a blank value", () => {
+        // docs/php-parity/Helpers/transform.json, "transform-null"
+        expect(transform(null, (v) => v)).toBeNull();
+        // JS-only: undefined reads as PHP's null
+        expect(transform(undefined, (v) => v)).toBeNull();
+        // docs/php-parity/Helpers/transform.json, "transform-empty-string-default", "transform-empty-array-default"
+        expect(transform("", () => "ran", "baz")).toBe("baz");
+        expect(transform([], () => "ran", "d")).toBe("d");
+    });
+
+    it("calls a function default with the blank value", () => {
+        // docs/php-parity/Helpers/transform.json, "transform-blank-string-callable-default"
+        expect(
+            transform(
+                "  ",
+                () => "ran",
+                (v: string) => `[${v}]`,
+            ),
+        ).toBe("[  ]");
+    });
+});
+
+describe("withValue", () => {
+    it("returns the value for no callback", () => {
+        // docs/php-parity/Helpers/with.json, "with-value-only", "with-null-callback"
+        expect(withValue(5)).toBe(5);
+        expect(withValue(5, null)).toBe(5);
+        // docs/php-parity/Helpers/with.json, "with-null"
+        expect(withValue(null)).toBeNull();
+    });
+
+    it("passes the value through the callback", () => {
+        // docs/php-parity/Helpers/with.json, "with-callback"
+        expect(withValue(5, (n) => n * 2)).toBe(10);
     });
 });
