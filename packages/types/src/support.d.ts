@@ -58,22 +58,32 @@ export type NullIfUndefined<T> =
     | Exclude<T, undefined>
     | (undefined extends T ? null : never);
 
+/**
+ * What a default resolves to at run time: a function member becomes its result, a direct `undefined` becomes `null`.
+ */
+export type ResolvedDefault<T> = T extends (...args: never[]) => infer R
+    ? R
+    : T extends undefined
+      ? null
+      : T;
+
+// Intersecting with U keeps a branded primitive (`number & { currency }`); an impossible literal becomes `never`.
 type PhpFalsyMember<U> = U extends null | undefined | false | 0 | 0n | "" | "0"
     ? U
     : U extends string
       ? string extends U
           ? "" | "0"
-          : Extract<"" | "0", U>
+          : ("" | "0") & U
       : U extends number
         ? number extends U
             ? 0
-            : Extract<0, U>
+            : 0 & U
         : U extends bigint
           ? bigint extends U
               ? 0n
-              : Extract<0n, U>
+              : 0n & U
           : U extends boolean
-            ? Extract<false, U>
+            ? false & U
             : U;
 
 /**
