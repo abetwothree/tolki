@@ -140,6 +140,28 @@
             }
         },
         {
+            "label": "retry-when-receives-error",
+            "php": "retry(2, $callback, 100, $when) records the error the when callback receives",
+            "value": [
+                "failed 1"
+            ]
+        },
+        {
+            "label": "retry-fractional-times",
+            "php": "retry(2.5, $callback, 100) always failing",
+            "value": {
+                "threw": "RuntimeException",
+                "message": "failed 2",
+                "attempts": [
+                    1,
+                    2
+                ],
+                "sleeps": [
+                    100
+                ]
+            }
+        },
+        {
             "label": "retry-zero-times",
             "php": "retry(0, $callback, 100) always failing",
             "value": {

@@ -327,15 +327,25 @@ export async function retry<TValue>(
         | ((attempt: number, error: unknown) => number) = 0,
     when: ((error: unknown) => boolean) | null = null,
 ): Promise<Awaited<TValue>> {
+    let backoff: readonly number[] = [];
+    // PHP counts this down before each attempt and stops below 1, so a fractional count rounds down.
+    let remaining: number;
+
     // Array.isArray, not isArray: only it keeps a readonly list's element type.
-    const backoff: readonly number[] = Array.isArray(times) ? times : [];
-    const attempts = Array.isArray(times) ? times.length + 1 : Number(times);
+    if (Array.isArray(times)) {
+        backoff = times;
+        remaining = times.length + 1;
+    } else {
+        remaining = Number(times);
+    }
 
     for (let attempt = 1; ; attempt++) {
+        remaining--;
+
         try {
             return await callback(attempt);
         } catch (error) {
-            if (attempt >= attempts || (when !== null && !when(error))) {
+            if (remaining < 1 || (when !== null && !when(error))) {
                 throw error;
             }
 

@@ -66,6 +66,28 @@ probe(
     fn () => retryProbe(fn ($callback) => retry(3, $callback, 100, fn ($e) => false), 1),
 );
 probe(
+    'retry-when-receives-error',
+    'retry(2, $callback, 100, $when) records the error the when callback receives',
+    function () {
+        $seen = [];
+
+        retryProbe(function ($callback) use (&$seen) {
+            return retry(2, $callback, 100, function ($e) use (&$seen) {
+                $seen[] = $e->getMessage();
+
+                return true;
+            });
+        }, 1);
+
+        return $seen;
+    },
+);
+probe(
+    'retry-fractional-times',
+    'retry(2.5, $callback, 100) always failing',
+    fn () => retryProbe(fn ($callback) => retry(2.5, $callback, 100), 99),
+);
+probe(
     'retry-zero-times',
     'retry(0, $callback, 100) always failing',
     fn () => retryProbe(fn ($callback) => retry(0, $callback, 100), 99),

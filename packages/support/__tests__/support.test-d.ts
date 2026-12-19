@@ -129,14 +129,21 @@ describe("retry", () => {
     });
 
     it("accepts a backoff list and a sleep callback", () => {
+        const list: readonly number[] = [10, 20];
+
         expectTypeOf(
             retry(
-                [10, 20],
+                list,
                 () => 1,
                 (attempt: number) => attempt,
                 null,
             ),
         ).toEqualTypeOf<Promise<number>>();
+    });
+
+    it("rejects a list that holds a string", () => {
+        // @ts-expect-error a backoff list holds numbers
+        retry(["10"], () => 1);
     });
 });
 

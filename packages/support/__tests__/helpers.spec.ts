@@ -632,6 +632,7 @@ describe("retry", () => {
         vi.useFakeTimers();
         const delays: number[] = [];
         const attempts: number[] = [];
+        const thrown: Error[] = [];
         const realSetTimeout = globalThis.setTimeout;
 
         vi.spyOn(globalThis, "setTimeout").mockImplementation(((
@@ -647,7 +648,10 @@ describe("retry", () => {
             attempts.push(attempt);
 
             if (attempt <= failures) {
-                throw new RuntimeException(`failed ${attempt}`);
+                const failure = new RuntimeException(`failed ${attempt}`);
+                thrown.push(failure);
+
+                throw failure;
             }
 
             return attempt;
@@ -661,7 +665,7 @@ describe("retry", () => {
 
         await vi.runAllTimersAsync();
 
-        return { ...(await settled), attempts, delays };
+        return { ...(await settled), attempts, delays, thrown };
     }
 
     it("returns the result after failures, waiting between attempts", async () => {
@@ -679,7 +683,7 @@ describe("retry", () => {
         const outcome = await run(99, (cb) => retry(3, cb, 100));
 
         // docs/php-parity/Helpers/retry.json, "retry-rethrows-last-error"
-        expect(outcome.error).toBeInstanceOf(RuntimeException);
+        expect(outcome.error).toBe(outcome.thrown[2]);
         expect((outcome.error as Error).message).toBe("failed 3");
         expect(outcome.attempts).toEqual([1, 2, 3]);
         expect(outcome.delays).toEqual([100, 100]);
@@ -758,6 +762,23 @@ describe("retry", () => {
         });
     });
 
+    it("hands the when callback the error that was thrown", async () => {
+        const seen: unknown[] = [];
+
+        const outcome = await run(1, (cb) =>
+            retry(2, cb, 100, (error) => {
+                seen.push(error);
+
+                return true;
+            }),
+        );
+
+        // docs/php-parity/Helpers/retry.json, "retry-when-receives-error"
+        expect(seen).toHaveLength(1);
+        expect(seen[0]).toBe(outcome.thrown[0]);
+        expect((seen[0] as Error).message).toBe("failed 1");
+    });
+
     it("stops at once when the when callback refuses", async () => {
         const outcome = await run(1, (cb) => retry(3, cb, 100, () => false));
 
@@ -765,6 +786,15 @@ describe("retry", () => {
         expect((outcome.error as Error).message).toBe("failed 1");
         expect(outcome.attempts).toEqual([1]);
         expect(outcome.delays).toEqual([]);
+    });
+
+    it("counts a fractional times down as PHP does", async () => {
+        const outcome = await run(99, (cb) => retry(2.5, cb, 100));
+
+        // docs/php-parity/Helpers/retry.json, "retry-fractional-times"
+        expect((outcome.error as Error).message).toBe("failed 2");
+        expect(outcome.attempts).toEqual([1, 2]);
+        expect(outcome.delays).toEqual([100]);
     });
 
     it("runs the callback once for zero times", async () => {
@@ -812,7 +842,8 @@ describe("retry", () => {
         });
         await vi.runAllTimersAsync();
 
-        // docs/php-parity/Helpers/retry.json, "retry-throwable-base"
+        // docs/php-parity/Helpers/retry.json, "retry-throwable-base" (PHP retries an Error, not only an Exception)
+        // JS-only: JavaScript can throw a value that is not an Error at all
         await expect(result).resolves.toBe(2);
         expect(attempts).toEqual([1, 2]);
     });
