@@ -317,6 +317,7 @@ export function pregReplaceArray(
  * @param when - Decides from the error whether to retry; omit it to retry every error
  * @returns A promise of the callback's first successful result
  * @throws The last error once the attempts are spent, or the first error `when` refuses
+ * @throws RangeError When `times` is NaN, which would never stop retrying
  *
  * @example
  * await retry(3, (attempt) => fetchUser(attempt), 100); -> the user, after up to 3 attempts
@@ -340,6 +341,12 @@ export async function retry<TValue>(
         remaining = times.length + 1;
     } else {
         remaining = Number(times);
+
+        if (Number.isNaN(remaining)) {
+            throw new RangeError(
+                "retry() needs a number of attempts, not NaN.",
+            );
+        }
     }
 
     for (let attempt = 1; ; attempt++) {

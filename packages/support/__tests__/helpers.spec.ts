@@ -636,6 +636,14 @@ class Counter {
 }
 
 describe("retry", () => {
+    // JS-only: PHP's NaN count never stops; here it rejects before the first attempt.
+    it("rejects a NaN count without calling the callback", async () => {
+        const callback = vi.fn(() => 1);
+
+        await expect(retry(Number.NaN, callback)).rejects.toThrow(RangeError);
+        expect(callback).not.toHaveBeenCalled();
+    });
+
     afterEach(() => {
         vi.useRealTimers();
         vi.restoreAllMocks();

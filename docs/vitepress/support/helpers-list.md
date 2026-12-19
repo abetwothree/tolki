@@ -212,7 +212,7 @@ pregReplaceArray(/%s/, ["$0", "$1"], "%s %s");
 
 Retry an operation a given number of times. The callback gets the attempt number, starting at 1, and may return a promise. A rejected promise counts as a failure. `retry` returns a `Promise` of the first success.
 
-`times` can be a list of waits in milliseconds, so `[50, 100]` makes 3 attempts and waits 50 ms and then 100 ms. `sleepMilliseconds` is a number or a function of the attempt and the error. The optional `when` function gets the error and decides whether to retry. Once the attempts run out, or `when` says no, the last error is thrown. A fractional `times` counts as PHP counts it, so `2.5` makes 2 attempts.
+`times` can be a list of waits in milliseconds, so `[50, 100]` makes 3 attempts and waits 50 ms and then 100 ms. `sleepMilliseconds` is a number or a function of the attempt and the error. The optional `when` function gets the error and decides whether to retry. Once the attempts run out, or `when` says no, the last error is thrown. A fractional `times` counts as PHP counts it, so `2.5` makes 2 attempts. A `times` of `NaN` throws a `RangeError` before the first attempt, because it would never stop; `Infinity` retries until the callback succeeds.
 
 Laravel: [`retry()`](https://laravel.com/docs/helpers#method-retry) <!-- docs/php-parity/Helpers/retry.json, "retry-succeeds-after-failures", "retry-backoff-list", "retry-when-false", "retry-fractional-times" -->
 
