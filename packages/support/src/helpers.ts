@@ -24,6 +24,7 @@ import {
     isSet,
     phpStringCast,
     phpTrim,
+    value,
 } from "@tolki/utils";
 
 import { RuntimeException } from "./exceptions.js";
@@ -301,6 +302,55 @@ export function pregReplaceArray(
     return subject.replace(new RegExp(pattern.source, flags), () => {
         return remaining.length === 0 ? "" : phpStringCast(remaining.shift());
     });
+}
+
+/**
+ * Retry an operation a given number of times.
+ *
+ * @sideEffects callback
+ * @param times - How many attempts to make, or a list of waits whose length plus one is the attempt count
+ * @param callback - Called with the attempt number, starting at 1; may return a promise
+ * @param sleepMilliseconds - Milliseconds to wait between attempts, or a function of the attempt and error
+ * @param when - Decides from the error whether to retry; omit it to retry every error
+ * @returns A promise of the callback's first successful result
+ * @throws The last error once the attempts are spent, or the first error `when` refuses
+ *
+ * @example
+ * await retry(3, (attempt) => fetchUser(attempt), 100); -> the user, after up to 3 attempts
+ * await retry([50, 100], () => ping()); -> waits 50 then 100 ms between 3 attempts
+ */
+export async function retry<TValue>(
+    times: number | readonly number[],
+    callback: (attempt: number) => TValue | PromiseLike<TValue>,
+    sleepMilliseconds:
+        | number
+        | ((attempt: number, error: unknown) => number) = 0,
+    when: ((error: unknown) => boolean) | null = null,
+): Promise<Awaited<TValue>> {
+    // Array.isArray, not isArray: only it keeps a readonly list's element type.
+    const backoff: readonly number[] = Array.isArray(times) ? times : [];
+    const attempts = Array.isArray(times) ? times.length + 1 : Number(times);
+
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await callback(attempt);
+        } catch (error) {
+            if (attempt >= attempts || (when !== null && !when(error))) {
+                throw error;
+            }
+
+            const duration = value<number, [number, unknown]>(
+                backoff[attempt - 1] ?? sleepMilliseconds,
+                attempt,
+                error,
+            );
+
+            // A zero wait skips the timer, as PHP's falsy sleep skips usleep.
+            if (duration > 0) {
+                await new Promise((resolve) => setTimeout(resolve, duration));
+            }
+        }
+    }
 }
 
 /**

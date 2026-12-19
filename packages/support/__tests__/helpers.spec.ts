@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { collect } from "@tolki/collection";
 import { str } from "@tolki/str";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
     blank,
@@ -12,6 +12,7 @@ import {
     filled,
     optional,
     pregReplaceArray,
+    retry,
     RuntimeException,
     tap,
     throwIf,
@@ -614,6 +615,274 @@ class Counter {
         return this;
     }
 }
+
+describe("retry", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    /** Runs retry under fake timers, collecting each timer delay and every attempt the callback saw. */
+    async function run(
+        failures: number,
+        start: (
+            callback: (attempt: number) => number,
+        ) => ReturnType<typeof retry<number>>,
+    ) {
+        vi.useFakeTimers();
+        const delays: number[] = [];
+        const attempts: number[] = [];
+        const realSetTimeout = globalThis.setTimeout;
+
+        vi.spyOn(globalThis, "setTimeout").mockImplementation(((
+            handler: () => void,
+            delay?: number,
+        ) => {
+            delays.push(delay ?? 0);
+
+            return realSetTimeout(handler, 0);
+        }) as typeof setTimeout);
+
+        const promise = start((attempt) => {
+            attempts.push(attempt);
+
+            if (attempt <= failures) {
+                throw new RuntimeException(`failed ${attempt}`);
+            }
+
+            return attempt;
+        });
+        const settled = promise.then(
+            (value): { value?: number; error?: unknown } => ({ value }),
+            (error: unknown): { value?: number; error?: unknown } => ({
+                error,
+            }),
+        );
+
+        await vi.runAllTimersAsync();
+
+        return { ...(await settled), attempts, delays };
+    }
+
+    it("returns the result after failures, waiting between attempts", async () => {
+        const outcome = await run(2, (cb) => retry(3, cb, 100));
+
+        // docs/php-parity/Helpers/retry.json, "retry-succeeds-after-failures"
+        expect(outcome).toMatchObject({
+            value: 3,
+            attempts: [1, 2, 3],
+            delays: [100, 100],
+        });
+    });
+
+    it("rethrows the last error once the attempts are spent", async () => {
+        const outcome = await run(99, (cb) => retry(3, cb, 100));
+
+        // docs/php-parity/Helpers/retry.json, "retry-rethrows-last-error"
+        expect(outcome.error).toBeInstanceOf(RuntimeException);
+        expect((outcome.error as Error).message).toBe("failed 3");
+        expect(outcome.attempts).toEqual([1, 2, 3]);
+        expect(outcome.delays).toEqual([100, 100]);
+    });
+
+    it("takes the waits from a backoff list", async () => {
+        const outcome = await run(2, (cb) => retry([10, 20], cb));
+
+        // docs/php-parity/Helpers/retry.json, "retry-backoff-list"
+        expect(outcome).toMatchObject({
+            value: 3,
+            attempts: [1, 2, 3],
+            delays: [10, 20],
+        });
+    });
+
+    it("makes one more attempt than the backoff list is long", async () => {
+        const outcome = await run(99, (cb) => retry([50, 100, 200], cb));
+
+        // docs/php-parity/Helpers/retry.json, "retry-backoff-list-exhausted"
+        expect((outcome.error as Error).message).toBe("failed 4");
+        expect(outcome.attempts).toEqual([1, 2, 3, 4]);
+        expect(outcome.delays).toEqual([50, 100, 200]);
+    });
+
+    it("computes each wait with a sleep callback", async () => {
+        const outcome = await run(2, (cb) =>
+            retry(3, cb, (attempt) => attempt * 10),
+        );
+
+        // docs/php-parity/Helpers/retry.json, "retry-sleep-closure"
+        expect(outcome).toMatchObject({
+            value: 3,
+            attempts: [1, 2, 3],
+            delays: [10, 20],
+        });
+    });
+
+    it("hands the sleep callback the attempt and the error", async () => {
+        const seen: [number, unknown][] = [];
+
+        await run(1, (cb) =>
+            retry(2, cb, (attempt, error) => {
+                seen.push([attempt, error]);
+
+                return 1;
+            }),
+        );
+
+        // docs/php-parity/Helpers/retry.json, "retry-sleep-closure-receives-error"
+        expect(seen.map(([attempt]) => attempt)).toEqual([1]);
+        expect(seen.map(([, error]) => (error as Error).message)).toEqual([
+            "failed 1",
+        ]);
+    });
+
+    it("sets no timer when the sleep callback answers 0", async () => {
+        const outcome = await run(1, (cb) => retry(2, cb, () => 0));
+
+        // docs/php-parity/Helpers/retry.json, "retry-sleep-closure-zero"
+        expect(outcome).toMatchObject({
+            value: 2,
+            attempts: [1, 2],
+            delays: [],
+        });
+    });
+
+    it("retries when the when callback agrees", async () => {
+        const outcome = await run(1, (cb) => retry(2, cb, 100, () => true));
+
+        // docs/php-parity/Helpers/retry.json, "retry-when-true"
+        expect(outcome).toMatchObject({
+            value: 2,
+            attempts: [1, 2],
+            delays: [100],
+        });
+    });
+
+    it("stops at once when the when callback refuses", async () => {
+        const outcome = await run(1, (cb) => retry(3, cb, 100, () => false));
+
+        // docs/php-parity/Helpers/retry.json, "retry-when-false"
+        expect((outcome.error as Error).message).toBe("failed 1");
+        expect(outcome.attempts).toEqual([1]);
+        expect(outcome.delays).toEqual([]);
+    });
+
+    it("runs the callback once for zero times", async () => {
+        const failing = await run(99, (cb) => retry(0, cb, 100));
+        const passing = await run(0, (cb) => retry(0, cb, 100));
+
+        // docs/php-parity/Helpers/retry.json, "retry-zero-times"
+        expect((failing.error as Error).message).toBe("failed 1");
+        expect(failing.attempts).toEqual([1]);
+        expect(failing.delays).toEqual([]);
+        // docs/php-parity/Helpers/retry.json, "retry-zero-times-succeeds"
+        expect(passing).toMatchObject({ value: 1, attempts: [1], delays: [] });
+    });
+
+    it("sets no timer for a sleep of 0", async () => {
+        const outcome = await run(2, (cb) => retry(3, cb, 0));
+
+        // docs/php-parity/Helpers/retry.json, "retry-zero-sleep"
+        expect(outcome).toMatchObject({
+            value: 3,
+            attempts: [1, 2, 3],
+            delays: [],
+        });
+    });
+
+    it("sets no timer when the sleep is omitted", async () => {
+        const outcome = await run(1, (cb) => retry(2, cb));
+
+        // JS-only: PHP's omitted sleep is its default 0, which "retry-zero-sleep" already observes
+        expect(outcome).toMatchObject({ value: 2, delays: [] });
+    });
+
+    it("retries a thrown non-Error value", async () => {
+        const attempts: number[] = [];
+        vi.useFakeTimers();
+
+        const result = retry(2, (attempt) => {
+            attempts.push(attempt);
+
+            if (attempt === 1) {
+                throw "plain string";
+            }
+
+            return attempt;
+        });
+        await vi.runAllTimersAsync();
+
+        // docs/php-parity/Helpers/retry.json, "retry-throwable-base"
+        await expect(result).resolves.toBe(2);
+        expect(attempts).toEqual([1, 2]);
+    });
+
+    it("retries a rejected promise", async () => {
+        vi.useFakeTimers();
+        const delays: number[] = [];
+        const seen: number[] = [];
+
+        const result = retry(
+            3,
+            async (attempt) => {
+                seen.push(attempt);
+
+                if (attempt < 3) {
+                    throw new RuntimeException(`rejected ${attempt}`);
+                }
+
+                return `done ${attempt}`;
+            },
+            (attempt) => {
+                delays.push(attempt * 100);
+
+                return attempt * 100;
+            },
+        );
+        await vi.advanceTimersByTimeAsync(300);
+
+        // JS-only: PHP's callback is synchronous; a JavaScript one may reject
+        await expect(result).resolves.toBe("done 3");
+        expect(seen).toEqual([1, 2, 3]);
+        expect(delays).toEqual([100, 200]);
+    });
+
+    it("waits the whole delay before the next attempt", async () => {
+        vi.useFakeTimers();
+        const seen: number[] = [];
+
+        const result = retry(
+            2,
+            (attempt) => {
+                seen.push(attempt);
+
+                if (attempt === 1) {
+                    throw new RuntimeException("once");
+                }
+
+                return attempt;
+            },
+            100,
+        );
+        await vi.advanceTimersByTimeAsync(99);
+
+        // JS-only: PHP blocks in usleep; JavaScript has to yield to the timer instead
+        expect(seen).toEqual([1]);
+
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(seen).toEqual([1, 2]);
+        await expect(result).resolves.toBe(2);
+    });
+
+    it("returns a promise for a synchronous callback", async () => {
+        const result = retry(1, () => 1);
+
+        // JS-only: JavaScript cannot sleep synchronously
+        expect(result).toBeInstanceOf(Promise);
+        await expect(result).resolves.toBe(1);
+    });
+});
 
 describe("tap", () => {
     it("returns the value after calling the callback", () => {

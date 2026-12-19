@@ -13,6 +13,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Number;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 use Illuminate\Tests\Support\TestArrayableObject;
@@ -738,4 +739,36 @@ class SupportTestNamed
 
         return $this;
     }
+}
+
+/** Runs `retry()` with sleeping faked, and reports the outcome, the attempts seen and each sleep in milliseconds. */
+function retryProbe(callable $retry, int $failures, string $error = RuntimeException::class): array
+{
+    $sleeps = [];
+    $attempts = [];
+
+    Sleep::fake();
+    Sleep::whenFakingSleep(function ($duration) use (&$sleeps): void {
+        $sleeps[] = intdiv((int) $duration->totalMicroseconds, 1000);
+    });
+
+    $callback = function (int $attempt) use (&$attempts, $failures, $error): int {
+        $attempts[] = $attempt;
+
+        if ($attempt <= $failures) {
+            throw new $error("failed {$attempt}");
+        }
+
+        return $attempt;
+    };
+
+    try {
+        $outcome = ['value' => $retry($callback)];
+    } catch (Throwable $e) {
+        $outcome = ['threw' => get_class($e), 'message' => $e->getMessage()];
+    } finally {
+        Sleep::fake(false);
+    }
+
+    return $outcome + ['attempts' => $attempts, 'sleeps' => $sleeps];
 }

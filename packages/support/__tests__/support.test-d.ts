@@ -11,6 +11,7 @@ import {
     e,
     filled,
     optional,
+    retry,
     tap,
     throwIf,
     throwUnless,
@@ -109,6 +110,33 @@ describe("when", () => {
 
     it("returns the union for an unknown condition", () => {
         expectTypeOf(when(u, 1, "a")).toEqualTypeOf<number | string>();
+    });
+});
+
+describe("retry", () => {
+    it("types a synchronous callback as a promise of its result", () => {
+        expectTypeOf(retry(1, () => 1)).toEqualTypeOf<Promise<number>>();
+        expectTypeOf(retry(1, () => 1)).not.toEqualTypeOf<number>();
+    });
+
+    it("unwraps the promise an async callback returns", () => {
+        expectTypeOf(retry(1, async () => "a")).toEqualTypeOf<
+            Promise<string>
+        >();
+        expectTypeOf(retry(1, async () => "a")).not.toEqualTypeOf<
+            Promise<Promise<string>>
+        >();
+    });
+
+    it("accepts a backoff list and a sleep callback", () => {
+        expectTypeOf(
+            retry(
+                [10, 20],
+                () => 1,
+                (attempt: number) => attempt,
+                null,
+            ),
+        ).toEqualTypeOf<Promise<number>>();
     });
 });
 
