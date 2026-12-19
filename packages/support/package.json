@@ -63,6 +63,9 @@
         }
     },
     "tolki": {
-        "docs": []
+        "docs": [
+            "support/index.md",
+            "support/helpers-list.md"
+        ]
     }
 }

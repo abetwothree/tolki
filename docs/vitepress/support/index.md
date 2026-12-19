@@ -1,0 +1,57 @@
+# Helpers Installation
+
+The [`@tolki/support`](https://www.npmjs.com/package/@tolki/support) package is a port of Laravel's global helpers: `blank`, `filled`, `tap`, `retry`, `when` and more. They are plain functions, so they work in any JavaScript or TypeScript project. You can install it via npm, yarn, or pnpm:
+
+::: code-group
+
+```bash [npm]
+npm install @tolki/support
+```
+
+```bash [yarn]
+yarn add @tolki/support
+```
+
+```bash [pnpm]
+pnpm add @tolki/support
+```
+
+:::
+
+## Importing the Package
+
+You can import individual functions or the whole package as a namespace. Both tree-shake the same way:
+
+```typescript
+import { blank, filled, retry, tap } from "@tolki/support";
+
+blank("  "); // true
+filled("Taylor"); // true
+```
+
+Every helper has a section in the [Helpers List](/support/helpers-list).
+
+## How it differs from Laravel
+
+The helpers follow Laravel's behaviour. These are the places where JavaScript makes a different choice.
+
+- **`with` is `withValue`.** `with` is a reserved word in JavaScript, so the helper has another name. <!-- docs/php-parity/Helpers/with.json, "with-callback" -->
+- **`retry` returns a `Promise`.** PHP sleeps between attempts. JavaScript waits without blocking, so you `await` the result. <!-- docs/php-parity/Helpers/retry.json, "retry-sleep-closure" -->
+- **Truthiness is PHP's.** `when`, `throwIf`, `throwUnless` and `transform` read their condition as PHP does, so `"0"`, `0`, `""`, `[]` and `{}` are all false. <!-- docs/php-parity/Helpers/when.json, "when-zero-string"; docs/php-parity/Helpers/throw_if.json, "throw-if-zero-string" -->
+- **`optional` needs a callback.** Laravel's `optional($value)` with no callback returns a proxy. JavaScript has `?.` for that, so only the callback form exists. <!-- docs/php-parity/Helpers/optional.json, "optional-zero" -->
+- **`blank` and `filled` narrow the type.** Their brands show in editor hovers, so you can see what a check proved. <!-- docs/php-parity/Helpers/blank.json, "blank-nan" -->
+
+```typescript
+import { filled } from "@tolki/support";
+
+declare const name: string | null;
+
+if (filled(name)) {
+  // The hover shows `string & Filled`: null and "" are gone.
+  name;
+}
+```
+
+## Bundling
+
+A helper call whose result nothing uses drops out of your bundle, because the helpers are marked as free of side effects. The exceptions are `tap` and `retry`, which run your callback, and `throwIf` and `throwUnless`, which can throw. A call to any of the four is always kept.
