@@ -658,3 +658,12 @@ function numberSpelling(int|float $number): string
         default => (string) json_encode($number),
     };
 }
+
+/** An object with `__invoke()`, which `value()` returns as is because only a Closure counts. */
+class SupportTestInvokable
+{
+    public function __invoke(): string
+    {
+        return 'called';
+    }
+}

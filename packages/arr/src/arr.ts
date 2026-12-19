@@ -105,6 +105,7 @@ import {
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    value as resolveValue,
     writeMapKey,
 } from "@tolki/utils";
 
@@ -1303,9 +1304,7 @@ export function first<TValue, TFirstDefault = null>(
             return null;
         }
 
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TFirstDefault)()
-            : (defaultValue as TFirstDefault);
+        return resolveValue(defaultValue);
     };
 
     if (isNull(data) || isUndefined(data)) {
@@ -1447,9 +1446,7 @@ export function last<TValue, TFirstDefault = null>(
             return null;
         }
 
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TFirstDefault)()
-            : (defaultValue as TFirstDefault);
+        return resolveValue(defaultValue);
     };
 
     if (isNull(data) || isUndefined(data)) {
@@ -1889,15 +1886,11 @@ export function get<TValue, TDefault = unknown>(
     if (isNull(key) || isUndefined(key)) {
         return isArray(array)
             ? (array as TValue[] as unknown as TDefault)
-            : isFunction(defaultValue)
-              ? (defaultValue as () => TDefault)()
-              : defaultValue;
+            : resolveValue(defaultValue);
     }
 
     if (!isArray(array)) {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : defaultValue;
+        return resolveValue(defaultValue);
     }
 
     const value = getMixedValue(array, key, null);
@@ -1906,9 +1899,7 @@ export function get<TValue, TDefault = unknown>(
         return value as TDefault;
     }
 
-    return isFunction(defaultValue)
-        ? (defaultValue as () => TDefault)()
-        : defaultValue;
+    return resolveValue(defaultValue);
 }
 
 /**
@@ -3003,9 +2994,7 @@ export function pull<TValue, TDefault = null>(
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): { value: TValue | TDefault | null; data: TValue[] } {
     const resolveDefault = (): TDefault | null => {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
+        return resolveValue(defaultValue);
     };
     if (!accessible(data)) {
         return { value: resolveDefault(), data: [] as TValue[] };

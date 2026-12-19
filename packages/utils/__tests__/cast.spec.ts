@@ -484,4 +484,29 @@ describe("Utils", () => {
             );
         });
     });
+
+    describe("value", () => {
+        it("calls a function and returns its result", () => {
+            // docs/php-parity/Helpers/value.json, "value-closure"
+            expect(Utils.value(() => "foo")).toBe("foo");
+        });
+
+        it("returns any other value as is", () => {
+            // docs/php-parity/Helpers/value.json, "value-scalar" and "value-null"
+            expect(Utils.value("foo")).toBe("foo");
+            expect(Utils.value(null)).toBeNull();
+        });
+
+        it("passes the extra arguments to the function", () => {
+            // docs/php-parity/Helpers/value.json, "value-closure-args"
+            expect(Utils.value((a: string, b: string) => a + b, "x", "y")).toBe(
+                "xy",
+            );
+        });
+
+        it("calls every function", () => {
+            // JS-only: PHP calls only a Closure; every JS function is one.
+            expect(Utils.value(String)).toBe("");
+        });
+    });
 });

@@ -108,6 +108,7 @@ import {
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    value as resolveValue,
 } from "@tolki/utils";
 
 // sort/sortDesc's callback slot: a value/key extractor, a dot-notated key, sort descriptors, or null.
@@ -1716,9 +1717,7 @@ export function first<
             return null;
         }
 
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TFirstDefault)()
-            : (defaultValue as TFirstDefault);
+        return resolveValue(defaultValue);
     };
 
     const entries = searchedEntries<TValue, TKey>(data);
@@ -1822,9 +1821,7 @@ export function last<
             return null;
         }
 
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
+        return resolveValue(defaultValue);
     };
 
     const entries = searchedEntries<TValue, TKey>(data);
@@ -2443,15 +2440,11 @@ export function get<
     if (isNull(key) || isUndefined(key)) {
         return isObject(object)
             ? (object as TDefault)
-            : isFunction(defaultValue)
-              ? (defaultValue as () => TDefault)()
-              : defaultValue;
+            : resolveValue(defaultValue);
     }
 
     if (!isObject(object)) {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : defaultValue;
+        return resolveValue(defaultValue);
     }
 
     // The literal key wins even when it contains dots. Presence, not
@@ -2471,17 +2464,13 @@ export function get<
     if (literal.found) {
         return !isUndefined(literal.value)
             ? (literal.value as TDefault)
-            : isFunction(defaultValue)
-              ? (defaultValue as () => TDefault)()
-              : defaultValue;
+            : resolveValue(defaultValue);
     }
 
     // A simple (dot-free) or numeric key that isn't present literally can't
     // resolve via further traversal either.
     if (isNumber(key) || !key.includes(".")) {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : defaultValue;
+        return resolveValue(defaultValue);
     }
 
     // Handle dot notation for nested object access
@@ -2497,9 +2486,7 @@ export function get<
         }
 
         if (!isObject(current) && !isArray(current)) {
-            return isFunction(defaultValue)
-                ? (defaultValue as () => TDefault)()
-                : defaultValue;
+            return resolveValue(defaultValue);
         }
 
         // A list only has canonical numeric indices; every JS array also owns
@@ -2510,9 +2497,7 @@ export function get<
             (isArray(current) && !isNumber(segmentKey)) ||
             !Object.hasOwn(current as object, segmentKey)
         ) {
-            return isFunction(defaultValue)
-                ? (defaultValue as () => TDefault)()
-                : defaultValue;
+            return resolveValue(defaultValue);
         }
 
         current = (current as Record<string | number, unknown>)[segmentKey];
@@ -2520,9 +2505,7 @@ export function get<
 
     return !isUndefined(current)
         ? (current as TDefault)
-        : isFunction(defaultValue)
-          ? (defaultValue as () => TDefault)()
-          : defaultValue;
+        : resolveValue(defaultValue);
 }
 
 /**
@@ -4159,9 +4142,7 @@ export function pull<
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): { value: TValue | TDefault | null; data: Record<string, unknown> } {
     const resolveDefault = (): TDefault | null => {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
+        return resolveValue(defaultValue);
     };
 
     if (!accessible(data)) {

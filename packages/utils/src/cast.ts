@@ -480,3 +480,25 @@ export function phpStringCast(value: unknown): string {
 
     return toPhpKeyString(value);
 }
+
+/**
+ * Return the default value of the given value.
+ *
+ * @param value - The value, or a function that returns it
+ * @param args - The arguments to call a function value with
+ * @returns The function's result, or the value as is when it is not a function
+ *
+ * @example
+ * value(() => "foo"); -> "foo"
+ * value("foo"); -> "foo"
+ * value((a: string, b: string) => a + b, "x", "y"); -> "xy"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function value<TValue, TArgs extends unknown[] = []>(
+    value: TValue | ((...args: TArgs) => TValue),
+    ...args: TArgs
+): TValue {
+    return isFunction(value)
+        ? (value as (...args: TArgs) => TValue)(...args)
+        : (value as TValue);
+}
