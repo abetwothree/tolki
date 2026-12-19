@@ -58,7 +58,8 @@ const packageFiles = {
     support: {
         "CollectionsHelpers.php": "src/Illuminate/Collections/helpers.php",
         "EncodedHtmlString.php": "src/Illuminate/Support/EncodedHtmlString.php",
-        "HigherOrderTapProxy.php": "src/Illuminate/Support/HigherOrderTapProxy.php",
+        "HigherOrderTapProxy.php":
+            "src/Illuminate/Support/HigherOrderTapProxy.php",
         "Optional.php": "src/Illuminate/Support/Optional.php",
         "SupportHelpers.php": "src/Illuminate/Support/helpers.php",
         "SupportHelpersTest.php": "tests/Support/SupportHelpersTest.php",
