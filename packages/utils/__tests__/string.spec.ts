@@ -171,4 +171,23 @@ describe("Utils", () => {
             expect(Utils.phpRtrim(value)).toBe(value);
         });
     });
+
+    describe("escapeHtml", () => {
+        // docs/php-parity/Php/htmlspecialchars.json, "htmlspecialchars-specials"
+        it("writes &, <, >, \" and ' as entities", () => {
+            expect(Utils.escapeHtml(`<a href="x">'&'</a>`)).toBe(
+                "&lt;a href=&quot;x&quot;&gt;&#039;&amp;&#039;&lt;/a&gt;",
+            );
+        });
+
+        // docs/php-parity/Php/htmlspecialchars.json, "htmlspecialchars-double-encodes-entities"
+        it("encodes an existing entity again", () => {
+            expect(Utils.escapeHtml("&amp;")).toBe("&amp;amp;");
+        });
+
+        // JS-only: the UTF-16 analogue of ENT_SUBSTITUTE's invalid UTF-8
+        it("replaces a lone surrogate with U+FFFD", () => {
+            expect(Utils.escapeHtml("\uD800A")).toBe("\uFFFDA");
+        });
+    });
 });

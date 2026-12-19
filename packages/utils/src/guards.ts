@@ -1,4 +1,4 @@
-import type { DataItems } from "@tolki/types";
+import type { Countable, DataItems } from "@tolki/types";
 
 /**
  * Check if a value is an array.
@@ -877,4 +877,21 @@ export function phpValueMatcher(
 
         return residual.some((other) => phpValueMatch(value, other));
     };
+}
+
+/**
+ * Check if a value is an object with a callable `count()`, the JavaScript reading of a PHP `Countable`.
+ *
+ * @param value - The value to check
+ * @returns True if the value is a non-null object with a callable `count`
+ *
+ * @example
+ *
+ * isCountable({ count: () => 1 }); -> true
+ * isCountable({ count: 3 }); -> false
+ * isCountable(null); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isCountable(value: unknown): value is Countable {
+    return isTruthyObject(value) && isFunction(Reflect.get(value, "count"));
 }

@@ -21,7 +21,7 @@ import {
     defineKey,
     InvalidArgumentException,
     isArray,
-    isFunction,
+    isCountable,
     isMap,
     isNull,
     isPhpFalsy,
@@ -124,10 +124,8 @@ function countOf(number: ChoiceNumber): number {
         return number;
     }
 
-    const counter: unknown = Reflect.get(number, "count");
-
-    if (isFunction<() => number>(counter)) {
-        return Reflect.apply(counter, number, []);
+    if (isCountable(number)) {
+        return number.count();
     }
 
     return Object.keys(number).length;

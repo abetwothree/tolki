@@ -185,3 +185,24 @@ export function phpRtrim(value: string): string {
 
     return value.slice(0, end);
 }
+
+/**
+ * Escape HTML's special characters as Laravel's `e()` does by default, an existing entity included.
+ *
+ * @param value - The text to escape
+ * @returns The text with &, <, >, " and ' written as entities, a lone surrogate replaced by U+FFFD
+ *
+ * @example
+ *
+ * escapeHtml(`<a href="x">'&'</a>`); -> "&lt;a href=&quot;x&quot;&gt;&#039;&amp;&#039;&lt;/a&gt;"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function escapeHtml(value: string): string {
+    return value
+        .toWellFormed()
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}

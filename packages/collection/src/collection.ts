@@ -91,6 +91,7 @@ import {
     compareValues,
     createSortSpecComparator,
     defineKey,
+    escapeHtml,
     hasOwnToString,
     InvalidArgumentException,
     isArray,
@@ -8766,21 +8767,6 @@ function isEnumDefinition(value: unknown): value is EnumDefinition<never> {
     return (
         isObject(value) && value["backed"] === true && isFunction(value["from"])
     );
-}
-
-/**
- * Escape HTML's special characters as Laravel's `e()` helper does, an existing entity included.
- *
- * @param value - The text to escape
- * @returns The text with &, <, >, " and ' written as HTML entities
- */
-function escapeHtml(value: string): string {
-    return value
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
 }
 
 /**

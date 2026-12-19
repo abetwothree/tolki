@@ -885,4 +885,26 @@ describe("Utils", () => {
             expect(matcher("6")).toBe(false);
         });
     });
+
+    describe("isCountable", () => {
+        it("returns true for an object with a count method", () => {
+            class Basket {
+                count(): number {
+                    return 2;
+                }
+            }
+
+            expect(Utils.isCountable(new Basket())).toBe(true);
+            expect(Utils.isCountable({ count: () => 1 })).toBe(true);
+        });
+
+        it("returns false for anything else", () => {
+            const counted = Object.assign(() => 1, { count: () => 1 });
+
+            expect(Utils.isCountable({ count: 3 })).toBe(false);
+            expect(Utils.isCountable(null)).toBe(false);
+            expect(Utils.isCountable(new Map())).toBe(false);
+            expect(Utils.isCountable(counted)).toBe(false);
+        });
+    });
 });
