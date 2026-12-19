@@ -1,8 +1,12 @@
 import type {
     BlankNarrow,
+    ErrorClass,
     FilledNarrow,
     NullIfUndefined,
+    PhpFalsyNarrow,
+    PhpTruthyNarrow,
     TapProxy,
+    ThrowIfException,
 } from "@tolki/types";
 import {
     hasOwnToString,
@@ -10,11 +14,13 @@ import {
     isCountable,
     isFunction,
     isMap,
+    isPhpFalsy,
     isPlainObject,
     isSet,
     phpTrim,
 } from "@tolki/utils";
 
+import { RuntimeException } from "./exceptions.js";
 import { higherOrderTapProxy } from "./higher-order-tap-proxy.js";
 
 /**
@@ -146,6 +152,80 @@ export function tap<TValue>(
     callback(value);
 
     return value;
+}
+
+/**
+ * Throw the given exception if the given condition is truthy.
+ *
+ * @sideEffects asserts
+ * @param condition - The condition, read with PHP's truthiness
+ * @param exception - An error, a message, an error class (constructed with the parameters), or a function
+ *   (called with the parameters, its result read again). Defaults to a `RuntimeException`
+ * @param parameters - Passed to the error class or function
+ * @throws The resolved error when the condition is truthy
+ *
+ * @example
+ * throwIf(user === null, "No user"); -> throws RuntimeException("No user") for a null user
+ * throwIf(true, ValidationError, "bad"); -> throws new ValidationError("bad")
+ */
+export function throwIf<T>(
+    condition: T,
+    exception: ThrowIfException = RuntimeException,
+    ...parameters: unknown[]
+): asserts condition is T & PhpFalsyNarrow<T> {
+    if (!isPhpFalsy(condition)) {
+        throw resolveThrowable(exception, parameters);
+    }
+}
+
+/**
+ * Throw the given exception unless the given condition is truthy.
+ *
+ * @sideEffects asserts
+ * @param condition - The condition, read with PHP's truthiness
+ * @param exception - An error, a message, an error class (constructed with the parameters), or a function
+ *   (called with the parameters, its result read again). Defaults to a `RuntimeException`
+ * @param parameters - Passed to the error class or function
+ * @throws The resolved error when the condition is falsy
+ *
+ * @example
+ * throwUnless(user, "No user"); -> throws RuntimeException("No user") for a null user
+ */
+export function throwUnless<T>(
+    condition: T,
+    exception: ThrowIfException = RuntimeException,
+    ...parameters: unknown[]
+): asserts condition is T & PhpTruthyNarrow<T> {
+    if (isPhpFalsy(condition)) {
+        throw resolveThrowable(exception, parameters);
+    }
+}
+
+// Only a class has an Error prototype; an arrow function has none, so it is called.
+function resolveThrowable(
+    exception: ThrowIfException,
+    parameters: unknown[],
+): Error {
+    if (typeof exception === "function") {
+        if (exception === Error || exception.prototype instanceof Error) {
+            return new (exception as new (...parameters: unknown[]) => Error)(
+                ...parameters,
+            );
+        }
+
+        return resolveThrowable(
+            (
+                exception as (
+                    ...parameters: unknown[]
+                ) => Error | string | ErrorClass
+            )(...parameters),
+            parameters,
+        );
+    }
+
+    return typeof exception === "string"
+        ? new RuntimeException(exception)
+        : exception;
 }
 
 /**

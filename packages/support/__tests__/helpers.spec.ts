@@ -6,7 +6,10 @@ import {
     blank,
     filled,
     optional,
+    RuntimeException,
     tap,
+    throwIf,
+    throwUnless,
     transform,
     withValue,
 } from "../src/index.js";
@@ -287,6 +290,218 @@ describe("tap", () => {
         // JS-only: PHP's proxy has no property reads, only __call()
         expect(proxy["name"]).toBeUndefined();
         expect(proxy["missing"]).toBeUndefined();
+    });
+});
+
+class LogicException extends Error {}
+
+class AppError extends Error {}
+
+class ValidationError extends AppError {
+    constructor(
+        message: string,
+        readonly field = "none",
+    ) {
+        super(message);
+    }
+}
+
+function thrownBy(run: () => void): unknown {
+    try {
+        run();
+    } catch (error) {
+        return error;
+    }
+
+    return undefined;
+}
+
+describe("throwIf", () => {
+    it("throws the given error", () => {
+        const error = new LogicException();
+
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-exception-object"
+        expect(thrownBy(() => throwIf(true, error))).toBe(error);
+    });
+
+    it("throws a RuntimeException with no message by default", () => {
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-default"
+        const error = thrownBy(() => throwIf(true));
+
+        expect(error).toBeInstanceOf(RuntimeException);
+        expect((error as RuntimeException).name).toBe("RuntimeException");
+        expect((error as RuntimeException).message).toBe("");
+    });
+
+    it("throws a RuntimeException for a message", () => {
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-message"
+        const error = thrownBy(() => throwIf(true, "test"));
+
+        expect(error).toBeInstanceOf(RuntimeException);
+        expect((error as Error).message).toBe("test");
+    });
+
+    it("constructs an error class with the parameters", () => {
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-class-message"
+        const error = thrownBy(() => throwIf(true, LogicException, "test"));
+
+        expect(error).toBeInstanceOf(LogicException);
+        expect((error as Error).message).toBe("test");
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-runtime-class-message"
+        expect(
+            thrownBy(() => throwIf(true, RuntimeException, "Test Message")),
+        ).toEqual(new RuntimeException("Test Message"));
+        // JS-only: PHP names a class by string; JS passes the class, and `Error` itself is one
+        expect(thrownBy(() => throwIf(true, Error, "plain"))).toEqual(
+            new Error("plain"),
+        );
+    });
+
+    it("constructs an Error subclass, calls an arrow function", () => {
+        // JS-only: PHP tells a class name from a Closure by type; JS reads the prototype chain
+        const subclass = thrownBy(() =>
+            throwIf(true, ValidationError, "bad", "email"),
+        );
+        const called = thrownBy(() =>
+            throwIf(true, (m: string) => new LogicException(m), "arrow"),
+        );
+
+        expect(subclass).toBeInstanceOf(ValidationError);
+        expect((subclass as ValidationError).message).toBe("bad");
+        expect((subclass as ValidationError).field).toBe("email");
+        expect(called).toBeInstanceOf(LogicException);
+        expect((called as Error).message).toBe("arrow");
+    });
+
+    it("calls a function and throws its error", () => {
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-closure"
+        expect(thrownBy(() => throwIf(true, () => new Error("test")))).toEqual(
+            new Error("test"),
+        );
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-closure-params"
+        expect(
+            thrownBy(() => throwIf(true, (m: string) => new Error(m), "test")),
+        ).toEqual(new Error("test"));
+    });
+
+    it("reads a function's result again", () => {
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-closure-class-string"
+        const constructed = thrownBy(() =>
+            throwIf(true, () => LogicException, "test"),
+        );
+
+        expect(constructed).toBeInstanceOf(LogicException);
+        expect((constructed as Error).message).toBe("test");
+        // docs/php-parity/Helpers/throw_if.json, "throw-if-closure-message-string"
+        const fromString = thrownBy(() => throwIf(true, () => "text"));
+
+        expect(fromString).toBeInstanceOf(RuntimeException);
+        expect((fromString as Error).message).toBe("text");
+    });
+
+    it("reads the condition with PHP's truthiness", () => {
+        const returns: [string, unknown][] = [
+            ["throw-if-false", false],
+            ["throw-if-zero-string", "0"],
+            ["throw-if-empty-string", ""],
+            ["throw-if-zero-float", 0],
+            ["throw-if-empty-array", []],
+            ["throw-if-null", null],
+        ];
+        const throws: [string, unknown][] = [
+            ["throw-if-false-string", "false"],
+            ["throw-if-array-zero", [0]],
+            ["throw-if-object", new LogicException()],
+        ];
+
+        for (const [label, condition] of returns) {
+            // docs/php-parity/Helpers/throw_if.json, every "throw-if-*" row that returns the condition
+            expect(
+                thrownBy(() => throwIf(condition, "x")),
+                label,
+            ).toBeUndefined();
+        }
+
+        for (const [label, condition] of throws) {
+            // docs/php-parity/Helpers/throw_if.json, every "throw-if-*" row that throws a RuntimeException
+            expect(
+                thrownBy(() => throwIf(condition, "x")),
+                label,
+            ).toBeInstanceOf(RuntimeException);
+        }
+    });
+});
+
+describe("throwUnless", () => {
+    it("throws the given error", () => {
+        const error = new LogicException();
+
+        // docs/php-parity/Helpers/throw_unless.json, "throw-unless-exception-object"
+        expect(thrownBy(() => throwUnless(false, error))).toBe(error);
+    });
+
+    it("throws a RuntimeException with no message by default", () => {
+        // docs/php-parity/Helpers/throw_unless.json, "throw-unless-default"
+        const error = thrownBy(() => throwUnless(false));
+
+        expect(error).toBeInstanceOf(RuntimeException);
+        expect((error as Error).message).toBe("");
+    });
+
+    it("throws a RuntimeException for a message", () => {
+        // docs/php-parity/Helpers/throw_unless.json, "throw-unless-message"
+        const error = thrownBy(() => throwUnless(false, "test"));
+
+        expect(error).toBeInstanceOf(RuntimeException);
+        expect((error as Error).message).toBe("test");
+    });
+
+    it("constructs an error class with the parameters", () => {
+        // docs/php-parity/Helpers/throw_unless.json, "throw-unless-class-message"
+        const error = thrownBy(() =>
+            throwUnless(false, LogicException, "test"),
+        );
+
+        expect(error).toBeInstanceOf(LogicException);
+        expect((error as Error).message).toBe("test");
+    });
+
+    it("does not throw for a truthy condition", () => {
+        // docs/php-parity/Helpers/throw_unless.json, "throw-unless-returns-condition"
+        expect(
+            thrownBy(() => throwUnless("foo", new RuntimeException())),
+        ).toBeUndefined();
+    });
+
+    it("reads the condition with PHP's truthiness", () => {
+        const throws: [string, unknown][] = [
+            ["throw-unless-zero-string", "0"],
+            ["throw-unless-empty-string", ""],
+            ["throw-unless-zero-float", 0],
+            ["throw-unless-empty-array", []],
+            ["throw-unless-null", null],
+        ];
+        const returns: [string, unknown][] = [
+            ["throw-unless-false-string", "false"],
+            ["throw-unless-array-zero", [0]],
+            ["throw-unless-object", new LogicException()],
+        ];
+
+        for (const [label, condition] of throws) {
+            // docs/php-parity/Helpers/throw_unless.json, every "throw-unless-*" row that throws a RuntimeException
+            expect(
+                thrownBy(() => throwUnless(condition, "x")),
+                label,
+            ).toBeInstanceOf(RuntimeException);
+        }
+
+        for (const [label, condition] of returns) {
+            // docs/php-parity/Helpers/throw_unless.json, every "throw-unless-*" row that returns the condition
+            expect(
+                thrownBy(() => throwUnless(condition, "x")),
+                label,
+            ).toBeUndefined();
+        }
     });
 });
 

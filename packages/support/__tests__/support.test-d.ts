@@ -6,6 +6,8 @@ import {
     filled,
     optional,
     tap,
+    throwIf,
+    throwUnless,
     transform,
     when,
     withValue,
@@ -183,5 +185,85 @@ describe("withValue", () => {
     it("returns the union for a nullable callback", () => {
         expectTypeOf(withValue(5, maybeCb)).toEqualTypeOf<number | string>();
         expectTypeOf(withValue(5, maybeCb)).not.toEqualTypeOf<number>();
+    });
+});
+
+declare const user: { name: string } | null;
+declare const err: string | null;
+declare const list: string[] | null;
+declare const flag: boolean;
+
+describe("throwIf", () => {
+    it("narrows a nullable value to its PHP-falsy members", () => {
+        function check(): void {
+            throwIf(err);
+            expectTypeOf(err).toEqualTypeOf<"" | "0" | null>();
+            expectTypeOf(err).not.toEqualTypeOf<string | null>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("keeps an array, which can be empty", () => {
+        function check(): void {
+            throwIf(list);
+            expectTypeOf(list).toEqualTypeOf<string[] | null>();
+            expectTypeOf(list).not.toEqualTypeOf<null>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("narrows a boolean to false", () => {
+        function check(): void {
+            throwIf(flag);
+            expectTypeOf(flag).toEqualTypeOf<false>();
+            expectTypeOf(flag).not.toEqualTypeOf<boolean>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("keeps the falsy strings and null possible for unknown", () => {
+        function check(): void {
+            throwIf(u);
+
+            if (typeof u === "string") {
+                expectTypeOf(u).toEqualTypeOf<"" | "0">();
+                expectTypeOf(u).not.toBeNever();
+            }
+
+            if (u === null) {
+                expectTypeOf(u).toBeNull();
+            }
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+});
+
+describe("throwUnless", () => {
+    it("narrows a nullable value to the non-null member", () => {
+        function check(): void {
+            throwUnless(user);
+            expectTypeOf(user).toEqualTypeOf<{ name: string }>();
+            expectTypeOf(user).not.toEqualTypeOf<{ name: string } | null>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("does not narrow unknown to never", () => {
+        function check(): void {
+            throwUnless(u);
+            expectTypeOf(u).not.toBeNever();
+
+            if (typeof u === "string") {
+                expectTypeOf(u).toEqualTypeOf<string>();
+                expectTypeOf(u).not.toBeNever();
+            }
+        }
+
+        expectTypeOf(check).toBeFunction();
     });
 });

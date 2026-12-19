@@ -44,3 +44,35 @@ export type TapProxy<T> = {
 export type NullIfUndefined<T> =
     | Exclude<T, undefined>
     | (undefined extends T ? null : never);
+
+type PhpFalsyMember<U> = U extends string
+    ? "" | "0"
+    : U extends number
+      ? 0
+      : U extends bigint
+        ? 0n
+        : U extends boolean
+          ? false
+          : U;
+
+/**
+ * What `throwIf(value)` proves once it returns: PHP-falsy strings, numbers, bigints and booleans narrow to their
+ * falsy literals, `null`, `undefined`, arrays and objects stay.
+ */
+export type PhpFalsyNarrow<T> = PhpFalsyMember<Spread<T>>;
+
+/** What `throwUnless(value)` proves once it returns: every member PHP reads as falsy is gone. */
+export type PhpTruthyNarrow<T> = Exclude<
+    Spread<T>,
+    null | undefined | false | 0 | 0n | "" | "0"
+>;
+
+/** A class that builds an `Error`, such as `Error` or a subclass. */
+export type ErrorClass = new (...parameters: never[]) => Error;
+
+/** What `throwIf` and `throwUnless` throw: an error, a message, an error class, or a function that answers one. */
+export type ThrowIfException =
+    | Error
+    | string
+    | ErrorClass
+    | ((...parameters: never[]) => Error | string | ErrorClass);
