@@ -3,6 +3,8 @@ import type {
     DeferringDisplayableValue,
     Filled,
     Htmlable,
+    PhpFalsyNarrow,
+    PhpTruthyNarrow,
 } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
@@ -261,6 +263,38 @@ describe("omitted and undefined defaults", () => {
     });
 });
 
+describe("callable defaults", () => {
+    const orUndefined = (): string | undefined => undefined;
+
+    it("keeps a callable default's result, undefined included", () => {
+        expectTypeOf(when(false, 1, orUndefined)).toEqualTypeOf<
+            string | undefined
+        >();
+        expectTypeOf(when(false, 1, orUndefined)).not.toEqualTypeOf<
+            string | null
+        >();
+        expectTypeOf(when(u, 1, orUndefined)).toEqualTypeOf<
+            number | string | undefined
+        >();
+        expectTypeOf(
+            transform("" as string, (v) => v.length, orUndefined),
+        ).toEqualTypeOf<number | string | undefined>();
+        expectTypeOf(
+            transform("" as string, (v) => v.length, orUndefined),
+        ).not.toEqualTypeOf<number | string | null>();
+    });
+
+    it("keeps a direct undefined default typed as null", () => {
+        expectTypeOf(when(false, 1, undefined)).toEqualTypeOf<null>();
+        expectTypeOf(
+            transform("" as string, (v) => v.length, undefined),
+        ).toEqualTypeOf<number | null>();
+        expectTypeOf(
+            transform("" as string, (v) => v.length, undefined),
+        ).not.toEqualTypeOf<number | undefined>();
+    });
+});
+
 describe("optional", () => {
     it("returns the callback result or null", () => {
         expectTypeOf(optional(n, (v) => String(v))).toEqualTypeOf<
@@ -306,6 +340,33 @@ enum StrEnum {
 
 declare const numEnum: NumEnum;
 declare const strEnum: StrEnum;
+
+describe("PhpFalsyNarrow", () => {
+    it("stays within its input", () => {
+        expectTypeOf<PhpFalsyNarrow<1>>().toEqualTypeOf<never>();
+        expectTypeOf<PhpFalsyNarrow<"ready">>().toEqualTypeOf<never>();
+        expectTypeOf<PhpFalsyNarrow<true>>().toEqualTypeOf<never>();
+        expectTypeOf<PhpFalsyNarrow<1>>().not.toEqualTypeOf<0>();
+        expectTypeOf<PhpFalsyNarrow<"ready">>().not.toEqualTypeOf<"" | "0">();
+    });
+
+    it("narrows a wide type to its falsy literals", () => {
+        expectTypeOf<PhpFalsyNarrow<string>>().toEqualTypeOf<"" | "0">();
+        expectTypeOf<PhpFalsyNarrow<number>>().toEqualTypeOf<0>();
+        expectTypeOf<PhpFalsyNarrow<bigint>>().toEqualTypeOf<0n>();
+        expectTypeOf<PhpFalsyNarrow<number>>().not.toEqualTypeOf<number>();
+        expectTypeOf<PhpFalsyNarrow<"0" | "ready">>().toEqualTypeOf<"0">();
+    });
+});
+
+describe("PhpTruthyNarrow", () => {
+    it("stays within its input", () => {
+        expectTypeOf<PhpTruthyNarrow<1 | 0>>().toEqualTypeOf<1>();
+        expectTypeOf<PhpTruthyNarrow<"ready">>().toEqualTypeOf<"ready">();
+        expectTypeOf<PhpTruthyNarrow<string | null>>().toEqualTypeOf<string>();
+        expectTypeOf<PhpTruthyNarrow<1 | 0>>().not.toEqualTypeOf<0 | 1>();
+    });
+});
 
 describe("throwIf", () => {
     it("narrows a nullable value to its PHP-falsy members", () => {

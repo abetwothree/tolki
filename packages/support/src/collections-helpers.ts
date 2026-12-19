@@ -27,35 +27,44 @@ export function when<TValue>(
     condition: unknown,
     value: Resolvable<TValue>,
 ): TValue | null;
-export function when<TValue, TDefault>(
+export function when<TValue>(
     condition: true,
     value: Resolvable<TValue>,
-    defaultValue: Resolvable<TDefault>,
+    defaultValue: unknown,
 ): TValue;
 export function when<TValue, TDefault>(
     condition: Falsy,
     value: Resolvable<TValue>,
-    defaultValue: Resolvable<TDefault>,
+    defaultValue: (condition: unknown) => TDefault,
+): TDefault;
+export function when<TValue, TDefault>(
+    condition: Falsy,
+    value: Resolvable<TValue>,
+    defaultValue: TDefault,
 ): NullIfUndefined<TDefault>;
 export function when<TValue, TDefault>(
     condition: unknown,
     value: Resolvable<TValue>,
-    defaultValue: Resolvable<TDefault>,
+    defaultValue: (condition: unknown) => TDefault,
+): TValue | TDefault;
+export function when<TValue, TDefault>(
+    condition: unknown,
+    value: Resolvable<TValue>,
+    defaultValue: TDefault,
 ): TValue | NullIfUndefined<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
 export function when<TValue, TDefault>(
     condition: unknown,
     value: Resolvable<TValue>,
     defaultValue?: Resolvable<TDefault>,
-): TValue | NullIfUndefined<TDefault> | null {
+): TValue | TDefault | NullIfUndefined<TDefault> | null {
     const resolved = isFunction(condition) ? condition() : condition;
 
     if (!isPhpFalsy(resolved)) {
         return resolveValue(value, resolved);
     }
 
-    return resolveValue(
-        defaultValue ?? null,
-        resolved,
-    ) as NullIfUndefined<TDefault>;
+    return resolveValue(defaultValue ?? null, resolved) as
+        | TDefault
+        | NullIfUndefined<TDefault>;
 }

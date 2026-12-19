@@ -11,6 +11,12 @@ describe("value", () => {
 });
 
 describe("when", () => {
+    // JS-only: a callable default's result comes back as returned, undefined included; only a direct undefined is null.
+    it("returns a callable default's result as is", () => {
+        expect(when(false, "x", () => undefined)).toBeUndefined();
+        expect(when(false, "x", undefined)).toBeNull();
+    });
+
     it("returns the value for true and the default for false", () => {
         // docs/php-parity/Helpers/when.json, "when-true", "when-false"
         expect(when(true, "Hello")).toBe("Hello");

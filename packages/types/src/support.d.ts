@@ -61,13 +61,19 @@ export type NullIfUndefined<T> =
 type PhpFalsyMember<U> = U extends null | undefined | false | 0 | 0n | "" | "0"
     ? U
     : U extends string
-      ? "" | "0"
+      ? string extends U
+          ? "" | "0"
+          : Extract<"" | "0", U>
       : U extends number
-        ? 0
+        ? number extends U
+            ? 0
+            : Extract<0, U>
         : U extends bigint
-          ? 0n
+          ? bigint extends U
+              ? 0n
+              : Extract<0n, U>
           : U extends boolean
-            ? false
+            ? Extract<false, U>
             : U;
 
 /**

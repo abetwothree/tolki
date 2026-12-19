@@ -530,22 +530,25 @@ export function transform<TValue, TReturn>(
 export function transform<TValue, TReturn, TDefault>(
     value: TValue,
     callback: (value: FilledNarrow<TValue>) => TReturn,
-    defaultValue: TDefault | ((value: TValue) => TDefault),
+    defaultValue: (value: TValue) => TDefault,
+): TReturn | TDefault;
+export function transform<TValue, TReturn, TDefault>(
+    value: TValue,
+    callback: (value: FilledNarrow<TValue>) => TReturn,
+    defaultValue: TDefault,
 ): TReturn | NullIfUndefined<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
 export function transform<TValue, TReturn, TDefault>(
     value: TValue,
     callback: (value: FilledNarrow<TValue>) => TReturn,
     defaultValue?: TDefault | ((value: TValue) => TDefault),
-): TReturn | NullIfUndefined<TDefault> | null {
+): TReturn | TDefault | NullIfUndefined<TDefault> | null {
     if (filled(value)) {
         return callback(value);
     }
 
     if (isFunction(defaultValue)) {
-        return (defaultValue as (value: TValue) => NullIfUndefined<TDefault>)(
-            value,
-        );
+        return (defaultValue as (value: TValue) => TDefault)(value);
     }
 
     return (defaultValue ?? null) as NullIfUndefined<TDefault>;

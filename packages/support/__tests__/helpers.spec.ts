@@ -1239,6 +1239,18 @@ describe("throwUnless", () => {
 });
 
 describe("transform", () => {
+    // JS-only: a callable default's result comes back as returned, undefined included; only a direct undefined is null.
+    it("returns a callable default's result as is", () => {
+        expect(
+            transform(
+                "",
+                () => "filled",
+                () => undefined,
+            ),
+        ).toBeUndefined();
+        expect(transform("", () => "filled", undefined)).toBeNull();
+    });
+
     it("calls the callback for a filled value", () => {
         // docs/php-parity/Helpers/transform.json, "transform-filled"
         expect(transform(5, (v) => v * 2)).toBe(10);
