@@ -235,6 +235,22 @@ describe("classBasename", () => {
         );
     });
 
+    it("reads the constructor from the prototype, not the object's own data", () => {
+        // JS-only: an own `constructor` key is data, so it never names the class
+        expect(classBasename({ constructor: { name: 3 } })).toBe("Object");
+        expect(classBasename({ constructor: { name: "Fake" } })).toBe("Object");
+        expect(classBasename({ constructor: undefined })).toBe("Object");
+    });
+
+    it("falls back to Object when the constructor's name is not a non-empty string", () => {
+        // JS-only: a prototype whose constructor name is a number or empty names nothing
+        const numeric = Object.create({ constructor: { name: 3 } }) as object;
+        const empty = Object.create({ constructor: { name: "" } }) as object;
+
+        expect(classBasename(numeric)).toBe("Object");
+        expect(classBasename(empty)).toBe("Object");
+    });
+
     it("names a class by its own name", () => {
         // JS-only: the JavaScript form of class_basename(User::class)
         expect(classBasename(Counter)).toBe("Counter");
@@ -642,6 +658,22 @@ describe("retry", () => {
 
         await expect(retry(Number.NaN, callback)).rejects.toThrow(RangeError);
         expect(callback).not.toHaveBeenCalled();
+    });
+
+    // JS-only: above 2 ** 53 a countdown by one never reaches 1, so it rejects before the first attempt.
+    it("rejects a finite count above the safe integers without calling the callback", async () => {
+        const callback = vi.fn(() => 1);
+
+        await expect(retry(2 ** 54, callback)).rejects.toThrow(RangeError);
+        await expect(
+            retry(Number.MAX_SAFE_INTEGER + 2, callback),
+        ).rejects.toThrow(RangeError);
+        expect(callback).not.toHaveBeenCalled();
+    });
+
+    it("accepts the largest safe count and Infinity", async () => {
+        await expect(retry(Number.MAX_SAFE_INTEGER, () => 1)).resolves.toBe(1);
+        await expect(retry(Infinity, () => 2)).resolves.toBe(2);
     });
 
     afterEach(() => {

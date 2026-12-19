@@ -295,6 +295,36 @@ describe("callable defaults", () => {
     });
 });
 
+describe("callable members of a union default", () => {
+    const fallback = undefined as (() => string) | undefined;
+    const orUndefined = undefined as (() => string | undefined) | undefined;
+
+    it("types when() with the result of a callable member, null for undefined", () => {
+        expectTypeOf(when(false, 1, fallback)).toEqualTypeOf<string | null>();
+        expectTypeOf(when(false, 1, fallback)).not.toEqualTypeOf<
+            (() => string) | null
+        >();
+        expectTypeOf(when(false, 1, orUndefined)).toEqualTypeOf<
+            string | undefined | null
+        >();
+        expectTypeOf(when(u, 1, fallback)).toEqualTypeOf<
+            number | string | null
+        >();
+    });
+
+    it("types transform() with the result of a callable member, null for undefined", () => {
+        expectTypeOf(transform("" as string, () => 5, fallback)).toEqualTypeOf<
+            number | string | null
+        >();
+        expectTypeOf(
+            transform("" as string, () => 5, orUndefined),
+        ).toEqualTypeOf<number | string | undefined | null>();
+        expectTypeOf(
+            transform("" as string, () => 5, orUndefined),
+        ).not.toEqualTypeOf<number | (() => string | undefined) | null>();
+    });
+});
+
 describe("optional", () => {
     it("returns the callback result or null", () => {
         expectTypeOf(optional(n, (v) => String(v))).toEqualTypeOf<
@@ -341,7 +371,24 @@ enum StrEnum {
 declare const numEnum: NumEnum;
 declare const strEnum: StrEnum;
 
+type USD = number & { readonly currency: "USD" };
+type Label = string & { readonly label: true };
+
 describe("PhpFalsyNarrow", () => {
+    it("keeps a branded primitive's falsy literal", () => {
+        expectTypeOf<PhpFalsyNarrow<USD>>().toEqualTypeOf<0 & USD>();
+        expectTypeOf<PhpFalsyNarrow<USD>>().not.toBeNever();
+        expectTypeOf<PhpFalsyNarrow<Label>>().toEqualTypeOf<
+            ("" | "0") & Label
+        >();
+        expectTypeOf<PhpFalsyNarrow<Label>>().not.toBeNever();
+        // Filled's brand is optional, so a plain string still extends `string & Filled` and reads as string.
+        expectTypeOf<PhpFalsyNarrow<string & Filled>>().toEqualTypeOf<
+            "" | "0"
+        >();
+        expectTypeOf<PhpFalsyNarrow<string & Filled>>().not.toBeNever();
+    });
+
     it("stays within its input", () => {
         expectTypeOf<PhpFalsyNarrow<1>>().toEqualTypeOf<never>();
         expectTypeOf<PhpFalsyNarrow<"ready">>().toEqualTypeOf<never>();

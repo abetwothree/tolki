@@ -4,9 +4,9 @@ import type {
     ErrorClass,
     FilledNarrow,
     Htmlable,
-    NullIfUndefined,
     PhpFalsyNarrow,
     PhpTruthyNarrow,
+    ResolvedDefault,
     TapProxy,
     ThrowIfException,
 } from "@tolki/types";
@@ -103,10 +103,17 @@ export function classBasename(value: string | object): string {
     if (typeof value === "function") {
         name = value.name;
     } else if (typeof value === "object") {
+        // The prototype's constructor, never an own `constructor` key, which is data an object may hold.
+        const constructorName: unknown = (
+            Object.getPrototypeOf(value) as {
+                constructor?: { name?: unknown };
+            } | null
+        )?.constructor?.name;
+
         name =
-            Object.getPrototypeOf(value) === null
-                ? "Object"
-                : (value.constructor?.name ?? "Object");
+            typeof constructorName === "string" && constructorName !== ""
+                ? constructorName
+                : "Object";
     } else {
         name = String(value);
     }
@@ -317,7 +324,8 @@ export function pregReplaceArray(
  * @param when - Decides from the error whether to retry; omit it to retry every error
  * @returns A promise of the callback's first successful result
  * @throws The last error once the attempts are spent, or the first error `when` refuses
- * @throws RangeError When `times` is NaN, which would never stop retrying
+ * @throws RangeError When `times` is NaN, or finite and above `Number.MAX_SAFE_INTEGER`, which would never stop
+ *   retrying
  *
  * @example
  * await retry(3, (attempt) => fetchUser(attempt), 100); -> the user, after up to 3 attempts
@@ -345,6 +353,13 @@ export async function retry<TValue>(
         if (Number.isNaN(remaining)) {
             throw new RangeError(
                 "retry() needs a number of attempts, not NaN.",
+            );
+        }
+
+        // Past 2 ** 53 subtracting one rounds back to the same number, so the countdown would never end.
+        if (Number.isFinite(remaining) && remaining > Number.MAX_SAFE_INTEGER) {
+            throw new RangeError(
+                "retry() needs at most Number.MAX_SAFE_INTEGER attempts.",
             );
         }
     }
@@ -543,13 +558,13 @@ export function transform<TValue, TReturn, TDefault>(
     value: TValue,
     callback: (value: FilledNarrow<TValue>) => TReturn,
     defaultValue: TDefault,
-): TReturn | NullIfUndefined<TDefault>;
+): TReturn | ResolvedDefault<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
 export function transform<TValue, TReturn, TDefault>(
     value: TValue,
     callback: (value: FilledNarrow<TValue>) => TReturn,
     defaultValue?: TDefault | ((value: TValue) => TDefault),
-): TReturn | TDefault | NullIfUndefined<TDefault> | null {
+): TReturn | TDefault | ResolvedDefault<TDefault> | null {
     if (filled(value)) {
         return callback(value);
     }
@@ -558,7 +573,7 @@ export function transform<TValue, TReturn, TDefault>(
         return (defaultValue as (value: TValue) => TDefault)(value);
     }
 
-    return (defaultValue ?? null) as NullIfUndefined<TDefault>;
+    return (defaultValue ?? null) as ResolvedDefault<TDefault>;
 }
 
 /**

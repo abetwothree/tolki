@@ -1,4 +1,4 @@
-import type { NullIfUndefined } from "@tolki/types";
+import type { ResolvedDefault } from "@tolki/types";
 import { isFunction, isPhpFalsy, value as resolveValue } from "@tolki/utils";
 
 export { value } from "@tolki/utils";
@@ -41,7 +41,7 @@ export function when<TValue, TDefault>(
     condition: Falsy,
     value: Resolvable<TValue>,
     defaultValue: TDefault,
-): NullIfUndefined<TDefault>;
+): ResolvedDefault<TDefault>;
 export function when<TValue, TDefault>(
     condition: unknown,
     value: Resolvable<TValue>,
@@ -51,13 +51,13 @@ export function when<TValue, TDefault>(
     condition: unknown,
     value: Resolvable<TValue>,
     defaultValue: TDefault,
-): TValue | NullIfUndefined<TDefault>;
+): TValue | ResolvedDefault<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
 export function when<TValue, TDefault>(
     condition: unknown,
     value: Resolvable<TValue>,
     defaultValue?: Resolvable<TDefault>,
-): TValue | TDefault | NullIfUndefined<TDefault> | null {
+): TValue | TDefault | ResolvedDefault<TDefault> | null {
     const resolved = isFunction(condition) ? condition() : condition;
 
     if (!isPhpFalsy(resolved)) {
@@ -66,5 +66,5 @@ export function when<TValue, TDefault>(
 
     return resolveValue(defaultValue ?? null, resolved) as
         | TDefault
-        | NullIfUndefined<TDefault>;
+        | ResolvedDefault<TDefault>;
 }
