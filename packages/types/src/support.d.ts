@@ -53,11 +53,6 @@ export type TapProxy<T> = {
         : never;
 };
 
-/** An omitted or `undefined` default reads as PHP's `null`: `undefined` in `T` becomes `null`. */
-export type NullIfUndefined<T> =
-    | Exclude<T, undefined>
-    | (undefined extends T ? null : never);
-
 /**
  * What a default resolves to at run time: a function member becomes its result, a direct `undefined` becomes `null`.
  */
