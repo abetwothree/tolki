@@ -293,7 +293,7 @@ counter.count;
 
 Throw the given exception if the condition is true. The exception is an error, a message, an error class, or a function that returns one of them. A class is constructed with the extra arguments, and a function is called with them. With no exception, it throws a `RuntimeException`.
 
-It is a TypeScript assertion function, so after the call the condition is known to be false.
+It is a TypeScript assertion function, but it narrows only a variable passed directly: after `throwIf(user)`, `user` is falsy. A comparison such as `throwIf(user === null)` narrows nothing. To narrow a comparison, use [throwUnless](#throwunless) with the opposite test.
 
 Laravel: [`throw_if()`](https://laravel.com/docs/helpers#method-throw-if) <!-- docs/php-parity/Helpers/throw_if.json, "throw-if-message", "throw-if-zero-string", "throw-if-closure-class-string" -->
 
@@ -323,7 +323,7 @@ throwIf("0", "No user");
 
 ### throwUnless
 
-Throw the given exception unless the condition is true. It takes the same exceptions as [throwIf](#throwif). As a TypeScript assertion function, it tells the compiler that the condition is true after the call.
+Throw the given exception unless the condition is true. It takes the same exceptions as [throwIf](#throwif). As a TypeScript assertion function, it narrows a variable passed directly, and it narrows the operands of a boolean test: after `throwUnless(user !== null)`, `user` is no longer `null`, and after `throwUnless(typeof x === "string")`, `x` is a `string`.
 
 Laravel: [`throw_unless()`](https://laravel.com/docs/helpers#method-throw-unless) <!-- docs/php-parity/Helpers/throw_unless.json, "throw-unless-message", "throw-unless-zero-string", "throw-unless-returns-condition" -->
 

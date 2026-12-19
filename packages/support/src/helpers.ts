@@ -104,7 +104,7 @@ export function classBasename(value: string | object): string {
         name =
             Object.getPrototypeOf(value) === null
                 ? "Object"
-                : value.constructor.name;
+                : (value.constructor?.name ?? "Object");
     } else {
         name = String(value);
     }
@@ -405,15 +405,18 @@ export function tap<TValue>(
 /**
  * Throw the given exception if the given condition is true.
  *
+ * Only a variable passed directly narrows: `throwIf(user)` narrows `user`, `throwIf(user === null)` narrows nothing.
+ * To narrow a comparison, use `throwUnless(user !== null)`.
+ *
  * @sideEffects asserts
  * @param condition - The condition, read with PHP's truthiness
  * @param exception - An error, a message, an error class (constructed with the parameters), or a function
  *   (called with the parameters, once). Defaults to a `RuntimeException`
  * @param parameters - Passed to the error class or function
- * @throws The resolved error when the condition is truthy
+ * @throws The resolved error when the condition is truthy in PHP's sense
  *
  * @example
- * throwIf(user === null, "No user"); -> throws RuntimeException("No user") for a null user
+ * throwIf(user, "Already signed in"); -> throws RuntimeException("Already signed in") for a truthy user
  * throwIf(true, ValidationError, "bad"); -> throws new ValidationError("bad")
  */
 export function throwIf<T>(
@@ -429,16 +432,30 @@ export function throwIf<T>(
 /**
  * Throw the given exception unless the given condition is true.
  *
+ * Only a variable passed directly narrows, and a boolean expression narrows its operands: `throwUnless(user)` narrows
+ * `user`, and `throwUnless(user !== null)` narrows `user` to non-null.
+ *
  * @sideEffects asserts
  * @param condition - The condition, read with PHP's truthiness
  * @param exception - An error, a message, an error class (constructed with the parameters), or a function
  *   (called with the parameters, once). Defaults to a `RuntimeException`
  * @param parameters - Passed to the error class or function
- * @throws The resolved error when the condition is falsy
+ * @throws The resolved error when the condition is falsy in PHP's sense
  *
  * @example
  * throwUnless(user, "No user"); -> throws RuntimeException("No user") for a null user
+ * throwUnless(user !== null, "No user"); -> same, and `user` is no longer null afterwards
  */
+export function throwUnless(
+    condition: boolean,
+    exception?: ThrowIfException,
+    ...parameters: unknown[]
+): asserts condition;
+export function throwUnless<T>(
+    condition: T,
+    exception?: ThrowIfException,
+    ...parameters: unknown[]
+): asserts condition is T & PhpTruthyNarrow<T>;
 export function throwUnless<T>(
     condition: T,
     exception: ThrowIfException = RuntimeException,
@@ -449,6 +466,12 @@ export function throwUnless<T>(
     }
 }
 
+/**
+ * Tell whether a value is `Error` or a subclass of it, so it is constructed rather than called.
+ *
+ * @param value - The value to test
+ * @returns True for `Error` and its subclasses; an arrow function and a plain function are not
+ */
 // An arrow function has no prototype and a plain function's is not an Error, so only a class is constructed.
 function isErrorClass(value: unknown): value is ErrorClass {
     return (
@@ -457,6 +480,13 @@ function isErrorClass(value: unknown): value is ErrorClass {
     );
 }
 
+/**
+ * Turn the exception argument of `throwIf` and `throwUnless` into the error to throw.
+ *
+ * @param exception - An error, a message, an error class, or a function returning one of them
+ * @param parameters - Passed to the error class or function
+ * @returns The error to throw
+ */
 function resolveThrowable(
     exception: ThrowIfException,
     parameters: unknown[],

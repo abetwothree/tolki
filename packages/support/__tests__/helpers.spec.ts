@@ -214,6 +214,10 @@ describe("classBasename", () => {
         expect(classBasename({})).toBe("Object");
         // JS-only: a null-prototype object has no constructor and reads as a plain object
         expect(classBasename(Object.create(null))).toBe("Object");
+        // JS-only: a prototype chain that never reaches Object.prototype has no constructor either
+        expect(classBasename(Object.create(Object.create(null)))).toBe(
+            "Object",
+        );
     });
 
     it("names a class by its own name", () => {

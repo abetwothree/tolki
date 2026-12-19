@@ -50,7 +50,7 @@ The helpers follow Laravel's behaviour. These are the places where JavaScript ma
 - **`with` is `withValue`.** `with` is a reserved word in JavaScript, so the helper has another name. <!-- docs/php-parity/Helpers/with.json, "with-callback" -->
 - **`retry` returns a `Promise`.** PHP sleeps between attempts. JavaScript waits without blocking, so you `await` the result. <!-- docs/php-parity/Helpers/retry.json, "retry-sleep-closure" -->
 - **Truthiness is PHP's.** `when`, `throwIf` and `throwUnless` read their condition as PHP does, so `"0"`, `0`, `""`, `[]` and `{}` are all false. `transform` asks [filled](https://tolki.abe.dev/support/helpers-list.html#filled) instead, so `0` runs its callback and `"  "` does not. <!-- docs/php-parity/Helpers/when.json, "when-zero-string"; docs/php-parity/Helpers/throw_if.json, "throw-if-zero-string"; docs/php-parity/Helpers/transform.json, "transform-zero" -->
-- **`throwIf` and `throwUnless` return nothing.** Laravel's `throw_unless` returns the condition. These are TypeScript assertion functions, so they return `undefined` and narrow the type instead. <!-- docs/php-parity/Helpers/throw_unless.json, "throw-unless-returns-condition" -->
+- **`throwIf` and `throwUnless` return nothing.** Laravel's `throw_if` and `throw_unless` return the condition. These are TypeScript assertion functions, so they return `undefined` and narrow the type instead. <!-- docs/php-parity/Helpers/throw_unless.json, "throw-unless-returns-condition" -->
 - **`optional` needs a callback.** Laravel's `optional($value)` with no callback returns a proxy. JavaScript has `?.` for that, so only the callback form exists. <!-- docs/php-parity/Helpers/optional.json, "optional-zero" -->
 - **`blank` and `filled` narrow the type.** Their brands show in editor hovers, so you can see what a check proved. <!-- docs/php-parity/Helpers/blank.json, "blank-nan" -->
 
@@ -309,7 +309,7 @@ counter.count;
 
 Throw the given exception if the condition is true. The exception is an error, a message, an error class, or a function that returns one of them. A class is constructed with the extra arguments, and a function is called with them. With no exception, it throws a `RuntimeException`.
 
-It is a TypeScript assertion function, so after the call the condition is known to be false.
+It is a TypeScript assertion function, but it narrows only a variable passed directly: after `throwIf(user)`, `user` is falsy. A comparison such as `throwIf(user === null)` narrows nothing. To narrow a comparison, use [throwUnless](#throwunless) with the opposite test.
 
 Laravel: [`throw_if()`](https://laravel.com/docs/helpers#method-throw-if) <!-- docs/php-parity/Helpers/throw_if.json, "throw-if-message", "throw-if-zero-string", "throw-if-closure-class-string" -->
 
@@ -339,7 +339,7 @@ throwIf("0", "No user");
 
 #### throwUnless
 
-Throw the given exception unless the condition is true. It takes the same exceptions as [throwIf](#throwif). As a TypeScript assertion function, it tells the compiler that the condition is true after the call.
+Throw the given exception unless the condition is true. It takes the same exceptions as [throwIf](#throwif). As a TypeScript assertion function, it narrows a variable passed directly, and it narrows the operands of a boolean test: after `throwUnless(user !== null)`, `user` is no longer `null`, and after `throwUnless(typeof x === "string")`, `x` is a `string`.
 
 Laravel: [`throw_unless()`](https://laravel.com/docs/helpers#method-throw-unless) <!-- docs/php-parity/Helpers/throw_unless.json, "throw-unless-message", "throw-unless-zero-string", "throw-unless-returns-condition" -->
 
