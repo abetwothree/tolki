@@ -185,7 +185,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `isArray(variable)` - checks if the variable is an array
   - `toArrayable(variable)` - converts the variable is an object with the `toArray` method
   - `isObject(variable)` - checks if the variable is a non-null non-array object
-  - `isCountable(variable)` - checks if the variable is an object with a callable `count()`, the JavaScript reading of a PHP `Countable`
+  - `countableCount(variable)` - PHP's `count()` of an object with a callable `count()` (the JavaScript reading of a `Countable`), read once; undefined otherwise
   - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `Object.prototype` or `null`; an array, a class instance and a built-in such as `Date` or `Map` are not
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not
   - `isObjectAny(variable)` - checks if the variable is a object (including arrays, null)

@@ -11,10 +11,10 @@ import type {
     ThrowIfException,
 } from "@tolki/types";
 import {
+    countableCount,
     escapeHtml,
     hasOwnToString,
     isArray,
-    isCountable,
     isEnumCase,
     isFunction,
     isMap,
@@ -72,8 +72,10 @@ export function blank<T>(value: T): value is T & BlankNarrow<T> {
         return Object.keys(value).length === 0;
     }
 
-    if (isCountable(value)) {
-        return value.count() === 0;
+    const counted = countableCount(value);
+
+    if (counted !== undefined) {
+        return counted === 0;
     }
 
     if (hasOwnToString(value)) {
@@ -295,12 +297,13 @@ export function pregReplaceArray(
 ): string {
     // filter() skips the holes of a sparse array, as PHP takes the values in order whatever their keys.
     const remaining = replacements.filter(() => true);
+    let next = 0;
     const flags = pattern.flags.includes("g")
         ? pattern.flags
         : `${pattern.flags}g`;
 
     return subject.replace(new RegExp(pattern.source, flags), () => {
-        return remaining.length === 0 ? "" : phpStringCast(remaining.shift());
+        return next < remaining.length ? phpStringCast(remaining[next++]) : "";
     });
 }
 

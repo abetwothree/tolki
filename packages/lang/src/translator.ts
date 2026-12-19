@@ -21,7 +21,7 @@ import {
     defineKey,
     InvalidArgumentException,
     isArray,
-    isCountable,
+    countableCount,
     isMap,
     isNull,
     isPhpFalsy,
@@ -124,8 +124,10 @@ function countOf(number: ChoiceNumber): number {
         return number;
     }
 
-    if (isCountable(number)) {
-        return number.count();
+    const counted = countableCount(number);
+
+    if (counted !== undefined) {
+        return counted;
     }
 
     return Object.keys(number).length;

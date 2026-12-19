@@ -633,6 +633,23 @@ describe("Translator", () => {
             ).toBe("3 apples");
         });
 
+        // JS-only: PHP reads a Countable's count() once; a getter that counts its reads must see one.
+        it("reads count once", () => {
+            let reads = 0;
+            const countable = {
+                get count() {
+                    const read = ++reads;
+
+                    return () => read;
+                },
+            };
+
+            expect(new Translator(T3, "en").choice("apples", countable)).toBe(
+                "one",
+            );
+            expect(reads).toBe(1);
+        });
+
         // JS-only: PHP has no Map or Set; their size is the count.
         it("counts a Map and a Set", () => {
             const translator = new Translator(T3, "en");

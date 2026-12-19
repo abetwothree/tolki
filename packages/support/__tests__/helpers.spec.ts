@@ -156,6 +156,21 @@ describe("blank", () => {
         expect(blank(new StringableFixture(" x "))).toBe(false);
     });
 
+    // JS-only: PHP reads a Countable's count() once; a getter that counts its reads must see one.
+    it("reads count once", () => {
+        let reads = 0;
+        class Counted {
+            get count() {
+                const read = ++reads;
+
+                return () => read;
+            }
+        }
+
+        expect(blank(new Counted())).toBe(false);
+        expect(reads).toBe(1);
+    });
+
     it("reads an empty Collection and a blank Stringable as blank", () => {
         // docs/php-parity/Helpers/blank.json, "blank-empty-collection", "blank-collection-of-zero"
         expect(blank(collect([]))).toBe(true);

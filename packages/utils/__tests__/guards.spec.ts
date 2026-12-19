@@ -886,25 +886,41 @@ describe("Utils", () => {
         });
     });
 
-    describe("isCountable", () => {
-        it("returns true for an object with a count method", () => {
+    describe("countableCount", () => {
+        it("returns the count of an object with a count method", () => {
             class Basket {
                 count(): number {
                     return 2;
                 }
             }
 
-            expect(Utils.isCountable(new Basket())).toBe(true);
-            expect(Utils.isCountable({ count: () => 1 })).toBe(true);
+            expect(Utils.countableCount(new Basket())).toBe(2);
+            expect(Utils.countableCount({ count: () => 1 })).toBe(1);
         });
 
-        it("returns false for anything else", () => {
+        it("returns undefined for anything else", () => {
             const counted = Object.assign(() => 1, { count: () => 1 });
 
-            expect(Utils.isCountable({ count: 3 })).toBe(false);
-            expect(Utils.isCountable(null)).toBe(false);
-            expect(Utils.isCountable(new Map())).toBe(false);
-            expect(Utils.isCountable(counted)).toBe(false);
+            expect(Utils.countableCount({ count: 3 })).toBeUndefined();
+            expect(Utils.countableCount(null)).toBeUndefined();
+            expect(Utils.countableCount(new Map())).toBeUndefined();
+            expect(Utils.countableCount(counted)).toBeUndefined();
+        });
+
+        it("reads count once and calls it on the value", () => {
+            let reads = 0;
+            const value = {
+                get count() {
+                    const read = ++reads;
+
+                    return function (this: unknown) {
+                        return this === value ? read : -1;
+                    };
+                },
+            };
+
+            expect(Utils.countableCount(value)).toBe(1);
+            expect(reads).toBe(1);
         });
     });
 });
