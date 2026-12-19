@@ -1,7 +1,15 @@
 import type { Blank, Filled } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
-import { blank, filled, tap, transform, when } from "../src/index.js";
+import {
+    blank,
+    filled,
+    optional,
+    tap,
+    transform,
+    when,
+    withValue,
+} from "../src/index.js";
 
 declare const s: string | null;
 declare const m: string | number | boolean | null;
@@ -107,6 +115,7 @@ describe("tap", () => {
 
     it("returns the value for a callback", () => {
         expectTypeOf(tap(1, () => "x")).toEqualTypeOf<number>();
+        expectTypeOf(tap(1, () => "x")).not.toEqualTypeOf<string>();
     });
 });
 
@@ -118,5 +127,61 @@ describe("transform", () => {
 
             return v;
         });
+    });
+});
+
+declare const maybeStr: string | undefined;
+declare const maybeCb: ((n: number) => string) | undefined;
+
+describe("omitted and undefined defaults", () => {
+    it("types an omitted default as null", () => {
+        expectTypeOf(when(false, 1)).toEqualTypeOf<null>();
+        expectTypeOf(when(false, 1)).not.toEqualTypeOf<undefined>();
+        expectTypeOf(when(true, 1)).toEqualTypeOf<number>();
+        expectTypeOf(when(true, 1)).not.toEqualTypeOf<number | null>();
+        expectTypeOf(when(u, 1)).toEqualTypeOf<number | null>();
+    });
+
+    it("maps an undefined default to null", () => {
+        expectTypeOf(when(false, 1, maybeStr)).toEqualTypeOf<string | null>();
+        expectTypeOf(when(false, 1, maybeStr)).not.toEqualTypeOf<
+            string | undefined
+        >();
+        expectTypeOf(when(false, 1, undefined)).toEqualTypeOf<null>();
+        expectTypeOf(when(false, 1, undefined)).not.toEqualTypeOf<undefined>();
+    });
+
+    it("types transform's omitted and undefined defaults with null", () => {
+        expectTypeOf(transform("" as string, (v) => v)).toEqualTypeOf<
+            (string & Filled) | null
+        >();
+        const result = transform("" as string, (v) => v, undefined);
+
+        expectTypeOf(result).toEqualTypeOf<(string & Filled) | null>();
+        expectTypeOf(result).not.toEqualTypeOf<(string & Filled) | undefined>();
+    });
+});
+
+describe("optional", () => {
+    it("returns the callback result or null", () => {
+        expectTypeOf(optional(n, (v) => String(v))).toEqualTypeOf<
+            string | null
+        >();
+        expectTypeOf(optional(n, (v) => String(v))).not.toEqualTypeOf<string>();
+    });
+});
+
+describe("withValue", () => {
+    it("returns the value for no callback and the result for one", () => {
+        expectTypeOf(withValue(5)).toEqualTypeOf<number>();
+        expectTypeOf(withValue(5, (v) => String(v))).toEqualTypeOf<string>();
+        expectTypeOf(
+            withValue(5, (v) => String(v)),
+        ).not.toEqualTypeOf<number>();
+    });
+
+    it("returns the union for a nullable callback", () => {
+        expectTypeOf(withValue(5, maybeCb)).toEqualTypeOf<number | string>();
+        expectTypeOf(withValue(5, maybeCb)).not.toEqualTypeOf<number>();
     });
 });

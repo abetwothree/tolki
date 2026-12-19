@@ -114,6 +114,11 @@
             "label": "when-zero-float",
             "php": "when(0.0, 'a', 'b')",
             "value": "b"
+        },
+        {
+            "label": "when-closure-condition-passed",
+            "php": "when(fn () => 'x', fn ($v) => $v)",
+            "value": "x"
         }
     ]
 }

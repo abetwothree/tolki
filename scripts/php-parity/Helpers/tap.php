@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 require __DIR__ . '/../bootstrap.php';
 
-probe('tap-callback-mutates', 'tap($object, fn ($o) => $o->id = 2)->id', function () {
+probe('tap-callback-mutates', 'tap($object, function ($o): void { $o->id = 2; })->id', function () {
     $object = (object) ['id' => 1];
 
     return tap($object, function ($object): void {

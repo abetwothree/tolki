@@ -30,6 +30,7 @@ export type FilledNarrow<T> =
     | (Exclude<Spread<T>, number | boolean | bigint | null | undefined | ""> &
           Filled);
 
+// A mapped type cannot keep an overloaded method's other overloads or a generic method's type parameters.
 /** What `tap(value)` returns: each method of `T` with its parameters, returning `T`; no other keys. */
 export type TapProxy<T> = {
     [K in keyof T as T[K] extends (...args: never[]) => unknown
@@ -38,3 +39,8 @@ export type TapProxy<T> = {
         ? (...args: A) => T
         : never;
 };
+
+/** An omitted or `undefined` default reads as PHP's `null`: `undefined` in `T` becomes `null`. */
+export type NullIfUndefined<T> =
+    | Exclude<T, undefined>
+    | (undefined extends T ? null : never);

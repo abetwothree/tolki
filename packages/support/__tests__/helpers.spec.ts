@@ -268,6 +268,15 @@ describe("tap", () => {
         expect(counter.count).toBe(1);
     });
 
+    it("reports a key present only when the target has a method there", () => {
+        const proxy = tap(new Counter());
+
+        // JS-only: PHP's proxy has no `in`; the TapProxy type declares only the methods
+        expect("increment" in proxy).toBe(true);
+        expect("name" in proxy).toBe(false);
+        expect("missing" in proxy).toBe(false);
+    });
+
     it("reads a non-method key as undefined", () => {
         const counter = new Counter();
         const proxy = Reflect.apply(tap, undefined, [counter]) as Record<
@@ -313,6 +322,15 @@ describe("transform", () => {
 });
 
 describe("withValue", () => {
+    it("accepts a callback that may be undefined", () => {
+        const maybe = Reflect.apply(Array.prototype.at, [undefined], [0]) as
+            | ((n: number) => string)
+            | undefined;
+
+        // JS-only: PHP types the callback `callable|null`, so a nullable variable must compile
+        expect(withValue(5, maybe)).toBe(5);
+    });
+
     it("returns the value for no callback", () => {
         // docs/php-parity/Helpers/with.json, "with-value-only", "with-null-callback"
         expect(withValue(5)).toBe(5);

@@ -34,6 +34,7 @@ describe("when", () => {
         // docs/php-parity/Helpers/when.json, "when-array", "when-empty-array", "when-object"
         expect(when([1, 2, 3, 4], "True")).toBe("True");
         expect(when([], "True")).toBeNull();
+        // JS-only: a plain {} reads as an empty PHP array, which is falsy, so a non-plain object stands for stdClass
         expect(when(new Date(0), () => "True")).toBe("True");
     });
 
@@ -87,6 +88,13 @@ describe("when", () => {
         // docs/php-parity/Helpers/when.json, "when-closure-condition-true", "when-closure-condition-false"
         expect(when(() => true, "Hello")).toBe("Hello");
         expect(when(() => false, "Hello", "World")).toBe("World");
+        // docs/php-parity/Helpers/when.json, "when-closure-condition-passed"
+        expect(
+            when(
+                () => "x",
+                (v) => v,
+            ),
+        ).toBe("x");
     });
 
     it("reads the condition with PHP's truthiness", () => {

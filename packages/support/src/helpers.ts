@@ -1,4 +1,9 @@
-import type { BlankNarrow, FilledNarrow, TapProxy } from "@tolki/types";
+import type {
+    BlankNarrow,
+    FilledNarrow,
+    NullIfUndefined,
+    TapProxy,
+} from "@tolki/types";
 import {
     hasOwnToString,
     isArray,
@@ -80,7 +85,9 @@ export function filled<T>(value: T): value is T & FilledNarrow<T> {
 }
 
 /**
- * Call the given callback with the value when the value is not null.
+ * Provide access to optional objects.
+ *
+ * Only the callback form is ported: it runs when the value is not null or undefined.
  *
  * @param value - The value
  * @param callback - Receives the value when it is not null
@@ -124,10 +131,16 @@ export function tap<TValue>(
 ): TValue;
 export function tap<TValue>(
     value: TValue,
+    callback: ((value: TValue) => unknown) | null | undefined,
+): TValue | TapProxy<TValue>;
+export function tap<TValue>(
+    value: TValue,
     callback?: ((value: TValue) => unknown) | null,
-): TValue | TapProxy<TValue & object> {
+): TValue | TapProxy<TValue> {
     if (callback === null || callback === undefined) {
-        return higherOrderTapProxy(value as TValue & object);
+        return higherOrderTapProxy(
+            value as TValue & object,
+        ) as TapProxy<TValue>;
     }
 
     callback(value);
@@ -147,21 +160,32 @@ export function tap<TValue>(
  * transform(5, (v) => v * 2); -> 10
  * transform("", (v) => v, "baz"); -> "baz"
  */
+export function transform<TValue, TReturn>(
+    value: TValue,
+    callback: (value: FilledNarrow<TValue>) => TReturn,
+): TReturn | null;
+export function transform<TValue, TReturn, TDefault>(
+    value: TValue,
+    callback: (value: FilledNarrow<TValue>) => TReturn,
+    defaultValue: TDefault | ((value: TValue) => TDefault),
+): TReturn | NullIfUndefined<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
-export function transform<TValue, TReturn, TDefault = null>(
+export function transform<TValue, TReturn, TDefault>(
     value: TValue,
     callback: (value: FilledNarrow<TValue>) => TReturn,
     defaultValue?: TDefault | ((value: TValue) => TDefault),
-): TReturn | TDefault {
+): TReturn | NullIfUndefined<TDefault> | null {
     if (filled(value)) {
         return callback(value);
     }
 
     if (isFunction(defaultValue)) {
-        return (defaultValue as (value: TValue) => TDefault)(value);
+        return (defaultValue as (value: TValue) => NullIfUndefined<TDefault>)(
+            value,
+        );
     }
 
-    return (defaultValue ?? null) as TDefault;
+    return (defaultValue ?? null) as NullIfUndefined<TDefault>;
 }
 
 /**
@@ -180,6 +204,10 @@ export function withValue<TValue, TReturn>(
     value: TValue,
     callback: (value: TValue) => TReturn,
 ): TReturn;
+export function withValue<TValue, TReturn>(
+    value: TValue,
+    callback: ((value: TValue) => TReturn) | null | undefined,
+): TValue | TReturn;
 /* @__NO_SIDE_EFFECTS__ */
 export function withValue<TValue, TReturn>(
     value: TValue,

@@ -1,6 +1,10 @@
+import type { NullIfUndefined } from "@tolki/types";
 import { isFunction, isPhpFalsy, value as resolveValue } from "@tolki/utils";
 
 export { value } from "@tolki/utils";
+
+type Resolvable<T> = T | ((condition: unknown) => T);
+type Falsy = false | null | undefined | 0 | "";
 
 /**
  * Return a value if the given condition is true.
@@ -14,32 +18,44 @@ export { value } from "@tolki/utils";
  * when(true, "Hello"); -> "Hello"
  * when("0", "a", "b"); -> "b"
  */
-export function when<TValue, TDefault = null>(
+export function when<TValue>(
     condition: true,
-    value: TValue | ((condition: unknown) => TValue),
-    defaultValue?: TDefault | ((condition: unknown) => TDefault),
+    value: Resolvable<TValue>,
 ): TValue;
-export function when<TValue, TDefault = null>(
-    condition: false | null | undefined | 0 | "",
-    value: TValue | ((condition: unknown) => TValue),
-    defaultValue?: TDefault | ((condition: unknown) => TDefault),
-): TDefault;
-export function when<TValue, TDefault = null>(
+export function when<TValue>(condition: Falsy, value: Resolvable<TValue>): null;
+export function when<TValue>(
     condition: unknown,
-    value: TValue | ((condition: unknown) => TValue),
-    defaultValue?: TDefault | ((condition: unknown) => TDefault),
-): TValue | TDefault;
+    value: Resolvable<TValue>,
+): TValue | null;
+export function when<TValue, TDefault>(
+    condition: true,
+    value: Resolvable<TValue>,
+    defaultValue: Resolvable<TDefault>,
+): TValue;
+export function when<TValue, TDefault>(
+    condition: Falsy,
+    value: Resolvable<TValue>,
+    defaultValue: Resolvable<TDefault>,
+): NullIfUndefined<TDefault>;
+export function when<TValue, TDefault>(
+    condition: unknown,
+    value: Resolvable<TValue>,
+    defaultValue: Resolvable<TDefault>,
+): TValue | NullIfUndefined<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
-export function when<TValue, TDefault = null>(
+export function when<TValue, TDefault>(
     condition: unknown,
-    value: TValue | ((condition: unknown) => TValue),
-    defaultValue?: TDefault | ((condition: unknown) => TDefault),
-): TValue | TDefault {
+    value: Resolvable<TValue>,
+    defaultValue?: Resolvable<TDefault>,
+): TValue | NullIfUndefined<TDefault> | null {
     const resolved = isFunction(condition) ? condition() : condition;
 
     if (!isPhpFalsy(resolved)) {
         return resolveValue(value, resolved);
     }
 
-    return resolveValue(defaultValue ?? null, resolved) as TDefault;
+    return resolveValue(
+        defaultValue ?? null,
+        resolved,
+    ) as NullIfUndefined<TDefault>;
 }

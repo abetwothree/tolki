@@ -30,5 +30,10 @@ probe('when-closure-condition-true', "when(fn () => true, 'Hello')", fn () => wh
 probe('when-closure-condition-false', "when(fn () => false, 'Hello', 'World')", fn () => when(fn () => false, 'Hello', 'World'));
 probe('when-zero-string', "when('0', 'a', 'b')", fn () => when('0', 'a', 'b'));
 probe('when-zero-float', "when(0.0, 'a', 'b')", fn () => when(0.0, 'a', 'b'));
+probe(
+    'when-closure-condition-passed',
+    "when(fn () => 'x', fn (\$v) => \$v)",
+    fn () => when(fn () => 'x', fn ($v) => $v),
+);
 
 emit();

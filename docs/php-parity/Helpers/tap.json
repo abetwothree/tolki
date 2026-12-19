@@ -7,7 +7,7 @@
     "probes": [
         {
             "label": "tap-callback-mutates",
-            "php": "tap($object, fn ($o) => $o->id = 2)->id",
+            "php": "tap($object, function ($o): void { $o->id = 2; })->id",
             "value": 2
         },
         {
