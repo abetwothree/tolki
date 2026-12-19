@@ -695,6 +695,33 @@ enum SupportTestEnum: string
     case A = 'a';
 }
 
+enum SupportTestMarkupEnum: string
+{
+    case Bold = '<b>';
+}
+
+/** An Htmlable whose `toHtml()` answers a fixed value, which `e()` returns unescaped. */
+class SupportTestHtmlable implements \Illuminate\Contracts\Support\Htmlable
+{
+    public function __construct(private ?string $html) {}
+
+    public function toHtml()
+    {
+        return $this->html;
+    }
+}
+
+/** A DeferringDisplayableValue that resolves to a fixed value, which `e()` then escapes. */
+class SupportTestDeferring implements \Illuminate\Contracts\Support\DeferringDisplayableValue
+{
+    public function __construct(private mixed $value) {}
+
+    public function resolveDisplayableValue()
+    {
+        return $this->value;
+    }
+}
+
 /** A fluent setter for `tap()`, whose proxy forwards the call and returns the object. */
 class SupportTestNamed
 {

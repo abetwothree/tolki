@@ -1,11 +1,17 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { collect } from "@tolki/collection";
 import { str } from "@tolki/str";
 import { describe, expect, it, vi } from "vitest";
 
 import {
     blank,
+    classBasename,
+    e,
     filled,
     optional,
+    pregReplaceArray,
     RuntimeException,
     tap,
     throwIf,
@@ -175,6 +181,232 @@ describe("blank", () => {
     });
 });
 
+describe("classBasename", () => {
+    it("takes the last segment of a namespaced name", () => {
+        // docs/php-parity/Helpers/class_basename.json, "class-basename-namespaced", "class-basename-bare",
+        // "class-basename-leading-backslash", "class-basename-doubled-backslashes",
+        // "class-basename-trailing-backslash", "class-basename-mixed-slashes"
+        for (const name of [
+            "Foo\\Bar\\Baz",
+            "Baz",
+            "\\Baz",
+            "\\\\Baz\\",
+            "\\Foo\\Bar\\Baz\\",
+            "\\Foo/Bar\\Baz/",
+        ]) {
+            expect(classBasename(name)).toBe("Baz");
+        }
+    });
+
+    it("drops forward slashes the way basename() does", () => {
+        // docs/php-parity/Helpers/class_basename.json, "class-basename-forward-slashes",
+        // "class-basename-repeated-slashes"
+        expect(classBasename("/Foo/Bar/Baz/")).toBe("Baz");
+        expect(classBasename("/Foo///Bar/Baz//")).toBe("Baz");
+    });
+
+    it("names an object by its constructor", () => {
+        // docs/php-parity/Helpers/class_basename.json, "class-basename-std-class",
+        // "class-basename-namespaced-object"
+        expect(classBasename(new Counter())).toBe("Counter");
+        expect(classBasename({})).toBe("Object");
+    });
+
+    it("handles the edge cases", () => {
+        // docs/php-parity/Helpers/class_basename.json, "class-basename-digit-string", "class-basename-empty",
+        // "class-basename-one-backslash", "class-basename-two-backslashes", "class-basename-one-slash",
+        // "class-basename-three-slashes", "class-basename-dot-dot"
+        expect(classBasename("1")).toBe("1");
+        expect(classBasename("")).toBe("");
+        expect(classBasename("\\")).toBe("");
+        expect(classBasename("\\\\")).toBe("");
+        expect(classBasename("/")).toBe("");
+        expect(classBasename("///")).toBe("");
+        expect(classBasename("\\Foo\\Bar\\Baz\\..\\")).toBe("..");
+    });
+
+    it("casts a number to its string", () => {
+        // docs/php-parity/Helpers/class_basename.json, "class-basename-int"
+        expect(Reflect.apply(classBasename, undefined, [1])).toBe("1");
+    });
+});
+
+const htmlable = (html: string | null): { toHtml: () => string | null } => ({
+    toHtml: () => html,
+});
+
+const deferring = (
+    resolved: unknown,
+): { resolveDisplayableValue: () => unknown } => ({
+    resolveDisplayableValue: () => resolved,
+});
+
+function entityNames(): string[] {
+    const file = resolve(
+        __dirname,
+        "../../../docs/php-parity/Php/htmlspecialchars.json",
+    );
+    const { probes } = JSON.parse(readFileSync(file, "utf8")) as {
+        probes: { label: string; value: string[] }[];
+    };
+    const row = probes.find(
+        ({ label }) => label === "htmlspecialchars-recognised-entity-names",
+    );
+
+    return row?.value ?? [];
+}
+
+describe("e", () => {
+    it("escapes quotes and tags", () => {
+        // docs/php-parity/Helpers/e.json, "e-quotes-and-tags"
+        expect(e("A 'quote' is <b>bold</b>")).toBe(
+            "A &#039;quote&#039; is &lt;b&gt;bold&lt;/b&gt;",
+        );
+    });
+
+    it("returns an Htmlable's markup as is", () => {
+        // docs/php-parity/Helpers/e.json, "e-htmlable", "e-htmlable-null"
+        expect(e(htmlable("<b>"))).toBe("<b>");
+        expect(e(htmlable(null))).toBe("");
+    });
+
+    it("resolves a deferring value, then escapes it", () => {
+        // docs/php-parity/Helpers/e.json, "e-deferring"
+        expect(e(deferring("<i>"))).toBe("&lt;i&gt;");
+    });
+
+    it("writes an enum case as its value", () => {
+        // docs/php-parity/Helpers/e.json, "e-string-enum", "e-string-enum-markup"
+        expect(e({ name: "A", value: "a" })).toBe("a");
+        expect(e({ name: "Bold", value: "<b>" })).toBe("&lt;b&gt;");
+        // docs/php-parity/Helpers/e.json, "e-int"
+        expect(e({ name: "RoleAdmin", value: 1 })).toBe("1");
+    });
+
+    it("replaces an invalid sequence", () => {
+        // JS-only: a JavaScript string cannot hold invalid UTF-8; a lone surrogate is the closest input, and
+        // docs/php-parity/Helpers/e.json, "e-invalid-utf8" shows PHP substituting U+FFFD as well
+        expect(e("a\uD800b")).toBe("a\uFFFDb");
+    });
+
+    it("double encodes unless told otherwise", () => {
+        // docs/php-parity/Helpers/e.json, "e-double-encodes", "e-keeps-entities"
+        expect(e('& &amp; "')).toBe("&amp; &amp;amp; &quot;");
+        expect(e('& &amp; "', false)).toBe("&amp; &amp; &quot;");
+    });
+
+    it("writes an integer as its digits", () => {
+        // docs/php-parity/Helpers/e.json, "e-int", "e-int-no-double-encode"
+        expect(e(10)).toBe("10");
+        expect(e(0, false)).toBe("0");
+    });
+
+    it("casts a float as PHP does", () => {
+        // docs/php-parity/Helpers/e.json, "e-float", "e-float-sum", "e-float-large"
+        expect(e(1.5)).toBe("1.5");
+        expect(e(0.1 + 0.2)).toBe("0.3");
+        expect(e(1e25)).toBe("1.0E+25");
+    });
+
+    it("writes null and undefined as an empty string", () => {
+        // docs/php-parity/Helpers/e.json, "e-null"
+        expect(e(null)).toBe("");
+        // JS-only: undefined reads as PHP's null
+        expect(e(undefined)).toBe("");
+    });
+
+    it("casts a boolean as PHP does", () => {
+        // docs/php-parity/Helpers/e.json, "e-true", "e-false"
+        expect(Reflect.apply(e, undefined, [true])).toBe("1");
+        expect(Reflect.apply(e, undefined, [false])).toBe("");
+    });
+
+    it("keeps the entities PHP recognises when not double encoding", () => {
+        // docs/php-parity/Helpers/e.json, "e-no-double-encode-entities"
+        const inputs = [
+            "&amp;",
+            "&foo;",
+            "&apos;",
+            "&#039;",
+            "&#x27;",
+            "&#X27;",
+            "&#0;",
+            "&#65;",
+            "&#xD800;",
+            "&#1114112;",
+            "&amp",
+            "& ",
+            "&nbsp;",
+            "&NBSP;",
+            "&Auml;",
+            "&#x;",
+            "&#;",
+            "&#xG;",
+            "&#x41;",
+            "&#X41;",
+            "&#00065;",
+            "&#xFFFFFFFFF;",
+            "&#1114111;",
+            "&#x10FFFF;",
+            "&#x110000;",
+            "&#9;",
+            "&#31;",
+            "&#128;",
+            "&#159;",
+            "&#65 ;",
+            "&#+65;",
+            "&AMP;",
+        ];
+        const expected = [
+            "&amp;",
+            "&amp;foo;",
+            "&amp;apos;",
+            "&#039;",
+            "&#x27;",
+            "&#X27;",
+            "&#0;",
+            "&#65;",
+            "&#xD800;",
+            "&amp;#1114112;",
+            "&amp;amp",
+            "&amp; ",
+            "&nbsp;",
+            "&amp;NBSP;",
+            "&Auml;",
+            "&amp;#x;",
+            "&amp;#;",
+            "&amp;#xG;",
+            "&#x41;",
+            "&#X41;",
+            "&#00065;",
+            "&amp;#xFFFFFFFFF;",
+            "&#1114111;",
+            "&#x10FFFF;",
+            "&amp;#x110000;",
+            "&#9;",
+            "&#31;",
+            "&#128;",
+            "&#159;",
+            "&amp;#65 ;",
+            "&amp;#+65;",
+            "&amp;AMP;",
+        ];
+
+        expect(inputs.map((input) => e(input, false))).toEqual(expected);
+    });
+
+    it("keeps every entity PHP recognises", () => {
+        const names = entityNames();
+
+        expect(names).toHaveLength(253);
+
+        // docs/php-parity/Php/htmlspecialchars.json, "htmlspecialchars-recognised-entity-names"
+        for (const name of names) {
+            expect(e(`&${name};`, false)).toBe(`&${name};`);
+        }
+    });
+});
+
 describe("filled", () => {
     it("is the negation of blank", () => {
         // docs/php-parity/Helpers/filled.json, every "filled-*" row is the negation of its "blank-*" row
@@ -209,6 +441,61 @@ describe("optional", () => {
         // docs/php-parity/Helpers/optional.json, "optional-zero", "optional-false"
         expect(optional(0, (n) => n + 1)).toBe(1);
         expect(optional(false, () => "ran")).toBe("ran");
+    });
+});
+
+describe("pregReplaceArray", () => {
+    it("replaces each match with the next replacement", () => {
+        // docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-named-placeholders",
+        // "preg-replace-array-one", "preg-replace-array-two"
+        expect(
+            pregReplaceArray(
+                /:[a-z_]+/,
+                ["8:30", "9:00"],
+                "The event will take place between :start and :end",
+            ),
+        ).toBe("The event will take place between 8:30 and 9:00");
+        expect(pregReplaceArray(/%s/, ["Taylor"], "Hi, %s")).toBe("Hi, Taylor");
+        expect(pregReplaceArray(/%s/, ["Taylor", "Otwell"], "Hi, %s %s")).toBe(
+            "Hi, Taylor Otwell",
+        );
+    });
+
+    it("blanks the matches once the replacements run out", () => {
+        // docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-no-replacements"
+        expect(pregReplaceArray(/%s/, [], "Hi, %s %s")).toBe("Hi,  ");
+    });
+
+    it("leaves a subject with no match as is", () => {
+        // docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-more-replacements",
+        // "preg-replace-array-empty-subject", "preg-replace-array-empty-pattern"
+        expect(pregReplaceArray(/%s/, ["a", "b", "c"], "Hi")).toBe("Hi");
+        expect(pregReplaceArray(/%s/, ["a"], "")).toBe("");
+        expect(pregReplaceArray(new RegExp(""), [], "")).toBe("");
+    });
+
+    it("casts each replacement as PHP does", () => {
+        // docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-falsy-values",
+        // "preg-replace-array-scalar-casts"
+        expect(
+            pregReplaceArray(/%s/, ["0", 0, false, null], "%s|%s|%s|%s"),
+        ).toBe("0|0||");
+        expect(
+            pregReplaceArray(/%s/, [1, true, null, 1.5], "%s|%s|%s|%s"),
+        ).toBe("1|1||1.5");
+    });
+
+    it("replaces every match whatever the pattern's flags or lastIndex", () => {
+        // JS-only: a RegExp carries flags and lastIndex that a PHP pattern string does not
+        expect(pregReplaceArray(/:\w+/, ["a", "b"], ":x :y")).toBe("a b");
+
+        const global = /:\w+/g;
+        const replacements = ["a", "b"];
+
+        expect(pregReplaceArray(global, replacements, ":x :y")).toBe("a b");
+        expect(pregReplaceArray(global, replacements, ":x :y")).toBe("a b");
+        expect(global.lastIndex).toBe(0);
+        expect(replacements).toEqual(["a", "b"]);
     });
 });
 

@@ -1,0 +1,69 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "preg-replace-array-named-placeholders",
+            "php": "preg_replace_array('/:[a-z_]+/', ['8:30', '9:00'], 'The event will take place between :start and :end')",
+            "value": "The event will take place between 8:30 and 9:00"
+        },
+        {
+            "label": "preg-replace-array-one",
+            "php": "preg_replace_array('/%s/', ['Taylor'], 'Hi, %s')",
+            "value": "Hi, Taylor"
+        },
+        {
+            "label": "preg-replace-array-two",
+            "php": "preg_replace_array('/%s/', ['Taylor', 'Otwell'], 'Hi, %s %s')",
+            "value": "Hi, Taylor Otwell"
+        },
+        {
+            "label": "preg-replace-array-no-replacements",
+            "php": "preg_replace_array('/%s/', [], 'Hi, %s %s')",
+            "value": "Hi,  "
+        },
+        {
+            "label": "preg-replace-array-more-replacements",
+            "php": "preg_replace_array('/%s/', ['a', 'b', 'c'], 'Hi')",
+            "value": "Hi"
+        },
+        {
+            "label": "preg-replace-array-empty-pattern",
+            "php": "preg_replace_array('//', [], '')",
+            "value": ""
+        },
+        {
+            "label": "preg-replace-array-empty-subject",
+            "php": "preg_replace_array('/%s/', ['a'], '')",
+            "value": ""
+        },
+        {
+            "label": "preg-replace-array-sparse-keys",
+            "php": "preg_replace_array('/%s/', [2 => 'A', 10 => 'B'], '%s %s')",
+            "value": "A B"
+        },
+        {
+            "label": "preg-replace-array-string-keys",
+            "php": "preg_replace_array('/%s/', ['first' => 'A', 'second' => 'B'], '%s %s')",
+            "value": "A B"
+        },
+        {
+            "label": "preg-replace-array-falsy-values",
+            "php": "preg_replace_array('/%s/', ['0', 0, false, null], '%s|%s|%s|%s')",
+            "value": "0|0||"
+        },
+        {
+            "label": "preg-replace-array-scalar-casts",
+            "php": "preg_replace_array('/%s/', [1, true, null, 1.5], '%s|%s|%s|%s')",
+            "value": "1|1||1.5"
+        },
+        {
+            "label": "preg-replace-array-pointer-not-at-start",
+            "php": "preg_replace_array('/%s/', $pointerArray, 'Hi, %s %s')",
+            "value": "Hi, Taylor Otwell"
+        }
+    ]
+}

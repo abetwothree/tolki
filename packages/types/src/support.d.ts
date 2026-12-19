@@ -78,3 +78,13 @@ export type ThrowIfException =
     | string
     | ErrorClass
     | ((...parameters: never[]) => Error | string | ErrorClass);
+
+/** An object that renders itself as HTML, which `e()` returns without escaping. */
+export interface Htmlable {
+    toHtml(): string | null;
+}
+
+/** An object that resolves to the value `e()` escapes. */
+export interface DeferringDisplayableValue {
+    resolveDisplayableValue(): unknown;
+}

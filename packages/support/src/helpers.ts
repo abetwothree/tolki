@@ -1,7 +1,9 @@
 import type {
     BlankNarrow,
+    DeferringDisplayableValue,
     ErrorClass,
     FilledNarrow,
+    Htmlable,
     NullIfUndefined,
     PhpFalsyNarrow,
     PhpTruthyNarrow,
@@ -9,19 +11,24 @@ import type {
     ThrowIfException,
 } from "@tolki/types";
 import {
+    escapeHtml,
     hasOwnToString,
     isArray,
     isCountable,
+    isEnumCase,
     isFunction,
     isMap,
+    isObject,
     isPhpFalsy,
     isPlainObject,
     isSet,
+    phpStringCast,
     phpTrim,
 } from "@tolki/utils";
 
 import { RuntimeException } from "./exceptions.js";
 import { higherOrderTapProxy } from "./higher-order-tap-proxy.js";
+import { HTML_ENTITY_NAMES } from "./html-entities.js";
 
 /**
  * Determine if the given value is "blank".
@@ -76,6 +83,107 @@ export function blank<T>(value: T): value is T & BlankNarrow<T> {
 }
 
 /**
+ * Get the class "basename" of the given object / class.
+ *
+ * @param value - An object (named by its constructor) or a class name
+ * @returns The last segment after `\` or `/`, as PHP's `basename()` reads it
+ *
+ * @example
+ * classBasename("Foo\\Bar\\Baz"); -> "Baz"
+ * classBasename(new Counter()); -> "Counter"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function classBasename(value: string | object): string {
+    const name = typeof value === "object" ? value.constructor.name : value;
+    const path = String(name).replaceAll("\\", "/");
+    let end = path.length;
+
+    while (end > 0 && path[end - 1] === "/") {
+        end--;
+    }
+
+    return path.slice(path.lastIndexOf("/", end - 1) + 1, end);
+}
+
+const ENTITY = /&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);/g;
+
+// A numeric reference is kept up to U+10FFFF, a name only when HTML 4.01 defines it.
+function isKnownEntity(entity: string): boolean {
+    const body = entity.slice(1, -1);
+
+    if (!body.startsWith("#")) {
+        return HTML_ENTITY_NAMES.has(body);
+    }
+
+    const hex = body[1] === "x" || body[1] === "X";
+
+    return Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10) <= 0x10ffff;
+}
+
+function escapeKeepingEntities(value: string): string {
+    let result = "";
+    let last = 0;
+
+    for (const match of value.matchAll(ENTITY)) {
+        if (isKnownEntity(match[0])) {
+            result += escapeHtml(value.slice(last, match.index)) + match[0];
+            last = match.index + match[0].length;
+        }
+    }
+
+    return result + escapeHtml(value.slice(last));
+}
+
+/**
+ * Encode HTML special characters in a string.
+ *
+ * @param value - Text to escape, an Htmlable (returned as is), a deferring value, or an enum case (its value)
+ * @param doubleEncode - Whether an existing entity is escaped again
+ * @returns The escaped text; null and undefined give ""
+ *
+ * @example
+ * e("<b>"); -> "&lt;b&gt;"
+ * e("&amp;", false); -> "&amp;"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function e(
+    value:
+        | Htmlable
+        | DeferringDisplayableValue
+        | Record<"name" | "value", string | number>
+        | string
+        | number
+        | null
+        | undefined,
+    doubleEncode = true,
+): string {
+    let resolved: unknown = value;
+
+    if (hasMethod(resolved, "resolveDisplayableValue")) {
+        resolved = resolved.resolveDisplayableValue();
+    }
+
+    if (hasMethod(resolved, "toHtml")) {
+        return phpStringCast(resolved.toHtml() ?? "");
+    }
+
+    if (isEnumCase(resolved)) {
+        resolved = resolved.value;
+    }
+
+    const text = phpStringCast(resolved ?? "");
+
+    return doubleEncode ? escapeHtml(text) : escapeKeepingEntities(text);
+}
+
+function hasMethod<K extends string>(
+    value: unknown,
+    name: K,
+): value is Record<K, () => unknown> {
+    return isObject(value) && isFunction(value[name]);
+}
+
+/**
  * Determine if a value is "filled".
  *
  * @param value - The value to test
@@ -113,6 +221,33 @@ export function optional<TValue, TReturn>(
     }
 
     return callback(value);
+}
+
+/**
+ * Replace a given pattern with each value in the array sequentially.
+ *
+ * @param pattern - The pattern; every match is replaced, whatever its flags or lastIndex
+ * @param replacements - The values, cast as PHP casts them; a match past the last one becomes ""
+ * @param subject - The text to search
+ * @returns The subject with each match replaced
+ *
+ * @example
+ * pregReplaceArray(/:\w+/, ["8:30", "9:00"], ":start to :end"); -> "8:30 to 9:00"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function pregReplaceArray(
+    pattern: RegExp,
+    replacements: readonly unknown[],
+    subject: string,
+): string {
+    const remaining = [...replacements];
+    const flags = pattern.flags.includes("g")
+        ? pattern.flags
+        : `${pattern.flags}g`;
+
+    return subject.replace(new RegExp(pattern.source, flags), () => {
+        return remaining.length === 0 ? "" : phpStringCast(remaining.shift());
+    });
 }
 
 /**
