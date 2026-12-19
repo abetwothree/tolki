@@ -1,0 +1,184 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "blank-null",
+            "php": "blank(null)",
+            "value": true
+        },
+        {
+            "label": "blank-empty-string",
+            "php": "blank('')",
+            "value": true
+        },
+        {
+            "label": "blank-spaces",
+            "php": "blank('   ')",
+            "value": true
+        },
+        {
+            "label": "blank-newline-tab",
+            "php": "blank(\"\\n\\t\")",
+            "value": true
+        },
+        {
+            "label": "blank-nul",
+            "php": "blank(\"\\0\")",
+            "value": true
+        },
+        {
+            "label": "blank-vertical-tab-form-feed",
+            "php": "blank(\"\\v\\f\")",
+            "value": true
+        },
+        {
+            "label": "blank-nbsp",
+            "php": "blank(\"\\u{00A0}\")",
+            "value": false
+        },
+        {
+            "label": "blank-em-space",
+            "php": "blank(\"\\u{2003}\")",
+            "value": false
+        },
+        {
+            "label": "blank-zero-string",
+            "php": "blank('0')",
+            "value": false
+        },
+        {
+            "label": "blank-a",
+            "php": "blank('a')",
+            "value": false
+        },
+        {
+            "label": "blank-padded-a",
+            "php": "blank(' a ')",
+            "value": false
+        },
+        {
+            "label": "blank-zero",
+            "php": "blank(0)",
+            "value": false
+        },
+        {
+            "label": "blank-minus-one",
+            "php": "blank(-1)",
+            "value": false
+        },
+        {
+            "label": "blank-zero-float",
+            "php": "blank(0.0)",
+            "value": false
+        },
+        {
+            "label": "blank-minus-zero",
+            "php": "blank(-0.0)",
+            "value": false
+        },
+        {
+            "label": "blank-nan",
+            "php": "blank(NAN)",
+            "value": false
+        },
+        {
+            "label": "blank-inf",
+            "php": "blank(INF)",
+            "value": false
+        },
+        {
+            "label": "blank-true",
+            "php": "blank(true)",
+            "value": false
+        },
+        {
+            "label": "blank-false",
+            "php": "blank(false)",
+            "value": false
+        },
+        {
+            "label": "blank-empty-array",
+            "php": "blank([])",
+            "value": true
+        },
+        {
+            "label": "blank-list-of-zero",
+            "php": "blank([0])",
+            "value": false
+        },
+        {
+            "label": "blank-list-of-null",
+            "php": "blank([null])",
+            "value": false
+        },
+        {
+            "label": "blank-keyed-null",
+            "php": "blank(['a' => null])",
+            "value": false
+        },
+        {
+            "label": "blank-std-class",
+            "php": "blank(new stdClass)",
+            "value": false
+        },
+        {
+            "label": "blank-plain-object",
+            "php": "blank((object) [])",
+            "value": false
+        },
+        {
+            "label": "blank-closure",
+            "php": "blank(fn () => 1)",
+            "value": false
+        },
+        {
+            "label": "blank-datetime",
+            "php": "blank(new DateTime('@0'))",
+            "value": false
+        },
+        {
+            "label": "blank-empty-collection",
+            "php": "blank(new Collection([]))",
+            "value": true
+        },
+        {
+            "label": "blank-collection-of-zero",
+            "php": "blank(new Collection([0]))",
+            "value": false
+        },
+        {
+            "label": "blank-empty-array-object",
+            "php": "blank(new ArrayObject([]))",
+            "value": true
+        },
+        {
+            "label": "blank-blank-stringable",
+            "php": "blank(Str::of('  '))",
+            "value": true
+        },
+        {
+            "label": "blank-filled-stringable",
+            "php": "blank(Str::of(' x '))",
+            "value": false
+        },
+        {
+            "label": "blank-to-string-spaces",
+            "php": "blank(new SupportTestToString('  '))",
+            "value": true
+        },
+        {
+            "label": "blank-countable-zero",
+            "php": "blank(new SupportTestCountable(0))",
+            "value": true
+        },
+        {
+            "label": "blank-enum-case",
+            "php": "blank(SupportTestEnum::A)",
+            "value": false
+        }
+    ]
+}

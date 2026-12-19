@@ -11,4 +11,5 @@ export type * from "./path-resolve.js";
 export type * from "./resource-responses.js";
 export type * from "./routes.js";
 export type * from "./strings.js";
+export type * from "./support.js";
 export type * from "./utils.js";

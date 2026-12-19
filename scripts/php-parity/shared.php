@@ -667,3 +667,30 @@ class SupportTestInvokable
         return 'called';
     }
 }
+
+/** A Countable whose count() the probes set, because `blank()` reads it before it reads a Stringable. */
+class SupportTestCountable implements Countable
+{
+    public function __construct(private int $count) {}
+
+    public function count(): int
+    {
+        return $this->count;
+    }
+}
+
+/** A class with only `__toString()`, which PHP turns into a Stringable on its own. */
+class SupportTestToString
+{
+    public function __construct(private string $text) {}
+
+    public function __toString(): string
+    {
+        return $this->text;
+    }
+}
+
+enum SupportTestEnum: string
+{
+    case A = 'a';
+}
