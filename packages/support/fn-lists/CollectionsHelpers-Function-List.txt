@@ -1,0 +1,17 @@
+
+Analyzing file: packages/support/stubs/CollectionsHelpers.php
+
+Found 10 function(s):
+
+FUNCTION DECLARATIONS:
+  collect($value) [line 16]
+  data_fill(&$target, $key, $value) [line 31]
+  data_has($target, $key) [line 44]
+  data_get($target, $key, $default) [line 81]
+  data_set(&$target, $key, $value, $overwrite) [line 150]
+  data_forget(&$target, $key) [line 208]
+  head($array) [line 243]
+  last($array) [line 256]
+  value($value, $args) [line 273]
+  when($condition, $value, $default) [line 292]
+

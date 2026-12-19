@@ -1,0 +1,15 @@
+
+Analyzing file: packages/support/stubs/Optional.php
+
+Found 8 function(s):
+
+METHOD DECLARATIONS:
+  public __construct($value) [line 23]
+  public __get($key) [line 33]
+  public __isset($name) [line 46]
+  public offsetExists($offset) [line 64]
+  public offsetGet($offset) [line 74]
+  public offsetSet($offset, $value) [line 85]
+  public offsetUnset($offset) [line 97]
+  public __call($method, $parameters) [line 111]
+
