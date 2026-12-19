@@ -85,17 +85,30 @@ export function blank<T>(value: T): value is T & BlankNarrow<T> {
 /**
  * Get the class "basename" of the given object / class.
  *
- * @param value - An object (named by its constructor) or a class name
+ * @param value - An object (named by its constructor), a class (named by its name) or a class name
  * @returns The last segment after `\` or `/`, as PHP's `basename()` reads it
  *
  * @example
  * classBasename("Foo\\Bar\\Baz"); -> "Baz"
  * classBasename(new Counter()); -> "Counter"
+ * classBasename(Counter); -> "Counter"
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function classBasename(value: string | object): string {
-    const name = typeof value === "object" ? value.constructor.name : value;
-    const path = String(name).replaceAll("\\", "/");
+    let name: string;
+
+    if (typeof value === "function") {
+        name = value.name;
+    } else if (typeof value === "object") {
+        name =
+            Object.getPrototypeOf(value) === null
+                ? "Object"
+                : value.constructor.name;
+    } else {
+        name = String(value);
+    }
+
+    const path = name.replaceAll("\\", "/");
     let end = path.length;
 
     while (end > 0 && path[end - 1] === "/") {
@@ -107,7 +120,12 @@ export function classBasename(value: string | object): string {
 
 const ENTITY = /&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);/g;
 
-// A numeric reference is kept up to U+10FFFF, a name only when HTML 4.01 defines it.
+/**
+ * Determine if `htmlspecialchars` leaves the given entity alone when it is not double encoding.
+ *
+ * @param entity - A reference such as `&amp;` or `&#x27;`
+ * @returns True for a numeric reference up to U+10FFFF, or a name HTML 4.01 defines
+ */
 function isKnownEntity(entity: string): boolean {
     const body = entity.slice(1, -1);
 
@@ -120,6 +138,12 @@ function isKnownEntity(entity: string): boolean {
     return Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10) <= 0x10ffff;
 }
 
+/**
+ * Escape HTML's special characters, leaving every known entity as it is.
+ *
+ * @param value - The text to escape
+ * @returns The text with &, <, >, " and ' written as entities, except inside a known entity
+ */
 function escapeKeepingEntities(value: string): string {
     let result = "";
     let last = 0;
@@ -150,32 +174,60 @@ export function e(
     value:
         | Htmlable
         | DeferringDisplayableValue
-        | Record<"name" | "value", string | number>
+        | { readonly name: string; readonly value: string | number }
         | string
         | number
         | null
         | undefined,
     doubleEncode = true,
 ): string {
-    let resolved: unknown = value;
+    // PHP resolves a deferring value in e() and again in EncodedHtmlString::encode.
+    const first = resolveDeferred(value);
 
-    if (hasMethod(resolved, "resolveDisplayableValue")) {
-        resolved = resolved.resolveDisplayableValue();
+    if (hasMethod(first, "toHtml")) {
+        return phpStringCast(first.toHtml());
     }
 
-    if (hasMethod(resolved, "toHtml")) {
-        return phpStringCast(resolved.toHtml() ?? "");
+    const second = resolveDeferred(unwrapEnum(first));
+
+    if (hasMethod(second, "toHtml")) {
+        return phpStringCast(second.toHtml());
     }
 
-    if (isEnumCase(resolved)) {
-        resolved = resolved.value;
-    }
-
-    const text = phpStringCast(resolved ?? "");
+    const text = phpStringCast(unwrapEnum(second));
 
     return doubleEncode ? escapeHtml(text) : escapeKeepingEntities(text);
 }
 
+/**
+ * Resolve a deferring value once.
+ *
+ * @param value - Any value
+ * @returns What `resolveDisplayableValue()` answers, or the value itself when it has no such method
+ */
+function resolveDeferred(value: unknown): unknown {
+    return hasMethod(value, "resolveDisplayableValue")
+        ? value.resolveDisplayableValue()
+        : value;
+}
+
+/**
+ * Read an enum case as its value.
+ *
+ * @param value - Any value
+ * @returns The case's `value`, or the value itself when it is not an enum case
+ */
+function unwrapEnum(value: unknown): unknown {
+    return isEnumCase(value) ? value.value : value;
+}
+
+/**
+ * Determine if a value is an object with the named method.
+ *
+ * @param value - Any value
+ * @param name - The method's name
+ * @returns True when the value is an object and `name` is a function on it
+ */
 function hasMethod<K extends string>(
     value: unknown,
     name: K,
@@ -226,7 +278,7 @@ export function optional<TValue, TReturn>(
 /**
  * Replace a given pattern with each value in the array sequentially.
  *
- * @param pattern - The pattern; every match is replaced, whatever its flags or lastIndex
+ * @param pattern - The pattern; its flags are kept and `g` is added, so a sticky `y` pattern stops at the first gap
  * @param replacements - The values, cast as PHP casts them; a match past the last one becomes ""
  * @param subject - The text to search
  * @returns The subject with each match replaced
@@ -240,7 +292,8 @@ export function pregReplaceArray(
     replacements: readonly unknown[],
     subject: string,
 ): string {
-    const remaining = [...replacements];
+    // filter() skips the holes of a sparse array, as PHP takes the values in order whatever their keys.
+    const remaining = replacements.filter(() => true);
     const flags = pattern.flags.includes("g")
         ? pattern.flags
         : `${pattern.flags}g`;

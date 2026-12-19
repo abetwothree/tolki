@@ -700,6 +700,11 @@ enum SupportTestMarkupEnum: string
     case Bold = '<b>';
 }
 
+enum SupportTestIntEnum: int
+{
+    case Admin = 1;
+}
+
 /** An Htmlable whose `toHtml()` answers a fixed value, which `e()` returns unescaped. */
 class SupportTestHtmlable implements \Illuminate\Contracts\Support\Htmlable
 {

@@ -61,6 +61,11 @@
             "value": "1|1||1.5"
         },
         {
+            "label": "preg-replace-array-dollar-sequences",
+            "php": "preg_replace_array('/%s/', ['$0', '\\\\1', '$1'], '%s %s %s')",
+            "value": "$0 \\1 $1"
+        },
+        {
             "label": "preg-replace-array-pointer-not-at-start",
             "php": "preg_replace_array('/%s/', $pointerArray, 'Hi, %s %s')",
             "value": "Hi, Taylor Otwell"

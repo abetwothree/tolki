@@ -23,6 +23,11 @@ probe('preg-replace-array-sparse-keys', "preg_replace_array('/%s/', [2 => 'A', 1
 probe('preg-replace-array-string-keys', "preg_replace_array('/%s/', ['first' => 'A', 'second' => 'B'], '%s %s')", fn () => preg_replace_array('/%s/', ['first' => 'A', 'second' => 'B'], '%s %s'));
 probe('preg-replace-array-falsy-values', "preg_replace_array('/%s/', ['0', 0, false, null], '%s|%s|%s|%s')", fn () => preg_replace_array('/%s/', ['0', 0, false, null], '%s|%s|%s|%s'));
 probe('preg-replace-array-scalar-casts', "preg_replace_array('/%s/', [1, true, null, 1.5], '%s|%s|%s|%s')", fn () => preg_replace_array('/%s/', [1, true, null, 1.5], '%s|%s|%s|%s'));
+probe(
+    'preg-replace-array-dollar-sequences',
+    "preg_replace_array('/%s/', ['\$0', '\\\\1', '\$1'], '%s %s %s')",
+    fn () => preg_replace_array('/%s/', ['$0', '\\1', '$1'], '%s %s %s'),
+);
 probe('preg-replace-array-pointer-not-at-start', "preg_replace_array('/%s/', \$pointerArray, 'Hi, %s %s')", function () {
     $pointerArray = ['Taylor', 'Otwell'];
 

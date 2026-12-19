@@ -1,8 +1,14 @@
-import type { Blank, Filled } from "@tolki/types";
+import type {
+    Blank,
+    DeferringDisplayableValue,
+    Filled,
+    Htmlable,
+} from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
 import {
     blank,
+    e,
     filled,
     optional,
     tap,
@@ -342,5 +348,39 @@ describe("throwUnless", () => {
         }
 
         expectTypeOf(check).toBeFunction();
+    });
+});
+
+describe("e", () => {
+    it("takes a markup source, an enum case or a scalar", () => {
+        expectTypeOf(e)
+            .parameter(0)
+            .toEqualTypeOf<
+                | Htmlable
+                | DeferringDisplayableValue
+                | { readonly name: string; readonly value: string | number }
+                | string
+                | number
+                | null
+                | undefined
+            >();
+        expectTypeOf(e).parameter(0).not.toEqualTypeOf<string>();
+        expectTypeOf(e).returns.toEqualTypeOf<string>();
+    });
+
+    it("rejects an enum-shaped value with a numeric name", () => {
+        // @ts-expect-error a name must be a string
+        e({ name: 1, value: "<b>" });
+    });
+});
+
+describe("Htmlable", () => {
+    it("is an object with toHtml", () => {
+        expectTypeOf<Htmlable>().toEqualTypeOf<{
+            toHtml(): string | null;
+        }>();
+        expectTypeOf<Htmlable>().not.toEqualTypeOf<{
+            toHtml(): string;
+        }>();
     });
 });

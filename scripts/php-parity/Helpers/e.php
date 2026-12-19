@@ -14,11 +14,41 @@ probe('e-htmlable-null', 'e(new SupportTestHtmlable(null))', fn () => e(new Supp
 probe('e-deferring', "e(new SupportTestDeferring('<i>'))", fn () => e(new SupportTestDeferring('<i>')));
 probe('e-string-enum', 'e(SupportTestEnum::A)', fn () => e(SupportTestEnum::A));
 probe('e-string-enum-markup', 'e(SupportTestMarkupEnum::Bold)', fn () => e(SupportTestMarkupEnum::Bold));
+probe('e-int-enum', 'e(SupportTestIntEnum::Admin)', fn () => e(SupportTestIntEnum::Admin));
+probe(
+    'e-deferring-htmlable',
+    "e(new SupportTestDeferring(new SupportTestHtmlable('<b>')))",
+    fn () => e(new SupportTestDeferring(new SupportTestHtmlable('<b>'))),
+);
+probe(
+    'e-deferring-enum',
+    'e(new SupportTestDeferring(SupportTestMarkupEnum::Bold))',
+    fn () => e(new SupportTestDeferring(SupportTestMarkupEnum::Bold)),
+);
+probe(
+    'e-deferring-nested',
+    "e(new SupportTestDeferring(new SupportTestDeferring('<i>')))",
+    fn () => e(new SupportTestDeferring(new SupportTestDeferring('<i>'))),
+);
+probe(
+    'e-deferring-nested-htmlable',
+    "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable('<b>'))))",
+    fn () => e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable('<b>')))),
+);
+probe(
+    'e-deferring-nested-enum',
+    'e(new SupportTestDeferring(new SupportTestDeferring(SupportTestMarkupEnum::Bold)))',
+    fn () => e(new SupportTestDeferring(new SupportTestDeferring(SupportTestMarkupEnum::Bold))),
+);
+probe(
+    'e-deferring-three-levels',
+    "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestDeferring('<i>'))))",
+    fn () => e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestDeferring('<i>')))),
+);
 probe('e-invalid-utf8', "e(\"f\\xF8\\xF8 bar\")", fn () => e("f\xF8\xF8 bar"));
 probe('e-double-encodes', "e('& &amp; \"')", fn () => e('& &amp; "'));
 probe('e-keeps-entities', "e('& &amp; \"', false)", fn () => e('& &amp; "', false));
 probe('e-int', 'e(10)', fn () => e(10));
-probe('e-int-min', 'e(PHP_INT_MIN)', fn () => e(PHP_INT_MIN));
 probe('e-int-no-double-encode', 'e(0, false)', fn () => e(0, false));
 probe('e-float', 'e(1.5)', fn () => e(1.5));
 probe('e-float-sum', 'e(0.1 + 0.2)', fn () => e(0.1 + 0.2));

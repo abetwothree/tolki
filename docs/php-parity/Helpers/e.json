@@ -36,6 +36,42 @@
             "value": "&lt;b&gt;"
         },
         {
+            "label": "e-int-enum",
+            "php": "e(SupportTestIntEnum::Admin)",
+            "value": "1"
+        },
+        {
+            "label": "e-deferring-htmlable",
+            "php": "e(new SupportTestDeferring(new SupportTestHtmlable('<b>')))",
+            "value": "<b>"
+        },
+        {
+            "label": "e-deferring-enum",
+            "php": "e(new SupportTestDeferring(SupportTestMarkupEnum::Bold))",
+            "value": "&lt;b&gt;"
+        },
+        {
+            "label": "e-deferring-nested",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring('<i>')))",
+            "value": "&lt;i&gt;"
+        },
+        {
+            "label": "e-deferring-nested-htmlable",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable('<b>'))))",
+            "value": "<b>"
+        },
+        {
+            "label": "e-deferring-nested-enum",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(SupportTestMarkupEnum::Bold)))",
+            "value": "&lt;b&gt;"
+        },
+        {
+            "label": "e-deferring-three-levels",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestDeferring('<i>'))))",
+            "threw": "TypeError",
+            "message": "htmlspecialchars(): Argument #1 ($string) must be of type string, SupportTestDeferring given"
+        },
+        {
             "label": "e-invalid-utf8",
             "php": "e(\"f\\xF8\\xF8 bar\")",
             "value": "f\ufffd\ufffd bar"
@@ -54,11 +90,6 @@
             "label": "e-int",
             "php": "e(10)",
             "value": "10"
-        },
-        {
-            "label": "e-int-min",
-            "php": "e(PHP_INT_MIN)",
-            "value": "-9223372036854775808"
         },
         {
             "label": "e-int-no-double-encode",

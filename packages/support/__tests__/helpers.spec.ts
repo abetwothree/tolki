@@ -208,8 +208,17 @@ describe("classBasename", () => {
     it("names an object by its constructor", () => {
         // docs/php-parity/Helpers/class_basename.json, "class-basename-std-class",
         // "class-basename-namespaced-object"
+        // JS-only: an object is named by its JavaScript constructor, not by a PHP class
         expect(classBasename(new Counter())).toBe("Counter");
         expect(classBasename({})).toBe("Object");
+        // JS-only: a null-prototype object has no constructor and reads as a plain object
+        expect(classBasename(Object.create(null))).toBe("Object");
+    });
+
+    it("names a class by its own name", () => {
+        // JS-only: the JavaScript form of class_basename(User::class)
+        expect(classBasename(Counter)).toBe("Counter");
+        expect(classBasename(class Bar {})).toBe("Bar");
     });
 
     it("handles the edge cases", () => {
@@ -275,15 +284,50 @@ describe("e", () => {
         expect(e(deferring("<i>"))).toBe("&lt;i&gt;");
     });
 
+    it("returns the markup of a deferring value that resolves to an Htmlable", () => {
+        // docs/php-parity/Helpers/e.json, "e-deferring-htmlable"
+        expect(e(deferring(htmlable("<b>")))).toBe("<b>");
+    });
+
+    it("writes a deferring value that resolves to an enum case as its value", () => {
+        // docs/php-parity/Helpers/e.json, "e-deferring-enum"
+        expect(e(deferring({ name: "Bold", value: "<b>" }))).toBe("&lt;b&gt;");
+    });
+
+    it("resolves a deferring value twice, as PHP does", () => {
+        // docs/php-parity/Helpers/e.json, "e-deferring-nested", "e-deferring-nested-htmlable",
+        // "e-deferring-nested-enum"
+        expect(e(deferring(deferring("<i>")))).toBe("&lt;i&gt;");
+        expect(e(deferring(deferring(htmlable("<b>"))))).toBe("<b>");
+        expect(e(deferring(deferring({ name: "Bold", value: "<b>" })))).toBe(
+            "&lt;b&gt;",
+        );
+    });
+
+    it("throws for a third deferring level", () => {
+        // docs/php-parity/Helpers/e.json, "e-deferring-three-levels" is a TypeError; JS-only: the message differs
+        class Deferred {
+            constructor(private readonly inner: unknown) {}
+
+            resolveDisplayableValue(): unknown {
+                return this.inner;
+            }
+        }
+
+        expect(() =>
+            e(new Deferred(new Deferred(new Deferred("<i>")))),
+        ).toThrow(Error);
+    });
+
     it("writes an enum case as its value", () => {
         // docs/php-parity/Helpers/e.json, "e-string-enum", "e-string-enum-markup"
         expect(e({ name: "A", value: "a" })).toBe("a");
         expect(e({ name: "Bold", value: "<b>" })).toBe("&lt;b&gt;");
-        // docs/php-parity/Helpers/e.json, "e-int"
-        expect(e({ name: "RoleAdmin", value: 1 })).toBe("1");
+        // docs/php-parity/Helpers/e.json, "e-int-enum"
+        expect(e({ name: "Admin", value: 1 })).toBe("1");
     });
 
-    it("replaces an invalid sequence", () => {
+    it("replaces a lone surrogate", () => {
         // JS-only: a JavaScript string cannot hold invalid UTF-8; a lone surrogate is the closest input, and
         // docs/php-parity/Helpers/e.json, "e-invalid-utf8" shows PHP substituting U+FFFD as well
         expect(e("a\uD800b")).toBe("a\uFFFDb");
@@ -492,10 +536,62 @@ describe("pregReplaceArray", () => {
         const global = /:\w+/g;
         const replacements = ["a", "b"];
 
+        global.lastIndex = 2;
+
         expect(pregReplaceArray(global, replacements, ":x :y")).toBe("a b");
         expect(pregReplaceArray(global, replacements, ":x :y")).toBe("a b");
-        expect(global.lastIndex).toBe(0);
+        expect(global.lastIndex).toBe(2);
         expect(replacements).toEqual(["a", "b"]);
+    });
+
+    it("matches only where the last match ended for a sticky pattern", () => {
+        // JS-only: a PHP pattern with the /A anchor behaves the same way
+        expect(pregReplaceArray(/:\w+/y, ["a", "b"], ":x :y")).toBe("a :y");
+    });
+
+    it("inserts a replacement literally", () => {
+        // docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-dollar-sequences"
+        expect(pregReplaceArray(/%s/, ["$0", "\\1", "$1"], "%s %s %s")).toBe(
+            "$0 \\1 $1",
+        );
+        // JS-only: `$&` is a JavaScript replacement pattern that PHP does not have
+        expect(pregReplaceArray(/%s/, ["$&"], "%s")).toBe("$&");
+    });
+
+    it("skips the holes of a sparse array", () => {
+        const sparse: string[] = [];
+
+        sparse[2] = "A";
+        sparse[10] = "B";
+
+        // docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-sparse-keys"
+        expect(pregReplaceArray(/%s/, sparse, "%s %s")).toBe("A B");
+        expect(sparse).toHaveLength(11);
+    });
+
+    it("takes the values of an object in insertion order", () => {
+        // JS-only: a JavaScript array has no string keys; docs/php-parity/Helpers/preg_replace_array.json,
+        // "preg-replace-array-string-keys" is the nearest case, read here through Object.values
+        expect(
+            pregReplaceArray(
+                /%s/,
+                Object.values({ first: "A", second: "B" }),
+                "%s %s",
+            ),
+        ).toBe("A B");
+    });
+
+    it("starts from the first value of a partly consumed iterator", () => {
+        // JS-only: a JavaScript array has no internal pointer; docs/php-parity/Helpers/preg_replace_array.json,
+        // "preg-replace-array-pointer-not-at-start" is the nearest case, read here with an iterator already advanced
+        const names = ["Taylor", "Otwell"];
+        const iterator = names.values();
+
+        iterator.next();
+
+        expect(pregReplaceArray(/%s/, names, "Hi, %s %s")).toBe(
+            "Hi, Taylor Otwell",
+        );
     });
 });
 
