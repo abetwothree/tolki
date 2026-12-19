@@ -7,6 +7,7 @@ declare const s: string | null;
 declare const m: string | number | boolean | null;
 declare const n: number | null;
 declare const o: string | null | undefined;
+declare const u: unknown;
 
 describe("filled", () => {
     it("narrows a nullable string to a branded string", () => {
@@ -51,7 +52,30 @@ describe("blank", () => {
             expectTypeOf(o).not.toEqualTypeOf<string | null | undefined>();
         } else {
             expectTypeOf(o).toEqualTypeOf<string>();
-            expectTypeOf(o).not.toEqualTypeOf<string | null>();
+            expectTypeOf(o).not.toEqualTypeOf<string | null | undefined>();
+        }
+    });
+});
+
+describe("unknown input", () => {
+    it("narrows filled(unknown) by typeof to a branded string", () => {
+        if (filled(u) && typeof u === "string") {
+            expectTypeOf(u).toEqualTypeOf<string & Filled>();
+            expectTypeOf(u).not.toBeNever();
+        }
+    });
+
+    it("keeps a number whole when filled(unknown) narrows by typeof", () => {
+        if (filled(u) && typeof u === "number") {
+            expectTypeOf(u).toEqualTypeOf<number>();
+            expectTypeOf(u).not.toBeNever();
+        }
+    });
+
+    it("narrows blank(unknown) to null on a null check", () => {
+        if (blank(u) && u === null) {
+            expectTypeOf(u).toEqualTypeOf<null>();
+            expectTypeOf(u).not.toBeNever();
         }
     });
 });

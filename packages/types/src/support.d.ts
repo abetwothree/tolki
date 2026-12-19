@@ -1,6 +1,13 @@
 declare const blankBrand: unique symbol;
 declare const filledBrand: unique symbol;
 
+// A declaration file exports every top-level name unless it holds an `export {}`; the brands stay private.
+export {};
+
+type Spread<T> = unknown extends T
+    ? string | number | boolean | bigint | symbol | object | null | undefined
+    : T;
+
 /** Marks a value that `blank()` accepted. */
 export type Blank = { readonly [blankBrand]?: never };
 
@@ -8,15 +15,17 @@ export type Blank = { readonly [blankBrand]?: never };
 export type Filled = { readonly [filledBrand]?: never };
 
 /**
- * What `blank(value)` proves about a value: `null` and `undefined` stay, a number, boolean or bigint can never be blank.
+ * What `blank(value)` proves: `null` and `undefined` stay, a number, boolean or bigint is never blank.
  */
 export type BlankNarrow<T> =
-    | Extract<T, null | undefined>
-    | (Exclude<T, number | boolean | bigint | null | undefined> & Blank);
+    | Extract<Spread<T>, null | undefined>
+    | (Exclude<Spread<T>, number | boolean | bigint | null | undefined> &
+          Blank);
 
 /**
- * What `filled(value)` proves about a value: a number, boolean or bigint stays whole, `null`, `undefined` and `""` go.
+ * What `filled(value)` proves: a number, boolean or bigint stays whole, `null`, `undefined` and `""` go.
  */
 export type FilledNarrow<T> =
-    | Extract<T, number | boolean | bigint>
-    | (Exclude<T, number | boolean | bigint | null | undefined | ""> & Filled);
+    | Extract<Spread<T>, number | boolean | bigint>
+    | (Exclude<Spread<T>, number | boolean | bigint | null | undefined | ""> &
+          Filled);

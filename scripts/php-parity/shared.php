@@ -668,7 +668,7 @@ class SupportTestInvokable
     }
 }
 
-/** A Countable whose count() the probes set, because `blank()` reads it before it reads a Stringable. */
+/** A Countable with no `__toString()`, so `blank()` can only decide it by its count. */
 class SupportTestCountable implements Countable
 {
     public function __construct(private int $count) {}

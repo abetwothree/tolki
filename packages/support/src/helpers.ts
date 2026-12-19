@@ -21,7 +21,7 @@ import {
  * blank(0); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function blank<T>(value: T): value is BlankNarrow<T> {
+export function blank<T>(value: T): value is T & BlankNarrow<T> {
     if (value === null || value === undefined) {
         return true;
     }
@@ -72,6 +72,6 @@ export function blank<T>(value: T): value is BlankNarrow<T> {
  * filled(""); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function filled<T>(value: T): value is FilledNarrow<T> {
+export function filled<T>(value: T): value is T & FilledNarrow<T> {
     return !blank(value);
 }

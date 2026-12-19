@@ -106,35 +106,36 @@ describe("blank", () => {
 
     it("counts the entries of an array, a plain object, a Map or a Set", () => {
         // docs/php-parity/Helpers/blank.json, "blank-empty-array", "blank-empty-array-object"
-        for (const value of [
-            [],
-            {},
-            Object.create(null),
-            new Map(),
-            new Set(),
-        ]) {
+        for (const value of [[], {}, Object.create(null)]) {
             expect(blank(value)).toBe(true);
         }
 
+        // JS-only: PHP has no Map or Set; they count their size as an array does
+        expect(blank(new Map())).toBe(true);
+        expect(blank(new Set())).toBe(true);
+
         // docs/php-parity/Helpers/blank.json, "blank-list-of-zero", "blank-list-of-null", "blank-keyed-null"
-        for (const value of [
-            [0],
-            [null],
-            { a: null },
-            { count: () => 0 },
-            new Map([["a", 1]]),
-            new Set([1]),
-        ]) {
+        for (const value of [[0], [null], { a: null }]) {
             expect(blank(value)).toBe(false);
         }
+
+        // JS-only: a plain object stands for a PHP array, so its `count` key is an entry, not a count() method
+        expect(blank({ count: () => 0 })).toBe(false);
+        // JS-only: a plain object's own `toString` key is an entry too, never a Stringable
+        expect(blank({ toString: () => "  " })).toBe(false);
+        // JS-only: PHP has no Map or Set; they count their size as an array does
+        expect(blank(new Map([["a", 1]]))).toBe(false);
+        expect(blank(new Set([1]))).toBe(false);
     });
 
     it("counts a Countable and trims a Stringable", () => {
         // docs/php-parity/Helpers/blank.json, "blank-countable-zero"
         expect(blank(new CountableFixture(0))).toBe(true);
+        // JS-only: the probe has no non-empty Countable; the "blank-collection-of-zero" row shows the same rule
         expect(blank(new CountableFixture(2))).toBe(false);
         // docs/php-parity/Helpers/blank.json, "blank-to-string-spaces"
         expect(blank(new StringableFixture("  "))).toBe(true);
+        // JS-only: the probe has no non-blank __toString class; "blank-filled-stringable" shows the same rule
         expect(blank(new StringableFixture(" x "))).toBe(false);
     });
 
@@ -167,6 +168,7 @@ describe("blank", () => {
 describe("filled", () => {
     it("is the negation of blank", () => {
         // docs/php-parity/Helpers/filled.json, every "filled-*" row is the negation of its "blank-*" row
+        // JS-only: the undefined, 0n, Symbol, Map, Set and Countable inputs have no probe row (see the blank tests)
         for (const value of blankInputs) {
             expect(filled(value)).toBe(false);
         }
