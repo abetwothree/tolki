@@ -25,6 +25,10 @@ declare const m: string | number | boolean | null;
 declare const n: number | null;
 declare const o: string | null | undefined;
 declare const u: unknown;
+// The type TypeScript gives `unknown` after a null check.
+// oxlint-disable-next-line typescript/no-empty-object-type
+declare const emptyObj: {};
+declare const rec: Record<string, unknown> | null;
 
 describe("filled", () => {
     it("narrows a nullable string to a branded string", () => {
@@ -46,6 +50,58 @@ describe("filled", () => {
         } else {
             expectTypeOf(m).toEqualTypeOf<string | null>();
             expectTypeOf(m).not.toEqualTypeOf<null>();
+        }
+    });
+});
+
+describe("a {}-typed value", () => {
+    it("narrows to its PHP types, not the bare brand", () => {
+        if (filled(emptyObj) && typeof emptyObj === "string") {
+            expectTypeOf(emptyObj).toEqualTypeOf<string & Filled>();
+            expectTypeOf(emptyObj).not.toBeNever();
+        }
+
+        if (filled(emptyObj) && typeof emptyObj === "number") {
+            expectTypeOf(emptyObj).toEqualTypeOf<number>();
+            expectTypeOf(emptyObj).not.toBeNever();
+        }
+
+        if (blank(emptyObj) && typeof emptyObj === "string") {
+            expectTypeOf(emptyObj).toEqualTypeOf<string & Blank>();
+            expectTypeOf(emptyObj).not.toBeNever();
+        }
+    });
+
+    it("narrows what TypeScript makes of unknown after a null check", () => {
+        if (u != null && filled(u) && typeof u === "string") {
+            expectTypeOf(u).toEqualTypeOf<string & Filled>();
+            expectTypeOf(u).not.toBeNever();
+        }
+
+        if (u && filled(u) && typeof u === "number") {
+            expectTypeOf(u).toEqualTypeOf<number>();
+            expectTypeOf(u).not.toBeNever();
+        }
+    });
+
+    it("passes transform's callback a string, not never", () => {
+        transform(emptyObj, (v) => {
+            if (typeof v === "string") {
+                expectTypeOf(v).toEqualTypeOf<string & Filled>();
+                expectTypeOf(v).not.toBeNever();
+            }
+
+            return v;
+        });
+    });
+
+    it("keeps a record or null as it was", () => {
+        if (filled(rec)) {
+            expectTypeOf(rec).toEqualTypeOf<Record<string, unknown> & Filled>();
+            expectTypeOf(rec).not.toBeNever();
+        } else {
+            expectTypeOf(rec).toEqualTypeOf<Record<string, unknown> | null>();
+            expectTypeOf(rec).not.toEqualTypeOf<null>();
         }
     });
 });
@@ -349,6 +405,23 @@ describe("throwUnless", () => {
         }
 
         expectTypeOf(check).toBeFunction();
+    });
+
+    it("narrows the operands of a comparison", () => {
+        function check(): void {
+            throwUnless(user !== null);
+            expectTypeOf(user).toEqualTypeOf<{ name: string }>();
+            expectTypeOf(user).not.toEqualTypeOf<{ name: string } | null>();
+        }
+
+        function checkType(): void {
+            throwUnless(typeof u === "string");
+            expectTypeOf(u).toEqualTypeOf<string>();
+            expectTypeOf(u).not.toBeUnknown();
+        }
+
+        expectTypeOf(check).toBeFunction();
+        expectTypeOf(checkType).toBeFunction();
     });
 
     it("narrows a boolean to true", () => {

@@ -4,9 +4,22 @@ declare const filledBrand: unique symbol;
 // A declaration file exports every top-level name unless it holds an `export {}`; the brands stay private.
 export {};
 
+type PhpValue =
+    | string
+    | number
+    | boolean
+    | bigint
+    | symbol
+    | object
+    | null
+    | undefined;
+
+// TypeScript turns `unknown` into `{}` once a check removes `null` and `undefined`; `{}` spreads like `unknown`.
 type Spread<T> = unknown extends T
-    ? string | number | boolean | bigint | symbol | object | null | undefined
-    : T;
+    ? PhpValue
+    : [string | number | boolean | bigint | symbol] extends [T]
+      ? Exclude<PhpValue, null | undefined> | Extract<T, null | undefined>
+      : T;
 
 /** Marks a value that `blank()` accepted. */
 export type Blank = { readonly [blankBrand]?: never };
