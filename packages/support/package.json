@@ -1,0 +1,68 @@
+{
+    "name": "@tolki/support",
+    "version": "0.0.0",
+    "description": "Laravel's global helpers for JavaScript: blank, filled, value, when, tap, retry and more.",
+    "author": "Abraham Arango <https://github.com/abetwothree>",
+    "license": "MIT",
+    "homepage": "https://tolki.abe.dev/support/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/abetwothree/tolki.git",
+        "directory": "packages/support"
+    },
+    "bugs": {
+        "url": "https://github.com/abetwothree/tolki/issues"
+    },
+    "type": "module",
+    "main": "src/index.ts",
+    "scripts": {
+        "build": "vite build",
+        "readme:build": "ts-node ../../scripts/readme-build.ts --filter @tolki/support",
+        "prepack": "pnpm run readme:build && pnpm run build",
+        "postpublish": "sh ../../scripts/github-release.sh"
+    },
+    "keywords": [
+        "helpers",
+        "blank",
+        "filled",
+        "retry",
+        "tap",
+        "laravel",
+        "utils",
+        "utilities"
+    ],
+    "sideEffects": false,
+    "packageManager": "pnpm@10.12.1",
+    "dependencies": {
+        "@tolki/types": "workspace:^",
+        "@tolki/utils": "workspace:^"
+    },
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "main": "dist/index.js",
+        "types": "dist/index.d.ts",
+        "exports": {
+            ".": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            },
+            "./*": {
+                "types": "./dist/*",
+                "default": "./dist/*"
+            },
+            "./helpers": {
+                "types": "./dist/helpers.d.ts",
+                "default": "./dist/helpers.js"
+            },
+            "./collections-helpers": {
+                "types": "./dist/collections-helpers.d.ts",
+                "default": "./dist/collections-helpers.js"
+            }
+        }
+    },
+    "tolki": {
+        "docs": []
+    }
+}

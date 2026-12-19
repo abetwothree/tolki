@@ -62,6 +62,10 @@ StringPackage:
   - changed-files:
       - any-glob-to-any-file: "packages/str/**/*"
 
+SupportPackage:
+  - changed-files:
+      - any-glob-to-any-file: "packages/support/**/*"
+
 TypeScriptPackage:
   - changed-files:
       - any-glob-to-any-file: "packages/ts/**/*"

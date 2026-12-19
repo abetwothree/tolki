@@ -358,6 +358,7 @@ Packages table layout:
 | packages/obj        | @tolki/obj        | Object helpers                                            |
 | packages/path       | @tolki/path       | Path helpers for working with paths in objects and arrays |
 | packages/str        | @tolki/str        | String helpers                                            |
+| packages/support    | @tolki/support    | Laravel's global helpers (blank, filled, value, retry …)  |
 | packages/types      | @tolki/types      | Type definitions and helpers                              |
 | packages/utils      | @tolki/utils      | General utility functions                                 |
 
@@ -507,6 +508,14 @@ export function dataCollapse(data: unknown): unknown {
 - Functions should be in the same order as in the Laravel `Str.php` stub for easier reference
 - use `@tolki/types` for type definitions
 - use `@tolki/utils` for utility functions
+
+### @tolki/support
+
+- Ports the JavaScript-portable helpers of Laravel's `Support/helpers.php` and `Collections/helpers.php`
+- Stubs: `SupportHelpers.php` and `CollectionsHelpers.php` are the source of truth, `SupportHelpersTest.php` the tests to adapt
+- `src/helpers.ts` and `src/collections-helpers.ts` follow their stub's order; `with` is exported as `withValue`
+- Truthiness is PHP's (`isPhpFalsy`); `value` is re-exported from `@tolki/utils`
+- use `@tolki/utils` for PHP rules and `@tolki/types` for type definitions
 
 ### @tolki/types
 

@@ -64,6 +64,9 @@ importers:
       "@tolki/str":
         specifier: workspace:^
         version: link:packages/str
+      "@tolki/support":
+        specifier: workspace:^
+        version: link:packages/support
       "@tolki/types":
         specifier: workspace:^
         version: link:packages/types
@@ -395,6 +398,15 @@ importers:
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
+
+  packages/support:
+    dependencies:
+      "@tolki/types":
+        specifier: workspace:^
+        version: link:../types
+      "@tolki/utils":
+        specifier: workspace:^
+        version: link:../utils
 
   packages/ts:
     dependencies:
