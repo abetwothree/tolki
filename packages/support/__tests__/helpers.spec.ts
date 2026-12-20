@@ -257,6 +257,24 @@ describe("classBasename", () => {
         expect(classBasename(class Bar {})).toBe("Bar");
     });
 
+    it("returns an empty string when the class name is not a string", () => {
+        // JS-only: a static `name` method replaces Function.name, and PHP classes have no such property
+        expect(
+            classBasename(
+                class {
+                    static name() {
+                        return "x";
+                    }
+                },
+            ),
+        ).toBe("");
+        // JS-only: Function.name can be redefined to any value
+        const renamed = function () {};
+        Object.defineProperty(renamed, "name", { value: 3 });
+
+        expect(classBasename(renamed)).toBe("");
+    });
+
     it("handles the edge cases", () => {
         // docs/php-parity/Helpers/class_basename.json, "class-basename-digit-string", "class-basename-empty",
         // "class-basename-one-backslash", "class-basename-two-backslashes", "class-basename-one-slash",

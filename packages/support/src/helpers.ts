@@ -24,7 +24,7 @@ import {
     isSet,
     phpStringCast,
     phpTrim,
-    value,
+    value as resolveValue,
 } from "@tolki/utils";
 
 import { RuntimeException } from "./exceptions.js";
@@ -101,7 +101,10 @@ export function classBasename(value: string | object): string {
     let name: string;
 
     if (typeof value === "function") {
-        name = value.name;
+        // A class can redefine `name` as a method or a number; only a string names it, as an anonymous class has "".
+        const own: unknown = value.name;
+
+        name = typeof own === "string" ? own : "";
     } else if (typeof value === "object") {
         // The prototype's constructor, never an own `constructor` key, which is data an object may hold.
         const constructorName: unknown = (
@@ -384,7 +387,7 @@ export async function retry<TValue>(
                 throw error;
             }
 
-            const duration = value<number, [number, unknown]>(
+            const duration = resolveValue<number, [number, unknown]>(
                 backoff[attempt - 1] ?? sleepMilliseconds,
                 attempt,
                 error,
@@ -507,7 +510,6 @@ export function throwUnless<T>(
  * @param value - The value to test
  * @returns True for `Error` and its subclasses; an arrow function and a plain function are not
  */
-// An arrow function has no prototype and a plain function's is not an Error, so only a class is constructed.
 function isErrorClass(value: unknown): value is ErrorClass {
     return (
         typeof value === "function" &&
@@ -579,11 +581,10 @@ export function transform<TValue, TReturn, TDefault>(
         return callback(value);
     }
 
-    if (isFunction(defaultValue)) {
-        return (defaultValue as (value: TValue) => TDefault)(value);
-    }
-
-    return (defaultValue ?? null) as ResolvedDefault<TDefault>;
+    return resolveValue(
+        defaultValue ?? null,
+        value,
+    ) as ResolvedDefault<TDefault>;
 }
 
 /**
