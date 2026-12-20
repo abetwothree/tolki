@@ -31,9 +31,15 @@ import { higherOrderTapProxy } from "./higher-order-tap-proxy.js";
 import { HTML_ENTITY_NAMES } from "./html-entities.js";
 
 // `const` reads a literal as readonly; this undoes it for arrays and object literals, never for a class instance.
+// A member typed `readonly T[]` (not a tuple) came from a declared type, so a mutable parameter still refuses it.
 type Writable<T> = T extends readonly unknown[] | Record<PropertyKey, unknown>
-    ? { -readonly [K in keyof T]: Writable<T[K]> }
+    ? { -readonly [K in keyof T]: WritableMember<T[K]> }
     : T;
+type WritableMember<T> = T extends readonly unknown[]
+    ? number extends T["length"]
+        ? T
+        : Writable<T>
+    : Writable<T>;
 
 /**
  * Determine if the given value is "blank".
@@ -490,9 +496,9 @@ export function throwIf<T>(
     // Every kind that takes no parameters, as TypeScript never splits a union such as `string | typeof RangeError`.
     exception?: ThrowIfException<[]>,
 ): asserts condition is T & PhpFalsyNarrow<T>;
-// P comes from the exception and the arguments, so a literal-typed parameter stays checkable. The NoInfer fallback
-// reads P from the arguments alone, for an overloaded constructor and a function that answers a class; `const` keeps
-// a literal's type and Writable undoes the readonly it puts on arrays.
+// P comes from the exception and the arguments, so a literal-typed parameter stays checkable. The NoInfer fallbacks
+// read P from the arguments alone, for an overloaded constructor and a function that answers a class: the `const` one
+// keeps a literal's type, and the plain one takes a mutable array that Writable would turn away.
 export function throwIf<T, P extends unknown[]>(
     condition: T,
     exception: ThrowIfFactory<P>,
@@ -501,6 +507,11 @@ export function throwIf<T, P extends unknown[]>(
 export function throwIf<T, const P extends readonly unknown[]>(
     condition: T,
     exception: ThrowIfFactory<NoInfer<Writable<P>>>,
+    ...parameters: P
+): asserts condition is T & PhpFalsyNarrow<T>;
+export function throwIf<T, P extends unknown[]>(
+    condition: T,
+    exception: ThrowIfFactory<NoInfer<P>>,
     ...parameters: P
 ): asserts condition is T & PhpFalsyNarrow<T>;
 export function throwIf<T>(
@@ -545,6 +556,11 @@ export function throwUnless<const P extends readonly unknown[]>(
     exception: ThrowIfFactory<NoInfer<Writable<P>>>,
     ...parameters: P
 ): asserts condition;
+export function throwUnless<P extends unknown[]>(
+    condition: boolean,
+    exception: ThrowIfFactory<NoInfer<P>>,
+    ...parameters: P
+): asserts condition;
 export function throwUnless<T>(
     condition: T,
     exception?: ThrowIfException<[]>,
@@ -557,6 +573,11 @@ export function throwUnless<T, P extends unknown[]>(
 export function throwUnless<T, const P extends readonly unknown[]>(
     condition: T,
     exception: ThrowIfFactory<NoInfer<Writable<P>>>,
+    ...parameters: P
+): asserts condition is T & PhpTruthyNarrow<T>;
+export function throwUnless<T, P extends unknown[]>(
+    condition: T,
+    exception: ThrowIfFactory<NoInfer<P>>,
     ...parameters: P
 ): asserts condition is T & PhpTruthyNarrow<T>;
 export function throwUnless<T>(

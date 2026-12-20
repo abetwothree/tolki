@@ -498,6 +498,35 @@ declare class ItemsError extends Error {
     constructor(options: { items: string[] });
     constructor(code: number, options: { items: string[] });
 }
+declare const frozenTags: readonly string[];
+declare const mutableTags: string[];
+
+describe("a readonly array", () => {
+    it("is refused by a constructor or factory that takes a mutable one", () => {
+        function check(): void {
+            // @ts-expect-error a readonly array cannot reach a mutable parameter
+            throwIf(u, OneTagError, frozenTags);
+            // @ts-expect-error the same for an overloaded constructor
+            throwIf(u, TagsError, frozenTags);
+            // @ts-expect-error the same through a function that answers the class
+            throwIf(u, () => OneTagError, frozenTags);
+            // @ts-expect-error the same for throwUnless
+            throwUnless(u, TagsError, frozenTags);
+            // @ts-expect-error the same for throwUnless with a boolean condition
+            throwUnless(flag, TagsError, frozenTags);
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("accepts a copied mutable array through the plain fallback", () => {
+        function check(): void {
+            throwIf(u, () => TagsError, [...mutableTags]);
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+});
 
 declare const maybeMessage: string | undefined;
 declare const messageOrClass: string | typeof RangeError;
