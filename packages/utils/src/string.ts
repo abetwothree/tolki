@@ -186,9 +186,8 @@ export function phpRtrim(value: string): string {
     return value.slice(0, end);
 }
 
-// A surrogate with no partner; String.prototype.toWellFormed needs ES2024, which older runtimes lack.
-const LONE_SURROGATE =
-    /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+// Matches a pair or a lone surrogate, so a callback keeps pairs. No lookbehind, so Safari before 16.4 still parses it.
+const SURROGATE = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
 
 /**
  * Escape HTML's special characters as Laravel's `e()` does by default, an existing entity included.
@@ -203,7 +202,7 @@ const LONE_SURROGATE =
 /* @__NO_SIDE_EFFECTS__ */
 export function escapeHtml(value: string): string {
     return value
-        .replace(LONE_SURROGATE, "\uFFFD")
+        .replace(SURROGATE, (match) => (match.length === 2 ? match : "\uFFFD"))
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")

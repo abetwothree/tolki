@@ -199,5 +199,33 @@ describe("Utils", () => {
             );
             expect(Utils.escapeHtml("\uDC00\uDC00")).toBe("\uFFFD\uFFFD");
         });
+
+        // JS-only: no PHP counterpart; toWellFormed() is the reference where Node has it
+        it.each([
+            ["a lone high surrogate", "\uD800", "\uFFFD"],
+            ["a lone low surrogate", "\uDC00", "\uFFFD"],
+            ["a reversed pair", "\uDC00\uD800", "\uFFFD\uFFFD"],
+            [
+                "a high surrogate before a valid pair",
+                "\uD800\uD83D\uDE00",
+                "\uFFFD\uD83D\uDE00",
+            ],
+            [
+                "a valid pair before a lone low surrogate",
+                "\uD83D\uDE00\uDC00",
+                "\uD83D\uDE00\uFFFD",
+            ],
+            [
+                "a trailing high surrogate",
+                "x\uD83D\uDE00\uD800",
+                "x\uD83D\uDE00\uFFFD",
+            ],
+        ])("handles %s", (_label, input, expected) => {
+            expect(Utils.escapeHtml(input)).toBe(expected);
+
+            if (typeof input.toWellFormed === "function") {
+                expect(Utils.escapeHtml(input)).toBe(input.toWellFormed());
+            }
+        });
     });
 });
