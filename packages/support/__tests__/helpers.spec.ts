@@ -1216,7 +1216,7 @@ describe("tap", () => {
         const number = tap(5, maybe) as unknown as {
             toFixed(n: number): number;
         };
-        const text = tap("ab") as unknown as { toUpperCase(): string };
+        const text = tap("ab", maybe) as unknown as { toUpperCase(): string };
 
         // JS-only: PHP's tap() takes an object; JavaScript's can reach a primitive through an optional callback
         expect(number.toFixed(1)).toBe(5);
