@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import vm from "node:vm";
 
 import { collect } from "@tolki/collection";
 import { str } from "@tolki/str";
@@ -1310,6 +1311,32 @@ function thrownBy(run: () => void): unknown {
 }
 
 describe("throwIf", () => {
+    it("constructs a class that implements Error without extending it", () => {
+        // JS-only: a native class is constructed, whatever it extends.
+        class ShapeError implements Error {
+            name = "ShapeError";
+
+            constructor(public message: string) {}
+        }
+
+        const error = thrownBy(() => throwIf(true, ShapeError, "m"));
+
+        expect(error).toBeInstanceOf(ShapeError);
+        expect((error as ShapeError).message).toBe("m");
+    });
+
+    it("constructs an Error class from another realm", () => {
+        // JS-only: the foreign Error is not this realm's Error, so instanceof cannot tell.
+        const Foreign = vm.runInNewContext(
+            "(class ForeignError extends Error {})",
+        ) as new (message: string) => Error;
+
+        const error = thrownBy(() => throwIf(true, Foreign, "m"));
+
+        expect(error).toBeInstanceOf(Foreign);
+        expect((error as Error).message).toBe("m");
+    });
+
     it("throws the given error", () => {
         const error = new LogicException();
 
@@ -1530,6 +1557,13 @@ describe("throwUnless", () => {
 });
 
 describe("transform", () => {
+    it("returns a native class default as is", () => {
+        // JS-only: Laravel passes a class name through; a class is a value, not a callback.
+        class Panel {}
+
+        expect(transform("", () => "filled", Panel)).toBe(Panel);
+    });
+
     // JS-only: a callable default's result comes back as returned, undefined included; only a direct undefined is null.
     it("returns a callable default's result as is", () => {
         expect(

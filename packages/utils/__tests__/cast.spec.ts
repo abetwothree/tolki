@@ -508,5 +508,13 @@ describe("Utils", () => {
             // JS-only: PHP calls only a Closure; every JS function is one.
             expect(Utils.value(String)).toBe("");
         });
+
+        it("returns a native class as is", () => {
+            // JS-only: Laravel passes a class name through value(); the class is its JavaScript equivalent.
+            class Panel {}
+
+            expect(Utils.value(Panel)).toBe(Panel);
+            expect(Utils.value(Array)).toEqual([]);
+        });
     });
 });

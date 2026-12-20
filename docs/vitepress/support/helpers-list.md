@@ -291,7 +291,7 @@ counter.count;
 
 ### throwIf
 
-Throw the given exception if the condition is true. The exception is an error, a message, an error class, or a function that returns one of them. A class is constructed with the extra arguments, and a function is called with them. TypeScript checks the extra arguments against the class's constructor or the function's parameters; a message or an `Error` takes none, so TypeScript rejects extra arguments that Laravel would ignore. With no exception, it throws a `RuntimeException`.
+Throw the given exception if the condition is true. The exception is an error, a message, an error class, or a function that returns one of them. A class is constructed with the extra arguments, whatever it extends, and a function is called with them. TypeScript checks the extra arguments against the class's constructor or the function's parameters; a message or an `Error` takes none, so TypeScript rejects extra arguments that Laravel would ignore. With no exception, it throws a `RuntimeException`.
 
 It is a TypeScript assertion function, but it narrows only a variable passed directly: after `throwIf(user)`, `user` is falsy. A comparison such as `throwIf(user === null)` narrows nothing. To narrow a comparison, use [throwUnless](#throwunless) with the opposite test.
 
@@ -343,7 +343,7 @@ throwUnless("Taylor", "No user");
 
 ### transform
 
-Transform the value with the callback if it is filled, as [filled](#filled) reads it. Otherwise return the default, or `null` when there is none. The default can be a function that receives the value. An omitted or `undefined` default gives `null`.
+Transform the value with the callback if it is filled, as [filled](#filled) reads it. Otherwise return the default, or `null` when there is none. The default can be a function that receives the value. An omitted or `undefined` default gives `null`. A native class passed as the default is returned as is rather than called, as Laravel passes a class name through.
 
 Laravel: [`transform()`](https://laravel.com/docs/helpers#method-transform) <!-- docs/php-parity/Helpers/transform.json, "transform-filled", "transform-zero", "transform-null", "transform-empty-array-default" -->
 
@@ -372,7 +372,7 @@ transform(null, (n) => n * 2);
 
 ### value
 
-Return the value, or call it if it is a function and return the result. Extra arguments go to the function and are ignored for any other value.
+Return the value, or call it if it is a function and return the result. Extra arguments go to the function and are ignored for any other value. A native class is returned as is rather than called, as Laravel passes a class name through.
 
 Laravel: [`value()`](https://laravel.com/docs/helpers#method-value) <!-- docs/php-parity/Helpers/value.json, "value-closure", "value-scalar", "value-closure-args" -->
 
@@ -394,7 +394,7 @@ value("Taylor", "ignored");
 
 ### when
 
-Return the value if the condition is true, otherwise the default, or `null` when there is none. An omitted or `undefined` default gives `null`. The condition, the value and the default can each be a function. A condition function is called first, and its result is passed to the value and default functions.
+Return the value if the condition is true, otherwise the default, or `null` when there is none. An omitted or `undefined` default gives `null`. The condition, the value and the default can each be a function. A condition function is called first, and its result is passed to the value and default functions. A native class is returned as is rather than called, as Laravel passes a class name through.
 
 Laravel: [`when()`](https://laravel.com/docs/helpers#method-when) <!-- docs/php-parity/Helpers/when.json, "when-true", "when-false-default", "when-zero-string", "when-closure-condition-passed" -->
 

@@ -919,3 +919,34 @@ export function countableCount(value: unknown): number | undefined {
 
     return Reflect.apply(counter, value, []) as number;
 }
+
+/**
+ * Tell whether a value is a native `class`, which cannot be called without `new`.
+ *
+ * A function whose own `prototype` is missing or writable is not a class, so it is decided without `toString`. Only a
+ * non-writable `prototype` (a class or a built-in constructor) reaches the source test, so `Map` and `Array` stay called.
+ *
+ * @param value - The value to test
+ * @returns True for a native class, including one from another realm; an arrow, a `function`, a bound class and a
+ *   built-in constructor are not
+ *
+ * @example
+ *
+ * isClassConstructor(class {}); -> true
+ * isClassConstructor(() => 1); -> false
+ * isClassConstructor(Map); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isClassConstructor(value: unknown): boolean {
+    if (!isFunction(value)) {
+        return false;
+    }
+
+    if (
+        Object.getOwnPropertyDescriptor(value, "prototype")?.writable !== false
+    ) {
+        return false;
+    }
+
+    return /^class[\s{]/.test(Function.prototype.toString.call(value));
+}

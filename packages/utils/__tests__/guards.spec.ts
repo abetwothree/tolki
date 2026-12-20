@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Utils from "@tolki/utils";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
@@ -939,6 +941,42 @@ describe("Utils", () => {
 
             expect(Utils.countableCount(value)).toBe(1);
             expect(reads).toBe(1);
+        });
+    });
+
+    describe("isClassConstructor", () => {
+        it("is true for a native class", () => {
+            // JS-only: PHP has no callable-versus-class-name split to port.
+            const foreign = vm.runInNewContext("(class X {})") as unknown;
+
+            expect(Utils.isClassConstructor(class {})).toBe(true);
+            expect(Utils.isClassConstructor(class extends Error {})).toBe(true);
+            expect(Utils.isClassConstructor(foreign)).toBe(true);
+        });
+
+        it("is false for a callable", () => {
+            // JS-only: each of these may be called, so none is a class.
+            const bound = class {}.bind(null);
+
+            expect(Utils.isClassConstructor(() => 1)).toBe(false);
+            expect(Utils.isClassConstructor(function () {})).toBe(false);
+            expect(Utils.isClassConstructor(async function () {})).toBe(false);
+            expect(Utils.isClassConstructor({ class() {} }.class)).toBe(false);
+            expect(Utils.isClassConstructor(bound)).toBe(false);
+        });
+
+        it("is false for a built-in constructor", () => {
+            // JS-only: built-ins are called, as `value(Array)` has always been.
+            expect(Utils.isClassConstructor(Map)).toBe(false);
+            expect(Utils.isClassConstructor(Date)).toBe(false);
+            expect(Utils.isClassConstructor(Array)).toBe(false);
+        });
+
+        it("is false for a non-function", () => {
+            // JS-only: only a function can be a class.
+            expect(Utils.isClassConstructor(null)).toBe(false);
+            expect(Utils.isClassConstructor("class A {}")).toBe(false);
+            expect(Utils.isClassConstructor({})).toBe(false);
         });
     });
 });
