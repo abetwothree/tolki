@@ -99,6 +99,7 @@ const DOCS_CITATION_ROOTS = [
     "docs/vitepress/arrays-objects",
     "docs/vitepress/collections",
     "docs/vitepress/localization",
+    "docs/vitepress/support",
 ];
 
 /**
