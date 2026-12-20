@@ -989,6 +989,64 @@ describe("retry", () => {
         await expect(result).resolves.toBe(2);
     });
 
+    it("waits a scalar delay longer than setTimeout honours before the next attempt", async () => {
+        vi.useFakeTimers();
+        const seen: number[] = [];
+
+        const result = retry(
+            2,
+            (attempt) => {
+                seen.push(attempt);
+
+                if (attempt === 1) {
+                    throw new RuntimeException("once");
+                }
+
+                return attempt;
+            },
+            2_147_483_648,
+        );
+        await vi.advanceTimersByTimeAsync(2_147_483_647);
+
+        // JS-only: setTimeout reads a delay above 2_147_483_647 ms as about 1 ms, which PHP's usleep never does
+        expect(seen).toEqual([1]);
+
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(seen).toEqual([1, 2]);
+        await expect(result).resolves.toBe(2);
+    });
+
+    it("waits a listed and a computed delay longer than setTimeout honours", async () => {
+        vi.useFakeTimers();
+        const fromList: number[] = [];
+        const fromCallback: number[] = [];
+        const fail = (seen: number[]) => (attempt: number) => {
+            seen.push(attempt);
+
+            if (attempt === 1) {
+                throw new RuntimeException("once");
+            }
+
+            return attempt;
+        };
+
+        const listed = retry([4_294_967_296], fail(fromList));
+        const computed = retry(2, fail(fromCallback), () => 4_294_967_296);
+        await vi.advanceTimersByTimeAsync(4_294_967_295);
+
+        // JS-only: setTimeout reads a delay above 2_147_483_647 ms as about 1 ms, which PHP's usleep never does
+        expect(fromList).toEqual([1]);
+        expect(fromCallback).toEqual([1]);
+
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(fromList).toEqual([1, 2]);
+        expect(fromCallback).toEqual([1, 2]);
+        await expect(listed).resolves.toBe(2);
+        await expect(computed).resolves.toBe(2);
+    });
+
     it("yields to the event loop between endless retries that wait 0", async () => {
         vi.useFakeTimers();
         const callback = vi.fn(() => {
@@ -1037,6 +1095,7 @@ describe("retry", () => {
             0,
             () => calls < 50,
         );
+        void result.catch(() => undefined);
         await vi.advanceTimersByTimeAsync(10);
 
         // JS-only: only a yield lets the timer run, so an endless retry that never yielded would hang here

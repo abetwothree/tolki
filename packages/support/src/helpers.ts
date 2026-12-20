@@ -327,6 +327,26 @@ export function pregReplaceArray(
     });
 }
 
+// The largest delay setTimeout honours; a longer one fires after about 1 ms.
+const MAX_TIMER_DELAY = 2_147_483_647;
+
+/**
+ * Wait the given milliseconds, in timers short enough for setTimeout to honour.
+ *
+ * @param milliseconds - How long to wait; zero or less still waits one timer turn
+ * @returns A promise that resolves once the whole wait has passed
+ */
+async function wait(milliseconds: number): Promise<void> {
+    let remaining = Math.max(milliseconds, 0);
+
+    do {
+        const slice = Math.min(remaining, MAX_TIMER_DELAY);
+
+        await new Promise((resolve) => setTimeout(resolve, slice));
+        remaining -= slice;
+    } while (remaining > 0);
+}
+
 /**
  * Retry an operation a given number of times.
  *
@@ -396,9 +416,7 @@ export async function retry<TValue>(
             // A zero wait skips the timer, as PHP's falsy sleep skips usleep.
             // An endless count still yields once, or a callback that always throws would starve the event loop.
             if (duration > 0 || remaining === Infinity) {
-                await new Promise((resolve) =>
-                    setTimeout(resolve, Math.max(duration, 0)),
-                );
+                await wait(duration);
             }
         }
     }
