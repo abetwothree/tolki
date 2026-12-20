@@ -995,7 +995,13 @@ describe("retry", () => {
             throw new RuntimeException("always");
         });
 
-        const result = retry(Infinity, callback);
+        // A cap that only a missing yield reaches, so the guard fails the test instead of hanging it.
+        const result = retry(
+            Infinity,
+            callback,
+            0,
+            () => callback.mock.calls.length < 50,
+        );
         void result.catch(() => undefined);
         await Promise.resolve();
 
@@ -1014,13 +1020,23 @@ describe("retry", () => {
             ready = true;
         }, 5);
 
-        const result = retry(Infinity, () => {
-            if (!ready) {
-                throw new RuntimeException("not ready");
-            }
+        let calls = 0;
 
-            return "done";
-        });
+        // The cap fails the test instead of hanging it when the retry never yields.
+        const result = retry(
+            Infinity,
+            () => {
+                calls++;
+
+                if (!ready) {
+                    throw new RuntimeException("not ready");
+                }
+
+                return "done";
+            },
+            0,
+            () => calls < 50,
+        );
         await vi.advanceTimersByTimeAsync(10);
 
         // JS-only: only a yield lets the timer run, so an endless retry that never yielded would hang here
