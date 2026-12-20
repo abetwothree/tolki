@@ -54,6 +54,16 @@ export function when<TValue, TDefault>(
     value: Resolvable<TValue>,
     defaultValue: TDefault,
 ): TValue | ResolvedDefault<TDefault>;
+// Fallbacks for a value typed as a union of a plain value and a callback, which no overload above can split.
+export function when<TValue>(
+    condition: unknown,
+    value: TValue,
+): ResolvedDefault<TValue> | null;
+export function when<TValue, TDefault>(
+    condition: unknown,
+    value: TValue,
+    defaultValue: TDefault,
+): ResolvedDefault<TValue> | ResolvedDefault<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
 export function when<TValue, TDefault>(
     condition: unknown,

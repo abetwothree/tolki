@@ -312,6 +312,24 @@ describe("callable defaults", () => {
     });
 });
 
+describe("a value that is a union of a value and a callback", () => {
+    const input = 1 as number | (() => string);
+    const flag = true as boolean;
+
+    it("types when() with the result of a callable member of the value", () => {
+        expectTypeOf(when(true, input)).toEqualTypeOf<number | string | null>();
+        expectTypeOf(when(true, input)).not.toEqualTypeOf<
+            number | (() => string) | null
+        >();
+        expectTypeOf(when(flag, input, () => false)).toEqualTypeOf<
+            number | string | boolean
+        >();
+        expectTypeOf(when(flag, input, () => false)).not.toEqualTypeOf<
+            number | (() => string) | boolean
+        >();
+    });
+});
+
 describe("callable members of a union default", () => {
     const fallback = undefined as (() => string) | undefined;
     const orUndefined = undefined as (() => string | undefined) | undefined;
