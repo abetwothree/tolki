@@ -45,18 +45,18 @@ export type FilledNarrow<T> =
     | (Exclude<Spread<T>, number | boolean | bigint | null | undefined | ""> &
           Filled);
 
+/** The function members of a property type `V`, which the proxy of `tap(value)` can call. */
+type TapMethod<V> = Extract<V, (...args: never[]) => unknown>;
+
 // A mapped type cannot keep an overloaded method's other overloads or a generic method's type parameters.
 /** What `tap(value)` returns: each method of `T` with its parameters, returning `T`; no other keys. */
 export type TapProxy<T> = {
-    [K in keyof T as [Extract<T[K], (...args: never[]) => unknown>] extends [
-        never,
-    ]
-        ? never
-        : K]: Extract<T[K], (...args: never[]) => unknown> extends (
-        ...args: infer A
-    ) => unknown
-        ? (...args: A) => T
-        : never;
+    [K in keyof T as [TapMethod<T[K]>] extends [never] ? never : K]:
+        | (TapMethod<T[K]> extends (...args: infer A) => unknown
+              ? (...args: A) => T
+              : never)
+        // A member that is not a function reads as undefined on the proxy.
+        | ([T[K]] extends [TapMethod<T[K]>] ? never : undefined);
 };
 
 /**

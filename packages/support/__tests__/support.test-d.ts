@@ -229,6 +229,24 @@ describe("tap", () => {
         void tap(value).id;
     });
 
+    it("makes a property that may not be a method optional on the proxy", () => {
+        const holder = { maybe: undefined, handler: "x" } as {
+            maybe: (() => void) | undefined;
+            handler: string | (() => void);
+        };
+
+        // @ts-expect-error the proxy reads an undefined property as undefined
+        tap(holder).maybe();
+        // @ts-expect-error the proxy reads a string property as undefined
+        tap(holder).handler();
+        expectTypeOf(tap(holder).maybe?.()).toEqualTypeOf<
+            typeof holder | undefined
+        >();
+        expectTypeOf(tap(holder).handler?.()).toEqualTypeOf<
+            typeof holder | undefined
+        >();
+    });
+
     it("returns the value for a callback", () => {
         expectTypeOf(tap(1, () => "x")).toEqualTypeOf<number>();
         expectTypeOf(tap(1, () => "x")).not.toEqualTypeOf<string>();
