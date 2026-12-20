@@ -30,7 +30,7 @@ These are the helpers that can be used independently as single functions.
 
 ### blank
 
-Determine if the given value is "blank". `null`, `undefined`, a string of only whitespace, an empty array, plain object, `Map`, `Set` or `Collection`, and a `Stringable` that trims to nothing are blank. Numbers and booleans never are, so `0` and `false` are not blank.
+Determine if the given value is "blank". `null`, `undefined`, a string that PHP's `trim()` empties (spaces, tabs, `\n`, `\r`, `\0`, `\v` and `\f`, but not a non-breaking space), an empty array, plain object, `Map`, `Set` or `Collection`, and a `Stringable` that trims to nothing are blank. Numbers and booleans never are, so `0` and `false` are not blank.
 
 Laravel: [`blank()`](https://laravel.com/docs/helpers#method-blank) <!-- docs/php-parity/Helpers/blank.json, "blank-zero-string", "blank-nan", "blank-empty-collection", "blank-blank-stringable" -->
 
@@ -91,7 +91,7 @@ classBasename(Counter);
 
 ### e
 
-Encode the HTML special characters of a value: `&`, `<`, `>`, `"` and `'`. `null` and `undefined` give `""`. A number is turned into text as PHP does, so `1e25` is `"1.0E+25"`. An object with `toHtml()` is returned as that HTML, and an enum case is read as its value. A value with `resolveDisplayableValue()` is resolved up to twice, as PHP does.
+Encode the HTML special characters of a value: `&`, `<`, `>`, `"` and `'`. `null` and `undefined` give `""`. A number is turned into text as PHP does, so `1e25` is `"1.0E+25"`. An object with `toHtml()` is returned as that HTML, and an enum case is read as its value. A value with `resolveDisplayableValue()` is resolved up to twice, as PHP does. `e()` returns the `toHtml()` result unescaped, and any object with a `toHtml()` method counts.
 
 With `doubleEncode` set to `false`, an entity that PHP knows stays as it is, and one it does not know is escaped.
 

@@ -35,8 +35,8 @@ import { HTML_ENTITY_NAMES } from "./html-entities.js";
  * Determine if the given value is "blank".
  *
  * @param value - The value to test
- * @returns True for null, undefined, a whitespace-only string, an empty array, plain object, Map, Set or Countable,
- *   and a Stringable that trims to nothing
+ * @returns True for null, undefined, a string that PHP's trim() empties (not a non-breaking space), an empty array,
+ *   plain object, Map, Set or Countable, and a Stringable that trims to nothing
  *
  * @example
  * blank("  "); -> true
