@@ -53,6 +53,7 @@ probe(
 probe('e-invalid-utf8', "e(\"f\\xF8\\xF8 bar\")", fn () => e("f\xF8\xF8 bar"));
 probe('e-double-encodes', "e('& &amp; \"')", fn () => e('& &amp; "'));
 probe('e-keeps-entities', "e('& &amp; \"', false)", fn () => e('& &amp; "', false));
+probe('e-keeps-entities-markup', "e(\"<script>&amp;alert('x')</script>\", false)", fn () => e("<script>&amp;alert('x')</script>", false));
 probe('e-int', 'e(10)', fn () => e(10));
 probe('e-int-no-double-encode', 'e(0, false)', fn () => e(0, false));
 probe('e-float', 'e(1.5)', fn () => e(1.5));

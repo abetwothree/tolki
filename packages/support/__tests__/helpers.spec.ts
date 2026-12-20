@@ -403,9 +403,12 @@ describe("e", () => {
     });
 
     it("double encodes unless told otherwise", () => {
-        // docs/php-parity/Helpers/e.json, "e-double-encodes", "e-keeps-entities"
+        // docs/php-parity/Helpers/e.json, "e-double-encodes", "e-keeps-entities", "e-keeps-entities-markup"
         expect(e('& &amp; "')).toBe("&amp; &amp;amp; &quot;");
         expect(e('& &amp; "', false)).toBe("&amp; &amp; &quot;");
+        expect(e("<script>&amp;alert('x')</script>", false)).toBe(
+            "&lt;script&gt;&amp;alert(&#039;x&#039;)&lt;/script&gt;",
+        );
     });
 
     it("writes an integer as its digits", () => {

@@ -93,6 +93,11 @@
             "value": "&amp; &amp; &quot;"
         },
         {
+            "label": "e-keeps-entities-markup",
+            "php": "e(\"<script>&amp;alert('x')</script>\", false)",
+            "value": "&lt;script&gt;&amp;alert(&#039;x&#039;)&lt;/script&gt;"
+        },
+        {
             "label": "e-int",
             "php": "e(10)",
             "value": "10"
