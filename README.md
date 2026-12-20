@@ -88,9 +88,14 @@ Not sure which one fits your data? See [Choosing a package](https://tolki.abe.de
 
 ### Localization
 
+| Package                          | Description                                                           | npm                                                                                                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@tolki/lang`](./packages/lang) | Laravel's translator: placeholders, plural forms and dot-key lookups. | [![npm version](https://badge.fury.io/js/@tolki%2Flang.svg)](https://badge.fury.io/js/@tolki%2Flang) [![npm downloads](https://img.shields.io/npm/dm/@tolki/lang.svg)](https://www.npmjs.com/package/@tolki/lang) |
+
+### Helpers
+
 | Package                                | Description                                                            | npm                                                                                                                                                                                                                           |
 | -------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@tolki/lang`](./packages/lang)       | Laravel's translator: placeholders, plural forms and dot-key lookups.  | [![npm version](https://badge.fury.io/js/@tolki%2Flang.svg)](https://badge.fury.io/js/@tolki%2Flang) [![npm downloads](https://img.shields.io/npm/dm/@tolki/lang.svg)](https://www.npmjs.com/package/@tolki/lang)             |
 | [`@tolki/support`](./packages/support) | Laravel's global helpers such as `blank`, `filled`, `tap` and `retry`. | [![npm version](https://badge.fury.io/js/@tolki%2Fsupport.svg)](https://badge.fury.io/js/@tolki%2Fsupport) [![npm downloads](https://img.shields.io/npm/dm/@tolki/support.svg)](https://www.npmjs.com/package/@tolki/support) |
 
 ### TypeScript
