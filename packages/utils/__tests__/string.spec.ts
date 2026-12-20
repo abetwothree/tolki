@@ -122,4 +122,110 @@ describe("Utils", () => {
             expect(Utils.escapeWindowsShellArg("50% off")).toBe('"50% off"');
         });
     });
+
+    describe("phpTrim", () => {
+        // docs/php-parity/Php/trim.json, "trim-default-characters"
+        it("strips the characters PHP 8.6's trim() strips by default", () => {
+            expect(Utils.phpTrim(" \t\n\r\0\x0B\fa\f\x0B\0\r\n\t ")).toBe("a");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps U+00A0, U+FEFF, U+200B and U+0085, none of which PHP's trim() strips", () => {
+            const kept = String.fromCharCode(0xa0, 0xfeff, 0x200b);
+            const value = `${kept}a${String.fromCharCode(0x85)}`;
+
+            expect(Utils.phpTrim(value)).toBe(value);
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-all-whitespace"
+        it("keeps inner whitespace and empties an all-whitespace string", () => {
+            expect(Utils.phpTrim(" a b ")).toBe("a b");
+            expect(Utils.phpTrim(" \t\f")).toBe("");
+        });
+    });
+
+    describe("phpLtrim", () => {
+        // docs/php-parity/Php/trim.json, "ltrim-default-characters"
+        it("strips only the leading characters PHP 8.6's ltrim() strips by default", () => {
+            expect(Utils.phpLtrim(" \t\fa\f\t ")).toBe("a\f\t ");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps a leading U+00A0", () => {
+            const value = `${String.fromCharCode(0xa0)}a`;
+
+            expect(Utils.phpLtrim(value)).toBe(value);
+        });
+    });
+
+    describe("phpRtrim", () => {
+        // docs/php-parity/Php/trim.json, "rtrim-default-characters"
+        it("strips only the trailing characters PHP 8.6's rtrim() strips by default", () => {
+            expect(Utils.phpRtrim(" \t\fa\f\t ")).toBe(" \t\fa");
+        });
+
+        // docs/php-parity/Php/trim.json, "trim-keeps-unicode-spaces"
+        it("keeps a trailing U+00A0", () => {
+            const value = `a${String.fromCharCode(0xa0)}`;
+
+            expect(Utils.phpRtrim(value)).toBe(value);
+        });
+    });
+
+    describe("escapeHtml", () => {
+        // docs/php-parity/Php/htmlspecialchars.json, "htmlspecialchars-specials"
+        it("writes &, <, >, \" and ' as entities", () => {
+            expect(Utils.escapeHtml(`<a href="x">'&'</a>`)).toBe(
+                "&lt;a href=&quot;x&quot;&gt;&#039;&amp;&#039;&lt;/a&gt;",
+            );
+        });
+
+        // docs/php-parity/Php/htmlspecialchars.json, "htmlspecialchars-double-encodes-entities"
+        it("encodes an existing entity again", () => {
+            expect(Utils.escapeHtml("&amp;")).toBe("&amp;amp;");
+        });
+
+        // JS-only: the UTF-16 analogue of ENT_SUBSTITUTE's invalid UTF-8
+        it("replaces a lone surrogate with U+FFFD", () => {
+            expect(Utils.escapeHtml("\uD800A")).toBe("\uFFFDA");
+        });
+
+        it("replaces a lone surrogate at either end and keeps a valid pair", () => {
+            expect(Utils.escapeHtml("a\uD800")).toBe("a\uFFFD");
+            expect(Utils.escapeHtml("\uDC00a")).toBe("\uFFFDa");
+            expect(Utils.escapeHtml("\uD83D\uDE00")).toBe("\uD83D\uDE00");
+            expect(Utils.escapeHtml("\uD800\uD83D\uDE00\uDC00")).toBe(
+                "\uFFFD\uD83D\uDE00\uFFFD",
+            );
+            expect(Utils.escapeHtml("\uDC00\uDC00")).toBe("\uFFFD\uFFFD");
+        });
+
+        // JS-only: no PHP counterpart; toWellFormed() is the reference where Node has it
+        it.each([
+            ["a lone high surrogate", "\uD800", "\uFFFD"],
+            ["a lone low surrogate", "\uDC00", "\uFFFD"],
+            ["a reversed pair", "\uDC00\uD800", "\uFFFD\uFFFD"],
+            [
+                "a high surrogate before a valid pair",
+                "\uD800\uD83D\uDE00",
+                "\uFFFD\uD83D\uDE00",
+            ],
+            [
+                "a valid pair before a lone low surrogate",
+                "\uD83D\uDE00\uDC00",
+                "\uD83D\uDE00\uFFFD",
+            ],
+            [
+                "a trailing high surrogate",
+                "x\uD83D\uDE00\uD800",
+                "x\uD83D\uDE00\uFFFD",
+            ],
+        ])("handles %s", (_label, input, expected) => {
+            expect(Utils.escapeHtml(input)).toBe(expected);
+
+            if (typeof input.toWellFormed === "function") {
+                expect(Utils.escapeHtml(input)).toBe(input.toWellFormed());
+            }
+        });
+    });
 });

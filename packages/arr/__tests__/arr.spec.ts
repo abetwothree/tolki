@@ -1079,6 +1079,10 @@ describe("Arr", () => {
             expect(Arr.first([], null, "foo")).toBe("foo");
             expect(Arr.first([], null, () => "bar")).toBe("bar");
 
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+            expect(Arr.first([], null, Panel)).toBe(Panel);
+
             // Callback is null and array is not empty
             expect(Arr.first(data)).toBe(100);
 
@@ -4150,7 +4154,7 @@ describe("Arr", () => {
         });
 
         it("reads the item itself for a null key and takes a callable key whole", () => {
-            // EnumeratesValues.php:1142-1159 — a callable key is the predicate, and
+            // EnumeratesValues.php::operatorForWhere — a callable key is the predicate, and
             // `data_get($item, null)` answers the item.
             expect(Arr.contains([1, 2, 3], null, ">", 2)).toBe(true);
             expect(Arr.contains([1, 2, 3], null, ">", 9)).toBe(false);
@@ -4408,8 +4412,8 @@ describe("Arr", () => {
             });
         });
 
-        // arr already matches Collection.php:1195 (newInstance(array_replace(...))) and
-        // getArrayableItems(null) -> [] (EnumeratesValues.php:1125). obj was fixed to
+        // arr already matches Collection.php::replace (newInstance(array_replace(...))) and
+        // getArrayableItems(null) -> [] (EnumeratesValues.php::getArrayableItems). obj was fixed to
         // match here; these lock arr's side of the pair so it cannot drift back.
         it("does not mutate its argument", () => {
             const data = [1, 2];
@@ -7593,7 +7597,7 @@ describe("Arr", () => {
         });
 
         it("sorts descending using per-key directions", () => {
-            // Mirrors Collection::sortByDesc (Collection.php:1706-1716): every
+            // Mirrors Collection::sortByDesc (Collection.php::sortByDesc): every
             // descriptor's direction is forced to descending, overriding
             // whatever was specified — `["meta.key", true]`'s "ascending" is
             // discarded, not negated. With every key forced descending this

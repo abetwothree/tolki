@@ -91,6 +91,7 @@ import {
     compareValues,
     createSortSpecComparator,
     defineKey,
+    escapeHtml,
     hasOwnToString,
     InvalidArgumentException,
     isArray,
@@ -144,6 +145,7 @@ import {
     toPhpKeyString,
     typeOf,
     UnexpectedValueException,
+    value as resolveValue,
 } from "@tolki/utils";
 
 /**
@@ -2151,13 +2153,11 @@ export class Collection<
             ] as TValue;
         }
 
-        if (isFunction(value)) {
-            value = value();
-        }
+        const resolved = resolveValue(value);
 
-        this.putKey(key, value);
+        this.putKey(key, resolved);
 
-        return value;
+        return resolved;
     }
 
     /**
@@ -4487,7 +4487,7 @@ export class Collection<
         }
 
         // Laravel seeds this with a fresh stdClass, so only an ABSENT item can
-        // equal it and a stored null stays a found item (Collection.php:1525).
+        // equal it and a stored null stays a found item (Collection.php::firstOrFail).
         const placeholder = Symbol("firstOrFail");
 
         // `first` answers `| null` only for its no-default form; this call always hands
@@ -4568,7 +4568,7 @@ export class Collection<
      * The callback's third argument is the chunk built so far, as a collection, so `chunk.last()` works
      * exactly as it does in Laravel.
      *
-     * @see Collection::chunkWhile — `packages/collection/stubs/Collection.php:1564`, which delegates to
+     * @see Collection::chunkWhile — `packages/collection/stubs/Collection.php::chunkWhile`, which delegates to
      *      `LazyCollection::chunkWhile`.
      *
      * @param callback - Receives the value, its key and the chunk so far; return true to keep appending
@@ -4606,7 +4606,7 @@ export class Collection<
     /**
      * Chunk the collection into chunks by comparing adjacent values using the given key or callback.
      *
-     * @see EnumeratesValues::chunkBy — `packages/collection/stubs/EnumeratesValues.php:941`.
+     * @see EnumeratesValues::chunkBy — `packages/collection/stubs/EnumeratesValues.php::chunkBy`.
      *      Adjacent values compare with PHP's `==`, so `1` and `"1"` share a chunk.
      *
      * @param key - A path into each item, or a callback receiving the value and its key
@@ -7550,7 +7550,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = isFunction(value) ? value(this) : value;
+        const resolvedValue = resolveValue(value, this);
 
         if (!isPhpFalsy(resolvedValue)) {
             if (!isFunction(callback)) {
@@ -7596,7 +7596,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = isFunction(value) ? value(this) : value;
+        const resolvedValue = resolveValue(value, this);
 
         if (isPhpFalsy(resolvedValue)) {
             if (!isFunction(callback)) {
@@ -8766,21 +8766,6 @@ function isEnumDefinition(value: unknown): value is EnumDefinition<never> {
     return (
         isObject(value) && value["backed"] === true && isFunction(value["from"])
     );
-}
-
-/**
- * Escape HTML's special characters as Laravel's `e()` helper does, an existing entity included.
- *
- * @param value - The text to escape
- * @returns The text with &, <, >, " and ' written as HTML entities
- */
-function escapeHtml(value: string): string {
-    return value
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
 }
 
 /**

@@ -137,4 +137,11 @@ describe("Utils", () => {
         // Undefined
         expect(Utils.resolveDefault(undefined)).toBe(null);
     });
+
+    it("resolveDefault returns a class as is", () => {
+        // JS-only: PHP passes a class name string, and a JS class is the analog.
+        class Panel {}
+
+        expect(Utils.resolveDefault(Panel)).toBe(Panel);
+    });
 });

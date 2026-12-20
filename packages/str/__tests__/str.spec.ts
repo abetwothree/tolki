@@ -729,6 +729,15 @@ describe("Str tests", () => {
     });
 
     describe("excerpt", () => {
+        it("keeps U+FEFF in front of the phrase", () => {
+            const bom = String.fromCharCode(0xfeff);
+
+            // docs/php-parity/Str/excerpt.json, "excerpt-keeps-bom-before-phrase"
+            expect(Str.excerpt(`${bom}is my name`, "my", { radius: 10 })).toBe(
+                "...is my name",
+            );
+        });
+
         it("Laravel tests", () => {
             expect(
                 Str.excerpt("This is a beautiful morning", "beautiful", {
@@ -1281,6 +1290,80 @@ describe("Str tests", () => {
     });
 
     describe("limit", () => {
+        it("keeps U+00A0 at the cut", () => {
+            const nbsp = String.fromCharCode(0xa0);
+
+            // docs/php-parity/Str/limit.json, "limit-cut-keeps-nbsp"
+            expect(Str.limit(`ab${nbsp}cd`, 3)).toBe(`ab${nbsp}...`);
+        });
+
+        it("keeps U+FEFF at the cut", () => {
+            const bom = String.fromCharCode(0xfeff);
+
+            // docs/php-parity/Str/limit.json, "limit-cut-keeps-bom"
+            expect(Str.limit(`ab${bom}cd`, 3)).toBe(`ab${bom}...`);
+        });
+
+        it("trims a form feed at the cut", () => {
+            // docs/php-parity/Str/limit.json, "limit-cut-trims-form-feed"
+            expect(Str.limit("ab\fcd", 3)).toBe("ab...");
+        });
+
+        it("keeps a leading U+00A0 when preserving words", () => {
+            const nbsp = String.fromCharCode(0xa0);
+
+            // docs/php-parity/Str/limit.json, "limit-preserve-words-keeps-leading-nbsp"
+            expect(Str.limit(`${nbsp}hello world foo`, 8, "...", true)).toBe(
+                `${nbsp}hello...`,
+            );
+        });
+
+        it("keeps the word after a leading U+00A0 or U+FEFF when the cut holds no ASCII whitespace", () => {
+            const nbsp = String.fromCharCode(0xa0);
+            const bom = String.fromCharCode(0xfeff);
+
+            // docs/php-parity/Str/limit.json, "limit-preserve-words-leading-nbsp-no-space"
+            expect(Str.limit(`${nbsp}helloworld foo`, 8, "...", true)).toBe(
+                `${nbsp}hellowo...`,
+            );
+            // docs/php-parity/Str/limit.json, "limit-preserve-words-leading-bom-no-space"
+            expect(Str.limit(`${bom}helloworld foo`, 8, "...", true)).toBe(
+                `${bom}hellowo...`,
+            );
+        });
+
+        it("cuts back to ASCII whitespace when preserving words", () => {
+            // docs/php-parity/Str/limit.json, "limit-preserve-words-ascii-whitespace-breaks"
+            expect(Str.limit("hello world foo", 8, "...", true)).toBe(
+                "hello...",
+            );
+            expect(Str.limit("hello\tworld foo", 8, "...", true)).toBe(
+                "hello...",
+            );
+            expect(Str.limit("hello\vworld foo", 8, "...", true)).toBe(
+                "hello...",
+            );
+            expect(Str.limit("hello\fworld foo", 8, "...", true)).toBe(
+                "hello...",
+            );
+        });
+
+        it("does not cut back to a Unicode space when preserving words", () => {
+            const nbsp = String.fromCharCode(0xa0);
+            const ideographicSpace = String.fromCharCode(0x3000);
+
+            // docs/php-parity/Str/limit.json, "limit-preserve-words-unicode-space-no-break"
+            expect(Str.limit(`hello${nbsp}world foo`, 8, "...", true)).toBe(
+                `hello${nbsp}wo...`,
+            );
+            expect(
+                Str.limit(`hello${ideographicSpace}world foo`, 8, "...", true),
+            ).toBe(`hello${ideographicSpace}w...`);
+            expect(Str.limit(`ab cd${nbsp}efgh ij`, 8, "...", true)).toBe(
+                "ab...",
+            );
+        });
+
         it("reads a fractional negative limit as an int before it looks for a space", () => {
             // docs/php-parity/Str/limit.json, "limit-fractional-preserve-words"
             expect(Str.limit("ab cd ef", -2.5, "...", true)).toBe("ab...");
@@ -1368,6 +1451,15 @@ describe("Str tests", () => {
             );
         }, 2000);
 
+        it("stays fast when the cut holds only Unicode spaces", () => {
+            const run = `x${String.fromCharCode(0xa0)}`.repeat(50_000);
+
+            // docs/php-parity/Str/limit.json, "limit-preserve-words-unicode-space-run"
+            expect(Str.limit(`${run}${run}`, 100_000, "...", true)).toBe(
+                `${run}...`,
+            );
+        }, 2000);
+
         it("limit when value length equals limit", () => {
             // Exactly at limit returns unchanged
             expect(Str.limit("hello", 5)).toBe("hello");
@@ -1448,6 +1540,18 @@ describe("Str tests", () => {
     });
 
     describe("words", () => {
+        it("keeps U+FEFF at the cut", () => {
+            const bom = String.fromCharCode(0xfeff);
+
+            // docs/php-parity/Str/words.json, "words-keeps-bom"
+            expect(Str.words(`one${bom} two three`, 1)).toBe(`one${bom}...`);
+        });
+
+        it("trims a form feed at the cut", () => {
+            // docs/php-parity/Str/words.json, "words-trims-form-feed"
+            expect(Str.words("one\f two three", 1)).toBe("one...");
+        });
+
         it("Laravel Tests", () => {
             expect(Str.words("Taylor Otwell", 1)).toBe("Taylor...");
             expect(Str.words("Taylor Otwell", 1, "___")).toBe("Taylor___");

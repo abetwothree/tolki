@@ -1,0 +1,34 @@
+
+Analyzing file: packages/support/stubs/SupportHelpers.php
+
+Found 25 function(s):
+
+FUNCTION DECLARATIONS:
+  append_config($array) [line 23]
+  blank($value) [line 49]
+  class_basename($class) [line 85]
+  class_uses_recursive($class) [line 100]
+  e($value, $doubleEncode) [line 123]
+  env($key, $default) [line 149]
+  filled($value) [line 165]
+  fluent($value) [line 177]
+  literal($arguments) [line 189]
+  object_get($object, $key, $default) [line 210]
+  laravel_cloud() [line 232]
+  once($callback) [line 248]
+  optional($value, ?callable $callback) [line 270]
+  preg_replace_array($pattern, $replacements, $subject) [line 287]
+  retry($times, $callback, $sleepMilliseconds, $when) [line 309]
+  str($string) [line 354]
+  tap($value, $callback) [line 385]
+  throw_if($condition, $exception, $parameters) [line 413]
+  throw_unless($condition, $exception, $parameters) [line 447]
+  trait_uses_recursive($trait) [line 462]
+  transform($value, $callback, $default) [line 487]
+  windows_os() [line 505]
+  with($value, ?callable $callback) [line 522]
+
+METHOD DECLARATIONS:
+  public __call($method, $parameters) [line 359]
+  public __toString() [line 364]
+

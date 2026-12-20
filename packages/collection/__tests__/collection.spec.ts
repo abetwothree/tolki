@@ -3568,7 +3568,7 @@ describe("Collection", () => {
             expect(result.all()).toEqual([5, 10]);
         });
 
-        // Arr.php:378 defaults $depth to INF. Array- and object-backed Collections must
+        // Arr.php::flatten defaults $depth to INF. Array- and object-backed Collections must
         // agree, per the unison rule.
         it("flattens fully by default, either backing", () => {
             expect(
@@ -3874,6 +3874,16 @@ describe("Collection", () => {
     });
 
     describe("getOrPut", () => {
+        it("returns and stores a class as is", () => {
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+            const data = collect<Record<string, unknown>>({});
+
+            expect(data.get("x", Panel)).toBe(Panel);
+            expect(data.getOrPut("x", Panel)).toBe(Panel);
+            expect(data.all()).toEqual({ x: Panel });
+        });
+
         describe("Laravel tests", () => {
             it("test get or put", () => {
                 // CollectionTest::testGetOrPut
@@ -8172,7 +8182,7 @@ describe("Collection", () => {
             });
         });
 
-        // Arr.php:754 casts via (array) $keys, so a bare key and a null key both work
+        // Arr.php::only casts via (array) $keys, so a bare key and a null key both work
         // directly, not just spread via varargs. Array- and object-backed Collections
         // must agree, per the unison rule.
         it("accepts a single key and a null key, either backing", () => {
@@ -8499,6 +8509,26 @@ describe("Collection", () => {
                         email: "jessarcher@gmail.com",
                     },
                 ]);
+            });
+
+            it("test select preserves keys", () => {
+                const rows = [
+                    { id: 10, name: "Taylor" },
+                    { id: 20, name: "Jess" },
+                ];
+                // docs/php-parity/Collection/select.json, "select-preserves-keys-key-by"
+                expect(collect(rows).keyBy("id").select("name").all()).toEqual({
+                    10: { name: "Taylor" },
+                    20: { name: "Jess" },
+                });
+                // JS-only: filter() renumbers a list; PHP keeps key 1 (docs/vitepress/collections/differences.md).
+                // docs/php-parity/Collection/select.json, "select-preserves-keys-filter"
+                expect(
+                    collect(rows)
+                        .filter((item) => item.id === 20)
+                        .select("name")
+                        .all(),
+                ).toEqual([{ name: "Jess" }]);
             });
         });
 
@@ -10244,6 +10274,19 @@ describe("Collection", () => {
                     "You requested 4 items, but there are only 3 items available.",
                 );
             });
+
+            it("test random throws an exception using global function name", () => {
+                // docs/php-parity/Collection/random.json, "random-global-function-name-throws"
+                const data = collect([1, 2, 3]);
+                expect(() => {
+                    data.random("count");
+                }).toThrowError(InvalidArgumentException);
+                expect(() => {
+                    data.random("count");
+                }).toThrowError(
+                    "You requested count items, but there are only 3 items available.",
+                );
+            });
         });
 
         it("hands a count callback the collection and takes the count it answers", () => {
@@ -10468,7 +10511,7 @@ describe("Collection", () => {
         });
 
         it("replaces without mutating, either backing", () => {
-            // Collection.php:1195 ends in newInstance(...), so neither the array-backed
+            // Collection.php::replace ends in newInstance(...), so neither the array-backed
             // nor the object-backed source collection's items may change.
             const fromArray = new Collection([1, 2]);
             const fromObject = new Collection({ a: 1, b: 2 });
@@ -14816,7 +14859,7 @@ describe("Collection", () => {
         });
 
         it("splices to the end with a single argument, either backing", () => {
-            // PHP branches on func_num_args === 1 (Collection.php:1780) — the one-arg
+            // PHP branches on func_num_args === 1 (Collection.php::splice) — the one-arg
             // form removes offset -> end for both backings, not nothing.
             const fromArray = new Collection(["f", "z"]);
             const fromObject = new Collection({ foo: "f", baz: "z" });
@@ -19236,6 +19279,35 @@ describe("Collection", () => {
                 collect({ a: 1 }).whenNotEmpty(() => undefined),
                 "keyed",
             );
+        });
+    });
+
+    describe("when and unless with a class condition", () => {
+        // JS-only: PHP passes a class name string, and a JS class is the analog; it is a value, not a closure.
+        class Panel {}
+
+        it("when runs the callback with the class as the value", () => {
+            const seen: unknown[] = [];
+            const data = collect([1]);
+
+            expect(
+                data.when(Panel, (_collection, value) => {
+                    seen.push(value);
+                }),
+            ).toBe(data);
+            expect(seen).toEqual([Panel]);
+        });
+
+        it("unless skips the callback and returns the collection", () => {
+            const data = collect([1]);
+            let ran = false;
+
+            expect(
+                data.unless(Panel, () => {
+                    ran = true;
+                }),
+            ).toBe(data);
+            expect(ran).toBe(false);
         });
     });
 

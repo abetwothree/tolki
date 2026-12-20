@@ -83,13 +83,14 @@ export default defineConfig({
             {
                 text: "Utilities",
                 activeMatch:
-                    "^/(strings|numbers|arrays-objects|collections|localization)/",
+                    "^/(strings|numbers|arrays-objects|collections|localization|support)/",
                 items: [
                     { text: "Strings", link: "/strings/" },
                     { text: "Numbers", link: "/numbers/" },
                     { text: "Arrays & Objects", link: "/arrays-objects/" },
                     { text: "Collections", link: "/collections/" },
                     { text: "Localization", link: "/localization/" },
+                    { text: "Helpers", link: "/support/" },
                 ],
             },
             { text: "TS Types", link: "/typescript/" },
@@ -202,6 +203,19 @@ export default defineConfig({
                     {
                         text: "Differences from Laravel",
                         link: "/localization/differences",
+                    },
+                ],
+            },
+            {
+                text: "Helpers",
+                items: [
+                    {
+                        text: "Installation & Usage",
+                        link: "/support/",
+                    },
+                    {
+                        text: "Helpers List",
+                        link: "/support/helpers-list",
                     },
                 ],
             },

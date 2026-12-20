@@ -1,0 +1,323 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "retry-succeeds-after-failures",
+            "php": "retry(3, $callback, 100) with two failures",
+            "value": {
+                "value": 3,
+                "attempts": [
+                    1,
+                    2,
+                    3
+                ],
+                "sleeps": [
+                    100,
+                    100
+                ]
+            }
+        },
+        {
+            "label": "retry-rethrows-last-error",
+            "php": "retry(3, $callback, 100) always failing",
+            "value": {
+                "threw": "RuntimeException",
+                "message": "failed 3",
+                "attempts": [
+                    1,
+                    2,
+                    3
+                ],
+                "sleeps": [
+                    100,
+                    100
+                ]
+            }
+        },
+        {
+            "label": "retry-backoff-list",
+            "php": "retry([10, 20], $callback) with two failures",
+            "value": {
+                "value": 3,
+                "attempts": [
+                    1,
+                    2,
+                    3
+                ],
+                "sleeps": [
+                    10,
+                    20
+                ]
+            }
+        },
+        {
+            "label": "retry-backoff-list-exhausted",
+            "php": "retry([50, 100, 200], $callback) always failing",
+            "value": {
+                "threw": "RuntimeException",
+                "message": "failed 4",
+                "attempts": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "sleeps": [
+                    50,
+                    100,
+                    200
+                ]
+            }
+        },
+        {
+            "label": "retry-sleep-closure",
+            "php": "retry(3, $callback, fn ($attempt, $e) => $attempt * 10) with two failures",
+            "value": {
+                "value": 3,
+                "attempts": [
+                    1,
+                    2,
+                    3
+                ],
+                "sleeps": [
+                    10,
+                    20
+                ]
+            }
+        },
+        {
+            "label": "retry-sleep-closure-receives-error",
+            "php": "retry(2, $callback, $closure) records the attempt and error the sleep closure receives",
+            "value": [
+                [
+                    1,
+                    "failed 1"
+                ]
+            ]
+        },
+        {
+            "label": "retry-sleep-closure-zero",
+            "php": "retry(2, $callback, fn () => 0) with one failure",
+            "value": {
+                "value": 2,
+                "attempts": [
+                    1,
+                    2
+                ],
+                "sleeps": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "retry-when-true",
+            "php": "retry(2, $callback, 100, fn ($e) => true) with one failure",
+            "value": {
+                "value": 2,
+                "attempts": [
+                    1,
+                    2
+                ],
+                "sleeps": [
+                    100
+                ]
+            }
+        },
+        {
+            "label": "retry-when-false",
+            "php": "retry(3, $callback, 100, fn ($e) => false) with one failure",
+            "value": {
+                "threw": "RuntimeException",
+                "message": "failed 1",
+                "attempts": [
+                    1
+                ],
+                "sleeps": []
+            }
+        },
+        {
+            "label": "retry-when-receives-error",
+            "php": "retry(2, $callback, 100, $when) records the error the when callback receives",
+            "value": [
+                "failed 1"
+            ]
+        },
+        {
+            "label": "retry-fractional-times",
+            "php": "retry(2.5, $callback, 100) always failing",
+            "value": {
+                "threw": "RuntimeException",
+                "message": "failed 2",
+                "attempts": [
+                    1,
+                    2
+                ],
+                "sleeps": [
+                    100
+                ]
+            }
+        },
+        {
+            "label": "retry-zero-times",
+            "php": "retry(0, $callback, 100) always failing",
+            "value": {
+                "threw": "RuntimeException",
+                "message": "failed 1",
+                "attempts": [
+                    1
+                ],
+                "sleeps": []
+            }
+        },
+        {
+            "label": "retry-zero-times-succeeds",
+            "php": "retry(0, $callback, 100) with no failure",
+            "value": {
+                "value": 1,
+                "attempts": [
+                    1
+                ],
+                "sleeps": []
+            }
+        },
+        {
+            "label": "retry-zero-sleep",
+            "php": "retry(3, $callback, 0) with two failures",
+            "value": {
+                "value": 3,
+                "attempts": [
+                    1,
+                    2,
+                    3
+                ],
+                "sleeps": []
+            }
+        },
+        {
+            "label": "retry-throwable-base",
+            "php": "retry(2, $callback, 100) retries an Error, not only an Exception",
+            "value": {
+                "value": 2,
+                "attempts": [
+                    1,
+                    2
+                ],
+                "sleeps": [
+                    100
+                ]
+            }
+        },
+        {
+            "label": "retry-infinite-sleep",
+            "php": "retry(2, $callback, INF), retry(2, $callback, fn () => INF) and retry([INF], $callback) with one failure",
+            "value": {
+                "scalar": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'INF microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "closure": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'INF microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "backoff": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'INF microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "retry-nan-sleep",
+            "php": "retry(2, $callback, NAN), retry(2, $callback, fn () => NAN) and retry([NAN], $callback) with one failure",
+            "value": {
+                "scalar": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'NAN microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "closure": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'NAN microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "backoff": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'NAN microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "retry-negative-infinite-sleep",
+            "php": "retry(2, $callback, -INF), retry(2, $callback, fn () => -INF) and retry([-INF], $callback) with one failure",
+            "value": {
+                "scalar": {
+                    "value": 2,
+                    "attempts": [
+                        1,
+                        2
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "closure": {
+                    "value": 2,
+                    "attempts": [
+                        1,
+                        2
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "backoff": {
+                    "value": 2,
+                    "attempts": [
+                        1,
+                        2
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                }
+            }
+        }
+    ]
+}

@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Utils from "@tolki/utils";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
@@ -883,6 +885,109 @@ describe("Utils", () => {
             expect(matcher({ id: 1 })).toBe(false);
             expect(matcher("5")).toBe(true);
             expect(matcher("6")).toBe(false);
+        });
+    });
+
+    describe("phpArrayCount", () => {
+        it("counts what stands for a PHP array", () => {
+            expect(Utils.phpArrayCount([1, 2, 3])).toBe(3);
+            expect(Utils.phpArrayCount(new Map([["a", 1]]))).toBe(1);
+            expect(Utils.phpArrayCount(new Set([1, 2]))).toBe(2);
+            expect(Utils.phpArrayCount({ a: 1, b: 2 })).toBe(2);
+            expect(Utils.phpArrayCount([])).toBe(0);
+            expect(Utils.phpArrayCount({})).toBe(0);
+        });
+
+        it("returns undefined for anything else", () => {
+            expect(Utils.phpArrayCount(null)).toBeUndefined();
+            expect(Utils.phpArrayCount("abc")).toBeUndefined();
+            expect(Utils.phpArrayCount(new Date())).toBeUndefined();
+            expect(Utils.phpArrayCount(new (class A {})())).toBeUndefined();
+        });
+    });
+
+    describe("countableCount", () => {
+        it("returns the count of an object with a count method", () => {
+            class Basket {
+                count(): number {
+                    return 2;
+                }
+            }
+
+            expect(Utils.countableCount(new Basket())).toBe(2);
+            expect(Utils.countableCount({ count: () => 1 })).toBe(1);
+        });
+
+        it("returns undefined for anything else", () => {
+            const counted = Object.assign(() => 1, { count: () => 1 });
+
+            expect(Utils.countableCount({ count: 3 })).toBeUndefined();
+            expect(Utils.countableCount(null)).toBeUndefined();
+            expect(Utils.countableCount(new Map())).toBeUndefined();
+            expect(Utils.countableCount(counted)).toBeUndefined();
+        });
+
+        it("reads count once and calls it on the value", () => {
+            let reads = 0;
+            const value = {
+                get count() {
+                    const read = ++reads;
+
+                    return function (this: unknown) {
+                        return this === value ? read : -1;
+                    };
+                },
+            };
+
+            expect(Utils.countableCount(value)).toBe(1);
+            expect(reads).toBe(1);
+        });
+    });
+
+    describe("isClassConstructor", () => {
+        it("is true for a `class`", () => {
+            // JS-only: PHP has no callable-versus-class-name split to port.
+            const foreign = vm.runInNewContext("(class X {})") as unknown;
+
+            expect(Utils.isClassConstructor(class {})).toBe(true);
+            expect(Utils.isClassConstructor(class extends Error {})).toBe(true);
+            expect(Utils.isClassConstructor(foreign)).toBe(true);
+        });
+
+        it("is true for a minified class and one with a comment after the keyword", () => {
+            // JS-only: the source test must not rely on whitespace after the keyword.
+            const minified = vm.runInThisContext("(class{})") as unknown;
+            const commented = vm.runInThisContext(
+                "(class/*c*/X {})",
+            ) as unknown;
+
+            expect(Utils.isClassConstructor(minified)).toBe(true);
+            expect(Utils.isClassConstructor(commented)).toBe(true);
+        });
+
+        it("is false for a callable", () => {
+            // JS-only: each of these may be called, so none is a class.
+            const bound = class {}.bind(null);
+
+            expect(Utils.isClassConstructor(() => 1)).toBe(false);
+            expect(Utils.isClassConstructor(function () {})).toBe(false);
+            expect(Utils.isClassConstructor(async function () {})).toBe(false);
+            expect(Utils.isClassConstructor({ class() {} }.class)).toBe(false);
+            expect(Utils.isClassConstructor(bound)).toBe(false);
+        });
+
+        it("is false for a built-in constructor", () => {
+            // JS-only: built-ins are called, as `value(Array)` has always been.
+            expect(Utils.isClassConstructor(Map)).toBe(false);
+            expect(Utils.isClassConstructor(Date)).toBe(false);
+            expect(Utils.isClassConstructor(Array)).toBe(false);
+        });
+
+        it("is false for a non-function", () => {
+            // JS-only: only a function can be a class.
+            expect(Utils.isClassConstructor(null)).toBe(false);
+            expect(Utils.isClassConstructor("class A {}")).toBe(false);
+            expect(Utils.isClassConstructor({})).toBe(false);
         });
     });
 });

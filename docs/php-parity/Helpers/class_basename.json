@@ -1,0 +1,99 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "class-basename-namespaced",
+            "php": "class_basename('Foo\\\\Bar\\\\Baz')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-bare",
+            "php": "class_basename('Baz')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-leading-backslash",
+            "php": "class_basename('\\\\Baz')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-doubled-backslashes",
+            "php": "class_basename('\\\\\\\\Baz\\\\')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-trailing-backslash",
+            "php": "class_basename('\\\\Foo\\\\Bar\\\\Baz\\\\')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-mixed-slashes",
+            "php": "class_basename('\\\\Foo/Bar\\\\Baz/')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-forward-slashes",
+            "php": "class_basename('/Foo/Bar/Baz/')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-repeated-slashes",
+            "php": "class_basename('/Foo///Bar/Baz//')",
+            "value": "Baz"
+        },
+        {
+            "label": "class-basename-std-class",
+            "php": "class_basename(new stdClass())",
+            "value": "stdClass"
+        },
+        {
+            "label": "class-basename-namespaced-object",
+            "php": "class_basename(new SupportTestNamed())",
+            "value": "SupportTestNamed"
+        },
+        {
+            "label": "class-basename-int",
+            "php": "class_basename(1)",
+            "value": "1"
+        },
+        {
+            "label": "class-basename-digit-string",
+            "php": "class_basename('1')",
+            "value": "1"
+        },
+        {
+            "label": "class-basename-empty",
+            "php": "class_basename('')",
+            "value": ""
+        },
+        {
+            "label": "class-basename-one-backslash",
+            "php": "class_basename('\\\\')",
+            "value": ""
+        },
+        {
+            "label": "class-basename-two-backslashes",
+            "php": "class_basename('\\\\\\\\')",
+            "value": ""
+        },
+        {
+            "label": "class-basename-one-slash",
+            "php": "class_basename('/')",
+            "value": ""
+        },
+        {
+            "label": "class-basename-three-slashes",
+            "php": "class_basename('///')",
+            "value": ""
+        },
+        {
+            "label": "class-basename-dot-dot",
+            "php": "class_basename('\\\\Foo\\\\Bar\\\\Baz\\\\..\\\\')",
+            "value": ".."
+        }
+    ]
+}

@@ -18,10 +18,10 @@ import type {
     TranslationValue,
 } from "@tolki/types";
 import {
+    countableCount,
     defineKey,
     InvalidArgumentException,
     isArray,
-    isFunction,
     isMap,
     isNull,
     isPhpFalsy,
@@ -124,10 +124,10 @@ function countOf(number: ChoiceNumber): number {
         return number;
     }
 
-    const counter: unknown = Reflect.get(number, "count");
+    const counted = countableCount(number);
 
-    if (isFunction<() => number>(counter)) {
-        return Reflect.apply(counter, number, []);
+    if (counted !== undefined) {
+        return counted;
     }
 
     return Object.keys(number).length;
@@ -810,12 +810,22 @@ export class Translator<TLines extends LangLines = LangLines> {
      *
      * @param key - The key being chosen
      * @param locale - The requested locale, the default locale when empty
-     * @returns The locale when it has the key, otherwise the fallback locale, which may be null
+     * @returns The first of the locale and the locales determineLocalesUsing gives that has the key,
+     * otherwise the fallback locale, which may be null
      */
     #localeForChoice(key: string, locale: string | null): string | null {
         const resolved = this.#resolveLocale(locale);
 
-        return this.hasForLocale(key, resolved) ? resolved : this.#fallback;
+        for (const candidate of new Set([
+            resolved,
+            ...this.#localeArray(resolved),
+        ])) {
+            if (this.hasForLocale(key, candidate)) {
+                return candidate;
+            }
+        }
+
+        return this.#fallback;
     }
 
     /**

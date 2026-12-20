@@ -1,0 +1,39 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "value-closure",
+            "php": "value(fn () => 'foo')",
+            "value": "foo"
+        },
+        {
+            "label": "value-scalar",
+            "php": "value('foo')",
+            "value": "foo"
+        },
+        {
+            "label": "value-null",
+            "php": "value(null)",
+            "value": null
+        },
+        {
+            "label": "value-closure-args",
+            "php": "value(fn ($a, $b) => $a.$b, 'x', 'y')",
+            "value": "xy"
+        },
+        {
+            "label": "value-string-callable-not-called",
+            "php": "value('strlen')",
+            "value": "strlen"
+        },
+        {
+            "label": "value-invokable-object-not-called",
+            "php": "get_class(value(new SupportTestInvokable))",
+            "value": "SupportTestInvokable"
+        }
+    ]
+}

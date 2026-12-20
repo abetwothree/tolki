@@ -1,0 +1,19 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.46.0-8-g6e22a17133"
+    },
+    "probes": [
+        {
+            "label": "words-keeps-bom",
+            "php": "Str::words(\"one\\u{FEFF} two three\", 1)",
+            "value": "one\ufeff..."
+        },
+        {
+            "label": "words-trims-form-feed",
+            "php": "Str::words(\"one\\f two three\", 1)",
+            "value": "one..."
+        }
+    ]
+}

@@ -1,7 +1,8 @@
 {
     "meta": {
-        "php": "8.5.9",
-        "laravel": "v13.39.0-43-gb20bf7f442"
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.46.0-8-g6e22a17133"
     },
     "probes": [
         {
@@ -73,7 +74,7 @@
             "label": "D1d unshift spread string-keyed",
             "php": "$c = new Collection(['b' => 2]); $c->unshift(...['a' => 1]); $c->all()",
             "threw": "ArgumentCountError",
-            "message": "array_unshift() does not accept unknown named parameters"
+            "message": "Internal function array_unshift() does not accept named variadic arguments"
         },
         {
             "label": "D1e unshift int-keyed item overlapping",

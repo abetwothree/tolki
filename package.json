@@ -63,6 +63,7 @@
         "@tolki/obj": "workspace:^",
         "@tolki/path": "workspace:^",
         "@tolki/str": "workspace:^",
+        "@tolki/support": "workspace:^",
         "@tolki/types": "workspace:^",
         "@tolki/utils": "workspace:^",
         "@types/lodash": "^4.17.27",

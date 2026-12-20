@@ -1,0 +1,111 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "throw-if-exception-object",
+            "php": "throw_if(true, new LogicException)",
+            "threw": "LogicException",
+            "message": ""
+        },
+        {
+            "label": "throw-if-default",
+            "php": "throw_if(true)",
+            "threw": "RuntimeException",
+            "message": ""
+        },
+        {
+            "label": "throw-if-message",
+            "php": "throw_if(true, 'test')",
+            "threw": "RuntimeException",
+            "message": "test"
+        },
+        {
+            "label": "throw-if-class-message",
+            "php": "throw_if(true, LogicException::class, 'test')",
+            "threw": "LogicException",
+            "message": "test"
+        },
+        {
+            "label": "throw-if-closure",
+            "php": "throw_if(true, fn (): Exception => new Exception('test'))",
+            "threw": "Exception",
+            "message": "test"
+        },
+        {
+            "label": "throw-if-closure-params",
+            "php": "throw_if(true, fn (string $message): Exception => new Exception($message), 'test')",
+            "threw": "Exception",
+            "message": "test"
+        },
+        {
+            "label": "throw-if-closure-class-string",
+            "php": "throw_if(true, fn () => Exception::class, 'test')",
+            "threw": "Exception",
+            "message": "test"
+        },
+        {
+            "label": "throw-if-closure-message-string",
+            "php": "throw_if(true, fn () => 'text')",
+            "threw": "RuntimeException",
+            "message": "text"
+        },
+        {
+            "label": "throw-if-runtime-class-message",
+            "php": "throw_if(true, RuntimeException::class, 'Test Message')",
+            "threw": "RuntimeException",
+            "message": "Test Message"
+        },
+        {
+            "label": "throw-if-false",
+            "php": "throw_if(false, 'x')",
+            "value": false
+        },
+        {
+            "label": "throw-if-zero-string",
+            "php": "throw_if('0', 'x')",
+            "value": "0"
+        },
+        {
+            "label": "throw-if-empty-string",
+            "php": "throw_if('', 'x')",
+            "value": ""
+        },
+        {
+            "label": "throw-if-zero-float",
+            "php": "throw_if(0.0, 'x')",
+            "value": 0
+        },
+        {
+            "label": "throw-if-empty-array",
+            "php": "throw_if([], 'x')",
+            "value": []
+        },
+        {
+            "label": "throw-if-null",
+            "php": "throw_if(null, 'x')",
+            "value": null
+        },
+        {
+            "label": "throw-if-false-string",
+            "php": "throw_if('false', 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        },
+        {
+            "label": "throw-if-array-zero",
+            "php": "throw_if([0], 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        },
+        {
+            "label": "throw-if-object",
+            "php": "throw_if(new stdClass, 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        }
+    ]
+}

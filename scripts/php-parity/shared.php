@@ -13,6 +13,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Number;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 use Illuminate\Tests\Support\TestArrayableObject;
@@ -35,7 +36,7 @@ function nums(): array
 
 /**
  * `Arr::push()` takes `$array` by reference AND returns `Arr::set()`'s value,
- * which is the INNERMOST container for a dotted key (Arr.php:1072). The port
+ * which is the INNERMOST container for a dotted key (Arr.php::push). The port
  * returns the whole array, so `after` is the row the TypeScript pins.
  */
 function pushed(array $array, string|int|null $key, mixed ...$values): array
@@ -657,4 +658,117 @@ function numberSpelling(int|float $number): string
         $number === -0.0 && fdiv(1, $number) < 0 => '-0',
         default => (string) json_encode($number),
     };
+}
+
+/** An object with `__invoke()`, which `value()` returns as is because only a Closure counts. */
+class SupportTestInvokable
+{
+    public function __invoke(): string
+    {
+        return 'called';
+    }
+}
+
+/** A Countable with no `__toString()`, so `blank()` can only decide it by its count. */
+class SupportTestCountable implements Countable
+{
+    public function __construct(private int $count) {}
+
+    public function count(): int
+    {
+        return $this->count;
+    }
+}
+
+/** A class with only `__toString()`, which PHP turns into a Stringable on its own. */
+class SupportTestToString
+{
+    public function __construct(private string $text) {}
+
+    public function __toString(): string
+    {
+        return $this->text;
+    }
+}
+
+enum SupportTestEnum: string
+{
+    case A = 'a';
+}
+
+enum SupportTestMarkupEnum: string
+{
+    case Bold = '<b>';
+}
+
+enum SupportTestIntEnum: int
+{
+    case Admin = 1;
+}
+
+/** An Htmlable whose `toHtml()` answers a fixed value, which `e()` returns unescaped. */
+class SupportTestHtmlable implements \Illuminate\Contracts\Support\Htmlable
+{
+    public function __construct(private ?string $html) {}
+
+    public function toHtml()
+    {
+        return $this->html;
+    }
+}
+
+/** A DeferringDisplayableValue that resolves to a fixed value, which `e()` then escapes. */
+class SupportTestDeferring implements \Illuminate\Contracts\Support\DeferringDisplayableValue
+{
+    public function __construct(private mixed $value) {}
+
+    public function resolveDisplayableValue()
+    {
+        return $this->value;
+    }
+}
+
+/** A fluent setter for `tap()`, whose proxy forwards the call and returns the object. */
+class SupportTestNamed
+{
+    public ?string $name = null;
+
+    public function setName(string $name): static
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+}
+
+/** Runs `retry()` with sleeping faked, and reports the outcome, the attempts seen and each sleep in milliseconds. */
+function retryProbe(callable $retry, int $failures, string $error = RuntimeException::class): array
+{
+    $sleeps = [];
+    $attempts = [];
+
+    Sleep::fake();
+    Sleep::whenFakingSleep(function ($duration) use (&$sleeps): void {
+        $sleeps[] = intdiv((int) $duration->totalMicroseconds, 1000);
+    });
+
+    $callback = function (int $attempt) use (&$attempts, $failures, $error): int {
+        $attempts[] = $attempt;
+
+        if ($attempt <= $failures) {
+            throw new $error("failed {$attempt}");
+        }
+
+        return $attempt;
+    };
+
+    try {
+        $outcome = ['value' => $retry($callback)];
+    } catch (Throwable $e) {
+        $outcome = ['threw' => get_class($e), 'message' => $e->getMessage()];
+    } finally {
+        Sleep::fake(false);
+    }
+
+    return $outcome + ['attempts' => $attempts, 'sleeps' => $sleeps];
 }
