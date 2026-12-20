@@ -1712,6 +1712,16 @@ describe("Stringable basic delegation", () => {
     });
 
     describe("when & unless", () => {
+        it("treats a class passed as the condition as a value", () => {
+            // JS-only: PHP passes a class name string, and a JS class is the analog; it is a value, not a closure.
+            class Panel {}
+
+            expect(Str.of("x").when(Panel, (_s, value) => value)).toBe(Panel);
+            expect(Str.of("x").unless(Panel, () => "ran")).toBeInstanceOf(
+                Stringable,
+            );
+        });
+
         it("when executes callback on truthy and default on falsy", () => {
             const s = Str.of("hello");
             const truthy = s.when(true, (inst) => inst.upper());
