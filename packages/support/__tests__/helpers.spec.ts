@@ -649,7 +649,7 @@ describe("pregReplaceArray", () => {
         ).toBe("A B");
     });
 
-    it("starts from the first value of a partly consumed iterator", () => {
+    it("reads an advanced iterator's array from its first value", () => {
         // JS-only: a JavaScript array has no internal pointer; docs/php-parity/Helpers/preg_replace_array.json,
         // "preg-replace-array-pointer-not-at-start" is the nearest case, read here with an iterator already advanced
         const names = ["Taylor", "Otwell"];
@@ -827,6 +827,7 @@ describe("retry", () => {
         const outcome = await run(1, (cb) => retry(2, cb, () => 0));
 
         // docs/php-parity/Helpers/retry.json, "retry-sleep-closure-zero"
+        // JS-only: PHP calls usleep(0) for a closure that answers 0, while the port skips the timer
         expect(outcome).toMatchObject({
             value: 2,
             attempts: [1, 2],

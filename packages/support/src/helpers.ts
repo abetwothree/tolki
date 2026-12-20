@@ -421,7 +421,7 @@ export async function retry<TValue>(
                 );
             }
 
-            // A zero wait skips the timer, as PHP's falsy sleep skips usleep.
+            // A zero wait skips the timer: PHP skips a falsy sleep, but calls usleep(0) for a closure answering 0.
             // An endless count still yields once, or a callback that always throws would starve the event loop.
             if (duration > 0 || remaining === Infinity) {
                 await wait(duration);
