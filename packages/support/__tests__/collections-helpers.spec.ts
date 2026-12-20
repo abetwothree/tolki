@@ -125,5 +125,6 @@ describe("when with a class", () => {
 
         expect(when(true, Panel)).toBe(Panel);
         expect(when(false, null, Panel)).toBe(Panel);
+        expect(when(Panel, "a")).toBe("a");
     });
 });

@@ -22,6 +22,7 @@ import {
     throwIf,
     throwUnless,
     transform,
+    value,
     when,
     withValue,
 } from "../src/index.js";
@@ -175,6 +176,16 @@ describe("when", () => {
 
     it("returns the union for an unknown condition", () => {
         expectTypeOf(when(u, 1, "a")).toEqualTypeOf<number | string>();
+    });
+});
+
+describe("a class", () => {
+    class Panel {}
+
+    it("is typed as the class by value() and when()", () => {
+        expectTypeOf(value(Panel)).toEqualTypeOf<typeof Panel>();
+        expectTypeOf(when(true, Panel)).toEqualTypeOf<typeof Panel>();
+        expectTypeOf(when(true, Panel)).not.toEqualTypeOf<Panel>();
     });
 });
 

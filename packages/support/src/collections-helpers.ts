@@ -1,5 +1,5 @@
 import type { PhpFalsy, ResolvedDefault } from "@tolki/types";
-import { isFunction, isPhpFalsy, value as resolveValue } from "@tolki/utils";
+import { isPhpFalsy, value as resolveValue } from "@tolki/utils";
 
 export { value } from "@tolki/utils";
 
@@ -73,7 +73,7 @@ export function when<TValue, TDefault>(
     value: Resolvable<TValue>,
     defaultValue?: Resolvable<TDefault>,
 ): TValue | TDefault | ResolvedDefault<TDefault> | null {
-    const resolved = isFunction(condition) ? condition() : condition;
+    const resolved = resolveValue(condition);
 
     if (!isPhpFalsy(resolved)) {
         return resolveValue(value, resolved);
