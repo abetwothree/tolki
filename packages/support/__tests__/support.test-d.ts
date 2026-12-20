@@ -435,6 +435,27 @@ enum StrEnum {
 declare const numEnum: NumEnum;
 declare const strEnum: StrEnum;
 
+class ValidationError extends Error {
+    constructor(field: string) {
+        super(field);
+    }
+}
+
+class HttpError extends Error {
+    constructor(status: number) {
+        super(String(status));
+    }
+}
+
+// Inference from an overloaded constructor sees only its last signature.
+declare class CodedError extends Error {
+    constructor(message: string);
+    constructor(code: number, message: string);
+}
+
+declare const maybeMessage: string | undefined;
+declare const messageOrClass: string | typeof RangeError;
+
 type USD = number & { readonly currency: "USD" };
 type Label = string & { readonly label: true };
 
@@ -566,6 +587,91 @@ describe("throwIf", () => {
 
         expectTypeOf(check).toBeFunction();
     });
+
+    it("checks the extra arguments against the error class or the function", () => {
+        function check(): void {
+            // @ts-expect-error the function needs its field
+            throwIf(u, (field: string) => new ValidationError(field));
+            // @ts-expect-error HttpError takes a number
+            throwIf(u, HttpError, "404");
+            // @ts-expect-error a message takes no extra arguments
+            throwIf(u, "message", 1);
+            // @ts-expect-error an error takes no extra arguments
+            throwIf(u, new Error("x"), 1);
+            throwIf(u, (field: string) => new ValidationError(field), "email");
+            throwIf(u, Error, "m");
+            throwIf(u, TypeError, "m", { cause: u });
+            throwIf(u);
+            throwIf(u, "message");
+            throwIf(u, new Error("x"));
+            throwIf(true, ValidationError, "bad");
+        }
+
+        function generic<E extends Error>(cls: new (m: string) => E): void {
+            throwIf(u, cls, "m");
+        }
+
+        expectTypeOf(check).toBeFunction();
+        expectTypeOf(generic).toBeFunction();
+    });
+
+    it("types a function's parameters from the extra arguments", () => {
+        function check(): void {
+            throwIf(
+                u,
+                (field) => {
+                    expectTypeOf(field).toEqualTypeOf<string>();
+
+                    return new ValidationError(field);
+                },
+                "email",
+            );
+            throwIf(u, () => HttpError, 404);
+            // @ts-expect-error the class the function answers takes a number
+            throwIf(u, () => HttpError, "404");
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("accepts each constructor of an overloaded class", () => {
+        function check(): void {
+            throwIf(u, CodedError, "m");
+            throwIf(u, CodedError, 404, "m");
+            // @ts-expect-error no constructor takes a string and then a number
+            throwIf(u, CodedError, "m", 404);
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("accepts a union of exceptions that take no extra arguments", () => {
+        function check(): void {
+            throwIf(u, maybeMessage);
+            throwIf(u, messageOrClass);
+            // @ts-expect-error a message takes no extra arguments
+            throwIf(u, messageOrClass, "m");
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("narrows with an error class or a function", () => {
+        function check(): void {
+            throwIf(err, HttpError, 404);
+            expectTypeOf(err).toEqualTypeOf<"" | "0" | null>();
+            expectTypeOf(err).not.toEqualTypeOf<string | null>();
+        }
+
+        function checkFunction(): void {
+            throwIf(num, (field: string) => new ValidationError(field), "x");
+            expectTypeOf(num).toEqualTypeOf<0 | null>();
+            expectTypeOf(num).not.toEqualTypeOf<number | null>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+        expectTypeOf(checkFunction).toBeFunction();
+    });
 });
 
 describe("throwUnless", () => {
@@ -628,6 +734,123 @@ describe("throwUnless", () => {
         }
 
         expectTypeOf(check).toBeFunction();
+    });
+
+    it("checks the extra arguments against the error class or the function", () => {
+        function check(): void {
+            // @ts-expect-error the function needs its field
+            throwUnless(u, (field: string) => new ValidationError(field));
+            // @ts-expect-error HttpError takes a number
+            throwUnless(u, HttpError, "404");
+            // @ts-expect-error a message takes no extra arguments
+            throwUnless(u, "message", 1);
+            // @ts-expect-error an error takes no extra arguments
+            throwUnless(u, new Error("x"), 1);
+            // @ts-expect-error HttpError takes a number, for a boolean condition too
+            throwUnless(flag, HttpError, "404");
+            // @ts-expect-error a message takes no extra arguments, for a boolean condition too
+            throwUnless(flag, "message", 1);
+            throwUnless(
+                u,
+                (field: string) => new ValidationError(field),
+                "email",
+            );
+            throwUnless(u, Error, "m");
+            throwUnless(u, TypeError, "m", { cause: u });
+            throwUnless(u);
+            throwUnless(u, "message");
+            throwUnless(u, new Error("x"));
+            throwUnless(false, ValidationError, "bad");
+        }
+
+        function generic<E extends Error>(cls: new (m: string) => E): void {
+            throwUnless(u, cls, "m");
+        }
+
+        expectTypeOf(check).toBeFunction();
+        expectTypeOf(generic).toBeFunction();
+    });
+
+    it("types a function's parameters from the extra arguments", () => {
+        function check(): void {
+            throwUnless(
+                flag,
+                (field) => {
+                    expectTypeOf(field).toEqualTypeOf<string>();
+
+                    return new ValidationError(field);
+                },
+                "email",
+            );
+            throwUnless(
+                u,
+                (field) => {
+                    expectTypeOf(field).toEqualTypeOf<string>();
+
+                    return new ValidationError(field);
+                },
+                "email",
+            );
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("accepts each constructor of an overloaded class", () => {
+        function check(): void {
+            throwUnless(u, CodedError, "m");
+            throwUnless(u, CodedError, 404, "m");
+            // @ts-expect-error no constructor takes a string and then a number
+            throwUnless(u, CodedError, "m", 404);
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("accepts a union of exceptions that take no extra arguments", () => {
+        function check(): void {
+            throwUnless(u, maybeMessage);
+            throwUnless(flag, messageOrClass);
+            // @ts-expect-error a message takes no extra arguments
+            throwUnless(u, messageOrClass, "m");
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("narrows the operands of a comparison with every kind of exception", () => {
+        function withMessage(): void {
+            throwUnless(user !== null, "No user");
+            expectTypeOf(user).toEqualTypeOf<{ name: string }>();
+            expectTypeOf(user).not.toEqualTypeOf<{ name: string } | null>();
+        }
+
+        function withClass(): void {
+            throwUnless(user !== null, HttpError, 404);
+            expectTypeOf(user).toEqualTypeOf<{ name: string }>();
+            expectTypeOf(user).not.toEqualTypeOf<{ name: string } | null>();
+        }
+
+        function withFunction(): void {
+            throwUnless(
+                user !== null,
+                (field: string) => new ValidationError(field),
+                "x",
+            );
+            expectTypeOf(user).toEqualTypeOf<{ name: string }>();
+            expectTypeOf(user).not.toEqualTypeOf<{ name: string } | null>();
+        }
+
+        function withNarrowedValue(): void {
+            throwUnless(num, HttpError, 404);
+            expectTypeOf(num).toEqualTypeOf<number>();
+            expectTypeOf(num).not.toEqualTypeOf<number | null>();
+        }
+
+        expectTypeOf(withMessage).toBeFunction();
+        expectTypeOf(withClass).toBeFunction();
+        expectTypeOf(withFunction).toBeFunction();
+        expectTypeOf(withNarrowedValue).toBeFunction();
     });
 });
 

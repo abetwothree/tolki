@@ -476,6 +476,25 @@ export function tap<TValue>(
  */
 export function throwIf<T>(
     condition: T,
+    // Every kind that takes no parameters, as TypeScript never splits a union such as `string | typeof RangeError`.
+    exception?: ThrowIfException<[]>,
+): asserts condition is T & PhpFalsyNarrow<T>;
+// The function comes before the class so an untyped parameter takes its type from the arguments. NoInfer reads P
+// from the arguments alone, as inference from an overloaded constructor would see only its last signature.
+export function throwIf<T, P extends unknown[]>(
+    condition: T,
+    exception: (
+        ...parameters: NoInfer<P>
+    ) => Error | string | ErrorClass<NoInfer<P>>,
+    ...parameters: P
+): asserts condition is T & PhpFalsyNarrow<T>;
+export function throwIf<T, P extends unknown[]>(
+    condition: T,
+    exception: ErrorClass<NoInfer<P>>,
+    ...parameters: P
+): asserts condition is T & PhpFalsyNarrow<T>;
+export function throwIf<T>(
+    condition: T,
     exception: ThrowIfException = RuntimeException,
     ...parameters: unknown[]
 ): asserts condition is T & PhpFalsyNarrow<T> {
@@ -503,13 +522,36 @@ export function throwIf<T>(
  */
 export function throwUnless(
     condition: boolean,
-    exception?: ThrowIfException,
-    ...parameters: unknown[]
+    exception?: ThrowIfException<[]>,
+): asserts condition;
+// Ordered and typed as throwIf's overloads, for the same reasons.
+export function throwUnless<P extends unknown[]>(
+    condition: boolean,
+    exception: (
+        ...parameters: NoInfer<P>
+    ) => Error | string | ErrorClass<NoInfer<P>>,
+    ...parameters: P
+): asserts condition;
+export function throwUnless<P extends unknown[]>(
+    condition: boolean,
+    exception: ErrorClass<NoInfer<P>>,
+    ...parameters: P
 ): asserts condition;
 export function throwUnless<T>(
     condition: T,
-    exception?: ThrowIfException,
-    ...parameters: unknown[]
+    exception?: ThrowIfException<[]>,
+): asserts condition is T & PhpTruthyNarrow<T>;
+export function throwUnless<T, P extends unknown[]>(
+    condition: T,
+    exception: (
+        ...parameters: NoInfer<P>
+    ) => Error | string | ErrorClass<NoInfer<P>>,
+    ...parameters: P
+): asserts condition is T & PhpTruthyNarrow<T>;
+export function throwUnless<T, P extends unknown[]>(
+    condition: T,
+    exception: ErrorClass<NoInfer<P>>,
+    ...parameters: P
 ): asserts condition is T & PhpTruthyNarrow<T>;
 export function throwUnless<T>(
     condition: T,
