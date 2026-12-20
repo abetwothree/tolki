@@ -1,5 +1,19 @@
 # @tolki/obj
 
+## 1.0.4
+
+### Patch Changes
+
+- 3292e45: `get()`, `first()`, `last()` and `pull()` return a class passed as the default rather than calling it, as Laravel returns a class name.
+- Updated dependencies [080a709]
+- Updated dependencies [080a709]
+- Updated dependencies [c202d6a]
+- Updated dependencies [7509882]
+- Updated dependencies [7509882]
+  - @tolki/str@1.10.0
+  - @tolki/utils@1.8.0
+  - @tolki/types@1.14.0
+
 ## 1.0.3
 
 ### Patch Changes

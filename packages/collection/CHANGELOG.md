@@ -1,5 +1,18 @@
 # @tolki/collection
 
+## 1.0.5
+
+### Patch Changes
+
+- 3292e45: `get()`, `first()`, `last()`, `pull()`, `value()` and `getOrPut()` return a class passed as the default rather than calling it, as Laravel returns a class name. `when()` and `unless()` treat a class passed as the condition as a value.
+- Updated dependencies [080a709]
+- Updated dependencies [3292e45]
+- Updated dependencies [7509882]
+- Updated dependencies [7509882]
+  - @tolki/utils@1.8.0
+  - @tolki/data@1.0.5
+  - @tolki/types@1.14.0
+
 ## 1.0.4
 
 ### Patch Changes
