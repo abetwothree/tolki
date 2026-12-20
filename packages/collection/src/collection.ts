@@ -7550,7 +7550,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = isFunction(value) ? value(this) : value;
+        const resolvedValue = resolveValue(value, this);
 
         if (!isPhpFalsy(resolvedValue)) {
             if (!isFunction(callback)) {
@@ -7596,7 +7596,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = isFunction(value) ? value(this) : value;
+        const resolvedValue = resolveValue(value, this);
 
         if (isPhpFalsy(resolvedValue)) {
             if (!isFunction(callback)) {

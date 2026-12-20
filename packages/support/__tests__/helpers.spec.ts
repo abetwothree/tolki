@@ -1312,7 +1312,7 @@ function thrownBy(run: () => void): unknown {
 
 describe("throwIf", () => {
     it("constructs a class that implements Error without extending it", () => {
-        // JS-only: a native class is constructed, whatever it extends.
+        // JS-only: a `class` is constructed, whatever it extends.
         class ShapeError implements Error {
             name = "ShapeError";
 
@@ -1557,7 +1557,7 @@ describe("throwUnless", () => {
 });
 
 describe("transform", () => {
-    it("returns a native class default as is", () => {
+    it("returns a `class` default as is", () => {
         // JS-only: Laravel passes a class name through; a class is a value, not a callback.
         class Panel {}
 

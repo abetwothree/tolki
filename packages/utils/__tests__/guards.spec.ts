@@ -945,7 +945,7 @@ describe("Utils", () => {
     });
 
     describe("isClassConstructor", () => {
-        it("is true for a native class", () => {
+        it("is true for a `class`", () => {
             // JS-only: PHP has no callable-versus-class-name split to port.
             const foreign = vm.runInNewContext("(class X {})") as unknown;
 

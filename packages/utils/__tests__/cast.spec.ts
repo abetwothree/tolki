@@ -509,7 +509,7 @@ describe("Utils", () => {
             expect(Utils.value(String)).toBe("");
         });
 
-        it("returns a native class as is", () => {
+        it("returns a `class` as is", () => {
             // JS-only: Laravel passes a class name through value(); the class is its JavaScript equivalent.
             class Panel {}
 

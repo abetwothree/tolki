@@ -119,7 +119,7 @@ describe("when", () => {
 });
 
 describe("when with a class", () => {
-    it("returns a native class as is", () => {
+    it("returns a `class` as is", () => {
         // JS-only: Laravel passes a class name through; a class is a value, not a callback.
         class Panel {}
 
