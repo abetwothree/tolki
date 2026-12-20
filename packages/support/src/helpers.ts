@@ -116,7 +116,8 @@ export function classBasename(value: string | object): string {
     return path.slice(path.lastIndexOf("/", end - 1) + 1, end);
 }
 
-const ENTITY = /&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);/g;
+const ENTITY =
+    /&(?:#[xX](?:0[xX])?[0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);/g;
 
 /**
  * Determine if `htmlspecialchars` leaves the given entity alone when it is not double encoding.
@@ -285,6 +286,8 @@ export function optional<TValue, TReturn>(
 
 /**
  * Replace a given pattern with each value in the array sequentially.
+ *
+ * After an empty match PCRE retries a non-empty match at the same place, while JavaScript moves on.
  *
  * @param pattern - The pattern; its flags are kept and `g` is added, so a sticky `y` pattern stops at the first gap
  * @param replacements - The values, cast as PHP casts them; a match past the last one becomes ""

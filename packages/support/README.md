@@ -132,7 +132,7 @@ classBasename(Counter);
 
 #### e
 
-Encode the HTML special characters of a value: `&`, `<`, `>`, `"` and `'`. `null` and `undefined` give `""`. A number is turned into text as PHP does, so `1e25` is `"1.0E+25"`. An object with `toHtml()` is returned as that HTML, and an enum case is read as its value. A value with `resolveDisplayableValue()` is resolved up to twice, as PHP does. `e()` returns the `toHtml()` result unescaped, and any object with a `toHtml()` method counts.
+Encode the HTML special characters of a value: `&`, `<`, `>`, `"` and `'`. `null` and `undefined` give `""`. A number is turned into text as PHP does, so `1e25` is `"1.0E+25"`. Any object with a `toHtml()` method is returned as that HTML, unescaped, and an enum case is read as its value. A value with `resolveDisplayableValue()` is resolved up to twice, as PHP does.
 
 With `doubleEncode` set to `false`, an entity that PHP knows stays as it is, and one it does not know is escaped.
 
@@ -205,7 +205,7 @@ optional(null, (n) => n * 2);
 
 #### pregReplaceArray
 
-Replace each match of a pattern with the next value of an array, in order. A match past the last value becomes `""`. Values are turned into text as PHP does. A replacement is used as written, so `$&` and `$1` are not expanded. A hole in a sparse array is skipped.
+Replace each match of a pattern with the next value of an array, in order. A match past the last value becomes `""`. Values are turned into text as PHP does. A replacement is used as written, so `$&` and `$1` are not expanded. A hole in a sparse array is skipped. After an empty match, PCRE retries a non-empty match at the same place, while JavaScript moves on, so a pattern that can match empty may replace differently.
 
 The pattern's flags are kept, and `g` is added. A sticky `y` pattern stops at the first gap between matches.
 

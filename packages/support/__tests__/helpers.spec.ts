@@ -468,6 +468,12 @@ describe("e", () => {
             "&#65 ;",
             "&#+65;",
             "&AMP;",
+            "&#x0x41;",
+            "&#X0X41;",
+            "&#x0x10FFFF;",
+            "&#x0x;",
+            "&#x00x41;",
+            "&#x0x110000;",
         ];
         const expected = [
             "&amp;",
@@ -502,6 +508,12 @@ describe("e", () => {
             "&amp;#65 ;",
             "&amp;#+65;",
             "&amp;AMP;",
+            "&#x0x41;",
+            "&#X0X41;",
+            "&#x0x10FFFF;",
+            "&amp;#x0x;",
+            "&amp;#x00x41;",
+            "&amp;#x0x110000;",
         ];
 
         expect(inputs.map((input) => e(input, false))).toEqual(expected);
