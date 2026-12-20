@@ -348,7 +348,7 @@ async function wait(milliseconds: number): Promise<void> {
  * @throws The last error once the attempts are spent, or the first error `when` refuses
  * @throws RangeError When `times` is NaN, or finite and above `Number.MAX_SAFE_INTEGER`, which would never stop
  *   retrying
- * @throws RangeError When a wait is `Infinity` or NaN, as Laravel throws for `INF` and `NAN`
+ * @throws RangeError When a wait is, or converts to, `Infinity` or NaN, as Laravel throws for `INF` and `NAN`
  *
  * @example
  * await retry(3, (attempt) => fetchUser(attempt), 100); -> the user, after up to 3 attempts
@@ -409,12 +409,12 @@ export async function retry<TValue>(
             // Laravel's Sleep throws on an INF or NAN wait; here it would never settle or silently skip.
             if (milliseconds === Infinity || Number.isNaN(milliseconds)) {
                 throw new RangeError(
-                    `retry() needs a finite wait, not ${String(duration)}.`,
+                    `retry() needs a finite wait, not ${milliseconds}.`,
                     { cause: error },
                 );
             }
 
-            // A zero or negative wait skips the timer; PHP still calls usleep(0) for -INF or a closure answering 0.
+            // A zero or negative wait skips the timer; PHP still sleeps 0 for a negative wait or a closure answering 0.
             // An endless count still yields once, or a callback that always throws would starve the event loop.
             if (milliseconds > 0 || remaining === Infinity) {
                 await wait(milliseconds);

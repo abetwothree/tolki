@@ -871,17 +871,36 @@ describe("retry", () => {
                 throw new Error("failed");
             });
             const wait = text as unknown as number;
-            const when = vi.fn(() => true);
 
-            await expect(retry(2, fail, wait, when)).rejects.toThrow(
+            await expect(retry(2, fail, wait)).rejects.toThrow(RangeError);
+            await expect(retry([wait], fail)).rejects.toThrow(RangeError);
+            await expect(retry(2, fail, () => wait)).rejects.toThrow(
                 RangeError,
             );
-            await expect(retry([wait], fail, 0, when)).rejects.toThrow(
-                RangeError,
+        },
+    );
+
+    // JS-only: Laravel's errors for these waits do not chain the callback's error; the port keeps it as the cause.
+    it.each([
+        ["a string", "abc", "NaN"],
+        ["an object", { valueOf: () => Infinity }, "Infinity"],
+    ])(
+        "names the number %s wait converts to and keeps the callback's error",
+        async (_name, raw, shown) => {
+            const failure = new Error("failed");
+            const error: unknown = await retry(
+                2,
+                () => {
+                    throw failure;
+                },
+                raw as unknown as number,
+            ).catch((caught: unknown) => caught);
+
+            expect(error).toBeInstanceOf(RangeError);
+            expect((error as RangeError).message).toBe(
+                `retry() needs a finite wait, not ${shown}.`,
             );
-            await expect(retry(2, fail, () => wait, when)).rejects.toThrow(
-                RangeError,
-            );
+            expect((error as RangeError).cause).toBe(failure);
         },
     );
 
@@ -898,16 +917,10 @@ describe("retry", () => {
         });
     });
 
-    it.each([
-        [
-            "a number",
-            (cb: (attempt: number) => number) => retry(2, cb, -Infinity),
-        ],
-        [
-            "a function",
-            (cb: (attempt: number) => number) => retry(2, cb, () => -Infinity),
-        ],
-        ["a list", (cb: (attempt: number) => number) => retry([-Infinity], cb)],
+    it.each<[string, Parameters<typeof run>[1]]>([
+        ["a number", (cb) => retry(2, cb, -Infinity)],
+        ["a function", (cb) => retry(2, cb, () => -Infinity)],
+        ["a list", (cb) => retry([-Infinity], cb)],
     ])(
         "treats a wait of -Infinity from %s as no wait",
         async (_name, start) => {
