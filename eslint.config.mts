@@ -24,6 +24,7 @@ export default defineConfig([
             ".agents/**",
             ".claude/**",
             ".github/**",
+            "docs/superpowers/**",
         ],
     },
     {
