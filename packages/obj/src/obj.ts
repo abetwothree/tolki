@@ -102,6 +102,7 @@ import {
     readMapKey,
     reindexIntegerKeys,
     renumberPhpIntegerKeys,
+    resolveDefault,
     resolvePadLength,
     resolveSliceRange,
     resolveSpliceRange,
@@ -1712,24 +1713,16 @@ export function first<
     callback?: ((value: TValue, key: TKey) => unknown) | null,
     defaultValue?: TFirstDefault | (() => TFirstDefault),
 ): TValue | TFirstDefault | null {
-    const resolveDefault = (): TFirstDefault | null => {
-        if (isUndefined(defaultValue)) {
-            return null;
-        }
-
-        return resolveValue(defaultValue);
-    };
-
     const entries = searchedEntries<TValue, TKey>(data);
 
     if (isNull(entries)) {
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     // No callback: just return first value if it exists.
     if (!callback) {
         if (entries.length === 0) {
-            return resolveDefault();
+            return resolveDefault(defaultValue);
         }
 
         return entries[0]?.[1] as TValue;
@@ -1741,7 +1734,7 @@ export function first<
         }
     }
 
-    return resolveDefault();
+    return resolveDefault(defaultValue);
 }
 
 /**
@@ -1816,24 +1809,16 @@ export function last<
     callback?: ((value: TValue, key: TKey) => unknown) | null,
     defaultValue?: TDefault | (() => TDefault),
 ): TValue | TDefault | null {
-    const resolveDefault = (): TDefault | null => {
-        if (isUndefined(defaultValue)) {
-            return null;
-        }
-
-        return resolveValue(defaultValue);
-    };
-
     const entries = searchedEntries<TValue, TKey>(data);
 
     if (isNull(entries)) {
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     // No predicate case
     if (!isFunction(callback)) {
         if (entries.length === 0) {
-            return resolveDefault();
+            return resolveDefault(defaultValue);
         }
 
         return entries[entries.length - 1]?.[1] as TValue;
@@ -1852,7 +1837,7 @@ export function last<
         }
     }
 
-    return found ? (candidate as TValue) : resolveDefault();
+    return found ? (candidate as TValue) : resolveDefault(defaultValue);
 }
 
 /**
@@ -4141,24 +4126,20 @@ export function pull<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): { value: TValue | TDefault | null; data: Record<string, unknown> } {
-    const resolveDefault = (): TDefault | null => {
-        return resolveValue(defaultValue);
-    };
-
     if (!accessible(data)) {
-        return { value: resolveDefault(), data: {} };
+        return { value: resolveDefault(defaultValue), data: {} };
     }
 
     if (isNull(key)) {
         const original = { ...(rootRecord(data) as Record<string, unknown>) };
-        return { value: resolveDefault(), data: original };
+        return { value: resolveDefault(defaultValue), data: original };
     }
 
     const obj = rootRecord(data) as Record<string, unknown>;
     const value = getObjectValue(obj, key);
 
     if (isNull(value)) {
-        return { value: resolveDefault(), data: { ...obj } };
+        return { value: resolveDefault(defaultValue), data: { ...obj } };
     }
 
     const updated = forget(obj, key);
