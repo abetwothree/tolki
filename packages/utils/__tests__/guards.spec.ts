@@ -886,6 +886,24 @@ describe("Utils", () => {
         });
     });
 
+    describe("phpArrayCount", () => {
+        it("counts what stands for a PHP array", () => {
+            expect(Utils.phpArrayCount([1, 2, 3])).toBe(3);
+            expect(Utils.phpArrayCount(new Map([["a", 1]]))).toBe(1);
+            expect(Utils.phpArrayCount(new Set([1, 2]))).toBe(2);
+            expect(Utils.phpArrayCount({ a: 1, b: 2 })).toBe(2);
+            expect(Utils.phpArrayCount([])).toBe(0);
+            expect(Utils.phpArrayCount({})).toBe(0);
+        });
+
+        it("returns undefined for anything else", () => {
+            expect(Utils.phpArrayCount(null)).toBeUndefined();
+            expect(Utils.phpArrayCount("abc")).toBeUndefined();
+            expect(Utils.phpArrayCount(new Date())).toBeUndefined();
+            expect(Utils.phpArrayCount(new (class A {})())).toBeUndefined();
+        });
+    });
+
     describe("countableCount", () => {
         it("returns the count of an object with a count method", () => {
             class Basket {

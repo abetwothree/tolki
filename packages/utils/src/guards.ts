@@ -588,6 +588,32 @@ export function isTruthy(value: unknown): boolean {
 }
 
 /**
+ * Count a value that stands for a PHP array: an array, a Map, a Set or a plain object.
+ *
+ * @param value - The value to count
+ * @returns The number of entries, or undefined when the value does not stand for a PHP array
+ *
+ * @example
+ *
+ * phpArrayCount([1, 2]); -> 2
+ * phpArrayCount(new Map()); -> 0
+ * phpArrayCount(new Date()); -> undefined
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function phpArrayCount(value: unknown): number | undefined {
+    if (isArray(value)) {
+        return value.length;
+    }
+
+    // A Map or a Set stands in for a PHP array here, so only its entries decide.
+    if (isMap(value) || isSet(value)) {
+        return value.size;
+    }
+
+    return isPlainObject(value) ? Object.keys(value).length : undefined;
+}
+
+/**
  * Determine whether a value is falsy the way PHP's `array_filter()` (no
  * callback) treats it — PHP's own truthiness, not JS's.
  *
@@ -618,21 +644,8 @@ export function isPhpFalsy(value: unknown): boolean {
         return true;
     }
 
-    if (isArray(value)) {
-        return value.length === 0;
-    }
-
-    // A Map or a Set stands in for a PHP array here, so only its entries decide.
-    if (isMap(value) || isSet(value)) {
-        return value.size === 0;
-    }
-
-    // Every PHP object is truthy; a plain object models an array, which is falsy when empty.
-    if (isPlainObject(value)) {
-        return Object.keys(value).length === 0;
-    }
-
-    return false;
+    // Every PHP object is truthy; only an empty value that stands for a PHP array is falsy.
+    return phpArrayCount(value) === 0;
 }
 
 /**

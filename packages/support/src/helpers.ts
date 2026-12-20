@@ -14,14 +14,11 @@ import {
     countableCount,
     escapeHtml,
     hasOwnToString,
-    isArray,
     isEnumCase,
     isFunction,
-    isMap,
     isObject,
     isPhpFalsy,
-    isPlainObject,
-    isSet,
+    phpArrayCount,
     phpStringCast,
     phpTrim,
     value as resolveValue,
@@ -60,19 +57,7 @@ export function blank<T>(value: T): value is T & BlankNarrow<T> {
         return false;
     }
 
-    if (isArray(value)) {
-        return value.length === 0;
-    }
-
-    if (isMap(value) || isSet(value)) {
-        return value.size === 0;
-    }
-
-    if (isPlainObject(value)) {
-        return Object.keys(value).length === 0;
-    }
-
-    const counted = countableCount(value);
+    const counted = phpArrayCount(value) ?? countableCount(value);
 
     if (counted !== undefined) {
         return counted === 0;
