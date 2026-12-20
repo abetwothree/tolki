@@ -834,6 +834,33 @@ describe("retry", () => {
         });
     });
 
+    // JS-only: PHP throws from Carbon on the wait; the port throws a RangeError before any timer.
+    it.each([
+        ["Infinity", Infinity, "retry-infinite-sleep"],
+        ["NaN", Number.NaN, "retry-nan-sleep"],
+    ])("rejects a %s wait with a RangeError", async (_name, wait) => {
+        const fail = vi.fn(() => {
+            throw new Error("failed");
+        });
+
+        // docs/php-parity/Helpers/retry.json, "retry-infinite-sleep" and "retry-nan-sleep"
+        await expect(retry(2, fail, wait)).rejects.toThrow(RangeError);
+        await expect(retry([wait], fail)).rejects.toThrow(RangeError);
+        await expect(retry(2, fail, () => wait)).rejects.toThrow(RangeError);
+        expect(fail).toHaveBeenCalledTimes(3);
+    });
+
+    it("treats a wait of -Infinity as no wait", async () => {
+        const outcome = await run(1, (cb) => retry(2, cb, -Infinity));
+
+        // docs/php-parity/Helpers/retry.json, "retry-negative-infinite-sleep"
+        expect(outcome).toMatchObject({
+            value: 2,
+            attempts: [1, 2],
+            delays: [],
+        });
+    });
+
     it("retries when the when callback agrees", async () => {
         const outcome = await run(1, (cb) => retry(2, cb, 100, () => true));
 

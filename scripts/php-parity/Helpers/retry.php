@@ -108,4 +108,27 @@ probe(
     fn () => retryProbe(fn ($callback) => retry(2, $callback, 100), 1, Error::class),
 );
 
+foreach (['infinite' => 'INF', 'nan' => 'NAN'] as $name => $constant) {
+    $wait = constant($constant);
+
+    probe(
+        "retry-{$name}-sleep",
+        "retry(2, \$callback, {$constant}), retry(2, \$callback, fn () => {$constant}) and retry([{$constant}], \$callback) with one failure",
+        fn () => [
+            'scalar' => retryProbe(fn ($callback) => retry(2, $callback, $wait), 1),
+            'closure' => retryProbe(fn ($callback) => retry(2, $callback, fn () => $wait), 1),
+            'backoff' => retryProbe(fn ($callback) => retry([$wait], $callback), 1),
+        ],
+    );
+}
+probe(
+    'retry-negative-infinite-sleep',
+    'retry(2, $callback, -INF), retry(2, $callback, fn () => -INF) and retry([-INF], $callback) with one failure',
+    fn () => [
+        'scalar' => retryProbe(fn ($callback) => retry(2, $callback, -INF), 1),
+        'closure' => retryProbe(fn ($callback) => retry(2, $callback, fn () => -INF), 1),
+        'backoff' => retryProbe(fn ($callback) => retry([-INF], $callback), 1),
+    ],
+);
+
 emit();

@@ -210,6 +210,114 @@
                     100
                 ]
             }
+        },
+        {
+            "label": "retry-infinite-sleep",
+            "php": "retry(2, $callback, INF), retry(2, $callback, fn () => INF) and retry([INF], $callback) with one failure",
+            "value": {
+                "scalar": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'INF microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "closure": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'INF microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "backoff": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'INF microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "retry-nan-sleep",
+            "php": "retry(2, $callback, NAN), retry(2, $callback, fn () => NAN) and retry([NAN], $callback) with one failure",
+            "value": {
+                "scalar": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'NAN microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "closure": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'NAN microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "backoff": {
+                    "threw": "Carbon\\Exceptions\\InvalidFormatException",
+                    "message": "Could not create interval from: 'NAN microseconds'",
+                    "attempts": [
+                        1
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "retry-negative-infinite-sleep",
+            "php": "retry(2, $callback, -INF), retry(2, $callback, fn () => -INF) and retry([-INF], $callback) with one failure",
+            "value": {
+                "scalar": {
+                    "value": 2,
+                    "attempts": [
+                        1,
+                        2
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "closure": {
+                    "value": 2,
+                    "attempts": [
+                        1,
+                        2
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                },
+                "backoff": {
+                    "value": 2,
+                    "attempts": [
+                        1,
+                        2
+                    ],
+                    "sleeps": [
+                        0
+                    ]
+                }
+            }
         }
     ]
 }
