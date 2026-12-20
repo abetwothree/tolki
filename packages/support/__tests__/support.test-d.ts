@@ -7,6 +7,8 @@ import type {
     Htmlable,
     PhpFalsyNarrow,
     PhpTruthyNarrow,
+    ThrowIfException,
+    ThrowIfFactory,
 } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
@@ -459,6 +461,15 @@ declare class CodedError extends Error {
     constructor(code: number, message: string);
 }
 
+// An overloaded constructor and factory whose parameters are literal-typed.
+declare class KindCodeError extends Error {
+    constructor(kind: "a" | "b");
+    constructor(code: number, kind: "a" | "b");
+}
+declare function makeKindError(kind: "a" | "b"): Error;
+declare function makeKindError(code: number, kind: "a" | "b"): Error;
+declare const wideText: string;
+
 declare const maybeMessage: string | undefined;
 declare const messageOrClass: string | typeof RangeError;
 
@@ -646,8 +657,49 @@ describe("throwIf", () => {
             throwIf(u, (k: "a" | "b") => new KindError(k), "a");
             // @ts-expect-error "z" is not a kind
             throwIf(u, KindError, "z");
+            throwIf(u, () => KindError, "a");
+            throwIf(u, KindCodeError, "a");
+            throwIf(u, makeKindError, "a");
+            // @ts-expect-error "z" is not a kind
+            throwIf(u, () => KindError, "z");
+            // @ts-expect-error "z" is not a kind
+            throwIf(u, KindCodeError, "z");
+            // @ts-expect-error "z" is not a kind
+            throwIf(u, makeKindError, "z");
+            // @ts-expect-error a wide string is not a kind
+            throwIf(u, () => KindError, wideText);
         }
 
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("forwards a factory and its parameters from a generic wrapper", () => {
+        function ensure<P extends unknown[]>(
+            condition: unknown,
+            exception: ThrowIfFactory<P>,
+            ...parameters: P
+        ): void {
+            throwIf(condition, exception, ...parameters);
+            throwUnless(condition, exception, ...parameters);
+        }
+
+        function ensureAny(
+            condition: unknown,
+            exception: ThrowIfException<[number]>,
+            status: number,
+        ): void {
+            // @ts-expect-error a message or an Error takes no parameters, so the full union cannot be forwarded
+            throwIf(condition, exception, status);
+        }
+
+        function check(): void {
+            ensure(u, HttpError, 404);
+            // @ts-expect-error HttpError takes a number
+            ensure(u, HttpError, "404");
+        }
+
+        expectTypeOf(ensure).toBeFunction();
+        expectTypeOf(ensureAny).toBeFunction();
         expectTypeOf(check).toBeFunction();
     });
 
@@ -823,6 +875,28 @@ describe("throwUnless", () => {
             throwUnless(u, KindError, "z");
             // @ts-expect-error "z" is not a kind, for a boolean condition too
             throwUnless(flag, KindError, "z");
+            throwUnless(u, () => KindError, "a");
+            throwUnless(u, KindCodeError, "a");
+            throwUnless(u, makeKindError, "a");
+            // @ts-expect-error "z" is not a kind
+            throwUnless(u, () => KindError, "z");
+            // @ts-expect-error "z" is not a kind
+            throwUnless(u, KindCodeError, "z");
+            // @ts-expect-error "z" is not a kind
+            throwUnless(u, makeKindError, "z");
+            // @ts-expect-error a wide string is not a kind
+            throwUnless(u, () => KindError, wideText);
+            throwUnless(flag, () => KindError, "a");
+            throwUnless(flag, KindCodeError, "a");
+            throwUnless(flag, makeKindError, "a");
+            // @ts-expect-error "z" is not a kind
+            throwUnless(flag, () => KindError, "z");
+            // @ts-expect-error "z" is not a kind
+            throwUnless(flag, KindCodeError, "z");
+            // @ts-expect-error "z" is not a kind
+            throwUnless(flag, makeKindError, "z");
+            // @ts-expect-error a wide string is not a kind
+            throwUnless(flag, () => KindError, wideText);
         }
 
         expectTypeOf(check).toBeFunction();

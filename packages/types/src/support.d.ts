@@ -114,6 +114,14 @@ export type ThrowIfException<P extends unknown[] = never[]> =
     | ErrorClass<P>
     | ((...parameters: P) => Error | string | ErrorClass<P>);
 
+/**
+ * The class-or-function half of `ThrowIfException`, which a wrapper can forward to `throwIf` and `throwUnless` with
+ * its parameters `P`. A message or an `Error` takes no parameters, so it is left out of this type.
+ */
+export type ThrowIfFactory<P extends unknown[] = never[]> =
+    | ErrorClass<P>
+    | ((...parameters: P) => Error | string | ErrorClass<NoInfer<P>>);
+
 /** An object that renders itself as HTML, which `e()` returns without escaping. */
 export interface Htmlable {
     toHtml(): string | null;

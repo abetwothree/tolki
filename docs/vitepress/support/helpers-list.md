@@ -291,7 +291,7 @@ counter.count;
 
 ### throwIf
 
-Throw the given exception if the condition is true. The exception is an error, a message, an error class, or a function that returns one of them. A class is constructed with the extra arguments, and a function is called with them. TypeScript checks the extra arguments against the class's constructor or the function's parameters. With no exception, it throws a `RuntimeException`.
+Throw the given exception if the condition is true. The exception is an error, a message, an error class, or a function that returns one of them. A class is constructed with the extra arguments, and a function is called with them. TypeScript checks the extra arguments against the class's constructor or the function's parameters; a message or an `Error` takes none, so TypeScript rejects extra arguments that Laravel would ignore. With no exception, it throws a `RuntimeException`.
 
 It is a TypeScript assertion function, but it narrows only a variable passed directly: after `throwIf(user)`, `user` is falsy. A comparison such as `throwIf(user === null)` narrows nothing. To narrow a comparison, use [throwUnless](#throwunless) with the opposite test.
 
