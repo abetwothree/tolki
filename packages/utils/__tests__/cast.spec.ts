@@ -497,6 +497,11 @@ describe("Utils", () => {
             expect(Utils.value(null)).toBeNull();
         });
 
+        it("returns a string as is, even one naming a function", () => {
+            // docs/php-parity/Helpers/value.json, "value-string-callable-not-called"
+            expect(Utils.value("strlen")).toBe("strlen");
+        });
+
         it("passes the extra arguments to the function", () => {
             // docs/php-parity/Helpers/value.json, "value-closure-args"
             expect(Utils.value((a: string, b: string) => a + b, "x", "y")).toBe(
