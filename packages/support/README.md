@@ -359,7 +359,7 @@ throwUnless("Taylor", "No user");
 
 #### transform
 
-Transform the value with the callback if it is filled, as [filled](#filled) reads it. Otherwise return the default, or `null` when there is none. The default can be a function that receives the value. An omitted or `undefined` default gives `null`. A class written with the `class` keyword, passed as the default, is returned as is rather than called, as Laravel passes a class name through. A built-in constructor such as `Map` or `Date` is still called.
+Transform the value with the callback if it is filled, as [filled](#filled) reads it. Otherwise return the default, or `null` when there is none. The default can be a function that receives the value. An omitted or `undefined` default gives `null`. A class written with the `class` keyword, passed as the default, is returned as is rather than called, as Laravel passes a class name through. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
 
 Laravel: [`transform()`](https://laravel.com/docs/helpers#method-transform) <!-- docs/php-parity/Helpers/transform.json, "transform-filled", "transform-zero", "transform-null", "transform-empty-array-default" -->
 
@@ -388,7 +388,7 @@ transform(null, (n) => n * 2);
 
 #### value
 
-Return the value, or call it if it is a function and return the result. Extra arguments go to the function and are ignored for any other value. A class written with the `class` keyword is returned as is rather than called, as Laravel passes a class name through. A built-in constructor such as `Map` or `Date` is still called.
+Return the value, or call it if it is a function and return the result. Extra arguments go to the function and are ignored for any other value. A class written with the `class` keyword is returned as is rather than called, as Laravel passes a class name through. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
 
 Laravel: [`value()`](https://laravel.com/docs/helpers#method-value) <!-- docs/php-parity/Helpers/value.json, "value-closure", "value-scalar", "value-closure-args" -->
 
@@ -410,7 +410,7 @@ value("Taylor", "ignored");
 
 #### when
 
-Return the value if the condition is true, otherwise the default, or `null` when there is none. An omitted or `undefined` default gives `null`. The condition, the value and the default can each be a function. A condition function is called first, and its result is passed to the value and default functions. A class written with the `class` keyword is returned as is rather than called, as Laravel passes a class name through. A built-in constructor such as `Map` or `Date` is still called.
+Return the value if the condition is true, otherwise the default, or `null` when there is none. An omitted or `undefined` default gives `null`. The condition, the value and the default can each be a function. A condition function is called first, and its result is passed to the value and default functions. A class written with the `class` keyword is returned as is rather than called, as Laravel passes a class name through. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
 
 Laravel: [`when()`](https://laravel.com/docs/helpers#method-when) <!-- docs/php-parity/Helpers/when.json, "when-true", "when-false-default", "when-zero-string", "when-closure-condition-passed" -->
 
