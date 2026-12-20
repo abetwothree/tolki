@@ -226,7 +226,7 @@ describe("tap", () => {
             typeof value | undefined
         >();
         // @ts-expect-error a property that is not a method is not on the proxy
-        tap(value).id;
+        void tap(value).id;
     });
 
     it("returns the value for a callback", () => {
