@@ -1043,7 +1043,7 @@ describe("tap", () => {
             unknown
         >;
 
-        // JS-only: PHP's proxy has no property reads, only __call()
+        // JS-only: PHP's proxy also exposes its public $target; this one reads every non-method key as undefined
         expect(proxy["name"]).toBeUndefined();
         expect(proxy["missing"]).toBeUndefined();
     });
