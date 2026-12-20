@@ -470,6 +470,21 @@ declare function makeKindError(kind: "a" | "b"): Error;
 declare function makeKindError(code: number, kind: "a" | "b"): Error;
 declare const wideText: string;
 
+// Array parameters: `const P` reads a literal as a readonly tuple, which a mutable array parameter rejects.
+declare class TagsError extends Error {
+    constructor(tags: string[]);
+    constructor(code: number, tags: string[]);
+}
+declare class OneTagError extends Error {
+    constructor(tags: string[]);
+}
+declare function makeTagsError(tags: string[]): Error;
+declare function makeTagsError(code: number, tags: string[]): Error;
+declare class ItemsError extends Error {
+    constructor(options: { items: string[] });
+    constructor(code: number, options: { items: string[] });
+}
+
 declare const maybeMessage: string | undefined;
 declare const messageOrClass: string | typeof RangeError;
 
@@ -668,6 +683,21 @@ describe("throwIf", () => {
             throwIf(u, makeKindError, "z");
             // @ts-expect-error a wide string is not a kind
             throwIf(u, () => KindError, wideText);
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("accepts an array literal through the fallback", () => {
+        function check(): void {
+            throwIf(u, TagsError, ["a"]);
+            throwIf(u, () => OneTagError, ["a"]);
+            throwIf(u, makeTagsError, ["a"]);
+            throwIf(u, ItemsError, { items: ["a"] });
+            // @ts-expect-error a number list is not a tag list
+            throwIf(u, TagsError, [1]);
+            // @ts-expect-error a wide string is not a tag list
+            throwIf(u, () => OneTagError, wideText);
         }
 
         expectTypeOf(check).toBeFunction();
@@ -897,6 +927,29 @@ describe("throwUnless", () => {
             throwUnless(flag, makeKindError, "z");
             // @ts-expect-error a wide string is not a kind
             throwUnless(flag, () => KindError, wideText);
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("accepts an array literal through the fallback", () => {
+        function check(): void {
+            throwUnless(u, TagsError, ["a"]);
+            throwUnless(u, () => OneTagError, ["a"]);
+            throwUnless(u, makeTagsError, ["a"]);
+            throwUnless(u, ItemsError, { items: ["a"] });
+            // @ts-expect-error a number list is not a tag list
+            throwUnless(u, TagsError, [1]);
+            // @ts-expect-error a wide string is not a tag list
+            throwUnless(u, () => OneTagError, wideText);
+            throwUnless(flag, TagsError, ["a"]);
+            throwUnless(flag, () => OneTagError, ["a"]);
+            throwUnless(flag, makeTagsError, ["a"]);
+            throwUnless(flag, ItemsError, { items: ["a"] });
+            // @ts-expect-error a number list is not a tag list
+            throwUnless(flag, TagsError, [1]);
+            // @ts-expect-error a wide string is not a tag list
+            throwUnless(flag, () => OneTagError, wideText);
         }
 
         expectTypeOf(check).toBeFunction();

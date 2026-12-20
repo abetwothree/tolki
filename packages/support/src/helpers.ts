@@ -484,15 +484,20 @@ export function throwIf<T>(
     // Every kind that takes no parameters, as TypeScript never splits a union such as `string | typeof RangeError`.
     exception?: ThrowIfException<[]>,
 ): asserts condition is T & PhpFalsyNarrow<T>;
-// P comes from the exception and the arguments, so a literal-typed parameter stays checkable. The NoInfer fallback
-// reads P from the arguments alone, as `const` so a literal argument keeps its type, for an overloaded constructor,
-// whose inference sees only its last signature, and for a function that answers a class.
+// P comes from the exception and the arguments, so a literal-typed parameter stays checkable. Two NoInfer fallbacks
+// read P from the arguments alone, for an overloaded constructor (inference sees its last signature) and a function
+// that answers a class: `const` keeps a literal's type, and the plain one takes the arrays `const` makes readonly.
 export function throwIf<T, P extends unknown[]>(
     condition: T,
     exception: ThrowIfFactory<P>,
     ...parameters: P
 ): asserts condition is T & PhpFalsyNarrow<T>;
 export function throwIf<T, const P extends unknown[]>(
+    condition: T,
+    exception: ThrowIfFactory<NoInfer<P>>,
+    ...parameters: P
+): asserts condition is T & PhpFalsyNarrow<T>;
+export function throwIf<T, P extends unknown[]>(
     condition: T,
     exception: ThrowIfFactory<NoInfer<P>>,
     ...parameters: P
@@ -539,6 +544,11 @@ export function throwUnless<const P extends unknown[]>(
     exception: ThrowIfFactory<NoInfer<P>>,
     ...parameters: P
 ): asserts condition;
+export function throwUnless<P extends unknown[]>(
+    condition: boolean,
+    exception: ThrowIfFactory<NoInfer<P>>,
+    ...parameters: P
+): asserts condition;
 export function throwUnless<T>(
     condition: T,
     exception?: ThrowIfException<[]>,
@@ -549,6 +559,11 @@ export function throwUnless<T, P extends unknown[]>(
     ...parameters: P
 ): asserts condition is T & PhpTruthyNarrow<T>;
 export function throwUnless<T, const P extends unknown[]>(
+    condition: T,
+    exception: ThrowIfFactory<NoInfer<P>>,
+    ...parameters: P
+): asserts condition is T & PhpTruthyNarrow<T>;
+export function throwUnless<T, P extends unknown[]>(
     condition: T,
     exception: ThrowIfFactory<NoInfer<P>>,
     ...parameters: P
