@@ -245,6 +245,8 @@ describe("omitted and undefined defaults", () => {
         expectTypeOf(when(false, 1)).not.toEqualTypeOf<undefined>();
         expectTypeOf(when(true, 1)).toEqualTypeOf<number>();
         expectTypeOf(when(true, 1)).not.toEqualTypeOf<number | null>();
+        expectTypeOf(when("0", 1)).toEqualTypeOf<null>();
+        expectTypeOf(when(0n, 1, "b")).toEqualTypeOf<string>();
         expectTypeOf(when(u, 1)).toEqualTypeOf<number | null>();
     });
 

@@ -1,10 +1,9 @@
-import type { ResolvedDefault } from "@tolki/types";
+import type { PhpFalsy, ResolvedDefault } from "@tolki/types";
 import { isFunction, isPhpFalsy, value as resolveValue } from "@tolki/utils";
 
 export { value } from "@tolki/utils";
 
 type Resolvable<T> = T | ((condition: unknown) => T);
-type Falsy = false | null | undefined | 0 | "";
 
 /**
  * Return a value if the given condition is true.
@@ -22,7 +21,10 @@ export function when<TValue>(
     condition: true,
     value: Resolvable<TValue>,
 ): TValue;
-export function when<TValue>(condition: Falsy, value: Resolvable<TValue>): null;
+export function when<TValue>(
+    condition: PhpFalsy,
+    value: Resolvable<TValue>,
+): null;
 export function when<TValue>(
     condition: unknown,
     value: Resolvable<TValue>,
@@ -33,12 +35,12 @@ export function when<TValue>(
     defaultValue: unknown,
 ): TValue;
 export function when<TValue, TDefault>(
-    condition: Falsy,
+    condition: PhpFalsy,
     value: Resolvable<TValue>,
     defaultValue: (condition: unknown) => TDefault,
 ): TDefault;
 export function when<TValue, TDefault>(
-    condition: Falsy,
+    condition: PhpFalsy,
     value: Resolvable<TValue>,
     defaultValue: TDefault,
 ): ResolvedDefault<TDefault>;

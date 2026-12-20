@@ -64,8 +64,11 @@ export type ResolvedDefault<T> = T extends (...args: never[]) => infer R
       ? null
       : T;
 
+/** The values PHP reads as falsy that a TypeScript literal type can name. */
+export type PhpFalsy = null | undefined | false | 0 | 0n | "" | "0";
+
 // Intersecting with U keeps a branded primitive (`number & { currency }`); an impossible literal becomes `never`.
-type PhpFalsyMember<U> = U extends null | undefined | false | 0 | 0n | "" | "0"
+type PhpFalsyMember<U> = U extends PhpFalsy
     ? U
     : U extends string
       ? string extends U
@@ -90,10 +93,7 @@ type PhpFalsyMember<U> = U extends null | undefined | false | 0 | 0n | "" | "0"
 export type PhpFalsyNarrow<T> = PhpFalsyMember<Spread<T>>;
 
 /** What `throwUnless(value)` proves once it returns: every member PHP reads as falsy is gone. */
-export type PhpTruthyNarrow<T> = Exclude<
-    Spread<T>,
-    null | undefined | false | 0 | 0n | "" | "0"
->;
+export type PhpTruthyNarrow<T> = Exclude<Spread<T>, PhpFalsy>;
 
 /** A class that builds an `Error`, such as `Error` or a subclass. */
 export type ErrorClass = new (...parameters: never[]) => Error;
