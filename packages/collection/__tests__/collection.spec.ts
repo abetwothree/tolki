@@ -3874,6 +3874,16 @@ describe("Collection", () => {
     });
 
     describe("getOrPut", () => {
+        it("returns and stores a class as is", () => {
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+            const data = collect<Record<string, unknown>>({});
+
+            expect(data.get("x", Panel)).toBe(Panel);
+            expect(data.getOrPut("x", Panel)).toBe(Panel);
+            expect(data.all()).toEqual({ x: Panel });
+        });
+
         describe("Laravel tests", () => {
             it("test get or put", () => {
                 // CollectionTest::testGetOrPut
@@ -19269,6 +19279,35 @@ describe("Collection", () => {
                 collect({ a: 1 }).whenNotEmpty(() => undefined),
                 "keyed",
             );
+        });
+    });
+
+    describe("when and unless with a class condition", () => {
+        // JS-only: PHP passes a class name string, and a JS class is the analog; it is a value, not a closure.
+        class Panel {}
+
+        it("when runs the callback with the class as the value", () => {
+            const seen: unknown[] = [];
+            const data = collect([1]);
+
+            expect(
+                data.when(Panel, (_collection, value) => {
+                    seen.push(value);
+                }),
+            ).toBe(data);
+            expect(seen).toEqual([Panel]);
+        });
+
+        it("unless skips the callback and returns the collection", () => {
+            const data = collect([1]);
+            let ran = false;
+
+            expect(
+                data.unless(Panel, () => {
+                    ran = true;
+                }),
+            ).toBe(data);
+            expect(ran).toBe(false);
         });
     });
 

@@ -18,10 +18,10 @@ import type {
     TranslationValue,
 } from "@tolki/types";
 import {
+    countableCount,
     defineKey,
     InvalidArgumentException,
     isArray,
-    isFunction,
     isMap,
     isNull,
     isPhpFalsy,
@@ -124,10 +124,10 @@ function countOf(number: ChoiceNumber): number {
         return number;
     }
 
-    const counter: unknown = Reflect.get(number, "count");
+    const counted = countableCount(number);
 
-    if (isFunction<() => number>(counter)) {
-        return Reflect.apply(counter, number, []);
+    if (counted !== undefined) {
+        return counted;
     }
 
     return Object.keys(number).length;

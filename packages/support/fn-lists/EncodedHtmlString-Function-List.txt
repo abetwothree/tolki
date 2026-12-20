@@ -1,0 +1,13 @@
+
+Analyzing file: packages/support/stubs/EncodedHtmlString.php
+
+Found 6 function(s):
+
+METHOD DECLARATIONS:
+  public __construct($html, bool $doubleEncode) [line 32]
+  public convert($value, $withQuote, $doubleEncode) [line 45]
+  public toHtml() [line 58]
+  public encode($value, $doubleEncode) [line 71]
+  public encodeUsing(?callable $factory) [line 101]
+  public flushState() [line 111]
+

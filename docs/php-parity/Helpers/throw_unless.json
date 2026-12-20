@@ -1,0 +1,85 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "throw-unless-exception-object",
+            "php": "throw_unless(false, new LogicException)",
+            "threw": "LogicException",
+            "message": ""
+        },
+        {
+            "label": "throw-unless-default",
+            "php": "throw_unless(false)",
+            "threw": "RuntimeException",
+            "message": ""
+        },
+        {
+            "label": "throw-unless-message",
+            "php": "throw_unless(false, 'test')",
+            "threw": "RuntimeException",
+            "message": "test"
+        },
+        {
+            "label": "throw-unless-class-message",
+            "php": "throw_unless(false, LogicException::class, 'test')",
+            "threw": "LogicException",
+            "message": "test"
+        },
+        {
+            "label": "throw-unless-returns-condition",
+            "php": "throw_unless('foo', new RuntimeException)",
+            "value": "foo"
+        },
+        {
+            "label": "throw-unless-zero-string",
+            "php": "throw_unless('0', 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        },
+        {
+            "label": "throw-unless-empty-string",
+            "php": "throw_unless('', 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        },
+        {
+            "label": "throw-unless-zero-float",
+            "php": "throw_unless(0.0, 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        },
+        {
+            "label": "throw-unless-empty-array",
+            "php": "throw_unless([], 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        },
+        {
+            "label": "throw-unless-null",
+            "php": "throw_unless(null, 'x')",
+            "threw": "RuntimeException",
+            "message": "x"
+        },
+        {
+            "label": "throw-unless-false-string",
+            "php": "throw_unless('false', 'x')",
+            "value": "false"
+        },
+        {
+            "label": "throw-unless-array-zero",
+            "php": "throw_unless([0], 'x')",
+            "value": [
+                0
+            ]
+        },
+        {
+            "label": "throw-unless-object",
+            "php": "throw_unless(new stdClass, 'x')",
+            "value": {}
+        }
+    ]
+}

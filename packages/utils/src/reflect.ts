@@ -1,6 +1,7 @@
 import {
     isArray,
     isBoolean,
+    isClassConstructor,
     isFunction,
     isInteger,
     isNull,
@@ -37,7 +38,7 @@ export function typeOf(v: unknown): string {
 }
 
 /**
- * Helper function to resolve a default value (either direct value or lazy function).
+ * Resolve a default value: call a function and return its result, but return a `class` or any other value as is.
  *
  * @param defaultValue - The default value or lazy function
  * @returns The resolved default value
@@ -52,7 +53,8 @@ export function resolveDefault<D>(defaultValue?: D | (() => D)): D | null {
     if (defaultValue === undefined) {
         return null;
     }
-    return typeof defaultValue === "function"
+    // A `class` is a value, as in value(); Laravel passes a class name through.
+    return isFunction(defaultValue) && !isClassConstructor(defaultValue)
         ? (defaultValue as () => D)()
         : (defaultValue as D);
 }

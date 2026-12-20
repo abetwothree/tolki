@@ -91,6 +91,7 @@ import {
     compareValues,
     createSortSpecComparator,
     defineKey,
+    escapeHtml,
     hasOwnToString,
     InvalidArgumentException,
     isArray,
@@ -144,6 +145,7 @@ import {
     toPhpKeyString,
     typeOf,
     UnexpectedValueException,
+    value as resolveValue,
 } from "@tolki/utils";
 
 /**
@@ -2151,13 +2153,11 @@ export class Collection<
             ] as TValue;
         }
 
-        if (isFunction(value)) {
-            value = value();
-        }
+        const resolved = resolveValue(value);
 
-        this.putKey(key, value);
+        this.putKey(key, resolved);
 
-        return value;
+        return resolved;
     }
 
     /**
@@ -7550,7 +7550,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = isFunction(value) ? value(this) : value;
+        const resolvedValue = resolveValue(value, this);
 
         if (!isPhpFalsy(resolvedValue)) {
             if (!isFunction(callback)) {
@@ -7596,7 +7596,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = isFunction(value) ? value(this) : value;
+        const resolvedValue = resolveValue(value, this);
 
         if (isPhpFalsy(resolvedValue)) {
             if (!isFunction(callback)) {
@@ -8766,21 +8766,6 @@ function isEnumDefinition(value: unknown): value is EnumDefinition<never> {
     return (
         isObject(value) && value["backed"] === true && isFunction(value["from"])
     );
-}
-
-/**
- * Escape HTML's special characters as Laravel's `e()` helper does, an existing entity included.
- *
- * @param value - The text to escape
- * @returns The text with &, <, >, " and ' written as HTML entities
- */
-function escapeHtml(value: string): string {
-    return value
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
 }
 
 /**

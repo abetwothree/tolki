@@ -588,6 +588,32 @@ export function isTruthy(value: unknown): boolean {
 }
 
 /**
+ * Count a value that stands for a PHP array: an array, a Map, a Set or a plain object.
+ *
+ * @param value - The value to count
+ * @returns The number of entries, or undefined when the value does not stand for a PHP array
+ *
+ * @example
+ *
+ * phpArrayCount([1, 2]); -> 2
+ * phpArrayCount(new Map()); -> 0
+ * phpArrayCount(new Date()); -> undefined
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function phpArrayCount(value: unknown): number | undefined {
+    if (isArray(value)) {
+        return value.length;
+    }
+
+    // A Map or a Set stands in for a PHP array here, so only its entries decide.
+    if (isMap(value) || isSet(value)) {
+        return value.size;
+    }
+
+    return isPlainObject(value) ? Object.keys(value).length : undefined;
+}
+
+/**
  * Determine whether a value is falsy the way PHP's `array_filter()` (no
  * callback) treats it — PHP's own truthiness, not JS's.
  *
@@ -618,21 +644,8 @@ export function isPhpFalsy(value: unknown): boolean {
         return true;
     }
 
-    if (isArray(value)) {
-        return value.length === 0;
-    }
-
-    // A Map or a Set stands in for a PHP array here, so only its entries decide.
-    if (isMap(value) || isSet(value)) {
-        return value.size === 0;
-    }
-
-    // Every PHP object is truthy; a plain object models an array, which is falsy when empty.
-    if (isPlainObject(value)) {
-        return Object.keys(value).length === 0;
-    }
-
-    return false;
+    // Every PHP object is truthy; only an empty value that stands for a PHP array is falsy.
+    return phpArrayCount(value) === 0;
 }
 
 /**
@@ -877,4 +890,64 @@ export function phpValueMatcher(
 
         return residual.some((other) => phpValueMatch(value, other));
     };
+}
+
+/**
+ * Get PHP's `count()` of a `Countable`, reading `count` once.
+ *
+ * @param value - The value to count
+ * @returns What `count()` returns, called with `value` as the receiver, or undefined when `value` is not an object
+ *   with a callable `count`
+ *
+ * @example
+ *
+ * countableCount({ count: () => 2 }); -> 2
+ * countableCount({ count: 3 }); -> undefined
+ * countableCount(null); -> undefined
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function countableCount(value: unknown): number | undefined {
+    if (!isTruthyObject(value)) {
+        return undefined;
+    }
+
+    const counter = Reflect.get(value, "count");
+
+    if (!isFunction(counter)) {
+        return undefined;
+    }
+
+    return Reflect.apply(counter, value, []) as number;
+}
+
+/**
+ * Tell whether a value is a `class`, which cannot be called without `new`.
+ *
+ * A function whose own `prototype` is missing or writable is not a class, so it is decided without `toString`. Only a
+ * non-writable `prototype` (a class or a built-in) reaches the source test, so `Map` and `Array` stay called. A `Proxy`
+ * around a class is still called, since its source reads as native code.
+ *
+ * @param value - The value to test
+ * @returns True for a `class`, including one from another realm; an arrow, a `function`, a bound class and a
+ *   built-in constructor are not
+ *
+ * @example
+ *
+ * isClassConstructor(class {}); -> true
+ * isClassConstructor(() => 1); -> false
+ * isClassConstructor(Map); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isClassConstructor(value: unknown): boolean {
+    if (!isFunction(value)) {
+        return false;
+    }
+
+    if (
+        Object.getOwnPropertyDescriptor(value, "prototype")?.writable !== false
+    ) {
+        return false;
+    }
+
+    return /^class[\s{/]/.test(Function.prototype.toString.call(value));
 }

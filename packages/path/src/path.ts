@@ -16,7 +16,6 @@ import {
     InvalidArgumentException,
     isArray,
     isFloat,
-    isFunction,
     isIllegalOffset,
     isInteger,
     isIntegerLikeKey,
@@ -35,6 +34,7 @@ import {
     phpArrayKey,
     readMapKey,
     toPhpKeyString,
+    value as resolveValue,
     writeMapKey,
 } from "@tolki/utils";
 
@@ -1468,9 +1468,7 @@ export function getMixedValue<TValue, TDefault = null>(
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): TValue | TDefault | null {
     const resolveDefault = (): TDefault | null => {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
+        return resolveValue(defaultValue);
     };
 
     if (isNull(key)) {
@@ -1991,9 +1989,7 @@ export function getObjectValue<
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): TReturn | TDefault | null {
     const resolveDefault = (): TDefault | null => {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
+        return resolveValue(defaultValue);
     };
 
     if (isNull(key)) {

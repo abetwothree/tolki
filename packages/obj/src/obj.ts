@@ -102,12 +102,14 @@ import {
     readMapKey,
     reindexIntegerKeys,
     renumberPhpIntegerKeys,
+    resolveDefault,
     resolvePadLength,
     resolveSliceRange,
     resolveSpliceRange,
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    value as resolveValue,
 } from "@tolki/utils";
 
 // sort/sortDesc's callback slot: a value/key extractor, a dot-notated key, sort descriptors, or null.
@@ -1711,26 +1713,16 @@ export function first<
     callback?: ((value: TValue, key: TKey) => unknown) | null,
     defaultValue?: TFirstDefault | (() => TFirstDefault),
 ): TValue | TFirstDefault | null {
-    const resolveDefault = (): TFirstDefault | null => {
-        if (isUndefined(defaultValue)) {
-            return null;
-        }
-
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TFirstDefault)()
-            : (defaultValue as TFirstDefault);
-    };
-
     const entries = searchedEntries<TValue, TKey>(data);
 
     if (isNull(entries)) {
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     // No callback: just return first value if it exists.
     if (!callback) {
         if (entries.length === 0) {
-            return resolveDefault();
+            return resolveDefault(defaultValue);
         }
 
         return entries[0]?.[1] as TValue;
@@ -1742,7 +1734,7 @@ export function first<
         }
     }
 
-    return resolveDefault();
+    return resolveDefault(defaultValue);
 }
 
 /**
@@ -1817,26 +1809,16 @@ export function last<
     callback?: ((value: TValue, key: TKey) => unknown) | null,
     defaultValue?: TDefault | (() => TDefault),
 ): TValue | TDefault | null {
-    const resolveDefault = (): TDefault | null => {
-        if (isUndefined(defaultValue)) {
-            return null;
-        }
-
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
-    };
-
     const entries = searchedEntries<TValue, TKey>(data);
 
     if (isNull(entries)) {
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     // No predicate case
     if (!isFunction(callback)) {
         if (entries.length === 0) {
-            return resolveDefault();
+            return resolveDefault(defaultValue);
         }
 
         return entries[entries.length - 1]?.[1] as TValue;
@@ -1855,7 +1837,7 @@ export function last<
         }
     }
 
-    return found ? (candidate as TValue) : resolveDefault();
+    return found ? (candidate as TValue) : resolveDefault(defaultValue);
 }
 
 /**
@@ -2443,15 +2425,11 @@ export function get<
     if (isNull(key) || isUndefined(key)) {
         return isObject(object)
             ? (object as TDefault)
-            : isFunction(defaultValue)
-              ? (defaultValue as () => TDefault)()
-              : defaultValue;
+            : resolveValue(defaultValue);
     }
 
     if (!isObject(object)) {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : defaultValue;
+        return resolveValue(defaultValue);
     }
 
     // The literal key wins even when it contains dots. Presence, not
@@ -2471,17 +2449,13 @@ export function get<
     if (literal.found) {
         return !isUndefined(literal.value)
             ? (literal.value as TDefault)
-            : isFunction(defaultValue)
-              ? (defaultValue as () => TDefault)()
-              : defaultValue;
+            : resolveValue(defaultValue);
     }
 
     // A simple (dot-free) or numeric key that isn't present literally can't
     // resolve via further traversal either.
     if (isNumber(key) || !key.includes(".")) {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : defaultValue;
+        return resolveValue(defaultValue);
     }
 
     // Handle dot notation for nested object access
@@ -2497,9 +2471,7 @@ export function get<
         }
 
         if (!isObject(current) && !isArray(current)) {
-            return isFunction(defaultValue)
-                ? (defaultValue as () => TDefault)()
-                : defaultValue;
+            return resolveValue(defaultValue);
         }
 
         // A list only has canonical numeric indices; every JS array also owns
@@ -2510,9 +2482,7 @@ export function get<
             (isArray(current) && !isNumber(segmentKey)) ||
             !Object.hasOwn(current as object, segmentKey)
         ) {
-            return isFunction(defaultValue)
-                ? (defaultValue as () => TDefault)()
-                : defaultValue;
+            return resolveValue(defaultValue);
         }
 
         current = (current as Record<string | number, unknown>)[segmentKey];
@@ -2520,9 +2490,7 @@ export function get<
 
     return !isUndefined(current)
         ? (current as TDefault)
-        : isFunction(defaultValue)
-          ? (defaultValue as () => TDefault)()
-          : defaultValue;
+        : resolveValue(defaultValue);
 }
 
 /**
@@ -4158,26 +4126,20 @@ export function pull<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): { value: TValue | TDefault | null; data: Record<string, unknown> } {
-    const resolveDefault = (): TDefault | null => {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
-    };
-
     if (!accessible(data)) {
-        return { value: resolveDefault(), data: {} };
+        return { value: resolveDefault(defaultValue), data: {} };
     }
 
     if (isNull(key)) {
         const original = { ...(rootRecord(data) as Record<string, unknown>) };
-        return { value: resolveDefault(), data: original };
+        return { value: resolveDefault(defaultValue), data: original };
     }
 
     const obj = rootRecord(data) as Record<string, unknown>;
     const value = getObjectValue(obj, key);
 
     if (isNull(value)) {
-        return { value: resolveDefault(), data: { ...obj } };
+        return { value: resolveDefault(defaultValue), data: { ...obj } };
     }
 
     const updated = forget(obj, key);

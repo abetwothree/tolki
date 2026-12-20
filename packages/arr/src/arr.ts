@@ -99,12 +99,14 @@ import {
     phpValueMatch,
     phpValueMatcher,
     readMapKey,
+    resolveDefault,
     resolvePadLength,
     resolveSliceRange,
     resolveSpliceRange,
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    value as resolveValue,
     writeMapKey,
 } from "@tolki/utils";
 
@@ -1298,18 +1300,8 @@ export function first<TValue, TFirstDefault = null>(
     callback?: ((value: TValue, key: number) => unknown) | null,
     defaultValue?: TFirstDefault | (() => TFirstDefault),
 ): TValue | TFirstDefault | null {
-    const resolveDefault = (): TFirstDefault | null => {
-        if (isUndefined(defaultValue)) {
-            return null;
-        }
-
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TFirstDefault)()
-            : (defaultValue as TFirstDefault);
-    };
-
     if (isNull(data) || isUndefined(data)) {
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     const items = collectionItems(data);
@@ -1337,7 +1329,7 @@ export function first<TValue, TFirstDefault = null>(
         if (isArrayable) {
             const arr = items as readonly TValue[];
             if (arr.length === 0) {
-                return resolveDefault();
+                return resolveDefault(defaultValue);
             }
 
             // After length check arr[0] is defined
@@ -1348,7 +1340,7 @@ export function first<TValue, TFirstDefault = null>(
             return item; // first
         }
 
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     // Laravel walks a Traversable as it goes, so a match ends the read and an endless generator still answers.
@@ -1364,7 +1356,7 @@ export function first<TValue, TFirstDefault = null>(
         }
     }
 
-    return resolveDefault();
+    return resolveDefault(defaultValue);
 }
 
 /**
@@ -1442,18 +1434,8 @@ export function last<TValue, TFirstDefault = null>(
     callback?: ((value: TValue, key: number) => unknown) | null,
     defaultValue?: TFirstDefault | (() => TFirstDefault),
 ): TValue | TFirstDefault | null {
-    const resolveDefault = (): TFirstDefault | null => {
-        if (isUndefined(defaultValue)) {
-            return null;
-        }
-
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TFirstDefault)()
-            : (defaultValue as TFirstDefault);
-    };
-
     if (isNull(data) || isUndefined(data)) {
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     const items = collectionItems(data);
@@ -1481,7 +1463,7 @@ export function last<TValue, TFirstDefault = null>(
         if (isArrayable) {
             const arr = items as readonly TValue[];
             if (arr.length === 0) {
-                return resolveDefault();
+                return resolveDefault(defaultValue);
             }
 
             return arr[arr.length - 1] as TValue;
@@ -1495,7 +1477,7 @@ export function last<TValue, TFirstDefault = null>(
             seen = true;
         }
 
-        return seen ? (last as TValue) : resolveDefault();
+        return seen ? (last as TValue) : resolveDefault(defaultValue);
     }
 
     if (isArrayable) {
@@ -1506,7 +1488,7 @@ export function last<TValue, TFirstDefault = null>(
             }
         }
 
-        return resolveDefault();
+        return resolveDefault(defaultValue);
     }
 
     // Non-array iterable: iterate forward keeping last match
@@ -1522,7 +1504,7 @@ export function last<TValue, TFirstDefault = null>(
         index++;
     }
 
-    return found ? (candidate as TValue) : resolveDefault();
+    return found ? (candidate as TValue) : resolveDefault(defaultValue);
 }
 
 /**
@@ -1889,15 +1871,11 @@ export function get<TValue, TDefault = unknown>(
     if (isNull(key) || isUndefined(key)) {
         return isArray(array)
             ? (array as TValue[] as unknown as TDefault)
-            : isFunction(defaultValue)
-              ? (defaultValue as () => TDefault)()
-              : defaultValue;
+            : resolveValue(defaultValue);
     }
 
     if (!isArray(array)) {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : defaultValue;
+        return resolveValue(defaultValue);
     }
 
     const value = getMixedValue(array, key, null);
@@ -1906,9 +1884,7 @@ export function get<TValue, TDefault = unknown>(
         return value as TDefault;
     }
 
-    return isFunction(defaultValue)
-        ? (defaultValue as () => TDefault)()
-        : defaultValue;
+    return resolveValue(defaultValue);
 }
 
 /**
@@ -3002,19 +2978,17 @@ export function pull<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): { value: TValue | TDefault | null; data: TValue[] } {
-    const resolveDefault = (): TDefault | null => {
-        return isFunction(defaultValue)
-            ? (defaultValue as () => TDefault)()
-            : (defaultValue as TDefault);
-    };
     if (!accessible(data)) {
-        return { value: resolveDefault(), data: [] as TValue[] };
+        return { value: resolveDefault(defaultValue), data: [] as TValue[] };
     }
 
     if (isNull(key) || isUndefined(key)) {
         const original = castableToArray(data)!.slice();
 
-        return { value: resolveDefault(), data: original as TValue[] };
+        return {
+            value: resolveDefault(defaultValue),
+            data: original as TValue[],
+        };
     }
 
     const root = castableToArray(data)!;
@@ -3023,7 +2997,10 @@ export function pull<TValue, TDefault = null>(
     if (isFalsy(found)) {
         const original = root.slice();
 
-        return { value: resolveDefault(), data: original as TValue[] };
+        return {
+            value: resolveDefault(defaultValue),
+            data: original as TValue[],
+        };
     }
 
     const updated = forget(root as TValue[], key as number | string);

@@ -1079,6 +1079,10 @@ describe("Arr", () => {
             expect(Arr.first([], null, "foo")).toBe("foo");
             expect(Arr.first([], null, () => "bar")).toBe("bar");
 
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+            expect(Arr.first([], null, Panel)).toBe(Panel);
+
             // Callback is null and array is not empty
             expect(Arr.first(data)).toBe(100);
 

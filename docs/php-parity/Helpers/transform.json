@@ -1,0 +1,44 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "transform-filled",
+            "php": "transform(5, fn ($v) => $v * 2)",
+            "value": 10
+        },
+        {
+            "label": "transform-null",
+            "php": "transform(null, fn ($v) => $v * 2)",
+            "value": null
+        },
+        {
+            "label": "transform-empty-string-default",
+            "php": "transform('', fn ($v) => 'ran', 'baz')",
+            "value": "baz"
+        },
+        {
+            "label": "transform-blank-string-callable-default",
+            "php": "transform('  ', fn ($v) => 'ran', fn ($v) => \"[$v]\")",
+            "value": "[  ]"
+        },
+        {
+            "label": "transform-zero",
+            "php": "transform(0, fn ($v) => 'ran')",
+            "value": "ran"
+        },
+        {
+            "label": "transform-false",
+            "php": "transform(false, fn ($v) => 'ran')",
+            "value": "ran"
+        },
+        {
+            "label": "transform-empty-array-default",
+            "php": "transform([], fn ($v) => 'ran', 'd')",
+            "value": "d"
+        }
+    ]
+}

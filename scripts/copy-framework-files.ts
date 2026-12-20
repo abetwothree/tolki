@@ -27,7 +27,7 @@ const packageFiles = {
         "HigherOrderCollectionProxy.php":
             "src/Illuminate/Collections/HigherOrderCollectionProxy.php",
         "Jsonable.php": "src/Illuminate/Contracts/Support/Jsonable.php",
-        "Common.php": "tests/Support/Common.php",
+        "Common.php": "tests/Support/Fixtures/Common.php",
     },
     lang: {
         "ArrayLoader.php": "src/Illuminate/Translation/ArrayLoader.php",
@@ -54,6 +54,15 @@ const packageFiles = {
         "StrTest.php": "tests/Support/SupportStrTest.php",
         "Stringable.php": "src/Illuminate/Support/Stringable.php",
         "StringableTest.php": "tests/Support/SupportStringableTest.php",
+    },
+    support: {
+        "CollectionsHelpers.php": "src/Illuminate/Collections/helpers.php",
+        "EncodedHtmlString.php": "src/Illuminate/Support/EncodedHtmlString.php",
+        "HigherOrderTapProxy.php":
+            "src/Illuminate/Support/HigherOrderTapProxy.php",
+        "Optional.php": "src/Illuminate/Support/Optional.php",
+        "SupportHelpers.php": "src/Illuminate/Support/helpers.php",
+        "SupportHelpersTest.php": "tests/Support/SupportHelpersTest.php",
     },
 } as const;
 
@@ -125,6 +134,10 @@ function copyFrameworkFiles(): void {
     console.log(`  Files copied: ${totalCopied}`);
     console.log(`  Errors: ${totalErrors}`);
     console.log("═".repeat(50));
+
+    if (totalErrors > 0) {
+        process.exitCode = 1;
+    }
 }
 
 // Run the script

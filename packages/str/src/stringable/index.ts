@@ -1,4 +1,4 @@
-import { isFunction, isInteger, phpTrim } from "@tolki/utils";
+import { isInteger, phpTrim, value as resolveValue } from "@tolki/utils";
 
 import { ascii, slug } from "../ascii/index.js";
 import { fromBase64, toBase64 } from "../base64/index.js";
@@ -1425,9 +1425,7 @@ export class Stringable {
             | ((instance: this, value: TWhenParameter) => TWhenReturnType)
             | null = null,
     ): Stringable {
-        const resolvedValue = isFunction(value)
-            ? (value as (instance: this) => TWhenParameter)(this)
-            : (value as TWhenParameter);
+        const resolvedValue = resolveValue(value, this) as TWhenParameter;
 
         if (resolvedValue) {
             return (callback?.(this, resolvedValue) ?? this) as Stringable;
@@ -1461,9 +1459,7 @@ export class Stringable {
             | ((instance: this, value: TUnlessParameter) => TUnlessReturnType)
             | null = null,
     ): Stringable {
-        const resolvedValue = (
-            isFunction(value) ? value(this) : value
-        ) as TUnlessParameter;
+        const resolvedValue = resolveValue(value, this) as TUnlessParameter;
 
         if (!resolvedValue) {
             return (callback?.(this, resolvedValue) ?? this) as Stringable;

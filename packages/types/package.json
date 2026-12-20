@@ -78,6 +78,9 @@
         "./strings": {
             "types": "./src/strings.d.ts"
         },
+        "./support": {
+            "types": "./src/support.d.ts"
+        },
         "./utils": {
             "types": "./src/utils.d.ts"
         }

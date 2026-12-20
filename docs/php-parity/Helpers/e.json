@@ -1,0 +1,185 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "e-quotes-and-tags",
+            "php": "e('A \\'quote\\' is <b>bold</b>')",
+            "value": "A &#039;quote&#039; is &lt;b&gt;bold&lt;/b&gt;"
+        },
+        {
+            "label": "e-htmlable",
+            "php": "e(new SupportTestHtmlable('<b>'))",
+            "value": "<b>"
+        },
+        {
+            "label": "e-htmlable-null",
+            "php": "e(new SupportTestHtmlable(null))",
+            "value": ""
+        },
+        {
+            "label": "e-deferring",
+            "php": "e(new SupportTestDeferring('<i>'))",
+            "value": "&lt;i&gt;"
+        },
+        {
+            "label": "e-string-enum",
+            "php": "e(SupportTestEnum::A)",
+            "value": "a"
+        },
+        {
+            "label": "e-string-enum-markup",
+            "php": "e(SupportTestMarkupEnum::Bold)",
+            "value": "&lt;b&gt;"
+        },
+        {
+            "label": "e-int-enum",
+            "php": "e(SupportTestIntEnum::Admin)",
+            "value": "1"
+        },
+        {
+            "label": "e-deferring-htmlable",
+            "php": "e(new SupportTestDeferring(new SupportTestHtmlable('<b>')))",
+            "value": "<b>"
+        },
+        {
+            "label": "e-deferring-enum",
+            "php": "e(new SupportTestDeferring(SupportTestMarkupEnum::Bold))",
+            "value": "&lt;b&gt;"
+        },
+        {
+            "label": "e-deferring-htmlable-null",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable(null))))",
+            "threw": "TypeError",
+            "message": "e(): Return value must be of type string, null returned"
+        },
+        {
+            "label": "e-deferring-nested",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring('<i>')))",
+            "value": "&lt;i&gt;"
+        },
+        {
+            "label": "e-deferring-nested-htmlable",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable('<b>'))))",
+            "value": "<b>"
+        },
+        {
+            "label": "e-deferring-nested-enum",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(SupportTestMarkupEnum::Bold)))",
+            "value": "&lt;b&gt;"
+        },
+        {
+            "label": "e-deferring-three-levels",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestDeferring('<i>'))))",
+            "threw": "TypeError",
+            "message": "htmlspecialchars(): Argument #1 ($string) must be of type string, SupportTestDeferring given"
+        },
+        {
+            "label": "e-invalid-utf8",
+            "php": "e(\"f\\xF8\\xF8 bar\")",
+            "value": "f\ufffd\ufffd bar"
+        },
+        {
+            "label": "e-double-encodes",
+            "php": "e('& &amp; \"')",
+            "value": "&amp; &amp;amp; &quot;"
+        },
+        {
+            "label": "e-keeps-entities",
+            "php": "e('& &amp; \"', false)",
+            "value": "&amp; &amp; &quot;"
+        },
+        {
+            "label": "e-keeps-entities-markup",
+            "php": "e(\"<script>&amp;alert('x')</script>\", false)",
+            "value": "&lt;script&gt;&amp;alert(&#039;x&#039;)&lt;/script&gt;"
+        },
+        {
+            "label": "e-int",
+            "php": "e(10)",
+            "value": "10"
+        },
+        {
+            "label": "e-int-no-double-encode",
+            "php": "e(0, false)",
+            "value": "0"
+        },
+        {
+            "label": "e-float",
+            "php": "e(1.5)",
+            "value": "1.5"
+        },
+        {
+            "label": "e-float-sum",
+            "php": "e(0.1 + 0.2)",
+            "value": "0.3"
+        },
+        {
+            "label": "e-float-large",
+            "php": "e(1.0E+25)",
+            "value": "1.0E+25"
+        },
+        {
+            "label": "e-null",
+            "php": "e(null)",
+            "value": ""
+        },
+        {
+            "label": "e-true",
+            "php": "e(true)",
+            "value": "1"
+        },
+        {
+            "label": "e-false",
+            "php": "e(false)",
+            "value": ""
+        },
+        {
+            "label": "e-no-double-encode-entities",
+            "php": "array_map(fn ($v) => e($v, false), $inputs)",
+            "value": [
+                "&amp;",
+                "&amp;foo;",
+                "&amp;apos;",
+                "&#039;",
+                "&#x27;",
+                "&#X27;",
+                "&#0;",
+                "&#65;",
+                "&#xD800;",
+                "&amp;#1114112;",
+                "&amp;amp",
+                "&amp; ",
+                "&nbsp;",
+                "&amp;NBSP;",
+                "&Auml;",
+                "&amp;#x;",
+                "&amp;#;",
+                "&amp;#xG;",
+                "&#x41;",
+                "&#X41;",
+                "&#00065;",
+                "&amp;#xFFFFFFFFF;",
+                "&#1114111;",
+                "&#x10FFFF;",
+                "&amp;#x110000;",
+                "&#9;",
+                "&#31;",
+                "&#128;",
+                "&#159;",
+                "&amp;#65 ;",
+                "&amp;#+65;",
+                "&amp;AMP;",
+                "&#x0x41;",
+                "&#X0X41;",
+                "&#x0x10FFFF;",
+                "&amp;#x0x;",
+                "&amp;#x00x41;",
+                "&amp;#x0x110000;"
+            ]
+        }
+    ]
+}

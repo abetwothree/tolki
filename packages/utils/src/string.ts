@@ -185,3 +185,27 @@ export function phpRtrim(value: string): string {
 
     return value.slice(0, end);
 }
+
+// Matches a pair or a lone surrogate, so a callback keeps pairs. No lookbehind, so Safari before 16.4 still parses it.
+const SURROGATE = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
+
+/**
+ * Escape HTML's special characters as Laravel's `e()` does by default, an existing entity included.
+ *
+ * @param value - The text to escape
+ * @returns The text with &, <, >, " and ' written as entities, a lone surrogate replaced by U+FFFD
+ *
+ * @example
+ *
+ * escapeHtml(`<a href="x">'&'</a>`); -> "&lt;a href=&quot;x&quot;&gt;&#039;&amp;&#039;&lt;/a&gt;"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function escapeHtml(value: string): string {
+    return value
+        .replace(SURROGATE, (match) => (match.length === 2 ? match : "\uFFFD"))
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}

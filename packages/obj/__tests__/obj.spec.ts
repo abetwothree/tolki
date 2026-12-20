@@ -2738,6 +2738,10 @@ describe("Obj", () => {
 
         it("should return default value for empty objects", () => {
             expect(Obj.first({}, null, "default")).toBe("default");
+
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+            expect(Obj.first({}, null, Panel)).toBe(Panel);
         });
 
         it("should use predicate to find first matching value", () => {

@@ -1,0 +1,9 @@
+
+Analyzing file: packages/support/stubs/HigherOrderTapProxy.php
+
+Found 2 function(s):
+
+METHOD DECLARATIONS:
+  public __construct($target) [line 15]
+  public __call($method, $parameters) [line 26]
+

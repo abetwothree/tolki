@@ -1,0 +1,184 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "filled-null",
+            "php": "filled(null)",
+            "value": false
+        },
+        {
+            "label": "filled-empty-string",
+            "php": "filled('')",
+            "value": false
+        },
+        {
+            "label": "filled-spaces",
+            "php": "filled('   ')",
+            "value": false
+        },
+        {
+            "label": "filled-newline-tab",
+            "php": "filled(\"\\n\\t\")",
+            "value": false
+        },
+        {
+            "label": "filled-nul",
+            "php": "filled(\"\\0\")",
+            "value": false
+        },
+        {
+            "label": "filled-vertical-tab-form-feed",
+            "php": "filled(\"\\v\\f\")",
+            "value": false
+        },
+        {
+            "label": "filled-nbsp",
+            "php": "filled(\"\\u{00A0}\")",
+            "value": true
+        },
+        {
+            "label": "filled-em-space",
+            "php": "filled(\"\\u{2003}\")",
+            "value": true
+        },
+        {
+            "label": "filled-zero-string",
+            "php": "filled('0')",
+            "value": true
+        },
+        {
+            "label": "filled-a",
+            "php": "filled('a')",
+            "value": true
+        },
+        {
+            "label": "filled-padded-a",
+            "php": "filled(' a ')",
+            "value": true
+        },
+        {
+            "label": "filled-zero",
+            "php": "filled(0)",
+            "value": true
+        },
+        {
+            "label": "filled-minus-one",
+            "php": "filled(-1)",
+            "value": true
+        },
+        {
+            "label": "filled-zero-float",
+            "php": "filled(0.0)",
+            "value": true
+        },
+        {
+            "label": "filled-minus-zero",
+            "php": "filled(-0.0)",
+            "value": true
+        },
+        {
+            "label": "filled-nan",
+            "php": "filled(NAN)",
+            "value": true
+        },
+        {
+            "label": "filled-inf",
+            "php": "filled(INF)",
+            "value": true
+        },
+        {
+            "label": "filled-true",
+            "php": "filled(true)",
+            "value": true
+        },
+        {
+            "label": "filled-false",
+            "php": "filled(false)",
+            "value": true
+        },
+        {
+            "label": "filled-empty-array",
+            "php": "filled([])",
+            "value": false
+        },
+        {
+            "label": "filled-list-of-zero",
+            "php": "filled([0])",
+            "value": true
+        },
+        {
+            "label": "filled-list-of-null",
+            "php": "filled([null])",
+            "value": true
+        },
+        {
+            "label": "filled-keyed-null",
+            "php": "filled(['a' => null])",
+            "value": true
+        },
+        {
+            "label": "filled-std-class",
+            "php": "filled(new stdClass)",
+            "value": true
+        },
+        {
+            "label": "filled-plain-object",
+            "php": "filled((object) [])",
+            "value": true
+        },
+        {
+            "label": "filled-closure",
+            "php": "filled(fn () => 1)",
+            "value": true
+        },
+        {
+            "label": "filled-datetime",
+            "php": "filled(new DateTime('@0'))",
+            "value": true
+        },
+        {
+            "label": "filled-empty-collection",
+            "php": "filled(new Collection([]))",
+            "value": false
+        },
+        {
+            "label": "filled-collection-of-zero",
+            "php": "filled(new Collection([0]))",
+            "value": true
+        },
+        {
+            "label": "filled-empty-array-object",
+            "php": "filled(new ArrayObject([]))",
+            "value": false
+        },
+        {
+            "label": "filled-blank-stringable",
+            "php": "filled(Str::of('  '))",
+            "value": false
+        },
+        {
+            "label": "filled-filled-stringable",
+            "php": "filled(Str::of(' x '))",
+            "value": true
+        },
+        {
+            "label": "filled-to-string-spaces",
+            "php": "filled(new SupportTestToString('  '))",
+            "value": false
+        },
+        {
+            "label": "filled-countable-zero",
+            "php": "filled(new SupportTestCountable(0))",
+            "value": false
+        },
+        {
+            "label": "filled-enum-case",
+            "php": "filled(SupportTestEnum::A)",
+            "value": true
+        }
+    ]
+}

@@ -1,0 +1,124 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "when-true",
+            "php": "when(true, 'Hello')",
+            "value": "Hello"
+        },
+        {
+            "label": "when-false",
+            "php": "when(false, 'Hello')",
+            "value": null
+        },
+        {
+            "label": "when-strict-equal",
+            "php": "when(1 === 1, 'There')",
+            "value": "There"
+        },
+        {
+            "label": "when-loose-equal",
+            "php": "when(1 == '1', 'There')",
+            "value": "There"
+        },
+        {
+            "label": "when-strict-unequal",
+            "php": "when(1 === 2, 'There')",
+            "value": null
+        },
+        {
+            "label": "when-string-one-null-callback",
+            "php": "when('1', fn () => null)",
+            "value": null
+        },
+        {
+            "label": "when-zero-null-callback",
+            "php": "when(0, fn () => null)",
+            "value": null
+        },
+        {
+            "label": "when-array",
+            "php": "when([1, 2, 3, 4], 'True')",
+            "value": "True"
+        },
+        {
+            "label": "when-empty-array",
+            "php": "when([], 'True')",
+            "value": null
+        },
+        {
+            "label": "when-object",
+            "php": "when(new stdClass, fn () => 'True')",
+            "value": "True"
+        },
+        {
+            "label": "when-false-default",
+            "php": "when(false, 'Hello', 'World')",
+            "value": "World"
+        },
+        {
+            "label": "when-strict-unequal-default",
+            "php": "when(1 === 0, 'Hello', 'World')",
+            "value": "World"
+        },
+        {
+            "label": "when-loose-unequal-default",
+            "php": "when(1 == '0', 'Hello', 'World')",
+            "value": "World"
+        },
+        {
+            "label": "when-empty-string-callbacks",
+            "php": "when('', fn () => 'There', fn () => null)",
+            "value": null
+        },
+        {
+            "label": "when-zero-callbacks",
+            "php": "when(0, fn () => 'There', fn () => null)",
+            "value": null
+        },
+        {
+            "label": "when-empty-array-default",
+            "php": "when([], 'True', 'False')",
+            "value": "False"
+        },
+        {
+            "label": "when-lazy-true",
+            "php": "when(true, fn ($v) => $v, fn ($v) => ! $v)",
+            "value": true
+        },
+        {
+            "label": "when-lazy-false",
+            "php": "when(false, fn ($v) => $v, fn ($v) => ! $v)",
+            "value": true
+        },
+        {
+            "label": "when-closure-condition-true",
+            "php": "when(fn () => true, 'Hello')",
+            "value": "Hello"
+        },
+        {
+            "label": "when-closure-condition-false",
+            "php": "when(fn () => false, 'Hello', 'World')",
+            "value": "World"
+        },
+        {
+            "label": "when-zero-string",
+            "php": "when('0', 'a', 'b')",
+            "value": "b"
+        },
+        {
+            "label": "when-zero-float",
+            "php": "when(0.0, 'a', 'b')",
+            "value": "b"
+        },
+        {
+            "label": "when-closure-condition-passed",
+            "php": "when(fn () => 'x', fn ($v) => $v)",
+            "value": "x"
+        }
+    ]
+}
