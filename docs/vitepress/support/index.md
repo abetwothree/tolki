@@ -65,4 +65,4 @@ if (filled(name)) {
 
 ## Bundling
 
-A helper call whose result nothing uses drops out of your bundle, because the helpers are marked as free of side effects. This holds even for a helper that runs a callback: `optional`, `transform`, `when`, `value` and `withValue` are marked this way, so a bundler may drop a call whose result is unused, callback included. Only `tap` and `retry` are kept for their callback's effect, and `throwIf` and `throwUnless`, which can throw, are kept too.
+A helper call whose result nothing uses drops out of your bundle, because the helpers are marked as free of side effects. Rollup, Rolldown, webpack and Rspack drop it, but esbuild keeps it unless the call is marked `/* @__PURE__ */`; see [tree-shaking](../tree-shaking.md). This holds even for a helper that runs a callback: `optional`, `transform`, `when`, `value` and `withValue` are marked this way, so a bundler may drop a call whose result is unused, callback included. Only `tap` and `retry` are kept for their callback's effect, and `throwIf` and `throwUnless`, which can throw, are kept too.
