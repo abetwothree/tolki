@@ -8,6 +8,7 @@
         "release": "pnpm test && pnpm lint:eslint && pnpm format && pnpm document:version && pnpm ci:publish",
         "ci:release": "pnpm test && pnpm lint && pnpm format && pnpm ci:publish",
         "ci:publish": "pnpm publish -r --access=public --no-git-checks --report-summary --provenance",
+        "publish:one": "pnpm publish --access=public --no-git-checks --filter",
         "build": "pnpm -r --filter \"./packages/*\" --filter \"!@tolki/all\" run build",
         "document:change": "changeset add",
         "document:version": "changeset version",
