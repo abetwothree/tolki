@@ -18,7 +18,9 @@ type PhpValue =
 type Spread<T> = unknown extends T
     ? PhpValue
     : [string | number | boolean | bigint | symbol] extends [T]
-      ? Exclude<PhpValue, null | undefined> | Extract<T, null | undefined>
+      ? [object] extends [T]
+          ? Exclude<PhpValue, null | undefined> | Extract<T, null | undefined>
+          : T
       : T;
 
 /** Marks a value that `blank()` accepted. */

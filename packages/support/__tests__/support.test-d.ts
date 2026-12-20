@@ -1,7 +1,9 @@
 import type {
     Blank,
+    BlankNarrow,
     DeferringDisplayableValue,
     Filled,
+    FilledNarrow,
     Htmlable,
     PhpFalsyNarrow,
     PhpTruthyNarrow,
@@ -27,6 +29,9 @@ declare const m: string | number | boolean | null;
 declare const n: number | null;
 declare const o: string | null | undefined;
 declare const u: unknown;
+type Primitives = string | number | boolean | bigint | symbol;
+declare const prims: Primitives;
+declare const primsOrNull: Primitives | null;
 // The type TypeScript gives `unknown` after a null check.
 // oxlint-disable-next-line typescript/no-empty-object-type
 declare const emptyObj: {};
@@ -598,5 +603,34 @@ describe("Htmlable", () => {
         expectTypeOf<Htmlable>().not.toEqualTypeOf<{
             toHtml(): string;
         }>();
+    });
+});
+
+describe("an all-primitive union", () => {
+    it("narrows within its input, never to object", () => {
+        expectTypeOf<FilledNarrow<Primitives>>().toExtend<Primitives>();
+        expectTypeOf<BlankNarrow<Primitives>>().toExtend<Primitives>();
+        expectTypeOf<
+            FilledNarrow<Primitives | null>
+        >().toExtend<Primitives | null>();
+        expectTypeOf<
+            BlankNarrow<Primitives | null>
+        >().toExtend<Primitives | null>();
+        // Negative control: object is what the widening used to add.
+        expectTypeOf<FilledNarrow<Primitives>>().not.toExtend<object>();
+        expectTypeOf<object>().not.toExtend<FilledNarrow<Primitives>>();
+    });
+
+    it("passes transform's callback a value within the union", () => {
+        transform(prims, (v) => {
+            expectTypeOf(v).toExtend<Primitives>();
+
+            return v;
+        });
+        transform(primsOrNull, (v) => {
+            expectTypeOf(v).toExtend<Primitives>();
+
+            return v;
+        });
     });
 });
