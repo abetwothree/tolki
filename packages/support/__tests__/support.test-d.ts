@@ -447,6 +447,12 @@ class HttpError extends Error {
     }
 }
 
+class KindError extends Error {
+    constructor(kind: "a" | "b") {
+        super(kind);
+    }
+}
+
 // Inference from an overloaded constructor sees only its last signature.
 declare class CodedError extends Error {
     constructor(message: string);
@@ -634,6 +640,17 @@ describe("throwIf", () => {
         expectTypeOf(check).toBeFunction();
     });
 
+    it("keeps a literal-typed parameter checkable", () => {
+        function check(): void {
+            throwIf(u, KindError, "a");
+            throwIf(u, (k: "a" | "b") => new KindError(k), "a");
+            // @ts-expect-error "z" is not a kind
+            throwIf(u, KindError, "z");
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
     it("accepts each constructor of an overloaded class", () => {
         function check(): void {
             throwIf(u, CodedError, "m");
@@ -791,6 +808,21 @@ describe("throwUnless", () => {
                 },
                 "email",
             );
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("keeps a literal-typed parameter checkable", () => {
+        function check(): void {
+            throwUnless(u, KindError, "a");
+            throwUnless(u, (k: "a" | "b") => new KindError(k), "a");
+            throwUnless(flag, KindError, "a");
+            throwUnless(flag, (k: "a" | "b") => new KindError(k), "a");
+            // @ts-expect-error "z" is not a kind
+            throwUnless(u, KindError, "z");
+            // @ts-expect-error "z" is not a kind, for a boolean condition too
+            throwUnless(flag, KindError, "z");
         }
 
         expectTypeOf(check).toBeFunction();

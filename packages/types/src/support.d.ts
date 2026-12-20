@@ -99,14 +99,14 @@ export type PhpFalsyNarrow<T> = PhpFalsyMember<Spread<T>>;
 /** What `throwUnless(value)` proves once it returns: every member PHP reads as falsy is gone. */
 export type PhpTruthyNarrow<T> = Exclude<Spread<T>, PhpFalsy>;
 
-/** A class that builds an `Error` from parameters `P`, such as `Error` or a subclass; the default takes any. */
+/** A class that builds an `Error` from parameters `P`, such as `Error` or a subclass; the default accepts any arity. */
 export type ErrorClass<P extends unknown[] = never[]> = new (
     ...parameters: P
 ) => Error;
 
 /**
  * What `throwIf` and `throwUnless` throw: an error, a message, an error class, or a function that answers one.
- * `P` types the parameters the class or the function receives; the default takes any.
+ * `P` types the parameters the class or the function receives; the default accepts a class or function of any arity.
  */
 export type ThrowIfException<P extends unknown[] = never[]> =
     | Error
