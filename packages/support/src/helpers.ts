@@ -583,7 +583,7 @@ export function throwUnless<T>(
  * Tell whether a value is `Error` or a subclass of it, so it is constructed rather than called.
  *
  * @param value - The value to test
- * @returns True for `Error`, its subclasses and any native class, one from another realm included; an arrow function
+ * @returns True for `Error`, its subclasses and any `class`, one from another realm included; an arrow function
  *   and a plain function are not
  */
 function isErrorClass(value: unknown): value is ErrorClass<unknown[]> {

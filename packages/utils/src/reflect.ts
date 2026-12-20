@@ -53,7 +53,7 @@ export function resolveDefault<D>(defaultValue?: D | (() => D)): D | null {
     if (defaultValue === undefined) {
         return null;
     }
-    // A native class is a value, as in value(); Laravel passes a class name through.
+    // A `class` is a value, as in value(); Laravel passes a class name through.
     return isFunction(defaultValue) && !isClassConstructor(defaultValue)
         ? (defaultValue as () => D)()
         : (defaultValue as D);

@@ -485,7 +485,8 @@ export function phpStringCast(value: unknown): string {
 /**
  * Return the default value of the given value.
  *
- * A native class is a value, as Laravel passes a class name through, so it is returned rather than called.
+ * A class written with the `class` keyword is a value, as Laravel passes a class name through, so it is returned rather
+ * than called. A built-in constructor such as `Map` or `Date` is still called.
  *
  * @param value - The value, or a function that returns it
  * @param args - The arguments to call a function value with

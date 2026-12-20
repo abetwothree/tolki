@@ -927,7 +927,7 @@ export function countableCount(value: unknown): number | undefined {
  * non-writable `prototype` (a class or a built-in constructor) reaches the source test, so `Map` and `Array` stay called.
  *
  * @param value - The value to test
- * @returns True for a native class, including one from another realm; an arrow, a `function`, a bound class and a
+ * @returns True for a `class`, including one from another realm; an arrow, a `function`, a bound class and a
  *   built-in constructor are not
  *
  * @example
