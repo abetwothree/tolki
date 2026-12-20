@@ -38,7 +38,7 @@ export function typeOf(v: unknown): string {
 }
 
 /**
- * Helper function to resolve a default value (either direct value or lazy function).
+ * Resolve a default value: call a function and return its result, but return a `class` or any other value as is.
  *
  * @param defaultValue - The default value or lazy function
  * @returns The resolved default value

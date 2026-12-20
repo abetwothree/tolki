@@ -186,7 +186,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `toArrayable(variable)` - converts the variable is an object with the `toArray` method
   - `isObject(variable)` - checks if the variable is a non-null non-array object
   - `countableCount(variable)` - PHP's `count()` of an object with a callable `count()` (the JavaScript reading of a `Countable`), read once; undefined otherwise
-  - `isClassConstructor(variable)` - checks if the variable is a native `class` (one from another realm too); a function, an arrow, a bound class and a built-in such as `Map` are not
+  - `isClassConstructor(variable)` - checks if the variable is a class written with the `class` keyword (one from another realm too); a function, an arrow, a bound class and a built-in such as `Map` are not
   - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array, Map, Set or plain object); undefined otherwise
   - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `Object.prototype` or `null`; an array, a class instance and a built-in such as `Date` or `Map` are not
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not
@@ -248,7 +248,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `phpIntCast(value)` - casts a number as PHP's `(int)` cast does, as PHP also reads a comparator's answer and the operands of `%`: drops its fraction, turns `NAN` and the infinities into `0`, and keeps the low 64 bits past PHP's int range
   - `phpStringCast(value)` - casts a value as PHP's `(string)` cast does, as `implode()` casts each piece: an array is `"Array"`, `true` is `"1"`, and an object without its own `toString` throws
   - `escapeHtml(value)` - escapes a string as Laravel's `e()` does by default (`htmlspecialchars` with `ENT_QUOTES | ENT_SUBSTITUTE`)
-  - `value(value, ...args)` - returns a value, or calls it with the arguments when it is a function, as Laravel's `value()` resolves a default
+  - `value(value, ...args)` - returns a value, or calls it with the arguments when it is a function, as Laravel's `value()` resolves a default; a class written with the `class` keyword is returned as is, while a built-in constructor such as `Map` is still called
   - `phpTrim(value)`, `phpLtrim(value)` and `phpRtrim(value)` - trim the characters PHP's `trim()`, `ltrim()` and `rtrim()` strip by default (PHP 8.6: space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f`); `String.prototype.trim*` also strips Unicode spaces PHP keeps
   - `resolveTakeCount(count, size)` - returns how many items Laravel's `shift()` and `pop()` take for a count
   - `resolvePadLength(size)` - returns the length `array_pad()` pads to, read as PHP reads its int parameter
