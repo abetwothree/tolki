@@ -27,7 +27,7 @@ const packageFiles = {
         "HigherOrderCollectionProxy.php":
             "src/Illuminate/Collections/HigherOrderCollectionProxy.php",
         "Jsonable.php": "src/Illuminate/Contracts/Support/Jsonable.php",
-        "Common.php": "tests/Support/Common.php",
+        "Common.php": "tests/Support/Fixtures/Common.php",
     },
     lang: {
         "ArrayLoader.php": "src/Illuminate/Translation/ArrayLoader.php",
