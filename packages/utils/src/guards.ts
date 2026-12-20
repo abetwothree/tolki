@@ -921,10 +921,11 @@ export function countableCount(value: unknown): number | undefined {
 }
 
 /**
- * Tell whether a value is a native `class`, which cannot be called without `new`.
+ * Tell whether a value is a `class`, which cannot be called without `new`.
  *
  * A function whose own `prototype` is missing or writable is not a class, so it is decided without `toString`. Only a
- * non-writable `prototype` (a class or a built-in constructor) reaches the source test, so `Map` and `Array` stay called.
+ * non-writable `prototype` (a class or a built-in) reaches the source test, so `Map` and `Array` stay called. A `Proxy`
+ * around a class is still called, since its source reads as native code.
  *
  * @param value - The value to test
  * @returns True for a `class`, including one from another realm; an arrow, a `function`, a bound class and a
@@ -948,5 +949,5 @@ export function isClassConstructor(value: unknown): boolean {
         return false;
     }
 
-    return /^class[\s{]/.test(Function.prototype.toString.call(value));
+    return /^class[\s{/]/.test(Function.prototype.toString.call(value));
 }

@@ -954,6 +954,17 @@ describe("Utils", () => {
             expect(Utils.isClassConstructor(foreign)).toBe(true);
         });
 
+        it("is true for a minified class and one with a comment after the keyword", () => {
+            // JS-only: the source test must not rely on whitespace after the keyword.
+            const minified = vm.runInThisContext("(class{})") as unknown;
+            const commented = vm.runInThisContext(
+                "(class/*c*/X {})",
+            ) as unknown;
+
+            expect(Utils.isClassConstructor(minified)).toBe(true);
+            expect(Utils.isClassConstructor(commented)).toBe(true);
+        });
+
         it("is false for a callable", () => {
             // JS-only: each of these may be called, so none is a class.
             const bound = class {}.bind(null);
