@@ -1,5 +1,17 @@
 # @tolki/utils
 
+## 1.8.0
+
+### Minor Changes
+
+- 080a709: Add `phpTrim()`, `phpLtrim()` and `phpRtrim()`, which trim what PHP's `trim()`, `ltrim()` and `rtrim()` trim.
+- 7509882: Add `value()`, `escapeHtml()`, `countableCount()`, `phpArrayCount()` and `isClassConstructor()`, shared by the packages that resolve defaults, escape HTML or count values. `value()` returns a class written with the `class` keyword as is rather than calling it, as Laravel passes a class name through. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
+
+### Patch Changes
+
+- Updated dependencies [7509882]
+  - @tolki/types@1.14.0
+
 ## 1.7.0
 
 ### Minor Changes

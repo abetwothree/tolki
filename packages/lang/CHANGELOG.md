@@ -1,5 +1,25 @@
 # @tolki/lang
 
+## 0.3.1
+
+### Patch Changes
+
+- 080a709: Match Laravel 13.46 and PHP 8.6 when choosing a plural form.
+  - `choose()` and `transChoice()`/`choice()` now read a condition with spaces around it or inside its brackets, such as `{0} none | { 1 } one`.
+  - `choice()` picks the plural form by the first locale that has the line, including locales added with `determineLocalesUsing()`.
+  - A matched segment also loses a trailing form feed, as PHP 8.6 trims it.
+
+- Updated dependencies [080a709]
+- Updated dependencies [080a709]
+- Updated dependencies [3292e45]
+- Updated dependencies [c202d6a]
+- Updated dependencies [7509882]
+- Updated dependencies [7509882]
+  - @tolki/str@1.10.0
+  - @tolki/utils@1.8.0
+  - @tolki/data@1.0.5
+  - @tolki/types@1.14.0
+
 ## 0.3.0
 
 ### Minor Changes

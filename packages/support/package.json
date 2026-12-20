@@ -1,6 +1,6 @@
 {
     "name": "@tolki/support",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Laravel's global helpers for JavaScript: blank, filled, value, when, tap, retry and more.",
     "author": "Abraham Arango <https://github.com/abetwothree>",
     "license": "MIT",
