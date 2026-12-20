@@ -32,6 +32,9 @@ declare const m: string | number | boolean | null;
 declare const n: number | null;
 declare const o: string | null | undefined;
 declare const u: unknown;
+declare class KindTagsError extends Error {
+    constructor(kind: "a" | "b", tags: string[]);
+}
 type Primitives = string | number | boolean | bigint | symbol;
 declare const prims: Primitives;
 declare const primsOrNull: Primitives | null;
@@ -1084,5 +1087,26 @@ describe("an all-primitive union", () => {
 
             return v;
         });
+    });
+});
+
+describe("a function that answers a class with literal and array parameters", () => {
+    it("accepts the literal and the array the constructor takes", () => {
+        function check(): void {
+            throwIf(u, () => KindTagsError, "a", ["x"]);
+            throwUnless(flag, () => KindTagsError, "a", ["x"]);
+            throwUnless(u, () => KindTagsError, "a", ["x"]);
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+
+    it("rejects a literal the constructor does not take", () => {
+        function check(): void {
+            // @ts-expect-error "z" is not a kind
+            throwIf(u, () => KindTagsError, "z", ["x"]);
+        }
+
+        expectTypeOf(check).toBeFunction();
     });
 });
