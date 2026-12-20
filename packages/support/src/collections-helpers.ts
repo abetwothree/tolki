@@ -5,6 +5,9 @@ export { value } from "@tolki/utils";
 
 type Resolvable<T> = T | ((condition: unknown) => T);
 
+// Unlike ResolvedDefault, a value keeps undefined: only the default goes through `?? null`.
+type ResolvedValue<T> = T extends (...args: never[]) => infer R ? R : T;
+
 /**
  * Return a value if the given condition is true.
  *
@@ -58,12 +61,12 @@ export function when<TValue, TDefault>(
 export function when<TValue>(
     condition: unknown,
     value: TValue,
-): ResolvedDefault<TValue> | null;
+): ResolvedValue<TValue> | null;
 export function when<TValue, TDefault>(
     condition: unknown,
     value: TValue,
     defaultValue: TDefault,
-): ResolvedDefault<TValue> | ResolvedDefault<TDefault>;
+): ResolvedValue<TValue> | ResolvedDefault<TDefault>;
 /* @__NO_SIDE_EFFECTS__ */
 export function when<TValue, TDefault>(
     condition: unknown,

@@ -328,6 +328,17 @@ describe("a value that is a union of a value and a callback", () => {
             number | (() => string) | boolean
         >();
     });
+
+    it("keeps an undefined member of the value undefined", () => {
+        const options = {} as { label?: number | (() => string) };
+
+        expectTypeOf(when(flag, options.label)).toEqualTypeOf<
+            number | string | undefined | null
+        >();
+        expectTypeOf(when(flag, options.label)).not.toEqualTypeOf<
+            number | string | null
+        >();
+    });
 });
 
 describe("callable members of a union default", () => {

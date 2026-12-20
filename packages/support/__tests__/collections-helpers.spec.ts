@@ -17,6 +17,11 @@ describe("when", () => {
         expect(when(false, "x", undefined)).toBeNull();
     });
 
+    it("returns an undefined value as is", () => {
+        // JS-only: only the default goes through `?? null`; PHP has no undefined to pass as the value
+        expect(when(true, undefined)).toBeUndefined();
+    });
+
     it("returns the value for true and the default for false", () => {
         // docs/php-parity/Helpers/when.json, "when-true", "when-false"
         expect(when(true, "Hello")).toBe("Hello");
