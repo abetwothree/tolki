@@ -721,19 +721,9 @@ describe("retry", () => {
         ) => ReturnType<typeof retry<number>>,
     ) {
         vi.useFakeTimers();
-        const delays: number[] = [];
         const attempts: number[] = [];
         const thrown: Error[] = [];
-        const realSetTimeout = globalThis.setTimeout;
-
-        vi.spyOn(globalThis, "setTimeout").mockImplementation(((
-            handler: () => void,
-            delay?: number,
-        ) => {
-            delays.push(delay ?? 0);
-
-            return realSetTimeout(handler, 0);
-        }) as typeof setTimeout);
+        const timer = vi.spyOn(globalThis, "setTimeout");
 
         const promise = start((attempt) => {
             attempts.push(attempt);
@@ -755,6 +745,8 @@ describe("retry", () => {
         );
 
         await vi.runAllTimersAsync();
+
+        const delays = timer.mock.calls.map(([, delay]) => delay ?? 0);
 
         return { ...(await settled), attempts, delays, thrown };
     }
@@ -995,6 +987,44 @@ describe("retry", () => {
 
         expect(seen).toEqual([1, 2]);
         await expect(result).resolves.toBe(2);
+    });
+
+    it("yields to the event loop between endless retries that wait 0", async () => {
+        vi.useFakeTimers();
+        const callback = vi.fn(() => {
+            throw new RuntimeException("always");
+        });
+
+        const result = retry(Infinity, callback);
+        void result.catch(() => undefined);
+        await Promise.resolve();
+
+        // JS-only: PHP's loop never yields; a JavaScript one that never awaited a timer would starve the event loop
+        expect(callback).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(callback).toHaveBeenCalledTimes(2);
+    });
+
+    it("ends an endless retry once a timer lets the callback succeed", async () => {
+        vi.useFakeTimers();
+        let ready = false;
+        setTimeout(() => {
+            ready = true;
+        }, 5);
+
+        const result = retry(Infinity, () => {
+            if (!ready) {
+                throw new RuntimeException("not ready");
+            }
+
+            return "done";
+        });
+        await vi.advanceTimersByTimeAsync(10);
+
+        // JS-only: only a yield lets the timer run, so an endless retry that never yielded would hang here
+        await expect(result).resolves.toBe("done");
     });
 
     it("returns a promise for a synchronous callback", async () => {

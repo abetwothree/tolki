@@ -394,8 +394,11 @@ export async function retry<TValue>(
             );
 
             // A zero wait skips the timer, as PHP's falsy sleep skips usleep.
-            if (duration > 0) {
-                await new Promise((resolve) => setTimeout(resolve, duration));
+            // An endless count still yields once, or a callback that always throws would starve the event loop.
+            if (duration > 0 || remaining === Infinity) {
+                await new Promise((resolve) =>
+                    setTimeout(resolve, Math.max(duration, 0)),
+                );
             }
         }
     }
