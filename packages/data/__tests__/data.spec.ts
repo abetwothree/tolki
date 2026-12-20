@@ -8016,6 +8016,10 @@ describe("Data", () => {
             // Test with default value
             expect(Data.dataFirst([], null, 99)).toBe(99);
 
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+            expect(Data.dataFirst([], null, Panel)).toBe(Panel);
+
             // Test callback that matches nothing without default
             expect(Data.dataFirst([1, 2, 3], (value) => value > 5)).toBeNull();
         });

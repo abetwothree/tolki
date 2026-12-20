@@ -145,6 +145,7 @@ import {
     toPhpKeyString,
     typeOf,
     UnexpectedValueException,
+    value as resolveValue,
 } from "@tolki/utils";
 
 /**
@@ -2152,13 +2153,11 @@ export class Collection<
             ] as TValue;
         }
 
-        if (isFunction(value)) {
-            value = value();
-        }
+        const resolved = resolveValue(value);
 
-        this.putKey(key, value);
+        this.putKey(key, resolved);
 
-        return value;
+        return resolved;
     }
 
     /**

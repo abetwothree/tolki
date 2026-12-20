@@ -3874,6 +3874,16 @@ describe("Collection", () => {
     });
 
     describe("getOrPut", () => {
+        it("returns and stores a class as is", () => {
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+            const data = collect<Record<string, unknown>>({});
+
+            expect(data.get("x", Panel)).toBe(Panel);
+            expect(data.getOrPut("x", Panel)).toBe(Panel);
+            expect(data.all()).toEqual({ x: Panel });
+        });
+
         describe("Laravel tests", () => {
             it("test get or put", () => {
                 // CollectionTest::testGetOrPut
