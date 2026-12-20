@@ -48,9 +48,13 @@ export type FilledNarrow<T> =
 // A mapped type cannot keep an overloaded method's other overloads or a generic method's type parameters.
 /** What `tap(value)` returns: each method of `T` with its parameters, returning `T`; no other keys. */
 export type TapProxy<T> = {
-    [K in keyof T as T[K] extends (...args: never[]) => unknown
-        ? K
-        : never]: T[K] extends (...args: infer A) => unknown
+    [K in keyof T as [Extract<T[K], (...args: never[]) => unknown>] extends [
+        never,
+    ]
+        ? never
+        : K]: Extract<T[K], (...args: never[]) => unknown> extends (
+        ...args: infer A
+    ) => unknown
         ? (...args: A) => T
         : never;
 };

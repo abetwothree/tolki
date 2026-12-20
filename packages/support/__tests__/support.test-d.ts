@@ -219,6 +219,16 @@ describe("tap", () => {
         expectTypeOf(tap(obj)).not.toHaveProperty("id");
     });
 
+    it("keeps an optional method optional on the proxy", () => {
+        const value: { save?: () => void; id: number } = { id: 1 };
+
+        expectTypeOf(tap(value).save?.()).toEqualTypeOf<
+            typeof value | undefined
+        >();
+        // @ts-expect-error a property that is not a method is not on the proxy
+        tap(value).id;
+    });
+
     it("returns the value for a callback", () => {
         expectTypeOf(tap(1, () => "x")).toEqualTypeOf<number>();
         expectTypeOf(tap(1, () => "x")).not.toEqualTypeOf<string>();
