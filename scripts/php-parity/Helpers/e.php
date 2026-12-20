@@ -26,6 +26,11 @@ probe(
     fn () => e(new SupportTestDeferring(SupportTestMarkupEnum::Bold)),
 );
 probe(
+    'e-deferring-htmlable-null',
+    'e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable(null))))',
+    fn () => e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable(null)))),
+);
+probe(
     'e-deferring-nested',
     "e(new SupportTestDeferring(new SupportTestDeferring('<i>')))",
     fn () => e(new SupportTestDeferring(new SupportTestDeferring('<i>'))),

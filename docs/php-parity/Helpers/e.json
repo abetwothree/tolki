@@ -51,6 +51,12 @@
             "value": "&lt;b&gt;"
         },
         {
+            "label": "e-deferring-htmlable-null",
+            "php": "e(new SupportTestDeferring(new SupportTestDeferring(new SupportTestHtmlable(null))))",
+            "threw": "TypeError",
+            "message": "e(): Return value must be of type string, null returned"
+        },
+        {
             "label": "e-deferring-nested",
             "php": "e(new SupportTestDeferring(new SupportTestDeferring('<i>')))",
             "value": "&lt;i&gt;"

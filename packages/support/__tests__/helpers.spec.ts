@@ -340,6 +340,20 @@ describe("e", () => {
         );
     });
 
+    it("throws when the second pass reaches an Htmlable returning null", () => {
+        // docs/php-parity/Helpers/e.json, "e-deferring-htmlable-null"; "e-htmlable-null" is "" on the first pass
+        expect(() => e(deferring(deferring(htmlable(null))))).toThrow(
+            new TypeError(
+                "e(): Return value must be of type string, null returned",
+            ),
+        );
+        // JS-only: undefined is PHP's null here
+        expect(() =>
+            e(deferring(deferring({ toHtml: () => undefined }))),
+        ).toThrow(TypeError);
+        expect(e(deferring(htmlable(null)))).toBe("");
+    });
+
     it("throws for a third deferring level", () => {
         // docs/php-parity/Helpers/e.json, "e-deferring-three-levels" is a TypeError; JS-only: the message differs
         class Deferred {

@@ -174,6 +174,7 @@ function escapeKeepingEntities(value: string): string {
  * @param value - Text to escape, an Htmlable (returned as is), a deferring value, or an enum case (its value)
  * @param doubleEncode - Whether an existing entity is escaped again
  * @returns The escaped text; null and undefined give ""
+ * @throws TypeError When a second deferring value resolves to an Htmlable whose toHtml() returns null
  *
  * @example
  * e("<b>"); -> "&lt;b&gt;"
@@ -201,7 +202,16 @@ export function e(
     const second = resolveDeferred(unwrapEnum(first));
 
     if (hasMethod(second, "toHtml")) {
-        return phpStringCast(second.toHtml());
+        const html = second.toHtml();
+
+        // EncodedHtmlString::encode returns toHtml() unguarded, so e()'s string return type rejects null.
+        if (html === null || html === undefined) {
+            throw new TypeError(
+                "e(): Return value must be of type string, null returned",
+            );
+        }
+
+        return phpStringCast(html);
     }
 
     const text = phpStringCast(unwrapEnum(second));
