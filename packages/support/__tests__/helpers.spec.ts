@@ -1210,6 +1210,18 @@ describe("tap", () => {
         expect(proxy["name"]).toBeUndefined();
         expect(proxy["missing"]).toBeUndefined();
     });
+
+    it("calls a primitive's method and returns the primitive", () => {
+        const maybe: undefined = undefined;
+        const number = tap(5, maybe) as unknown as {
+            toFixed(n: number): number;
+        };
+        const text = tap("ab") as unknown as { toUpperCase(): string };
+
+        // JS-only: PHP's tap() takes an object; JavaScript's can reach a primitive through an optional callback
+        expect(number.toFixed(1)).toBe(5);
+        expect(text.toUpperCase()).toBe("ab");
+    });
 });
 
 class LogicException extends Error {}

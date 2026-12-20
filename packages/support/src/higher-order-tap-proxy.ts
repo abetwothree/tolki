@@ -12,12 +12,15 @@ import type { TapProxy } from "@tolki/types";
 /* @__NO_SIDE_EFFECTS__ */
 export function higherOrderTapProxy<T extends object>(target: T): TapProxy<T> {
     // The real target is the receiver, so a method that reads a `#private` field still works.
+    // Object() boxes a primitive, which tap(5, maybeCallback) can pass, so a read does not throw.
+    const holder: object = Object(target);
+
     return new Proxy({} as TapProxy<T>, {
         has(_proxy, key) {
-            return typeof Reflect.get(target, key) === "function";
+            return typeof Reflect.get(holder, key) === "function";
         },
         get(_proxy, key) {
-            const method: unknown = Reflect.get(target, key);
+            const method: unknown = Reflect.get(holder, key);
 
             if (typeof method !== "function") {
                 return undefined;
