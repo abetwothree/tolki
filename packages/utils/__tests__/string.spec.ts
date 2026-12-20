@@ -189,5 +189,15 @@ describe("Utils", () => {
         it("replaces a lone surrogate with U+FFFD", () => {
             expect(Utils.escapeHtml("\uD800A")).toBe("\uFFFDA");
         });
+
+        it("replaces a lone surrogate at either end and keeps a valid pair", () => {
+            expect(Utils.escapeHtml("a\uD800")).toBe("a\uFFFD");
+            expect(Utils.escapeHtml("\uDC00a")).toBe("\uFFFDa");
+            expect(Utils.escapeHtml("\uD83D\uDE00")).toBe("\uD83D\uDE00");
+            expect(Utils.escapeHtml("\uD800\uD83D\uDE00\uDC00")).toBe(
+                "\uFFFD\uD83D\uDE00\uFFFD",
+            );
+            expect(Utils.escapeHtml("\uDC00\uDC00")).toBe("\uFFFD\uFFFD");
+        });
     });
 });

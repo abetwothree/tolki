@@ -186,6 +186,10 @@ export function phpRtrim(value: string): string {
     return value.slice(0, end);
 }
 
+// A surrogate with no partner; String.prototype.toWellFormed needs ES2024, which older runtimes lack.
+const LONE_SURROGATE =
+    /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 /**
  * Escape HTML's special characters as Laravel's `e()` does by default, an existing entity included.
  *
@@ -199,7 +203,7 @@ export function phpRtrim(value: string): string {
 /* @__NO_SIDE_EFFECTS__ */
 export function escapeHtml(value: string): string {
     return value
-        .toWellFormed()
+        .replace(LONE_SURROGATE, "\uFFFD")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
