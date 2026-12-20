@@ -849,9 +849,9 @@ describe("retry", () => {
 
     // JS-only: PHP throws from Carbon on the wait; the port throws a RangeError before any timer.
     it.each([
-        ["Infinity", Infinity, "retry-infinite-sleep"],
-        ["NaN", Number.NaN, "retry-nan-sleep"],
-    ])("rejects a %s wait with a RangeError", async (_name, wait) => {
+        [Infinity, "retry-infinite-sleep"],
+        [Number.NaN, "retry-nan-sleep"],
+    ])("rejects a %s wait with a RangeError", async (wait) => {
         const fail = vi.fn(() => {
             throw new Error("failed");
         });
@@ -863,16 +863,65 @@ describe("retry", () => {
         expect(fail).toHaveBeenCalledTimes(3);
     });
 
-    it("treats a wait of -Infinity as no wait", async () => {
-        const outcome = await run(1, (cb) => retry(2, cb, -Infinity));
+    // JS-only: PHP throws a TypeError for a non-numeric string and Carbon's error for "1e999"; the port a RangeError.
+    it.each(["Infinity", "1e999", "abc"])(
+        "rejects a %s string wait with a RangeError",
+        async (text) => {
+            const fail = vi.fn(() => {
+                throw new Error("failed");
+            });
+            const wait = text as unknown as number;
+            const when = vi.fn(() => true);
 
-        // docs/php-parity/Helpers/retry.json, "retry-negative-infinite-sleep"
+            await expect(retry(2, fail, wait, when)).rejects.toThrow(
+                RangeError,
+            );
+            await expect(retry([wait], fail, 0, when)).rejects.toThrow(
+                RangeError,
+            );
+            await expect(retry(2, fail, () => wait, when)).rejects.toThrow(
+                RangeError,
+            );
+        },
+    );
+
+    // JS-only: a JavaScript caller's closure may answer nothing; the port reads that as no wait.
+    it("treats a wait of undefined as no wait", async () => {
+        const outcome = await run(1, (cb) =>
+            retry(2, cb, (() => undefined) as unknown as () => number),
+        );
+
         expect(outcome).toMatchObject({
             value: 2,
             attempts: [1, 2],
             delays: [],
         });
     });
+
+    it.each([
+        [
+            "a number",
+            (cb: (attempt: number) => number) => retry(2, cb, -Infinity),
+        ],
+        [
+            "a function",
+            (cb: (attempt: number) => number) => retry(2, cb, () => -Infinity),
+        ],
+        ["a list", (cb: (attempt: number) => number) => retry([-Infinity], cb)],
+    ])(
+        "treats a wait of -Infinity from %s as no wait",
+        async (_name, start) => {
+            const outcome = await run(1, start);
+
+            // docs/php-parity/Helpers/retry.json, "retry-negative-infinite-sleep"
+            // JS-only: PHP calls Sleep for the truthy -INF (recorded as 0), while the port skips the timer
+            expect(outcome).toMatchObject({
+                value: 2,
+                attempts: [1, 2],
+                delays: [],
+            });
+        },
+    );
 
     it("retries when the when callback agrees", async () => {
         const outcome = await run(1, (cb) => retry(2, cb, 100, () => true));
