@@ -2190,6 +2190,23 @@ describe("Stringable basic delegation", () => {
             ).toBe("default");
         });
 
+        it.each([
+            // docs/php-parity/Stringable/whenDoesntStartWith.json, "whenDoesntStartWith-list-runs"
+            [["x", "y"], "ran"],
+            // docs/php-parity/Stringable/whenDoesntStartWith.json, "whenDoesntStartWith-list-skips"
+            [["x", "sub"], "default"],
+            // docs/php-parity/Stringable/whenDoesntStartWith.json, "whenDoesntStartWith-empty-needle-runs"
+            ["", "ran"],
+        ])("whenDoesntStartWith reads the needles %j", (needles, expected) => {
+            expect(
+                Str.of("subject").whenDoesntStartWith(
+                    needles,
+                    () => "ran",
+                    () => "default",
+                ),
+            ).toBe(expected);
+        });
+
         it("whenExactly / whenNotExactly", () => {
             expectEqual(
                 "OK",

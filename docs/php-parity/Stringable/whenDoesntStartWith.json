@@ -14,6 +14,21 @@
             "label": "whenDoesntStartWith-skips",
             "php": "(string) Str::of('subject')->whenDoesntStartWith('sub', fn () => 'ran', fn () => 'default')",
             "value": "default"
+        },
+        {
+            "label": "whenDoesntStartWith-list-runs",
+            "php": "(string) Str::of('subject')->whenDoesntStartWith(['x', 'y'], fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "whenDoesntStartWith-list-skips",
+            "php": "(string) Str::of('subject')->whenDoesntStartWith(['x', 'sub'], fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "whenDoesntStartWith-empty-needle-runs",
+            "php": "(string) Str::of('subject')->whenDoesntStartWith('', fn () => 'ran', fn () => 'default')",
+            "value": "ran"
         }
     ]
 }
