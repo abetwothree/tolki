@@ -67,6 +67,8 @@ probe('uniqueStrict-class-key', 'collect(gh196Rows())->uniqueStrict(Gh196Panel::
 probe('duplicatesStrict-class-key', 'collect(gh196Rows())->duplicatesStrict(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->duplicatesStrict(Gh196Panel::class)->all());
 probe('average-class-key', 'collect(gh196Rows())->average(Gh196Panel::class)', fn () => collect(gh196Rows())->average(Gh196Panel::class));
 probe('sortByDesc-class-key-list', 'collect([[\'a\' => 1], [\'a\' => 2]])->sortByDesc([Gh196Panel::class])->all()', fn () => collect([['a' => 1], ['a' => 2]])->sortByDesc([Gh196Panel::class])->all());
+probe('value-closure-key', 'collect(gh196Rows())->value(fn () => 1, \'none\')', fn () => collect(gh196Rows())->value(fn () => 1, 'none'));
+probe('whereIn-closure-key', 'collect(gh196Rows())->whereIn(fn () => 1, [1])', fn () => collect(gh196Rows())->whereIn(fn () => 1, [1]));
 
 probe('random-class-count', 'collect(gh196Rows())->random(Gh196Panel::class)', fn () => collect(gh196Rows())->random(Gh196Panel::class));
 probe('implode-class-glue', 'collect([\'a\', \'b\'])->implode(Gh196Panel::class)', fn () => collect(['a', 'b'])->implode(Gh196Panel::class));

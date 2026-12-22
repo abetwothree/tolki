@@ -1956,6 +1956,22 @@ describe("Stringable basic delegation", () => {
             },
         );
 
+        // docs/php-parity/Stringable/when.json, "when-falsy-empty-array"
+        // JS-only: PHP has one empty array; an empty plain object, Map and Set each stand for it here.
+        it.each([
+            ["plain object", {}],
+            ["Map", new Map()],
+            ["Set", new Set()],
+        ])("when reads an empty %s as false", (_label, condition) => {
+            expect(
+                Str.of("subject").when(
+                    condition,
+                    () => "ran",
+                    () => "default",
+                ),
+            ).toBe("default");
+        });
+
         it.each(truthyRows)(
             "runs the branch PHP runs for $0",
             (_when, _unless, condition) => {

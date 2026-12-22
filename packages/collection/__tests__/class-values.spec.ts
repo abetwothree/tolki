@@ -216,8 +216,9 @@ describe("where", () => {
         const named = [...rows, { [String(Panel)]: 1 }, { Panel: 1 }];
 
         for (const { make } of backings) {
-            // JS-only: PHP keeps the row keyed by the class name, "where-class-key-matches-fqcn-key"; a minifier
-            // changes what a JS class spells, so the port reads a class key as a path no data holds.
+            // docs/php-parity/Collection/class-values.json, "where-class-key-matches-fqcn-key"
+            // JS-only: PHP keeps the row keyed by the class name; a minifier changes what a JS class spells, so the
+            // port reads a class key as a path no data holds.
             expect(held(call(make(named), "where", Panel, 1))).toStrictEqual(
                 [],
             );
@@ -578,7 +579,8 @@ describe("implode", () => {
         (c) => call(c, "implode", Panel),
         "",
     );
-    // JS-only: PHP glues with the class name, "implode-class-glue"; a JS class turns into its source text.
+    // docs/php-parity/Collection/class-values.json, "implode-class-glue"
+    // JS-only: PHP glues with the class name; a JS class turns into its source text.
     onEveryBacking(
         "glues with a class as JavaScript spells it",
         ["a", "b"],
@@ -594,7 +596,8 @@ describe("implode", () => {
 });
 
 describe("join", () => {
-    // JS-only: PHP glues with the class name, "join-class-glue"; a JS class turns into its source text.
+    // docs/php-parity/Collection/class-values.json, "join-class-glue"
+    // JS-only: PHP glues with the class name; a JS class turns into its source text.
     onEveryBacking(
         "glues with a class as JavaScript spells it",
         ["a", "b"],
@@ -772,7 +775,8 @@ describe("countBy", () => {
     it.each(backings)(
         "rejects a class item as a key on $backing",
         ({ make }) => {
-            // JS-only: PHP counts the class name, "countBy-class-items"; a JS class is no array key.
+            // docs/php-parity/Collection/class-values.json, "countBy-class-items"
+            // JS-only: PHP counts the class name; a JS class is no array key.
             expect(() => call(make([Panel, Panel]), "countBy")).toThrow(
                 new TypeError(
                     "Cannot access offset of type Closure in isset or empty",
@@ -1036,7 +1040,8 @@ describe("value", () => {
 
 describe("has", () => {
     it.each(backings)("rejects a class as a key on $backing", ({ make }) => {
-        // JS-only: PHP answers false for the class name, "has-class-key"; a JS class is no array key.
+        // docs/php-parity/Collection/class-values.json, "has-class-key"
+        // JS-only: PHP answers false for the class name; a JS class is no array key.
         expect(() => call(make(rows), "has", Panel)).toThrow(
             new TypeError(
                 "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
@@ -1046,7 +1051,8 @@ describe("has", () => {
 });
 
 describe("toJson", () => {
-    // JS-only: PHP writes the class name, "toJson-class-item"; JSON.stringify drops a function, or nulls it in a list.
+    // docs/php-parity/Collection/class-values.json, "toJson-class-item"
+    // JS-only: PHP writes the class name; JSON.stringify drops a function, or nulls it in a list.
     it.each(backings)(
         "writes no class item on $backing",
         ({ backing, make }) => {
@@ -1073,6 +1079,15 @@ describe("a class used as text or as a key", () => {
     const heldKeys = { Panel: 1, [source]: 2, a: 3 };
     const classes = [Panel, Panel];
     const rowsOfClasses = [{ c: Panel, a: 1 }];
+    const badKey = new TypeError(
+        "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+    );
+    const badOffset = new TypeError(
+        "Cannot access offset of type Closure on array",
+    );
+    const notText = new Error(
+        "Object of class Closure could not be converted to string",
+    );
 
     // JS-only: PHP uses the class name in each row; this port does not, because a minifier renames classes.
     it.each([
@@ -1093,32 +1108,44 @@ describe("a class used as text or as a key", () => {
     // JS-only: PHP uses the class name as the key or the text in each row; the port throws instead.
     it.each([
         // docs/php-parity/Collection/class-values.json, "mode-class-items"
-        ["mode", classes, [], TypeError],
+        [
+            "mode",
+            classes,
+            [],
+            new TypeError(
+                "Cannot access offset of type Closure in isset or empty",
+            ),
+        ],
         // docs/php-parity/Collection/class-values.json, "implode-class-items"
-        ["implode", classes, [","], Error],
-        ["join", classes, [","], Error],
+        ["implode", classes, [","], notText],
+        ["join", classes, [","], notText],
         // docs/php-parity/Collection/class-values.json, "groupBy-class-value"
-        ["groupBy", rowsOfClasses, ["c"], TypeError],
+        ["groupBy", rowsOfClasses, ["c"], badKey],
         // docs/php-parity/Collection/class-values.json, "keyBy-class-value"
-        ["keyBy", rowsOfClasses, ["c"], "could not be converted to string"],
+        ["keyBy", rowsOfClasses, ["c"], notText],
         // docs/php-parity/Collection/class-values.json, "pluck-class-value-as-key"
-        ["pluck", rowsOfClasses, ["a", "c"], TypeError],
+        ["pluck", rowsOfClasses, ["a", "c"], badOffset],
         // docs/php-parity/Collection/class-values.json, "hasAny-class-key-held"
-        ["hasAny", heldKeys, [Panel], TypeError],
+        ["hasAny", heldKeys, [Panel], badKey],
         // docs/php-parity/Collection/class-values.json, "get-class-key-held"
-        ["get", heldKeys, [Panel], TypeError],
+        ["get", heldKeys, [Panel], badKey],
         // docs/php-parity/Collection/class-values.json, "pull-class-key-held"
-        ["pull", heldKeys, [Panel], TypeError],
+        ["pull", heldKeys, [Panel], badKey],
         // docs/php-parity/Collection/class-values.json, "getOrPut-class-key-held"
-        ["getOrPut", heldKeys, [Panel, 9], TypeError],
+        ["getOrPut", heldKeys, [Panel, 9], badKey],
         // docs/php-parity/Collection/class-values.json, "except-class-key-held"
-        ["except", heldKeys, [Panel], TypeError],
+        ["except", heldKeys, [Panel], badKey],
         // docs/php-parity/Collection/class-values.json, "forget-class-key-held"
-        ["forget", heldKeys, [Panel], TypeError],
+        [
+            "forget",
+            heldKeys,
+            [Panel],
+            new TypeError("Cannot unset offset of type Closure on array"),
+        ],
         // docs/php-parity/Collection/class-values.json, "put-class-key-held"
-        ["put", heldKeys, [Panel, 9], TypeError],
+        ["put", heldKeys, [Panel, 9], badOffset],
         // docs/php-parity/Collection/class-values.json, "select-class-key-held"
-        ["select", [heldKeys], [Panel], TypeError],
+        ["select", [heldKeys], [Panel], badKey],
     ])("%s throws", (method, items, args, error) => {
         const target = collect(items as object);
 
@@ -1129,7 +1156,8 @@ describe("a class used as text or as a key", () => {
         const key = () => 1;
         const items = collect([{ [String(key)]: 1 }]);
 
-        // JS-only: PHP takes no function as a key path; the port finds nothing, as it does for a class.
+        // docs/php-parity/Collection/class-values.json, "value-closure-key", "whereIn-closure-key"
+        // JS-only: PHP throws for a closure key; the port finds nothing, as it does for a class.
         expect(call(items, "value", key, "none")).toBe("none");
         expect(held(call(items, "whereIn", key, [1]))).toEqual([]);
     });

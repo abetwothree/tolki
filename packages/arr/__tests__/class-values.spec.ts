@@ -294,6 +294,9 @@ describe("sortDesc", () => {
 
 describe("a class used as text or as a key", () => {
     const source = String(Panel);
+    const badKey = new TypeError(
+        "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+    );
 
     // JS-only: PHP uses the class name in each row; this port does not, because a minifier renames classes.
     it.each([
@@ -332,15 +335,25 @@ describe("a class used as text or as a key", () => {
     // JS-only: PHP uses the class name as the key or the text in each row; the port throws instead.
     it.each([
         // docs/php-parity/Arr/class-values.json, "except-class-key-held"
-        ["except", [["a"], Panel], TypeError],
+        ["except", [["a"], Panel], badKey],
         // docs/php-parity/Arr/class-values.json, "forget-class-key-held"
-        ["forget", [["a"], Panel], TypeError],
+        ["forget", [["a"], Panel], badKey],
         // docs/php-parity/Arr/class-values.json, "select-class-key-held"
-        ["select", [[{ a: 1 }], Panel], TypeError],
+        ["select", [[{ a: 1 }], Panel], badKey],
         // docs/php-parity/Arr/class-values.json, "pluck-class-value-as-key"
-        ["pluck", [[{ c: Panel, a: 1 }], "a", "c"], TypeError],
+        [
+            "pluck",
+            [[{ c: Panel, a: 1 }], "a", "c"],
+            new TypeError("Cannot access offset of type Closure on array"),
+        ],
         // docs/php-parity/Arr/class-values.json, "join-class-items"
-        ["join", [[Panel, Panel], ","], Error],
+        [
+            "join",
+            [[Panel, Panel], ","],
+            new Error(
+                "Object of class Closure could not be converted to string",
+            ),
+        ],
     ])("%s throws", (method, args, error) => {
         expect(() =>
             Reflect.apply(Reflect.get(Arr, method), undefined, args),
@@ -348,7 +361,20 @@ describe("a class used as text or as a key", () => {
     });
 });
 
-describe("where", () => {
+describe("where and reject", () => {
+    // docs/php-parity/Arr/class-values.json, "where-class-callable", "reject-class-callable"
+    // JS-only: PHP rejects the class name at the parameter's type; the port fails when it calls the class.
+    it.each([
+        ["where", Arr.where],
+        ["reject", Arr.reject],
+    ])("%s throws when it calls a class", (_name, method) => {
+        expect(() => Reflect.apply(method, undefined, [rows, Panel])).toThrow(
+            new TypeError(
+                "Class constructor Panel cannot be invoked without 'new'",
+            ),
+        );
+    });
+
     it("never calls a class callback for an empty array", () => {
         // docs/php-parity/Arr/class-values.json, "where-class-callable-empty"
         // JS-only: PHP rejects the class name at the parameter's type; the port only fails when it calls the class.

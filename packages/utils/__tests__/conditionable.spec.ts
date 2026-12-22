@@ -19,6 +19,13 @@ const falsy: Array<[string, unknown]> = [
     ["false", false],
 ];
 
+// JS-only: PHP has one empty array; an empty plain object, Map and Set each stand for it here.
+const emptyArrays: Array<[string, unknown]> = [
+    ["plain object", {}],
+    ["Map", new Map()],
+    ["Set", new Set()],
+];
+
 // PHP's Stringable and collection conditions are objects, as any class instance is here.
 const truthy: Array<[string, unknown]> = [
     ["string-double-zero", "00"],
@@ -38,6 +45,16 @@ describe("conditionableWhen", () => {
             "default",
         );
     });
+
+    // docs/php-parity/Stringable/when.json, "when-falsy-empty-array"
+    it.each(emptyArrays)(
+        "runs the default for an empty %s",
+        (_label, condition) => {
+            expect(
+                Utils.conditionableWhen(target, condition, ran, fallback),
+            ).toBe("default");
+        },
+    );
 
     // docs/php-parity/Stringable/when.json, "when-truthy-string-double-zero",
     // "when-truthy-string-zero-point-zero", "when-truthy-space", "when-truthy-nan",
@@ -158,6 +175,16 @@ describe("conditionableUnless", () => {
     // "unless-falsy-empty-array", "unless-falsy-null", "unless-falsy-false"
     it.each(falsy)(
         "runs the callback for the falsy %s",
+        (_label, condition) => {
+            expect(
+                Utils.conditionableUnless(target, condition, ran, fallback),
+            ).toBe("ran");
+        },
+    );
+
+    // docs/php-parity/Stringable/unless.json, "unless-falsy-empty-array"
+    it.each(emptyArrays)(
+        "runs the callback for an empty %s",
         (_label, condition) => {
             expect(
                 Utils.conditionableUnless(target, condition, ran, fallback),

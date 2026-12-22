@@ -431,6 +431,18 @@
             ]
         },
         {
+            "label": "value-closure-key",
+            "php": "collect(gh196Rows())->value(fn () => 1, 'none')",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, Closure given"
+        },
+        {
+            "label": "whereIn-closure-key",
+            "php": "collect(gh196Rows())->whereIn(fn () => 1, [1])",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, Closure given"
+        },
+        {
             "label": "random-class-count",
             "php": "collect(gh196Rows())->random(Gh196Panel::class)",
             "threw": "InvalidArgumentException",
