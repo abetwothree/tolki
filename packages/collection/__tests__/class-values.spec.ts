@@ -1267,6 +1267,25 @@ describe("useAsCallable", () => {
         expect(call(new Refusing([...letters]), method, isB)).toBe(expected);
     });
 
+    // docs/php-parity/Php/loose-equal.json, "plain object and true"
+    it.each([
+        ["contains", [], true],
+        ["containsStrict", [], false],
+        ["search", [], 1],
+        ["search", [true], false],
+        ["before", [], 0],
+        ["before", [true], null],
+        ["after", [], 2],
+        ["after", [true], null],
+    ])(
+        "compares a callback an override refuses in %s with %j as PHP compares an object",
+        (method, strict, expected) => {
+            expect(
+                call(new Refusing([0, true, 2]), method, isB, ...strict),
+            ).toBe(expected);
+        },
+    );
+
     it("keeps every item when an override refuses the callback of reject", () => {
         // docs/php-parity/Collection/class-values.json, "reject-refusing-useAsCallable"
         expect(

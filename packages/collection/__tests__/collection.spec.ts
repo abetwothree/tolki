@@ -1672,6 +1672,39 @@ describe("Collection", () => {
             expect(collect([{ a: 1 }]).contains("a", null)).toBe(false);
         });
 
+        it("finds no value in a list's hole, which holds no item", () => {
+            const holes: unknown[] = [1];
+            holes[2] = 3;
+            const collection = new Collection(holes);
+
+            // JS-only: PHP has no sparse array; a hole holds no item, as count() says, so no value equals one.
+            for (const value of [null, undefined, 0, "", false, [], {}]) {
+                expect(collection.contains(value)).toBe(false);
+                expect(collection.some(value)).toBe(false);
+                expect(collection.doesntContain(value)).toBe(true);
+            }
+        });
+
+        it("hands a callback undefined for a list's hole", () => {
+            const holes: unknown[] = [1];
+            holes[2] = 3;
+            const seen: unknown[] = [];
+
+            // JS-only: PHP has no sparse array; the callback form walks every index up to its match.
+            expect(
+                new Collection(holes).contains((item, key) => {
+                    seen.push([key, item]);
+
+                    return key === 2;
+                }),
+            ).toBe(true);
+            expect(seen).toEqual([
+                [0, 1],
+                [1, undefined],
+                [2, 3],
+            ]);
+        });
+
         it("reads an explicit undefined second argument as PHP's null", () => {
             // docs/php-parity/Collection/contains.json, "C32-C-two-args-null-value":
             // PHP's answer for a null second argument. JS-only: an explicit undefined stands for that null
@@ -1857,6 +1890,63 @@ describe("Collection", () => {
             expect(
                 new Collection([{ x: 1, y: 2 }]).containsStrict({ y: 2, x: 1 }),
             ).toBe(false);
+        });
+
+        it("finds no value in a list's hole, which holds no item", () => {
+            const holes: unknown[] = [1];
+            holes[2] = 3;
+            const collection = new Collection(holes);
+
+            // JS-only: PHP has no sparse array; a hole holds no item, as count() says, so no value equals one.
+            for (const value of [undefined, null]) {
+                expect(collection.containsStrict(value)).toBe(false);
+                expect(collection.doesntContainStrict(value)).toBe(true);
+            }
+        });
+
+        it("hands a callback undefined for a list's hole", () => {
+            const holes: unknown[] = [1];
+            holes[2] = 3;
+            const seen: unknown[] = [];
+
+            // JS-only: PHP has no sparse array; the callback form walks every index up to its match.
+            expect(
+                new Collection(holes).containsStrict((item, key) => {
+                    seen.push([key, item]);
+
+                    return key === 2;
+                }),
+            ).toBe(true);
+            expect(seen).toEqual([
+                [0, 1],
+                [1, undefined],
+                [2, 3],
+            ]);
+        });
+
+        it("compares a value without first(), which a subclass may override", () => {
+            class Panel {}
+            class PastFirst extends Collection<unknown> {
+                override first(
+                    callback:
+                        | ((item: unknown, key: number) => unknown)
+                        | null = null,
+                    defaultValue?: unknown,
+                ): unknown {
+                    return super.first(
+                        (item, key) =>
+                            key > 0 &&
+                            (callback === null || callback(item, key)),
+                        defaultValue,
+                    );
+                }
+            }
+            const collection = new PastFirst([1, 2]);
+
+            // Collection.php::containsStrict compares a value with in_array(), which never calls first().
+            expect(collection.containsStrict(1)).toBe(true);
+            expect(new PastFirst([Panel, 2]).containsStrict(Panel)).toBe(true);
+            expect(collection.first()).toBe(2);
         });
 
         it("reads an explicit undefined second argument as PHP's null", () => {

@@ -1363,7 +1363,7 @@ export class Collection<
         const [key] = args;
 
         if (args.length < 2) {
-            return dataContains(this.items, this.matcherFor(key, false));
+            return dataContains(this.items, this.needleFor(key, false));
         }
 
         return this.contains(this.operatorForWhereArgs(args));
@@ -1408,15 +1408,23 @@ export class Collection<
             });
         }
 
-        // `array_any` counts a match holding null, so only an absent item may equal the placeholder.
-        const placeholder = Symbol("containsStrict");
+        if (this.useAsCallable(key)) {
+            // `array_any` counts a match holding null, so only an absent item may equal the placeholder.
+            const placeholder = Symbol("containsStrict");
 
-        return (
-            this.first<typeof placeholder>(
-                this.matcherFor(key, true),
-                placeholder,
-            ) !== placeholder
-        );
+            return (
+                this.first<typeof placeholder>(key, placeholder) !== placeholder
+            );
+        }
+
+        // dataContains would call a function the override refused, so that one is compared in a callback.
+        const needle = isFunction(key)
+            ? (item: TValue) => strictEqual(item, key)
+            : key;
+
+        // Routes through dataContains's strict flag rather than `===`, so an array or plain
+        // object key matches by value, the way PHP's `in_array($key, $items, true)` does.
+        return dataContains(this.items, needle, true);
     }
 
     /**
@@ -3982,7 +3990,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TKey | number | false {
-        return dataSearch(this.items, this.matcherFor(value, strict));
+        return dataSearch(this.items, this.needleFor(value, strict), strict);
     }
 
     /**
@@ -4006,7 +4014,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TValue | null {
-        return dataBefore(this.items, this.matcherFor(value, strict));
+        return dataBefore(this.items, this.needleFor(value, strict), strict);
     }
 
     /**
@@ -4031,7 +4039,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TValue | null {
-        return dataAfter(this.items, this.matcherFor(value, strict));
+        return dataAfter(this.items, this.needleFor(value, strict), strict);
     }
 
     /**
@@ -7340,22 +7348,26 @@ export class Collection<
     }
 
     /**
-     * Get the test an item must pass to match a value or a callback.
+     * Get what the data helpers look for, so that a function is called only when useAsCallable() accepts it.
      *
-     * @param value - The value to match, or a callback, as useAsCallable() decides
-     * @param strict - Whether an item must be identical to the value
-     * @returns A callback that checks if an item matches
+     * @param value - The value to match, or a callback
+     * @param strict - Whether an item must be identical to a function that is not called
+     * @returns The value itself, or for a function a callback that calls it or compares each item with it
      */
-    private matcherFor(
-        value: unknown,
+    private needleFor<TNeedle>(
+        value: TNeedle,
         strict: boolean,
-    ): (item: TValue, key: TKey) => unknown {
+    ): TNeedle | ((item: TValue, key: TKey) => unknown) {
+        // A callback also runs on a list's holes, which hold no item, so a plain value never becomes one.
+        if (!isFunction(value)) {
+            return value;
+        }
+
         if (this.useAsCallable(value)) {
             // Wrapped, because the data helpers check a callback again and could overrule the override's answer.
             return (item, key) => value(item, key);
         }
 
-        // PHP's in_array() and array_search() compare an array by value, even with ===.
         const equals = strict ? strictEqual : looseEqual;
 
         return (item) => equals(item, value);
