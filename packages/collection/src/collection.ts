@@ -7413,7 +7413,10 @@ export class Collection<
             };
         }
 
-        return pathReader(value);
+        // A subclass's override repeats this type, and pathReader()'s wider parameters would reject it.
+        const read: (...args: TArgs[]) => unknown = pathReader(value);
+
+        return read;
     }
 
     /**
