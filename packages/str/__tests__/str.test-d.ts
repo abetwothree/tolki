@@ -19,6 +19,7 @@ interface Mixed {
 
 declare const maybe: string | null;
 declare const count: number;
+declare const text: string;
 
 describe("str type tests", () => {
     describe("replace", () => {
@@ -893,6 +894,9 @@ describe("str type tests", () => {
                 (_tagged, value) => {
                     expectTypeOf(value).toEqualTypeOf<boolean>();
                     expectTypeOf(value).not.toBeAny();
+                    expectTypeOf(
+                        value,
+                    ).not.toEqualTypeOf<Str.ConditionableValue>();
                 },
                 (tagged) => tagged,
             );
@@ -947,15 +951,91 @@ describe("str type tests", () => {
             Str.of("a").whenEmpty(same);
         });
 
-        it("types a ConditionableClosure as a callback that takes a boolean, or null", () => {
+        it("types a ConditionableClosure as a callback that takes a ConditionableValue, or null", () => {
             type Closure = Str.ConditionableClosure<number>;
+            type Narrowed = Str.ConditionableClosure<
+                number,
+                Str.Stringable,
+                boolean
+            >;
             type Callback = (
                 instance: Str.Stringable,
-                value: boolean,
+                value: Str.ConditionableValue,
             ) => number;
 
             expectTypeOf<Closure>().toEqualTypeOf<Callback | null>();
             expectTypeOf<Closure>().not.toEqualTypeOf<Callback>();
+            expectTypeOf<Narrowed>().toEqualTypeOf<
+                ((instance: Str.Stringable, value: boolean) => number) | null
+            >();
+            expectTypeOf<Narrowed>().not.toEqualTypeOf<Closure>();
+        });
+
+        it("accepts a ConditionableClosure for any condition a ConditionableValue covers", () => {
+            const s = Str.of("a");
+            const same = (string: Str.Stringable) => string;
+            const closure = (() => 1) as Str.ConditionableClosure;
+            const upper = ((string) =>
+                string.upper()) as Str.ConditionableClosure<Str.Stringable>;
+
+            expectTypeOf(s.when(text, closure)).toBeUnknown();
+            expectTypeOf(s.when(() => text, closure)).toBeUnknown();
+            expectTypeOf(s.when(true, closure)).toBeUnknown();
+            expectTypeOf(s.unless(text, closure)).toBeUnknown();
+            expectTypeOf(s.unless(true, closure)).toBeUnknown();
+            expectTypeOf(s.when(text, same, closure)).toBeUnknown();
+            expectTypeOf(s.whenEmpty(closure)).toBeUnknown();
+            expectTypeOf(s.whenContains("a", closure, closure)).toBeUnknown();
+            expectTypeOf(s.when(text, upper)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.when(text, upper)).not.toBeUnknown();
+            expectTypeOf(
+                s.when(() => text, upper),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.when(() => text, upper)).not.toBeUnknown();
+            expectTypeOf(s.when(true, upper)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.when(true, upper)).not.toBeUnknown();
+            expectTypeOf(s.unless(text, upper)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.unless(text, upper)).not.toBeUnknown();
+            expectTypeOf(s.unless(true, upper)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.unless(true, upper)).not.toBeUnknown();
+            expectTypeOf(
+                s.when(text, same, upper),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.when(text, same, upper)).not.toBeUnknown();
+            expectTypeOf(s.whenEmpty(upper)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenEmpty(upper)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenContains("a", upper, upper),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenContains("a", upper, upper)).not.toBeUnknown();
+            // @ts-expect-error a ConditionableValue is never an array
+            s.when([text], upper);
+            // @ts-expect-error a ConditionableValue is never an array
+            s.unless([text], upper);
+        });
+
+        it("hands every when* callback a boolean", () => {
+            const s = Str.of("a");
+            const takesBoolean = (_string: Str.Stringable, value: boolean) =>
+                value;
+
+            s.whenContains("a", takesBoolean, takesBoolean);
+            s.whenContainsAll("a", takesBoolean, takesBoolean);
+            s.whenEmpty(takesBoolean, takesBoolean);
+            s.whenNotEmpty(takesBoolean, takesBoolean);
+            s.whenEndsWith("a", takesBoolean, takesBoolean);
+            s.whenDoesntEndWith("a", takesBoolean, takesBoolean);
+            s.whenExactly("a", takesBoolean, takesBoolean);
+            s.whenNotExactly("a", takesBoolean, takesBoolean);
+            s.whenIs("a", takesBoolean, takesBoolean);
+            s.whenIsAscii(takesBoolean, takesBoolean);
+            s.whenIsUuid(takesBoolean, takesBoolean);
+            s.whenIsUlid(takesBoolean, takesBoolean);
+            s.whenStartsWith("a", takesBoolean, takesBoolean);
+            s.whenDoesntStartWith("a", takesBoolean, takesBoolean);
+            s.whenTest("/a/", takesBoolean, takesBoolean);
+            // @ts-expect-error when() hands its callback the condition, which is a string here
+            s.when(text, takesBoolean);
         });
 
         it("accepts a callback that annotates its value as a ConditionableValue", () => {
