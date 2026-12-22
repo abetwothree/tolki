@@ -199,7 +199,8 @@ describe("random", () => {
             ]);
 
         // docs/php-parity/Arr/class-values.json, "random-class-count"
-        // JS-only: the row counts by a named class; PHP's own name for an anonymous subclass is `Panel@anonymous`.
+        // docs/php-parity/Collection/ensure.json, "C32-A-ensure-anonymous-subclass-name"
+        // JS-only: the first row counts by a named class; PHP's prefix for an anonymous subclass is `Panel@anonymous`.
         expect(run).toThrow(
             "You requested Panel@anonymous items, but there are only 1 items available.",
         );

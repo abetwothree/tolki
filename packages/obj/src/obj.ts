@@ -2943,13 +2943,12 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
     const results: Record<PropertyKey, TValue> = {};
 
     // A class check reads a property descriptor, so the reader is chosen once, not per item.
-    const readKey: (item: TValue, key: string | number) => unknown =
-        useAsCallable(keyBy)
-            ? keyBy
-            : (item) => getObjectValue(item, keyBy as PathKey);
+    const readKey: (item: TValue, key: string) => unknown = useAsCallable(keyBy)
+        ? (item, key) => keyBy(item, phpArrayKey(key))
+        : (item) => getObjectValue(item, keyBy as PathKey);
 
     for (const [itemKey, item] of keyedEntries<TValue>(data)) {
-        const key = readKey(item, phpArrayKey(itemKey));
+        const key = readKey(item, itemKey);
 
         defineKey(
             results as Record<string, TValue>,

@@ -151,10 +151,11 @@ describe("Utils", () => {
         it("names a class, or an anonymous one after what it extends", () => {
             class Parent {}
 
-            // docs/php-parity/Collection/ensure.json,
-            // "C32-A-ensure-closure-and-anonymous-class-names" and "C32-A-ensure-inheritance-message"
+            // docs/php-parity/Collection/ensure.json, "C32-A-ensure-inheritance-message"
             expect(Utils.className(Parent)).toBe("Parent");
+            // docs/php-parity/Collection/ensure.json, "C32-A-ensure-closure-and-anonymous-class-names"
             expect(Utils.className(class {})).toBe("class@anonymous");
+            // docs/php-parity/Collection/ensure.json, "C32-A-ensure-anonymous-subclass-name"
             expect(Utils.className(class extends Parent {})).toBe(
                 "Parent@anonymous",
             );

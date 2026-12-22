@@ -2216,9 +2216,8 @@ describe("Path Functions", () => {
         });
 
         it("refuses a class key for data that is no array", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
-            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
-            // because a minifier renames classes.
+            // JS-only: Arr.php::add documents `$array` as an array, so no row passes null; the port refuses a class key
+            // there too and does not key on the name, because a minifier renames classes.
             class Panel {}
             const run = () =>
                 Reflect.apply(Path.setMixedImmutable, null, [null, Panel, 2]);

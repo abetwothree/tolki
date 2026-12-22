@@ -904,29 +904,31 @@ describe("takeWhile", () => {
 });
 
 describe("pluck", () => {
-    // JS-only: `useAsCallable` is a protected method, which a subclass may override.
-    it.each(backings)(
-        "asks useAsCallable once per argument on $backing",
-        ({ make }) => {
-            const asked: unknown[] = [];
+    // JS-only: Collection.php::pluck hands off to Arr.php::pluck, which tests `instanceof Closure` and never asks the
+    // collection, so only the port calls an override of useAsCallable.
+    it.each([
+        { backing: "a list", items: rows },
+        { backing: "a keyed object", items: Object.fromEntries(keyed(rows)) },
+        { backing: "a Map", items: new Map(keyed(rows)) },
+    ])("asks useAsCallable once per argument on $backing", ({ items }) => {
+        const asked: unknown[] = [];
 
-            class Counting extends Collection<unknown, string | number> {
-                protected override useAsCallable(
-                    value: unknown,
-                ): value is (...args: unknown[]) => unknown {
-                    asked.push(value);
+        class Counting extends Collection<unknown, string | number> {
+            protected override useAsCallable(
+                value: unknown,
+            ): value is (...args: unknown[]) => unknown {
+                asked.push(value);
 
-                    return super.useAsCallable(value);
-                }
+                return super.useAsCallable(value);
             }
+        }
 
-            const read = (row: unknown) => (row as { a: number }).a;
-            const plucked = new Counting(make(rows).all()).pluck(read, "a");
+        const read = (row: unknown) => (row as { a: number }).a;
+        const plucked = new Counting(items).pluck(read, "a");
 
-            expect(arrayOf(plucked)).toEqual({ 2: 2, 1: 1 });
-            expect(asked).toEqual([read, "a"]);
-        },
-    );
+        expect(arrayOf(plucked)).toEqual({ 2: 2, 1: 1 });
+        expect(asked).toEqual([read, "a"]);
+    });
     // docs/php-parity/Collection/class-values.json, "pluck-class-key"
     onEveryBacking(
         "reads a class value path as missing",
