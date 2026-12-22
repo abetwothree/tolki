@@ -13459,6 +13459,28 @@ describe("Collection", () => {
             ).toEqual([{ 5: "a" }, { 6: "b" }, { 7: "c" }]);
         });
 
+        it("reads its key as data_get does", () => {
+            const chunkSizes = (items: unknown[], key: unknown) =>
+                (
+                    Reflect.apply(
+                        Collection.prototype.chunkBy,
+                        collect(items),
+                        [key],
+                    ) as Collection<Collection<unknown>>
+                )
+                    .map((chunk) => chunk.count())
+                    .all();
+            const starred = [1, 1, 3].map((b) => ({ a: [{ b }, { b: 2 }] }));
+            const collections = [1, 1, 2].map((a) => collect({ a }));
+
+            // docs/php-parity/Collection/class-values.json, "chunkBy-wildcard-path"
+            expect(chunkSizes(starred, "a.*.b")).toEqual([2, 1]);
+            // docs/php-parity/Collection/class-values.json, "chunkBy-collection-items"
+            expect(chunkSizes(collections, "a")).toEqual([2, 1]);
+            // docs/php-parity/Collection/class-values.json, "chunkBy-empty-path"
+            expect(chunkSizes([1, 1, 2], [])).toEqual([2, 1]);
+        });
+
         it("agrees between array-backed and object-backed collections", () => {
             const fromArray = collect([1, 1, 2]).chunkBy((value) => value);
             const fromObject = collect({ a: 1, b: 1, c: 2 }).chunkBy(

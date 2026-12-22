@@ -160,5 +160,8 @@ probe('useAsCallable-asking-more-methods', 'the methods, of contains, search, be
     return $asking;
 });
 probe('chunkBy-callback-receives-key', 'collect([5 => \'a\', 6 => \'b\', 7 => \'c\'])->chunkBy(fn ($value, $key) => $key === 6 ? \'x\' : \'y\')->toArray()', fn () => collect([5 => 'a', 6 => 'b', 7 => 'c'])->chunkBy(fn ($value, $key) => $key === 6 ? 'x' : 'y')->toArray());
+probe('chunkBy-wildcard-path', 'collect([1, 1, 3])->map(fn ($b) => [\'a\' => [[\'b\' => $b], [\'b\' => 2]]])->chunkBy(\'a.*.b\')->map->count()->all()', fn () => collect([1, 1, 3])->map(fn ($b) => ['a' => [['b' => $b], ['b' => 2]]])->chunkBy('a.*.b')->map->count()->all());
+probe('chunkBy-collection-items', 'collect([1, 1, 2])->map(fn ($a) => collect([\'a\' => $a]))->chunkBy(\'a\')->map->count()->all()', fn () => collect([1, 1, 2])->map(fn ($a) => collect(['a' => $a]))->chunkBy('a')->map->count()->all());
+probe('chunkBy-empty-path', 'collect([1, 1, 2])->chunkBy([])->map->count()->all()', fn () => collect([1, 1, 2])->chunkBy([])->map->count()->all());
 
 emit();

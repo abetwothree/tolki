@@ -4624,14 +4624,12 @@ export class Collection<
     chunkBy(
         key: PathKey | ((value: TValue, key: TKey) => unknown),
     ): Collection<Collection<TValue, TKey, Removed<TShape>>, number, "list"> {
-        // valueRetriever() would change what chunkBy([]) answers, so the override is asked here.
-        // A function it refuses is a key no item holds, as itemValue() reads one.
-        const asCallable = this.useAsCallable(key);
-        const chunked = dataChunkBy(
-            this.items as TValue[],
-            isFunction(key)
-                ? (value, index) => (asCallable ? key(value, index) : null)
-                : (key as PathKey),
+        const retrieve = this.valueRetriever(
+            key as PathKey | ((...args: (TValue | TKey)[]) => unknown),
+        );
+        // Wrapped, because dataChunkBy checks a callback again and could overrule the override's answer.
+        const chunked = dataChunkBy(this.items as TValue[], (value, index) =>
+            retrieve(value, index as TKey),
         );
 
         return this.wrapChunks<TKey, Removed<TShape>>(chunked);
