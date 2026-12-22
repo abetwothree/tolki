@@ -16,9 +16,9 @@ probe('before-class-value', 'collect(gh196Values())->before(Gh196Panel::class)',
 probe('after-class-value', 'collect(gh196Values())->after(Gh196Panel::class)', fn () => collect(gh196Values())->after(Gh196Panel::class));
 probe('reject-class-value', 'collect(gh196Values())->reject(Gh196Panel::class)->all()', fn () => collect(gh196Values())->reject(Gh196Panel::class)->all());
 probe('skipUntil-class-value', 'collect(gh196Values())->skipUntil(Gh196Panel::class)->all()', fn () => collect(gh196Values())->skipUntil(Gh196Panel::class)->all());
-probe('skipWhile-class-value', 'collect(gh196Values())->skipWhile(Gh196Panel::class)->all()', fn () => collect(gh196Values())->skipWhile(Gh196Panel::class)->all());
+probe('skipWhile-class-value', 'collect([Gh196Panel::class, 1, Gh196Panel::class])->skipWhile(Gh196Panel::class)->all()', fn () => collect([Gh196Panel::class, 1, Gh196Panel::class])->skipWhile(Gh196Panel::class)->all());
 probe('takeUntil-class-value', 'collect(gh196Values())->takeUntil(Gh196Panel::class)->all()', fn () => collect(gh196Values())->takeUntil(Gh196Panel::class)->all());
-probe('takeWhile-class-value', 'collect(gh196Values())->takeWhile(Gh196Panel::class)->all()', fn () => collect(gh196Values())->takeWhile(Gh196Panel::class)->all());
+probe('takeWhile-class-value', 'collect([Gh196Panel::class, 1, Gh196Panel::class])->takeWhile(Gh196Panel::class)->all()', fn () => collect([Gh196Panel::class, 1, Gh196Panel::class])->takeWhile(Gh196Panel::class)->all());
 probe('some-class-value', 'collect(gh196Values())->some(Gh196Panel::class)', fn () => collect(gh196Values())->some(Gh196Panel::class));
 probe('doesntContainStrict-class-value', 'collect(gh196Values())->doesntContainStrict(Gh196Panel::class)', fn () => collect(gh196Values())->doesntContainStrict(Gh196Panel::class));
 
@@ -43,8 +43,8 @@ probe('min-class-key', 'collect(gh196Rows())->min(Gh196Panel::class)', fn () => 
 probe('max-class-key', 'collect(gh196Rows())->max(Gh196Panel::class)', fn () => collect(gh196Rows())->max(Gh196Panel::class));
 probe('countBy-class-key', 'collect(gh196Rows())->countBy(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->countBy(Gh196Panel::class)->all());
 probe('sortBy-class-key', 'collect(gh196Rows())->sortBy(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->sortBy(Gh196Panel::class)->all());
-probe('sortByDesc-class-key', 'collect(gh196Rows())->sortByDesc(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->sortByDesc(Gh196Panel::class)->all());
-probe('sortBy-class-key-list', 'collect(gh196Rows())->sortBy([[Gh196Panel::class, \'desc\']])->all()', fn () => collect(gh196Rows())->sortBy([[Gh196Panel::class, 'desc']])->all());
+probe('sortByDesc-class-key', 'collect([[\'a\' => 1], [\'a\' => 2]])->sortByDesc(Gh196Panel::class)->all()', fn () => collect([['a' => 1], ['a' => 2]])->sortByDesc(Gh196Panel::class)->all());
+probe('sortBy-class-key-list', 'collect([[\'a\' => 1], [\'a\' => 2]])->sortBy([[Gh196Panel::class, \'desc\']])->all()', fn () => collect([['a' => 1], ['a' => 2]])->sortBy([[Gh196Panel::class, 'desc']])->all());
 probe('chunkBy-class-key', 'collect(gh196Rows())->chunkBy(Gh196Panel::class)->toArray()', fn () => collect(gh196Rows())->chunkBy(Gh196Panel::class)->toArray());
 probe('pluck-class-key', 'collect(gh196Rows())->pluck(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->pluck(Gh196Panel::class)->all());
 probe('pluck-class-key-by', 'collect(gh196Rows())->pluck(\'a\', Gh196Panel::class)->all()', fn () => collect(gh196Rows())->pluck('a', Gh196Panel::class)->all());
@@ -64,7 +64,7 @@ probe('hasMany-class-key-value', 'collect(gh196Rows())->hasMany(Gh196Panel::clas
 probe('uniqueStrict-class-key', 'collect(gh196Rows())->uniqueStrict(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->uniqueStrict(Gh196Panel::class)->all());
 probe('duplicatesStrict-class-key', 'collect(gh196Rows())->duplicatesStrict(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->duplicatesStrict(Gh196Panel::class)->all());
 probe('average-class-key', 'collect(gh196Rows())->average(Gh196Panel::class)', fn () => collect(gh196Rows())->average(Gh196Panel::class));
-probe('sortByDesc-class-key-list', 'collect(gh196Rows())->sortByDesc([Gh196Panel::class])->all()', fn () => collect(gh196Rows())->sortByDesc([Gh196Panel::class])->all());
+probe('sortByDesc-class-key-list', 'collect([[\'a\' => 1], [\'a\' => 2]])->sortByDesc([Gh196Panel::class])->all()', fn () => collect([['a' => 1], ['a' => 2]])->sortByDesc([Gh196Panel::class])->all());
 
 probe('random-class-count', 'collect(gh196Rows())->random(Gh196Panel::class)', fn () => collect(gh196Rows())->random(Gh196Panel::class));
 probe('implode-class-glue', 'collect([\'a\', \'b\'])->implode(Gh196Panel::class)', fn () => collect(['a', 'b'])->implode(Gh196Panel::class));
@@ -74,7 +74,6 @@ probe('has-class-key', 'collect(gh196Rows())->has(Gh196Panel::class)', fn () => 
 probe('toJson-class-item', 'collect(gh196Values())->toJson()', fn () => collect(gh196Values())->toJson());
 probe('where-class-key-matches-fqcn-key', 'collect([...gh196Rows(), [\'Gh196Panel\' => 1]])->where(Gh196Panel::class, 1)->all()', fn () => collect([...gh196Rows(), ['Gh196Panel' => 1]])->where(Gh196Panel::class, 1)->all());
 
-// These parameters are typed `callable`, which a class name with no static `__invoke` is not.
 probe('filter-class-callable', 'collect(gh196Values())->filter(Gh196Panel::class)->all()', fn () => withoutCallSite(fn () => collect(gh196Values())->filter(Gh196Panel::class)->all()));
 probe('first-class-callable', 'collect(gh196Values())->first(Gh196Panel::class)', fn () => withoutCallSite(fn () => collect(gh196Values())->first(Gh196Panel::class)));
 probe('map-class-callable', 'collect(gh196Values())->map(Gh196Panel::class)->all()', fn () => withoutCallSite(fn () => collect(gh196Values())->map(Gh196Panel::class)->all()));

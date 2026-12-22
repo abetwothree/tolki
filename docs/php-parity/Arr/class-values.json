@@ -57,25 +57,25 @@
         },
         {
             "label": "sort-class-key-list",
-            "php": "Arr::sort(gh196Rows(), [[Gh196Panel::class, 'desc']])",
+            "php": "Arr::sort([['a' => 1], ['a' => 2]], [[Gh196Panel::class, 'desc']])",
             "value": [
                 {
-                    "a": 2
+                    "a": 1
                 },
                 {
-                    "a": 1
+                    "a": 2
                 }
             ]
         },
         {
             "label": "sortDesc-class-key",
-            "php": "Arr::sortDesc(gh196Rows(), Gh196Panel::class)",
+            "php": "Arr::sortDesc([['a' => 1], ['a' => 2]], Gh196Panel::class)",
             "value": [
                 {
-                    "a": 2
+                    "a": 1
                 },
                 {
-                    "a": 1
+                    "a": 2
                 }
             ]
         }
