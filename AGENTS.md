@@ -125,6 +125,14 @@ For type tests, avoid using `toMatchTypeOf` as it is deprecated. See node_module
 - Use toMatchObjectType to perform a strict check on a subset of your type's keys
 - Use toExtend to check if your type extends the expected type
 
+## PHP parity probes
+
+Every spec, plan and change that adds or changes a Laravel behaviour records it with the real framework first:
+
+- Add probe rows under `scripts/php-parity/<Class>/` and commit their transcripts under `docs/php-parity/<Class>/` (see `scripts/php-parity/README.md`). Fixture classes go in `scripts/php-parity/shared.php`.
+- Each test that claims Laravel's behaviour cites its row: `// docs/php-parity/<Class>/<file>.json, "<label>"`. A behaviour with no PHP counterpart says why in a `// JS-only:` comment.
+- When an existing transcript was captured at an older Laravel than the checkout, put the new rows in a new cross-cutting probe file rather than regenerating it.
+
 ## Parameter types with generics
 
 When using generics in parameter types, make sure to use the correct syntax for arrays and objects.
