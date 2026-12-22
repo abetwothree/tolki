@@ -217,6 +217,20 @@ describe("whereStrict", () => {
         (c) => held(call(c, "whereStrict", Panel, 1)),
         [],
     );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) =>
+            held(
+                call(
+                    c,
+                    "whereStrict",
+                    (row: { a: number }) => row.a === 1,
+                    null,
+                ),
+            ),
+        [{ a: 1 }],
+    );
 });
 
 describe("whereNull", () => {
@@ -226,6 +240,12 @@ describe("whereNull", () => {
         rows,
         (c) => held(call(c, "whereNull", Panel)),
         rows,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => held(call(c, "whereNull", (row: { a: number }) => row.a === 1)),
+        [{ a: 1 }],
     );
 });
 
@@ -237,6 +257,13 @@ describe("whereNotNull", () => {
         (c) => held(call(c, "whereNotNull", Panel)),
         [],
     );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) =>
+            held(call(c, "whereNotNull", (row: { a: number }) => row.a === 1)),
+        [{ a: 1 }],
+    );
 });
 
 describe("whereBetween", () => {
@@ -247,8 +274,23 @@ describe("whereBetween", () => {
         (c) => held(call(c, "whereBetween", Panel, [0, 3])),
         rows,
     );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) =>
+            held(
+                call(
+                    c,
+                    "whereBetween",
+                    (row: { a: number }) => row.a === 1,
+                    [0, 3],
+                ),
+            ),
+        [{ a: 1 }],
+    );
 });
 
+// whereNotBetween, whereIn and their variants only hand the key to data_get, so they have no callback form.
 describe("whereNotBetween", () => {
     // docs/php-parity/Collection/class-values.json, "whereNotBetween-class-key"
     onEveryBacking(
@@ -362,18 +404,14 @@ describe("partition", () => {
 });
 
 describe("firstOrFail", () => {
-    onEveryBacking(
-        "reads a class key as a path no row holds",
-        rows,
-        (c) => {
+    it.each(backings)(
+        "reads a class key as a path no row holds on $backing",
+        ({ make }) => {
             // docs/php-parity/Collection/class-values.json, "firstOrFail-class-key-value"
-            expect(() => call(c, "firstOrFail", Panel, 1)).toThrow(
+            expect(() => call(make(rows), "firstOrFail", Panel, 1)).toThrow(
                 ItemNotFoundException,
             );
-
-            return true;
         },
-        true,
     );
     onEveryBacking(
         "still calls an arrow",
@@ -384,19 +422,15 @@ describe("firstOrFail", () => {
 });
 
 describe("sole", () => {
-    onEveryBacking(
-        "reads a class key as a path every row lacks",
-        rows,
-        (c) => {
-            const run = () => call(c, "sole", Panel, null);
+    it.each(backings)(
+        "reads a class key as a path every row lacks on $backing",
+        ({ make }) => {
+            const run = () => call(make(rows), "sole", Panel, null);
 
             // docs/php-parity/Collection/class-values.json, "sole-class-key-value"
             expect(run).toThrow(MultipleItemsFoundException);
             expect(run).toThrow("2 items were found.");
-
-            return true;
         },
-        true,
     );
     onEveryBacking(
         "still calls an arrow",
@@ -432,9 +466,9 @@ describe("hasMany", () => {
     );
     onEveryBacking(
         "still calls an arrow",
-        values,
+        [2, 1, 2],
         (c) => call(c, "hasMany", isTwo),
-        false,
+        true,
     );
 });
 
@@ -500,21 +534,17 @@ describe("reject", () => {
 });
 
 describe("random", () => {
-    onEveryBacking(
-        "throws for a class count, naming the class",
-        rows,
-        (c) => {
-            const run = () => call(c, "random", Panel);
+    it.each(backings)(
+        "throws for a class count, naming the class on $backing",
+        ({ make }) => {
+            const run = () => call(make(rows), "random", Panel);
 
             // docs/php-parity/Collection/class-values.json, "random-class-count"
             expect(run).toThrow(InvalidArgumentException);
             expect(run).toThrow(
                 "You requested Panel items, but there are only 2 items available.",
             );
-
-            return true;
         },
-        true,
     );
     onEveryBacking(
         "still calls an arrow",
@@ -554,6 +584,12 @@ describe("join", () => {
         ["a", "b"],
         (c) => call(c, "join", Panel),
         `a${String(Panel)}b`,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => call(c, "join", byA),
+        "21",
     );
 });
 
@@ -717,20 +753,16 @@ describe("countBy", () => {
         (c) => arrayOf(call(c, "countBy", byA)),
         { 2: 1, 1: 1 },
     );
-    onEveryBacking(
-        "rejects a class item as a key",
-        [Panel, Panel],
-        (c) => {
+    it.each(backings)(
+        "rejects a class item as a key on $backing",
+        ({ make }) => {
             // JS-only: PHP counts the class name, "countBy-class-items"; a JS class is no array key.
-            expect(() => call(c, "countBy")).toThrow(
+            expect(() => call(make([Panel, Panel]), "countBy")).toThrow(
                 new TypeError(
                     "Cannot access offset of type Closure in isset or empty",
                 ),
             );
-
-            return true;
         },
-        true,
     );
 });
 
@@ -947,21 +979,14 @@ describe("value", () => {
 });
 
 describe("has", () => {
-    onEveryBacking(
-        "rejects a class as a key",
-        rows,
-        (c) => {
-            // JS-only: PHP answers false for the class name, "has-class-key"; a JS class is no array key.
-            expect(() => call(c, "has", Panel)).toThrow(
-                new TypeError(
-                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
-                ),
-            );
-
-            return true;
-        },
-        true,
-    );
+    it.each(backings)("rejects a class as a key on $backing", ({ make }) => {
+        // JS-only: PHP answers false for the class name, "has-class-key"; a JS class is no array key.
+        expect(() => call(make(rows), "has", Panel)).toThrow(
+            new TypeError(
+                "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+            ),
+        );
+    });
 });
 
 describe("toJson", () => {
