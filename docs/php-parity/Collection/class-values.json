@@ -677,6 +677,116 @@
                 "where",
                 "sum"
             ]
+        },
+        {
+            "label": "countBy-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->countBy(fn ($row) => $row['a'])->all()",
+            "value": {
+                "2": 1,
+                "1": 1
+            }
+        },
+        {
+            "label": "implode-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->implode(fn ($row) => $row['a'], ',')",
+            "value": "2,1"
+        },
+        {
+            "label": "implode-refusing-useAsCallable-arguments",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->implode(fn ($row, $key = 'no key') => $key, ',')",
+            "value": "no key,no key"
+        },
+        {
+            "label": "average-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection([2, 4]))->average()",
+            "value": 3
+        },
+        {
+            "label": "median-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection([2, 4]))->median()",
+            "value": 3
+        },
+        {
+            "label": "contains-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->contains(fn ($value) => $value === 'b')",
+            "value": false
+        },
+        {
+            "label": "containsStrict-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->containsStrict(fn ($value) => $value === 'b')",
+            "value": false
+        },
+        {
+            "label": "doesntContain-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->doesntContain(fn ($value) => $value === 'b')",
+            "value": true
+        },
+        {
+            "label": "doesntContainStrict-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->doesntContainStrict(fn ($value) => $value === 'b')",
+            "value": true
+        },
+        {
+            "label": "some-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->some(fn ($value) => $value === 'b')",
+            "value": false
+        },
+        {
+            "label": "search-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->search(fn ($value) => $value === 'b')",
+            "value": false
+        },
+        {
+            "label": "before-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->before(fn ($value) => $value === 'b')",
+            "value": null
+        },
+        {
+            "label": "after-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(['a', 'b', 'c']))->after(fn ($value) => $value === 'b')",
+            "value": null
+        },
+        {
+            "label": "reject-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->reject(fn () => true)->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "where-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->where(fn ($row) => $row['a'])->all()",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, Closure given"
+        },
+        {
+            "label": "sum-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->sum(fn ($row) => $row['a'])",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, Closure given"
+        },
+        {
+            "label": "chunkBy-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->chunkBy(fn ($row) => $row['a'])->toArray()",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, Closure given"
+        },
+        {
+            "label": "useAsCallable-asking-more-methods",
+            "php": "the methods, of contains, search, before, after, reject, chunkBy and countBy, that call an override",
+            "value": [
+                "contains",
+                "search",
+                "before",
+                "after",
+                "reject",
+                "chunkBy"
+            ]
         }
     ]
 }

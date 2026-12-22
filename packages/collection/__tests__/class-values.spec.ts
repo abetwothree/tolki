@@ -1,6 +1,7 @@
 import { collect, Collection } from "@tolki/collection";
 import {
     InvalidArgumentException,
+    isFunction,
     ItemNotFoundException,
     MultipleItemsFoundException,
 } from "@tolki/utils";
@@ -1176,18 +1177,136 @@ describe("useAsCallable", () => {
         }
     }
 
-    // docs/php-parity/Collection/class-values.json, "useAsCallable-asking-methods"
+    class Refusing extends Collection<unknown, string | number> {
+        protected override useAsCallable(
+            _value: unknown,
+        ): _value is (...args: unknown[]) => unknown {
+            return false;
+        }
+    }
+
+    class Accepting extends Collection<unknown, string | number> {
+        protected override useAsCallable(
+            value: unknown,
+        ): value is (...args: unknown[]) => unknown {
+            return isFunction(value);
+        }
+    }
+
+    const letters = ["a", "b", "c"];
+    const isB = (value: unknown) => value === "b";
+
+    // docs/php-parity/Collection/class-values.json, "useAsCallable-asking-methods",
+    // "useAsCallable-asking-more-methods"
     it.each([
         ["containsStrict", byA],
         ["implode", byA],
         ["random", () => 1],
         ["where", byA],
         ["sum", byA],
+        ["contains", byA],
+        ["search", byA],
+        ["before", byA],
+        ["after", byA],
+        ["reject", byA],
+        ["chunkBy", byA],
     ])("asks an overridden useAsCallable in %s", (method, argument) => {
         asked.length = 0;
         call(new Counting([...rows]), method, argument);
 
         expect(asked).toContain(argument);
+    });
+
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "countBy-refusing-useAsCallable"
+        ["countBy", rows, [byA], { 1: 1, 2: 1 }],
+        // docs/php-parity/Collection/class-values.json, "implode-refusing-useAsCallable"
+        ["implode", rows, [byA, ","], "2,1"],
+        // docs/php-parity/Collection/class-values.json, "average-refusing-useAsCallable"
+        ["average", [2, 4], [], 3],
+        // docs/php-parity/Collection/class-values.json, "median-refusing-useAsCallable"
+        ["median", [2, 4], [], 3],
+    ])(
+        "keeps the result of %s when an override refuses",
+        (method, items, args, expected) => {
+            const result = call(new Refusing([...items]), method, ...args);
+
+            expect(
+                result instanceof Collection ? result.toArray() : result,
+            ).toEqual(expected);
+        },
+    );
+
+    it("hands a callback an override refuses in implode the item alone", () => {
+        const readKey = (_row: unknown, key: unknown = "no key") => key;
+
+        // docs/php-parity/Collection/class-values.json, "implode-refusing-useAsCallable-arguments"
+        expect(call(new Refusing([...rows]), "implode", readKey, ",")).toBe(
+            "no key,no key",
+        );
+    });
+
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "contains-refusing-useAsCallable"
+        ["contains", false],
+        // docs/php-parity/Collection/class-values.json, "containsStrict-refusing-useAsCallable"
+        ["containsStrict", false],
+        // docs/php-parity/Collection/class-values.json, "doesntContain-refusing-useAsCallable"
+        ["doesntContain", true],
+        // docs/php-parity/Collection/class-values.json, "doesntContainStrict-refusing-useAsCallable"
+        ["doesntContainStrict", true],
+        // docs/php-parity/Collection/class-values.json, "some-refusing-useAsCallable"
+        ["some", false],
+        // docs/php-parity/Collection/class-values.json, "search-refusing-useAsCallable"
+        ["search", false],
+        // docs/php-parity/Collection/class-values.json, "before-refusing-useAsCallable"
+        ["before", null],
+        // docs/php-parity/Collection/class-values.json, "after-refusing-useAsCallable"
+        ["after", null],
+    ])("compares a callback an override refuses in %s", (method, expected) => {
+        expect(call(new Refusing([...letters]), method, isB)).toBe(expected);
+    });
+
+    it("keeps every item when an override refuses the callback of reject", () => {
+        // docs/php-parity/Collection/class-values.json, "reject-refusing-useAsCallable"
+        expect(
+            held(call(new Refusing([...rows]), "reject", () => true)),
+        ).toEqual(rows);
+    });
+
+    // JS-only: PHP throws for a closure it reads as a key path; the port finds nothing, as it does for a class.
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "where-refusing-useAsCallable"
+        ["where", []],
+        // docs/php-parity/Collection/class-values.json, "sum-refusing-useAsCallable"
+        ["sum", 0],
+        // docs/php-parity/Collection/class-values.json, "chunkBy-refusing-useAsCallable"
+        ["chunkBy", [rows]],
+    ])(
+        "finds nothing for a callback an override refuses in %s",
+        (method, expected) => {
+            const result = call(new Refusing([...rows]), method, byA);
+
+            expect(
+                result instanceof Collection ? held(result) : result,
+            ).toEqual(expected);
+        },
+    );
+
+    // JS-only: a class is the one function the parent refuses, and calling it throws the native TypeError.
+    it.each([
+        "contains",
+        "containsStrict",
+        "search",
+        "before",
+        "after",
+        "chunkBy",
+    ])("calls a class an override accepts in %s", (method) => {
+        expect(() => call(new Accepting([...rows]), method, Panel)).toThrow(
+            new TypeError(
+                "Class constructor Panel cannot be invoked without 'new'",
+            ),
+        );
     });
 });
 

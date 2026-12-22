@@ -128,5 +128,36 @@ probe('useAsCallable-asking-methods', 'the methods, of containsStrict, implode, 
 
     return $asking;
 });
+probe('countBy-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->countBy(fn ($row) => $row[\'a\'])->all()', fn () => (new Gh196RefusingCollection(gh196Rows()))->countBy(fn ($row) => $row['a'])->all());
+probe('implode-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->implode(fn ($row) => $row[\'a\'], \',\')', fn () => (new Gh196RefusingCollection(gh196Rows()))->implode(fn ($row) => $row['a'], ','));
+probe('implode-refusing-useAsCallable-arguments', '(new Gh196RefusingCollection(gh196Rows()))->implode(fn ($row, $key = \'no key\') => $key, \',\')', fn () => (new Gh196RefusingCollection(gh196Rows()))->implode(fn ($row, $key = 'no key') => $key, ','));
+probe('average-refusing-useAsCallable', '(new Gh196RefusingCollection([2, 4]))->average()', fn () => (new Gh196RefusingCollection([2, 4]))->average());
+probe('median-refusing-useAsCallable', '(new Gh196RefusingCollection([2, 4]))->median()', fn () => (new Gh196RefusingCollection([2, 4]))->median());
+probe('contains-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->contains(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->contains(fn ($value) => $value === 'b'));
+probe('containsStrict-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->containsStrict(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->containsStrict(fn ($value) => $value === 'b'));
+probe('doesntContain-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->doesntContain(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->doesntContain(fn ($value) => $value === 'b'));
+probe('doesntContainStrict-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->doesntContainStrict(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->doesntContainStrict(fn ($value) => $value === 'b'));
+probe('some-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->some(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->some(fn ($value) => $value === 'b'));
+probe('search-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->search(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->search(fn ($value) => $value === 'b'));
+probe('before-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->before(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->before(fn ($value) => $value === 'b'));
+probe('after-refusing-useAsCallable', '(new Gh196RefusingCollection([\'a\', \'b\', \'c\']))->after(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection(['a', 'b', 'c']))->after(fn ($value) => $value === 'b'));
+probe('reject-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->reject(fn () => true)->all()', fn () => (new Gh196RefusingCollection(gh196Rows()))->reject(fn () => true)->all());
+probe('where-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->where(fn ($row) => $row[\'a\'])->all()', fn () => (new Gh196RefusingCollection(gh196Rows()))->where(fn ($row) => $row['a'])->all());
+probe('sum-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->sum(fn ($row) => $row[\'a\'])', fn () => (new Gh196RefusingCollection(gh196Rows()))->sum(fn ($row) => $row['a']));
+probe('chunkBy-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->chunkBy(fn ($row) => $row[\'a\'])->toArray()', fn () => (new Gh196RefusingCollection(gh196Rows()))->chunkBy(fn ($row) => $row['a'])->toArray());
+probe('useAsCallable-asking-more-methods', 'the methods, of contains, search, before, after, reject, chunkBy and countBy, that call an override', function () {
+    $asking = [];
+
+    foreach (['contains', 'search', 'before', 'after', 'reject', 'chunkBy', 'countBy'] as $method) {
+        $rows = new Gh196AskedCollection(gh196Rows());
+        $rows->{$method}(fn ($row) => $row['a']);
+
+        if ($rows->asked > 0) {
+            $asking[] = $method;
+        }
+    }
+
+    return $asking;
+});
 
 emit();

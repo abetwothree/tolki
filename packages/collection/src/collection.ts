@@ -1154,10 +1154,14 @@ export class Collection<
             return values[middle];
         }
 
-        // The middle values' type is unknown, so the identity stands in for average()'s missing callback.
-        return this.newInstance<unknown, number, "list">(
-            handOver([values[middle - 1], values[middle]]),
-        ).average(this.identity());
+        // Without a callback average() is typed for items PHP's + adds; these are unknown, so a wider type stands in.
+        const pair: { average(): number | null } = this.newInstance<
+            unknown,
+            number,
+            "list"
+        >(handOver([values[middle - 1], values[middle]]));
+
+        return pair.average();
     }
 
     /**
@@ -1359,7 +1363,7 @@ export class Collection<
         const [key] = args;
 
         if (args.length < 2) {
-            return dataContains(this.items, key as TValue);
+            return dataContains(this.items, this.matcherFor(key, false));
         }
 
         return this.contains(this.operatorForWhereArgs(args));
@@ -1404,18 +1408,15 @@ export class Collection<
             });
         }
 
-        if (this.useAsCallable(key)) {
-            // `array_any` counts a match holding null, so only an absent item may equal the placeholder.
-            const placeholder = Symbol("containsStrict");
+        // `array_any` counts a match holding null, so only an absent item may equal the placeholder.
+        const placeholder = Symbol("containsStrict");
 
-            return (
-                this.first<typeof placeholder>(key, placeholder) !== placeholder
-            );
-        }
-
-        // Routes through dataContains's strict flag rather than `===`, so an array or plain
-        // object key matches by value, the way PHP's `in_array($key, $items, true)` does.
-        return dataContains(this.items, key as TValue, true);
+        return (
+            this.first<typeof placeholder>(
+                this.matcherFor(key, true),
+                placeholder,
+            ) !== placeholder
+        );
     }
 
     /**
@@ -2534,11 +2535,10 @@ export class Collection<
         const first = this.first();
 
         if (isArray(first) || (isObject(first) && !joinsAsString(first))) {
-            // The cast re-narrows what useAsCallable left: its predicate takes unknown[], so it subtracts nothing.
+            const readPiece = itemReader(value);
+
             return joinItems(
-                this.orderedValues().map((item) =>
-                    itemValue(item, value as PathKey),
-                ),
+                this.orderedValues().map((item) => readPiece(item)),
                 glue,
             );
         }
@@ -2982,14 +2982,8 @@ export class Collection<
         }
 
         const results = new Map<string | number, unknown>();
-        // A class check reads a property descriptor, so each reader is chosen once, not per item.
-        // Arr.php::pluck tests for a closure itself, so an override of useAsCallable is not asked.
-        const readValue: (item: TValue) => unknown = useAsCallable(value)
-            ? value
-            : (item) => itemValue(item, value as PathKey);
-        const readKey: (item: TValue) => unknown = useAsCallable(key)
-            ? key
-            : (item) => itemValue(item, key as PathKey);
+        const readValue = itemReader(value);
+        const readKey = itemReader(key);
 
         for (const item of this.orderedValues()) {
             const pluckedValue = readValue(item);
@@ -3988,7 +3982,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TKey | number | false {
-        return dataSearch(this.items, value, strict);
+        return dataSearch(this.items, this.matcherFor(value, strict));
     }
 
     /**
@@ -4012,7 +4006,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TValue | null {
-        return dataBefore(this.items, value, strict);
+        return dataBefore(this.items, this.matcherFor(value, strict));
     }
 
     /**
@@ -4037,7 +4031,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TValue | null {
-        return dataAfter(this.items, value, strict);
+        return dataAfter(this.items, this.matcherFor(value, strict));
     }
 
     /**
@@ -4622,9 +4616,14 @@ export class Collection<
     chunkBy(
         key: PathKey | ((value: TValue, key: TKey) => unknown),
     ): Collection<Collection<TValue, TKey, Removed<TShape>>, number, "list"> {
+        // valueRetriever() would change what chunkBy([]) answers, so the override is asked here.
+        // A function it refuses is a key no item holds, as itemValue() reads one.
+        const asCallable = this.useAsCallable(key);
         const chunked = dataChunkBy(
             this.items as TValue[],
-            key as PathKey | ((value: TValue, index: number) => unknown),
+            isFunction(key)
+                ? (value, index) => (asCallable ? key(value, index) : null)
+                : (key as PathKey),
         );
 
         return this.wrapChunks<TKey, Removed<TShape>>(chunked);
@@ -5456,12 +5455,11 @@ export class Collection<
     ): unknown {
         const results = new Map<string | number, number>();
 
-        const callback = this.valueRetriever(
-            countByValue as PathKey | ((...args: (TValue | TKey)[]) => unknown),
-        );
+        // Collection.php::countBy counts through a LazyCollection, which asks no override of useAsCallable().
+        const readGroup = itemReader(countByValue);
 
         for (const [key, value] of this.entriesInOrder()) {
-            const result = callback(value, key);
+            const result = readGroup(value, key);
             const resultKey = phpComputedKey(result, {
                 enumCases: true,
                 invalid: issetOffset,
@@ -5928,8 +5926,11 @@ export class Collection<
     average(
         callback: ((value: TValue, key: TKey) => unknown) | PathKey = null,
     ): number | null {
-        // A generic `this` cannot show its items are ones PHP's + adds, so the identity stands in for no callback.
-        return this.avg(callback ?? this.identity());
+        // Without a callback avg() is typed for items PHP's + adds, which a generic `this` cannot show, so a wider type
+        // stands in.
+        return (this as { avg(by: typeof callback): number | null }).avg(
+            callback,
+        );
     }
 
     /**
@@ -7336,6 +7337,28 @@ export class Collection<
         return args.length === 2
             ? this.operatorForWhere(path, operator as string)
             : this.operatorForWhere(path, operator as string, value);
+    }
+
+    /**
+     * Get the test an item must pass to match a value or a callback.
+     *
+     * @param value - The value to match, or a callback, as useAsCallable() decides
+     * @param strict - Whether an item must be identical to the value
+     * @returns A callback that checks if an item matches
+     */
+    private matcherFor(
+        value: unknown,
+        strict: boolean,
+    ): (item: TValue, key: TKey) => unknown {
+        if (this.useAsCallable(value)) {
+            // Wrapped, because the data helpers check a callback again and could overrule the override's answer.
+            return (item, key) => value(item, key);
+        }
+
+        // PHP's in_array() and array_search() compare an array by value, even with ===.
+        const equals = strict ? strictEqual : looseEqual;
+
+        return (item) => equals(item, value);
     }
 
     /**
@@ -8933,6 +8956,9 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
     );
 }
 
+/** What a method takes to read each item by: a path, its segments, or a function. */
+type ItemPath = PathKey | readonly PathKey[] | ((...args: never[]) => unknown);
+
 /**
  * Read the value an item holds at a path, the way PHP's `data_get` does.
  *
@@ -8940,13 +8966,28 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
  * @param path - A dot-separated path or its segments; null reads the item itself, and a class finds nothing
  * @returns The value at the path, or null when the item holds none there
  */
-function itemValue(item: unknown, path: PathKey | readonly PathKey[]): unknown {
+function itemValue(item: unknown, path: ItemPath): unknown {
     // A class is a key no item holds; read as text, it would match a key spelling its source.
     if (isFunction(path)) {
         return null;
     }
 
-    return resolvePluckPath(item, pathSegments(path));
+    return resolvePluckPath(
+        item,
+        pathSegments(path as PathKey | readonly PathKey[]),
+    );
+}
+
+/**
+ * Build the reader of one value per item, as `Arr::pluck` does: it checks for a closure itself, so an override of
+ * useAsCallable() is not asked.
+ *
+ * @param path - A callback, or the path to read as itemValue() reads it
+ * @returns The callback itself, or a callback that reads the path
+ */
+function itemReader(path: ItemPath): (...args: unknown[]) => unknown {
+    // A class check reads a property descriptor, so the reader is chosen once, not per item.
+    return useAsCallable(path) ? path : (item) => itemValue(item, path);
 }
 
 /**

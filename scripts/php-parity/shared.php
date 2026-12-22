@@ -84,6 +84,12 @@ class Gh196AskedCollection extends Collection
     }
 }
 
+/** Refuses in the new instances median() builds too, which setting `$refuses` on one instance does not reach. */
+class Gh196RefusingCollection extends Gh196AskedCollection
+{
+    public bool $refuses = true;
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {
