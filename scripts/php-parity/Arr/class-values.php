@@ -53,5 +53,11 @@ probe('pluck-class-value-as-key', 'Arr::pluck([[\'c\' => Gh196Panel::class, \'a\
 probe('toCssClasses-class-item', 'Arr::toCssClasses([Gh196Panel::class])', fn () => Arr::toCssClasses([Gh196Panel::class]));
 probe('toCssStyles-class-item', 'Arr::toCssStyles([Gh196Panel::class])', fn () => Arr::toCssStyles([Gh196Panel::class]));
 probe('except-closure-key', 'Arr::except([\'a\' => 1], fn () => \'a\')', fn () => withoutCallSite(fn () => Arr::except(['a' => 1], fn () => 'a')));
+probe('where-class-callable', 'Arr::where(gh196Rows(), Gh196Panel::class)', fn () => withoutCallSite(fn () => Arr::where(gh196Rows(), Gh196Panel::class)));
+probe('reject-class-callable', 'Arr::reject(gh196Rows(), Gh196Panel::class)', fn () => withoutCallSite(fn () => Arr::reject(gh196Rows(), Gh196Panel::class)));
+probe('pull-class-key-held', '$a = [Gh196Panel::class => 1, \'a\' => 2]; [Arr::pull($a, Gh196Panel::class, \'default\'), $a]', function () {
+    $a = [Gh196Panel::class => 1, 'a' => 2];
+    return [Arr::pull($a, Gh196Panel::class, 'default'), $a];
+});
 
 emit();

@@ -2114,9 +2114,10 @@ values(
 
 Laravel names a class by a string, such as `Panel::class`, and JavaScript passes the class itself. `@tolki/arr`, `@tolki/obj` and `@tolki/data` never call a class written with `class` where Laravel takes a class name.
 
-As a value, the class is compared like any other value. A plain function or an arrow function is still a callback. The port matches the class itself, where PHP also matches a string of its name. Where Laravel also accepts a callback, as in `contains`, `where`, `pluck` and `keyBy`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
+As a value, the class is compared like any other value. A plain function or an arrow function is still a callback. The port matches the class itself, where PHP also matches a string of its name. Where Laravel also accepts a callback, as in `contains`, `pluck`, `keyBy` and `sort`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws. A function whose PHP parameter is typed `callable`, such as `where`, `reject` or `map`, throws a `TypeError` for a class, as PHP's does for a class name.
 
-<!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item" -->
+<!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item", "map-class-callable" -->
+<!-- docs/php-parity/Arr/class-values.json, "where-class-callable", "reject-class-callable" -->
 
 ```js [@tolki/obj]
 import { contains } from "@tolki/obj";
@@ -2150,10 +2151,11 @@ For a class, PHP uses the class name in each of these cases, because a class nam
 - `except`, `forget` and, on rows, `select` throw a `TypeError` for a class, and `only` keeps nothing.
 - `join` throws an `Error` when the items it joins are classes.
 - `pluck` throws a `TypeError` when the value it keys by is a class.
+- `pull` gives the default for a class and removes nothing, where PHP reads and removes the name's key.
 - `flip` drops a class.
 - These use a class's source text, not its name: the key or key prefix in `prepend`, `dot`, `prependKeysWith`, `combine` and `keyBy`, the glue in `join`, and each class in a list passed to `toCssClasses` or `toCssStyles`.
 
-<!-- docs/php-parity/Arr/class-values.json, "add-class-key-twice", "set-class-key", "push-class-key-twice", "except-class-key-held", "forget-class-key-held", "select-class-key-held", "only-class-key-held", "join-class-items", "pluck-class-value-as-key", "prepend-class-key", "dot-class-prefix", "prependKeysWith-class-prefix", "keyBy-class-value", "join-class-glue", "toCssClasses-class-item", "toCssStyles-class-item" -->
+<!-- docs/php-parity/Arr/class-values.json, "add-class-key-twice", "set-class-key", "push-class-key-twice", "except-class-key-held", "forget-class-key-held", "select-class-key-held", "only-class-key-held", "pull-class-key-held", "join-class-items", "pluck-class-value-as-key", "prepend-class-key", "dot-class-prefix", "prependKeysWith-class-prefix", "keyBy-class-value", "join-class-glue", "toCssClasses-class-item", "toCssStyles-class-item" -->
 <!-- docs/php-parity/Collection/class-values.json, "flip-class-items", "combine-class-items" -->
 
 `Collection` follows the same value rule. Some of its methods differ for a class used as a key: see [Values](https://tolki.abe.dev/collections/differences.html#values).

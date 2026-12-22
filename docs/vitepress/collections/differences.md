@@ -156,7 +156,7 @@ c.all().a;
   - `groupBy()`, `keyBy()` and `pluck(value, key)` throw when the value they key by is a class.
   - `flip()` drops a class.
   - `prepend(value, Panel)`, and `combine()` on a collection of classes, use the class's source text as the key.
-  - `has(Panel)`, `hasAny(Panel)`, `get(Panel)`, `pull(Panel)`, `getOrPut(Panel, value)`, `except(Panel)`, `forget(Panel)`, `put(Panel, value)` and, on rows, `select(Panel)` throw the `TypeError` PHP throws for a closure used as an array key, where PHP uses the name as the key.
+  - `has(Panel)`, `hasAny(Panel)`, `get(Panel)`, `pull(Panel)`, `getOrPut(Panel, value)`, `except(Panel)`, `forget(Panel)`, `put(Panel, value)` and, on rows, `select(Panel)` throw the `TypeError` PHP throws for a closure used as an array key, where PHP uses the name as the key. On an empty collection, `hasAny(Panel)` gives `false`, as in PHP.
   - `only(Panel)` keeps nothing, where PHP keeps the name's key.
   - `toJson()` writes `null` for a class in a list and leaves it out of a keyed collection, where PHP writes the name.
 

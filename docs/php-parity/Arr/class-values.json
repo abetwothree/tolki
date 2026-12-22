@@ -203,6 +203,28 @@
             "php": "Arr::except(['a' => 1], fn () => 'a')",
             "threw": "TypeError",
             "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "where-class-callable",
+            "php": "Arr::where(gh196Rows(), Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::where(): Argument #2 ($callback) must be of type callable, string given"
+        },
+        {
+            "label": "reject-class-callable",
+            "php": "Arr::reject(gh196Rows(), Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::reject(): Argument #2 ($callback) must be of type callable, string given"
+        },
+        {
+            "label": "pull-class-key-held",
+            "php": "$a = [Gh196Panel::class => 1, 'a' => 2]; [Arr::pull($a, Gh196Panel::class, 'default'), $a]",
+            "value": [
+                1,
+                {
+                    "a": 2
+                }
+            ]
         }
     ]
 }
