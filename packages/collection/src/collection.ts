@@ -7413,9 +7413,7 @@ export class Collection<
             };
         }
 
-        return function (...args: TArgs[]) {
-            return itemValue(args[0], value as PathKey);
-        };
+        return pathReader(value);
     }
 
     /**
@@ -8991,11 +8989,17 @@ function itemValue(item: unknown, path: ItemPath): unknown {
  * @returns The callback itself, or a callback that reads the path
  */
 function itemReader(path: ItemPath): (...args: unknown[]) => unknown {
-    // The class check and the path split run once here, not per item.
-    if (useAsCallable(path)) {
-        return path;
-    }
+    // A class check reads a property descriptor, so the reader is chosen once, not per item.
+    return useAsCallable(path) ? path : pathReader(path);
+}
 
+/**
+ * Build the reader of the value each item holds at a path, which splits the path once instead of once per item.
+ *
+ * @param path - The path to read as itemValue() reads it; a function finds nothing, as the caller chose not to call it
+ * @returns A callback that reads the path from the item it is given first
+ */
+function pathReader(path: ItemPath): (...args: unknown[]) => unknown {
     if (isFunction(path)) {
         return () => null;
     }
