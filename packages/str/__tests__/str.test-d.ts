@@ -721,4 +721,52 @@ describe("str type tests", () => {
             expectTypeOf(Str.of("a").isNotBlank()).toEqualTypeOf<boolean>();
         });
     });
+
+    describe("when and unless", () => {
+        it("returns a Stringable for a Stringable callback", () => {
+            const whenResult = Str.of("a").when(true, (s) => s.upper());
+            const unlessResult = Str.of("a").unless(true, (s) => s.upper());
+
+            expectTypeOf(whenResult).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(unlessResult).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(whenResult).not.toEqualTypeOf<
+                Str.Stringable | number
+            >();
+        });
+
+        it("adds the callback's scalar to the return type", () => {
+            const whenResult = Str.of("a").when(true, () => 5);
+            const unlessResult = Str.of("a").unless(true, () => 5);
+
+            expectTypeOf(whenResult).toEqualTypeOf<Str.Stringable | number>();
+            expectTypeOf(unlessResult).toEqualTypeOf<Str.Stringable | number>();
+            expectTypeOf(whenResult).not.toEqualTypeOf<Str.Stringable>();
+        });
+
+        it("returns a Stringable for a void callback", () => {
+            const result = Str.of("a").when(true, () => {});
+
+            expectTypeOf(result).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(result).not.toEqualTypeOf<Str.Stringable | void>();
+        });
+
+        it("returns a Stringable when no callback can run", () => {
+            const whenResult = Str.of("a").when(false, null);
+            const emptyResult = Str.of("a").whenEmpty(null);
+
+            expectTypeOf(whenResult).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(emptyResult).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(whenResult).not.toBeUnknown();
+        });
+
+        it("types a when* method by what its callback returns", () => {
+            const same = Str.of("a").whenEmpty((s) => s.upper());
+            const scalar = Str.of("a").whenContains("a", () => 5);
+
+            expectTypeOf(same).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(same).not.toBeUnknown();
+            expectTypeOf(scalar).toEqualTypeOf<Str.Stringable | number>();
+            expectTypeOf(scalar).not.toEqualTypeOf<Str.Stringable>();
+        });
+    });
 });

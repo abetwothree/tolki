@@ -1801,19 +1801,26 @@ describe("Stringable basic delegation", () => {
             expect(resultFunc).toBe(s);
         });
 
-        it("when with null callback returns this", () => {
-            // Tests callback = null default
-            const s = Str.of("hello");
-            const result = s.when(true, null);
-            expect(result).toBe(s);
-            expect(result.toString()).toBe("hello");
+        it("when throws for a null callback it would run", () => {
+            // docs/php-parity/Stringable/when.json, "when-null-callback-throws"
+            expect(() => Str.of("subject").when(true, null)).toThrow(
+                "Value of type null is not callable",
+            );
         });
-        it("when called without callback parameter", () => {
-            // Tests callback default parameter = null
-            const s = Str.of("hello");
-            const result = s.when(true);
-            expect(result).toBe(s);
+
+        it("when with one argument throws when the value is truthy", () => {
+            // JS-only: Laravel returns a HigherOrderWhenProxy, which cannot be ported (GH-196 D7).
+            expect(() => Str.of("subject").when(true)).toThrow(
+                "Value of type null is not callable",
+            );
         });
+
+        it("when with a null callback it would not run returns this", () => {
+            // docs/php-parity/Stringable/when.json, "when-null-callback-untaken"
+            const s = Str.of("subject");
+            expect(s.when(false, null)).toBe(s);
+        });
+
         it("when callback returns undefined returns this", () => {
             // Tests callback?.() ?? this
             const s = Str.of("hello");
@@ -1824,12 +1831,24 @@ describe("Stringable basic delegation", () => {
             expect(result).toBe(s);
         });
 
-        it("unless with null callback returns this", () => {
-            // Tests callback = null default
-            const s = Str.of("hello");
-            const result = s.unless(false, null);
-            expect(result).toBe(s);
-            expect(result.toString()).toBe("hello");
+        it("unless throws for a null callback it would run", () => {
+            // docs/php-parity/Stringable/unless.json, "unless-null-callback-throws"
+            expect(() => Str.of("subject").unless(false, null)).toThrow(
+                "Value of type null is not callable",
+            );
+        });
+
+        it("unless with one argument throws when the value is falsy", () => {
+            // JS-only: Laravel returns a HigherOrderWhenProxy, which cannot be ported (GH-196 D7).
+            expect(() => Str.of("subject").unless(false)).toThrow(
+                "Value of type null is not callable",
+            );
+        });
+
+        it("unless with a null callback it would not run returns this", () => {
+            // docs/php-parity/Stringable/unless.json, "unless-null-callback-untaken"
+            const s = Str.of("subject");
+            expect(s.unless(true, null)).toBe(s);
         });
 
         it("unless callback returns undefined returns this", () => {
@@ -1869,6 +1888,68 @@ describe("Stringable basic delegation", () => {
                 () => undefined as unknown as Stringable,
             );
             expect(result).toBe(s);
+        });
+
+        class Panel {}
+        // Stands in for an empty Collection: @tolki/str does not depend on @tolki/collection.
+        class EmptyCollection {
+            readonly items: never[] = [];
+        }
+
+        // docs/php-parity/Stringable/when.json and unless.json, "when-<row>" and "unless-<row>"
+        it.each([
+            ["falsy-string-zero", "0"],
+            ["falsy-empty-string", ""],
+            ["falsy-int-zero", 0],
+            ["falsy-float-zero", 0.0],
+            ["falsy-negative-float-zero", -0],
+            ["falsy-empty-array", []],
+            ["falsy-null", null],
+            ["falsy-false", false],
+        ])("reads %s as PHP does", (_row, condition) => {
+            const run = () => "ran";
+            const other = () => "default";
+
+            expect(Str.of("subject").when(condition, run, other)).toBe(
+                "default",
+            );
+            expect(Str.of("subject").unless(condition, run, other)).toBe("ran");
+        });
+
+        // docs/php-parity/Stringable/when.json and unless.json, "when-<row>" and "unless-<row>"
+        it.each([
+            ["truthy-string-double-zero", "00"],
+            ["truthy-string-zero-point-zero", "0.0"],
+            ["truthy-space", " "],
+            ["truthy-nan", NaN],
+            ["truthy-array-of-zero", [0]],
+            ["truthy-object", new Panel()],
+            ["truthy-empty-stringable", Str.of("")],
+            ["truthy-empty-collection", new EmptyCollection()],
+        ])("reads %s as PHP does", (_row, condition) => {
+            const run = () => "ran";
+            const other = () => "default";
+
+            expect(Str.of("subject").when(condition, run, other)).toBe("ran");
+            expect(Str.of("subject").unless(condition, run, other)).toBe(
+                "default",
+            );
+        });
+
+        it("returns the callback's scalar", () => {
+            // docs/php-parity/Stringable/when.json, "when-callback-returns-scalar"
+            expect(Str.of("subject").when(true, () => false)).toBe(false);
+            expect(Str.of("subject").when(true, () => 42)).toBe(42);
+            // docs/php-parity/Stringable/unless.json, "unless-callback-returns-scalar"
+            expect(Str.of("subject").unless(false, () => false)).toBe(false);
+            expect(Str.of("subject").unless(false, () => 42)).toBe(42);
+        });
+
+        it("whenEmpty throws for a null callback it would run", () => {
+            // docs/php-parity/Stringable/when.json, "whenEmpty-null-callback-throws"
+            expect(() => Str.of("").whenEmpty(null)).toThrow(
+                "Value of type null is not callable",
+            );
         });
     });
 
@@ -1922,6 +2003,24 @@ describe("Stringable basic delegation", () => {
                 "hello",
                 Str.of("hello").whenEndsWith("lo", (i) => i),
             );
+        });
+
+        it("whenDoesntStartWith runs the callback when the string does not start with it", () => {
+            // docs/php-parity/Stringable/whenDoesntStartWith.json, "whenDoesntStartWith-runs"
+            expect(
+                Str.of("subject").whenDoesntStartWith("x", () => "ran"),
+            ).toBe("ran");
+        });
+
+        it("whenDoesntStartWith runs the default when the string starts with it", () => {
+            // docs/php-parity/Stringable/whenDoesntStartWith.json, "whenDoesntStartWith-skips"
+            expect(
+                Str.of("subject").whenDoesntStartWith(
+                    "sub",
+                    () => "ran",
+                    () => "default",
+                ),
+            ).toBe("default");
         });
 
         it("whenExactly / whenNotExactly", () => {
