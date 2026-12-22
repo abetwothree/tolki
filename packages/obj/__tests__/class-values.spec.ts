@@ -85,6 +85,7 @@ describe("pluck", () => {
 
     it("reads a class value path as missing", () => {
         // docs/php-parity/Arr/class-values.json, "pluck-class-key"
+        // JS-only: PHP reads a key spelled like the class name; the port finds nothing, however a minifier names it.
         expect(Reflect.apply(Obj.pluck, undefined, [named, Panel])).toEqual([
             null,
             null,
@@ -93,6 +94,7 @@ describe("pluck", () => {
 
     it("reads a class key path as missing", () => {
         // docs/php-parity/Collection/class-values.json, "pluck-class-key-by"
+        // JS-only: PHP reads a key spelled like the class name; the port finds nothing, however a minifier names it.
         expect(
             Reflect.apply(Obj.pluck, undefined, [named, "a", Panel]),
         ).toEqual({ "": 1 });
@@ -182,6 +184,7 @@ describe("random", () => {
             Reflect.apply(Obj.random, undefined, [{ x: 1 }, class {}]);
 
         // docs/php-parity/Arr/class-values.json, "random-class-count"
+        // JS-only: the row counts by a named class; PHP's own prefix for an anonymous one is `class@anonymous`.
         expect(run).toThrow(InvalidArgumentException);
         expect(run).toThrow(
             "You requested class@anonymous items, but there are only 1 items available.",

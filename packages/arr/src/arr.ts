@@ -13,7 +13,6 @@ import {
 } from "@tolki/obj";
 import {
     dotFlatten,
-    explodePluckPath,
     forgetKeys,
     getMixedValue,
     getNestedValue,
@@ -22,7 +21,7 @@ import {
     isCanonicalUndotIndex,
     MAX_UNDOT_INDEX,
     pushWithPath,
-    resolvePluckPath,
+    readPluckPath,
     setMixed,
     setMixedImmutable,
     undotExpandArray,
@@ -2594,7 +2593,7 @@ export function pluck<TValue extends object>(
         if (useAsCallable(valuePath)) {
             itemValue = valuePath(item);
         } else {
-            itemValue = readPluckValue(item, valuePath);
+            itemValue = readPluckPath(item, valuePath);
         }
 
         if (isNull(key) || isUndefined(key)) {
@@ -2605,7 +2604,7 @@ export function pluck<TValue extends object>(
 
         const itemKey = useAsCallable(key)
             ? (key as (item: TValue) => unknown)(item)
-            : readPluckValue(item, key);
+            : readPluckPath(item, key);
 
         // Arr::pluck casts an object with __toString to its string before PHP casts the array key.
         defineKey(
@@ -5536,25 +5535,6 @@ export function intersectByKeys<TValue>(
 
     return (getAccessibleValues(data) as TValue[]).filter((_, index) =>
         Object.hasOwn(otherItems, index),
-    );
-}
-
-/**
- * Read one item's `pluck` path.
- *
- * @param item - The item to read from
- * @param path - The dot-notated path, its segments, null for the item itself, or a class
- * @returns The value at the path, or null when the path is missing
- */
-function readPluckValue(item: unknown, path: unknown): unknown {
-    // A class is a key no item holds; split as text, it would match a key spelling its source.
-    if (isFunction(path)) {
-        return null;
-    }
-
-    return resolvePluckPath(
-        item,
-        explodePluckPath(path as string | readonly string[] | null),
     );
 }
 

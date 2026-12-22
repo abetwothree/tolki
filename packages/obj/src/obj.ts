@@ -1,7 +1,6 @@
 import type { SortDirection } from "@tolki/enum";
 import {
     dotFlatten,
-    explodePluckPath,
     forgetKeys,
     getNestedValue,
     getObjectValue,
@@ -9,7 +8,7 @@ import {
     isArrayAccess,
     isEnumerable,
     readPluckKey,
-    resolvePluckPath,
+    readPluckPath,
     setObjectValue,
     undotExpandObject,
 } from "@tolki/path";
@@ -3503,7 +3502,7 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
         if (useAsCallable(valuePath)) {
             itemValue = valuePath(item);
         } else {
-            itemValue = readPluckValue(item, valuePath);
+            itemValue = readPluckPath(item, valuePath);
         }
 
         if (isNull(key) || isUndefined(key)) {
@@ -3514,7 +3513,7 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
 
         const itemKey = useAsCallable(key)
             ? (key as (item: TValue) => unknown)(item)
-            : readPluckValue(item, key);
+            : readPluckPath(item, key);
 
         // Arr::pluck casts an object with __toString to its string before PHP casts the array key.
         defineKey(
@@ -7464,25 +7463,6 @@ function selectItem(
     }
 
     return selected;
-}
-
-/**
- * Read one item's `pluck` path.
- *
- * @param item - The item to read from
- * @param path - The dot-notated path, its segments, null for the item itself, or a class
- * @returns The value at the path, or null when the path is missing
- */
-function readPluckValue(item: unknown, path: unknown): unknown {
-    // A class is a key no item holds; split as text, it would match a key spelling its source.
-    if (isFunction(path)) {
-        return null;
-    }
-
-    return resolvePluckPath(
-        item,
-        explodePluckPath(path as string | readonly string[] | null),
-    );
 }
 
 /**

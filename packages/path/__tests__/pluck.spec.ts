@@ -251,4 +251,31 @@ describe("Path Pluck Functions", () => {
             expect(Path.readPluckKey(target, "n")).toEqual([false, undefined]);
         });
     });
+
+    describe("readPluckPath", () => {
+        it("reads a dot path or its segments", () => {
+            expect(Path.readPluckPath({ a: { b: 1 } }, "a.b")).toBe(1);
+            expect(Path.readPluckPath({ a: { b: 1 } }, ["a", "b"])).toBe(1);
+        });
+
+        it("reads the item itself for a null path", () => {
+            expect(Path.readPluckPath({ a: 1 }, null)).toEqual({ a: 1 });
+        });
+
+        it("answers null for a missing path", () => {
+            expect(Path.readPluckPath({ a: 1 }, "b")).toBeNull();
+        });
+
+        it("finds nothing for a class path, even where a key is spelled like the class", () => {
+            class Panel {}
+
+            // JS-only: PHP reads a key spelled like the class name; a minifier changes what a JS class spells.
+            expect(
+                Path.readPluckPath(
+                    { [String(Panel)]: "source", Panel: "name" },
+                    Panel,
+                ),
+            ).toBeNull();
+        });
+    });
 });
