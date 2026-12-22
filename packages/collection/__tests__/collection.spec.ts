@@ -13437,6 +13437,28 @@ describe("Collection", () => {
             expect(data.get(1)!.toArray()).toEqual({ r: { parent: "b" } });
         });
 
+        it("hands its callback the key", () => {
+            // docs/php-parity/Collection/chunkBy.json, "chunkBy callback receives the index too (list)"
+            expect(
+                collect([1, 1, 1])
+                    .chunkBy((_value, index) => (index === 1 ? "x" : "y"))
+                    .map((chunk) => chunk.values().all())
+                    .all(),
+            ).toEqual([[1], [1], [1]]);
+            // docs/php-parity/Collection/chunkBy.json, "chunkBy callback receives the key too (assoc)"
+            expect(
+                collect({ a: 1, b: 1, c: 1 })
+                    .chunkBy((_value, key) => (key === "b" ? "x" : "y"))
+                    .toArray(),
+            ).toEqual([{ a: 1 }, { b: 1 }, { c: 1 }]);
+            // docs/php-parity/Collection/class-values.json, "chunkBy-callback-receives-key"
+            expect(
+                collect({ 5: "a", 6: "b", 7: "c" })
+                    .chunkBy((_value, key) => (key === 6 ? "x" : "y"))
+                    .toArray(),
+            ).toEqual([{ 5: "a" }, { 6: "b" }, { 7: "c" }]);
+        });
+
         it("agrees between array-backed and object-backed collections", () => {
             const fromArray = collect([1, 1, 2]).chunkBy((value) => value);
             const fromObject = collect({ a: 1, b: 1, c: 2 }).chunkBy(

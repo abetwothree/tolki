@@ -8,3 +8,4 @@ A class passed where Laravel takes a class name is used as a value or a key inst
 - `where()`, `sortBy()`, `groupBy()`, `keyBy()`, `pluck()`, `sum()` and the other methods that take a key read the class as a key that no item holds.
 - `random()` throws an `InvalidArgumentException` for a class passed as the count.
 - `when()` and `unless()` throw `Value of type … is not callable` for a PHP-truthy default that is not a function.
+- A subclass that overrides `useAsCallable()` now has its answer used by `contains()`, `some()`, `doesntContain()`, `containsStrict()`, `doesntContainStrict()`, `search()`, `before()`, `after()`, `chunkBy()`, `implode()` and `random()`. The same goes for `groupBy()`, `keyBy()`, `sortBy()`, `sortByDesc()`, `unique()`, `uniqueStrict()`, `duplicates()`, `duplicatesStrict()`, `every()`, `partition()`, `sum()`, `avg()`, `average()`, `min()` and `max()`.

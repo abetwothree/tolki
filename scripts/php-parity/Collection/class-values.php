@@ -159,5 +159,6 @@ probe('useAsCallable-asking-more-methods', 'the methods, of contains, search, be
 
     return $asking;
 });
+probe('chunkBy-callback-receives-key', 'collect([5 => \'a\', 6 => \'b\', 7 => \'c\'])->chunkBy(fn ($value, $key) => $key === 6 ? \'x\' : \'y\')->toArray()', fn () => collect([5 => 'a', 6 => 'b', 7 => 'c'])->chunkBy(fn ($value, $key) => $key === 6 ? 'x' : 'y')->toArray());
 
 emit();

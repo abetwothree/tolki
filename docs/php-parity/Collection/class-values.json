@@ -787,6 +787,21 @@
                 "reject",
                 "chunkBy"
             ]
+        },
+        {
+            "label": "chunkBy-callback-receives-key",
+            "php": "collect([5 => 'a', 6 => 'b', 7 => 'c'])->chunkBy(fn ($value, $key) => $key === 6 ? 'x' : 'y')->toArray()",
+            "value": [
+                {
+                    "5": "a"
+                },
+                {
+                    "6": "b"
+                },
+                {
+                    "7": "c"
+                }
+            ]
         }
     ]
 }
