@@ -143,6 +143,16 @@ describe("Path Functions", () => {
     describe("hasPath", () => {
         const testArray = [["a", "b"], ["c", "d"], "e"];
 
+        it("finds nothing for a class key even where a key is spelled like the class", () => {
+            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Path.hasPath, null, [data, Panel])).toBe(
+                false,
+            );
+        });
+
         it("returns false for null/undefined keys", () => {
             expect(Path.hasPath(testArray, null)).toBe(false);
             expect(Path.hasPath(testArray, undefined)).toBe(false);
@@ -272,6 +282,16 @@ describe("Path Functions", () => {
 
     describe("getRaw", () => {
         const testArray = [["a", "b"], ["c", "d"], "e"];
+
+        it("finds nothing for a class key even where a key is spelled like the class", () => {
+            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Path.getRaw, null, [data, Panel])).toEqual({
+                found: false,
+            });
+        });
 
         it("returns the whole array for null/undefined keys", () => {
             expect(Path.getRaw(testArray, null)).toEqual({
@@ -1324,6 +1344,16 @@ describe("Path Functions", () => {
             { items: ["a", "b"], name: "second" },
         ];
 
+        it("finds nothing for a class key even where a key is spelled like the class", () => {
+            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(
+                Reflect.apply(Path.getNestedValue, null, [data, Panel]),
+            ).toBeUndefined();
+        });
+
         it("returns undefined for non-object input", () => {
             expect(Path.getNestedValue(null, "0.name")).toBeUndefined();
             expect(Path.getNestedValue("string", "0")).toBeUndefined();
@@ -1407,6 +1437,24 @@ describe("Path Functions", () => {
 
     describe("getMixedValue", () => {
         const testData = [{ name: "John", items: ["a", "b"] }, "simple"];
+
+        it("finds nothing for a class key even where a key is spelled like the class", () => {
+            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            // A field gives the source text a dot, which this helper reads as a path into nested objects.
+            class Panel {
+                ratio = 1.5;
+            }
+            const [head = "", tail = ""] = String(Panel).split(".");
+            const data = { [head]: { [tail]: 1 }, Panel: 1 };
+
+            expect(
+                Reflect.apply(Path.getMixedValue, null, [
+                    data,
+                    Panel,
+                    "default",
+                ]),
+            ).toBe("default");
+        });
 
         it("returns data when key is null", () => {
             expect(Path.getMixedValue(testData, null)).toBe(testData);
@@ -2286,6 +2334,16 @@ describe("Path Functions", () => {
     describe("hasMixed", () => {
         const testData = [{ name: "John", items: ["a", "b"] }];
 
+        it("finds nothing for a class key even where a key is spelled like the class", () => {
+            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Path.hasMixed, null, [data, Panel])).toBe(
+                false,
+            );
+        });
+
         it("returns true for non-null data when key is null", () => {
             expect(Path.hasMixed(testData, null)).toBe(true);
             expect(Path.hasMixed([], undefined)).toBe(false);
@@ -2395,6 +2453,20 @@ describe("Path Functions", () => {
     });
 
     describe("getObjectValue", () => {
+        it("finds nothing for a class key even where a key is spelled like the class", () => {
+            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(
+                Reflect.apply(Path.getObjectValue, null, [
+                    data,
+                    Panel,
+                    "default",
+                ]),
+            ).toBe("default");
+        });
+
         it("returns object when key is null", () => {
             const obj = { name: "John" };
             expect(Path.getObjectValue(obj, null)).toBe(obj);
@@ -2615,6 +2687,16 @@ describe("Path Functions", () => {
     });
 
     describe("hasObjectKey", () => {
+        it("finds nothing for a class key even where a key is spelled like the class", () => {
+            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Path.hasObjectKey, null, [data, Panel])).toBe(
+                false,
+            );
+        });
+
         it("returns false when obj is not an object", () => {
             expect(Path.hasObjectKey("not-object", "key")).toBe(false);
             expect(Path.hasObjectKey(null, "key")).toBe(false);

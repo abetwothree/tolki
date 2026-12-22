@@ -16,6 +16,7 @@ import {
     InvalidArgumentException,
     isArray,
     isFloat,
+    isFunction,
     isIllegalOffset,
     isInteger,
     isIntegerLikeKey,
@@ -120,6 +121,11 @@ export function hasPath<TValue, TKey extends PropertyKey = PropertyKey>(
     root: TValue[] | Record<TKey, TValue>,
     key: PathKey,
 ): boolean {
+    // A class reaches here as a function, whose source text must never be read as a key.
+    if (isFunction(key)) {
+        return false;
+    }
+
     if (isNull(key)) {
         return false;
     }
@@ -197,6 +203,10 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
     root: TValue[] | Record<TKey, TValue>,
     key: PathKey,
 ): { found: boolean; value?: unknown } {
+    if (isFunction(key)) {
+        return { found: false };
+    }
+
     if (isNull(key) || isUndefined(key)) {
         return { found: true, value: root };
     }
@@ -1392,6 +1402,10 @@ export function getNestedValue<TReturn>(
     obj: unknown,
     path: PropertyKey,
 ): TReturn | undefined {
+    if (isFunction(path)) {
+        return undefined;
+    }
+
     // Accept both arrays and objects - just check for null/undefined
     if (isNull(obj) || isUndefined(obj)) {
         return undefined;
@@ -1470,6 +1484,10 @@ export function getMixedValue<TValue, TDefault = null>(
     const resolveDefault = (): TDefault | null => {
         return resolveValue(defaultValue);
     };
+
+    if (isFunction(key)) {
+        return resolveDefault();
+    }
 
     if (isNull(key)) {
         return data as TValue;
@@ -1912,6 +1930,10 @@ export function setMixedImmutable<TValue>(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function hasMixed(data: unknown, key: PathKey): boolean {
+    if (isFunction(key)) {
+        return false;
+    }
+
     if (isNull(key) || isUndefined(key)) {
         // Check if data exists and has accessible values
         if (isNull(data) || isUndefined(data)) {
@@ -1991,6 +2013,10 @@ export function getObjectValue<
     const resolveDefault = (): TDefault | null => {
         return resolveValue(defaultValue);
     };
+
+    if (isFunction(key)) {
+        return resolveDefault();
+    }
 
     if (isNull(key)) {
         return obj as TReturn;
@@ -2122,6 +2148,10 @@ export function hasObjectKey<TValue, TKey extends PropertyKey = PropertyKey>(
     obj: Record<TKey, TValue> | unknown,
     key: PathKey,
 ): boolean {
+    if (isFunction(key)) {
+        return false;
+    }
+
     if (!isObject(obj) || isNull(key)) {
         return false;
     }

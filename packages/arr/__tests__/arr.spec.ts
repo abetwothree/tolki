@@ -2124,6 +2124,22 @@ describe("Arr", () => {
     });
 
     describe("get", () => {
+        it("gets null for a class key", () => {
+            // docs/php-parity/Arr/class-values.json, "get-class-key"
+            class Panel {}
+
+            expect(Reflect.apply(Arr.get, null, [["a"], Panel])).toBeNull();
+        });
+
+        it("gets the default for a class key", () => {
+            // docs/php-parity/Arr/class-values.json, "get-class-key-default"
+            class Panel {}
+
+            expect(
+                Reflect.apply(Arr.get, null, [["a"], Panel, "default"]),
+            ).toBe("default");
+        });
+
         it("gets values by numeric index and dot-notation paths", () => {
             const data = [
                 "products",
@@ -2272,6 +2288,13 @@ describe("Arr", () => {
     });
 
     describe("has", () => {
+        it("does not have a class key", () => {
+            // docs/php-parity/Arr/class-values.json, "has-class-key"
+            class Panel {}
+
+            expect(Reflect.apply(Arr.has, null, [["a"], Panel])).toBe(false);
+        });
+
         it("has", () => {
             const data = ["products.desk", ["price", 100]];
             expect(Arr.has(data, "0")).toBe(true);

@@ -3095,6 +3095,24 @@ describe("Obj", () => {
     });
 
     describe("get", () => {
+        it("gets null for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key"
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Obj.get, null, [data, Panel])).toBeNull();
+        });
+
+        it("gets the default for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-default"
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Obj.get, null, [data, Panel, "default"])).toBe(
+                "default",
+            );
+        });
+
         it("should get simple values", () => {
             const obj = { name: "John", age: 30 };
             expect(Obj.get(obj, "name")).toBe("John");
@@ -3301,6 +3319,14 @@ describe("Obj", () => {
     });
 
     describe("has", () => {
+        it("does not have a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_has-class-key"
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Obj.has, null, [data, Panel])).toBe(false);
+        });
+
         it("should check for simple keys", () => {
             const obj = { name: "John", age: 30 };
             expect(Obj.has(obj, "name")).toBe(true);

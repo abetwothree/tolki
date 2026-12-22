@@ -2402,6 +2402,24 @@ describe("Data", () => {
     });
 
     describe("dataGet", () => {
+        it("gets null for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key"
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Data.dataGet, null, [data, Panel])).toBeNull();
+        });
+
+        it("gets the default for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-default"
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(
+                Reflect.apply(Data.dataGet, null, [data, Panel, "default"]),
+            ).toBe("default");
+        });
+
         it("is object", () => {
             const result = Data.dataGet({ a: 1, b: 2 }, "c", "default");
             expect(result).toBe("default");
@@ -2471,6 +2489,16 @@ describe("Data", () => {
     });
 
     describe("dataHas", () => {
+        it("does not have a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_has-class-key"
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Data.dataHas, null, [data, Panel])).toBe(
+                false,
+            );
+        });
+
         it("is object", () => {
             const result = Data.dataHas({ a: 1, b: 2 }, ["a", "c"]);
             expect(result).toBe(false);

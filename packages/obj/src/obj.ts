@@ -2422,6 +2422,11 @@ export function get<
     key: PathKey | null | undefined,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): TDefault | null {
+    // get reads the key itself, not through @tolki/path, so it needs its own function-key check.
+    if (isFunction(key)) {
+        return resolveValue(defaultValue);
+    }
+
     if (isNull(key) || isUndefined(key)) {
         return isObject(object)
             ? (object as TDefault)
