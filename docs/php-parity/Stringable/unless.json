@@ -134,6 +134,14 @@
             "label": "unless-null-callback-untaken",
             "php": "$s = Str::of('subject'); $s->unless(true, null) === $s",
             "value": true
+        },
+        {
+            "label": "unless-callback-receives-instance",
+            "php": "$s = Str::of('subject'); $s->unless(0, fn ($self, $v) => [$self === $s, $v])",
+            "value": [
+                true,
+                0
+            ]
         }
     ]
 }

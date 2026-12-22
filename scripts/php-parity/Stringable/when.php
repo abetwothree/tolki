@@ -46,5 +46,9 @@ probe('when-null-callback-untaken', '$s = Str::of(\'subject\'); $s->when(false, 
     return $s->when(false, null) === $s;
 });
 probe('whenEmpty-null-callback-throws', 'Str::of(\'\')->whenEmpty(null)', fn () => Str::of('')->whenEmpty(null));
+probe('when-callback-receives-instance', '$s = Str::of(\'subject\'); $s->when(2, fn ($self, $v) => [$self === $s, $v])', function () {
+    $s = Str::of('subject');
+    return $s->when(2, fn ($self, $v) => [$self === $s, $v]);
+});
 
 emit();

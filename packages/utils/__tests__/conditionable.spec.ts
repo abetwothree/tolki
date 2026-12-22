@@ -100,7 +100,7 @@ describe("conditionableWhen", () => {
     });
 
     it("passes the target to the callback", () => {
-        // Conditionable.php::when
+        // docs/php-parity/Stringable/when.json, "when-callback-receives-instance"
         const callback = vi.fn();
 
         Utils.conditionableWhen(target, 2, callback, null);
@@ -205,6 +205,15 @@ describe("conditionableUnless", () => {
         expect(Utils.conditionableUnless(target, false, () => null, null)).toBe(
             target,
         );
+    });
+
+    it("passes the target to the callback", () => {
+        // docs/php-parity/Stringable/unless.json, "unless-callback-receives-instance"
+        const callback = vi.fn();
+
+        Utils.conditionableUnless(target, 0, callback, null);
+
+        expect(callback).toHaveBeenCalledWith(target, 0);
     });
 
     it("passes the resolved value to the default", () => {

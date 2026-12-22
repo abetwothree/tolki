@@ -140,6 +140,14 @@
             "php": "Str::of('')->whenEmpty(null)",
             "threw": "Error",
             "message": "Value of type null is not callable"
+        },
+        {
+            "label": "when-callback-receives-instance",
+            "php": "$s = Str::of('subject'); $s->when(2, fn ($self, $v) => [$self === $s, $v])",
+            "value": [
+                true,
+                2
+            ]
         }
     ]
 }

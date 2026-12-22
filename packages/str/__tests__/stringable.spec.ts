@@ -1823,7 +1823,7 @@ describe("Stringable basic delegation", () => {
         });
 
         it("when callback returns undefined returns this", () => {
-            // Tests callback?.() ?? this
+            // JS-only: PHP has no undefined; it is read as the null that `??` replaces with the string.
             const s = Str.of("hello");
             const result = s.when(
                 true,
@@ -1854,7 +1854,7 @@ describe("Stringable basic delegation", () => {
         });
 
         it("unless callback returns undefined returns this", () => {
-            // Tests callback?.() ?? this
+            // JS-only: PHP has no undefined; it is read as the null that `??` replaces with the string.
             const s = Str.of("hello");
             const result = s.unless(
                 false,
@@ -1871,7 +1871,7 @@ describe("Stringable basic delegation", () => {
         });
 
         it("when with falsy value and defaultCallback that returns undefined", () => {
-            // Tests defaultCallback returning undefined falls back to this on line 1265
+            // JS-only: PHP has no undefined; it is read as the null that `??` replaces with the string.
             const s = Str.of("hello");
             const result = s.when(
                 false,
@@ -1882,7 +1882,7 @@ describe("Stringable basic delegation", () => {
         });
 
         it("unless with truthy value and defaultCallback that returns undefined", () => {
-            // Tests defaultCallback returning undefined falls back to this on line 1301
+            // JS-only: PHP has no undefined; it is read as the null that `??` replaces with the string.
             const s = Str.of("hello");
             const result = s.unless(
                 true,

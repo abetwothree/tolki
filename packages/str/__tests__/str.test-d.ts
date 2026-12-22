@@ -1136,6 +1136,25 @@ describe("str type tests", () => {
             }
             const tagged = new Tagged("a");
 
+            tagged.when(
+                (self) => {
+                    expectTypeOf(self).toEqualTypeOf<Tagged>();
+                    expectTypeOf(self).not.toEqualTypeOf<Str.Stringable>();
+
+                    return true;
+                },
+                (self) => self,
+            );
+            tagged.unless(
+                (self) => {
+                    expectTypeOf(self).toEqualTypeOf<Tagged>();
+                    expectTypeOf(self).not.toEqualTypeOf<Str.Stringable>();
+
+                    return true;
+                },
+                (self) => self,
+            );
+
             const whenResult = tagged.when(
                 true,
                 (self) => self,

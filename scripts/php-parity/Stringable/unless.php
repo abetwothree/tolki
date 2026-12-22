@@ -45,5 +45,9 @@ probe('unless-null-callback-untaken', '$s = Str::of(\'subject\'); $s->unless(tru
     $s = Str::of('subject');
     return $s->unless(true, null) === $s;
 });
+probe('unless-callback-receives-instance', '$s = Str::of(\'subject\'); $s->unless(0, fn ($self, $v) => [$self === $s, $v])', function () {
+    $s = Str::of('subject');
+    return $s->unless(0, fn ($self, $v) => [$self === $s, $v]);
+});
 
 emit();
