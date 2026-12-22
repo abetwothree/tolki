@@ -103,6 +103,18 @@ class Gh196PastFirstCollection extends Collection
     }
 }
 
+/** Upper-cases each value valueRetriever() reads, so a probe sees which methods use an override of it. */
+class Gh196UpperCasingCollection extends Collection
+{
+    /** Get a value retrieving callback. */
+    protected function valueRetriever($value)
+    {
+        $retrieve = parent::valueRetriever($value);
+
+        return fn (...$arguments) => strtoupper($retrieve(...$arguments));
+    }
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {

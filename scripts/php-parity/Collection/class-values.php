@@ -180,5 +180,7 @@ probe('after-strict-refusing-useAsCallable-true-item', '(new Gh196RefusingCollec
 probe('containsStrict-value-overriding-first', '(new Gh196PastFirstCollection([1, 2]))->containsStrict(1)', fn () => (new Gh196PastFirstCollection([1, 2]))->containsStrict(1));
 probe('containsStrict-class-value-overriding-first', '(new Gh196PastFirstCollection([Gh196Panel::class, 2]))->containsStrict(Gh196Panel::class)', fn () => (new Gh196PastFirstCollection([Gh196Panel::class, 2]))->containsStrict(Gh196Panel::class));
 probe('first-overriding-first', '(new Gh196PastFirstCollection([1, 2]))->first()', fn () => (new Gh196PastFirstCollection([1, 2]))->first());
+probe('chunkBy-overriding-valueRetriever', '(new Gh196UpperCasingCollection([[\'a\' => \'x\'], [\'a\' => \'X\']]))->chunkBy(\'a\')->toArray()', fn () => (new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->chunkBy('a')->toArray());
+probe('countBy-overriding-valueRetriever', '(new Gh196UpperCasingCollection([[\'a\' => \'x\'], [\'a\' => \'X\']]))->countBy(\'a\')->all()', fn () => (new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->countBy('a')->all());
 
 emit();

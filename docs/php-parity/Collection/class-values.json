@@ -911,6 +911,28 @@
             "label": "first-overriding-first",
             "php": "(new Gh196PastFirstCollection([1, 2]))->first()",
             "value": 2
+        },
+        {
+            "label": "chunkBy-overriding-valueRetriever",
+            "php": "(new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->chunkBy('a')->toArray()",
+            "value": [
+                [
+                    {
+                        "a": "x"
+                    },
+                    {
+                        "a": "X"
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "countBy-overriding-valueRetriever",
+            "php": "(new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->countBy('a')->all()",
+            "value": {
+                "x": 1,
+                "X": 1
+            }
         }
     ]
 }

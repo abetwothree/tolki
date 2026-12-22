@@ -1,4 +1,5 @@
 import { collect, Collection } from "@tolki/collection";
+import type { PathKey } from "@tolki/types";
 import {
     InvalidArgumentException,
     isFunction,
@@ -1380,6 +1381,32 @@ describe("useAsCallable", () => {
                 "Class constructor Panel cannot be invoked without 'new'",
             ),
         );
+    });
+});
+
+describe("valueRetriever", () => {
+    class UpperCasing extends Collection<unknown, string | number> {
+        protected override valueRetriever(
+            value: PathKey | ((...args: never[]) => unknown),
+        ) {
+            const retrieve = super.valueRetriever(value) as (
+                ...args: unknown[]
+            ) => unknown;
+
+            return (...args: unknown[]) =>
+                String(retrieve(...args)).toUpperCase();
+        }
+    }
+
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "chunkBy-overriding-valueRetriever"
+        ["uses", "chunkBy", [[{ a: "x" }, { a: "X" }]]],
+        // docs/php-parity/Collection/class-values.json, "countBy-overriding-valueRetriever"
+        ["ignores", "countBy", { x: 1, X: 1 }],
+    ])("%s an overridden valueRetriever in %s", (_use, method, expected) => {
+        const items = new UpperCasing([{ a: "x" }, { a: "X" }]);
+
+        expect(arrayOf(call(items, method, "a"))).toEqual(expected);
     });
 });
 
