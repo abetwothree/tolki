@@ -1404,7 +1404,7 @@ export class Stringable {
     }
 
     /**
-     * Apply the callback if the given "value" is (or resolves to) truthy.
+     * Apply the callback if the given "value" is (or resolves to) truthy (`Conditionable.php::when`).
      *
      * @param value - The value to evaluate or a closure that returns the value
      * @param callback - The callback to execute if the value is truthy
@@ -1417,15 +1417,20 @@ export class Stringable {
      * new Stringable("hello").when(true, s => s.upper()); -> new Stringable("HELLO")
      * new Stringable("hello").when("0", s => s.upper()); -> new Stringable("hello")
      */
-    when<TWhenParameter, TWhenReturnType = never>(
-        value: ((instance: this) => TWhenParameter) | TWhenParameter | null,
+    when<TWhenParameter, TWhenReturnType = never, TWhenDefaultType = never>(
+        value: ((instance: this) => TWhenParameter) | TWhenParameter,
         callback?:
-            | ((instance: this, value: TWhenParameter) => TWhenReturnType)
+            | ((
+                  instance: this,
+                  value: NonNullable<TWhenParameter>,
+              ) => TWhenReturnType)
             | null,
         defaultCallback?:
-            | ((instance: this, value: TWhenParameter) => TWhenReturnType)
+            | ((instance: this, value: TWhenParameter) => TWhenDefaultType)
             | null,
-    ): this | Exclude<TWhenReturnType, null | undefined | void>;
+    ):
+        | this
+        | Exclude<TWhenReturnType | TWhenDefaultType, null | undefined | void>;
     when(
         value: unknown,
         callback: ((instance: this, value: unknown) => unknown) | null = null,
@@ -1437,7 +1442,7 @@ export class Stringable {
     }
 
     /**
-     * Apply the callback if the given "value" is (or resolves to) falsy.
+     * Apply the callback if the given "value" is (or resolves to) falsy (`Conditionable.php::unless`).
      *
      * @param value - The value to evaluate or a closure that returns the value
      * @param callback - The callback to execute if the value is falsy
@@ -1450,15 +1455,27 @@ export class Stringable {
      * new Stringable("hello").unless(false, s => s.upper()); -> new Stringable("HELLO")
      * new Stringable("hello").unless(true, s => s.upper()); -> new Stringable("hello")
      */
-    unless<TUnlessParameter, TUnlessReturnType = never>(
-        value: ((instance: this) => TUnlessParameter) | TUnlessParameter | null,
+    unless<
+        TUnlessParameter,
+        TUnlessReturnType = never,
+        TUnlessDefaultType = never,
+    >(
+        value: ((instance: this) => TUnlessParameter) | TUnlessParameter,
         callback?:
             | ((instance: this, value: TUnlessParameter) => TUnlessReturnType)
             | null,
         defaultCallback?:
-            | ((instance: this, value: TUnlessParameter) => TUnlessReturnType)
+            | ((
+                  instance: this,
+                  value: NonNullable<TUnlessParameter>,
+              ) => TUnlessDefaultType)
             | null,
-    ): this | Exclude<TUnlessReturnType, null | undefined | void>;
+    ):
+        | this
+        | Exclude<
+              TUnlessReturnType | TUnlessDefaultType,
+              null | undefined | void
+          >;
     unless(
         value: unknown,
         callback: ((instance: this, value: unknown) => unknown) | null = null,
@@ -1482,11 +1499,11 @@ export class Stringable {
      *
      * new Stringable("tony stark").whenContains("tony", s => s.title()); -> new Stringable("Tony Stark")
      */
-    whenContains<TResult = never>(
+    whenContains<TResult = never, TDefault = never>(
         needles: string | Iterable<string>,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.contains(needles), callback, defaultCallback);
     }
 
@@ -1503,11 +1520,11 @@ export class Stringable {
      *
      * new Stringable("tony stark").whenContainsAll(["tony", "stark"], s => s.title()); -> new Stringable("Tony Stark")
      */
-    whenContainsAll<TResult = never>(
+    whenContainsAll<TResult = never, TDefault = never>(
         needles: string | Iterable<string>,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.containsAll(needles), callback, defaultCallback);
     }
 
@@ -1523,10 +1540,10 @@ export class Stringable {
      *
      * new Stringable("").whenEmpty(s => s.append("Laravel")); -> new Stringable("Laravel")
      */
-    whenEmpty<TResult = never>(
+    whenEmpty<TResult = never, TDefault = never>(
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isEmpty(), callback, defaultCallback);
     }
 
@@ -1542,10 +1559,10 @@ export class Stringable {
      *
      * new Stringable("Framework").whenNotEmpty(s => s.prepend("Laravel ")); -> new Stringable("Laravel Framework")
      */
-    whenNotEmpty<TResult = never>(
+    whenNotEmpty<TResult = never, TDefault = never>(
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isNotEmpty(), callback, defaultCallback);
     }
 
@@ -1562,11 +1579,11 @@ export class Stringable {
      *
      * new Stringable("disney world").whenEndsWith("world", s => s.title()); -> new Stringable("Disney World")
      */
-    whenEndsWith<TResult = never>(
+    whenEndsWith<TResult = never, TDefault = never>(
         needles: string | Iterable<string>,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.endsWith(needles), callback, defaultCallback);
     }
 
@@ -1583,11 +1600,11 @@ export class Stringable {
      *
      * new Stringable("disney world").whenDoesntEndWith("land", s => s.title()); -> new Stringable("Disney World")
      */
-    whenDoesntEndWith<TResult = never>(
+    whenDoesntEndWith<TResult = never, TDefault = never>(
         needles: string | Iterable<string>,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(
             this.doesntEndWith(needles),
             callback,
@@ -1608,11 +1625,11 @@ export class Stringable {
      *
      * new Stringable("laravel").whenExactly("laravel", s => s.title()); -> new Stringable("Laravel")
      */
-    whenExactly<TResult = never>(
+    whenExactly<TResult = never, TDefault = never>(
         value: string,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.exactly(value), callback, defaultCallback);
     }
 
@@ -1629,11 +1646,11 @@ export class Stringable {
      *
      * new Stringable("framework").whenNotExactly("laravel", s => s.title()); -> new Stringable("Framework")
      */
-    whenNotExactly<TResult = never>(
+    whenNotExactly<TResult = never, TDefault = never>(
         value: string,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(!this.exactly(value), callback, defaultCallback);
     }
 
@@ -1650,11 +1667,11 @@ export class Stringable {
      *
      * new Stringable("foo/bar").whenIs("foo/*", s => s.append("/baz")); -> new Stringable("foo/bar/baz")
      */
-    whenIs<TResult = never>(
+    whenIs<TResult = never, TDefault = never>(
         pattern: string | Iterable<string>,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.is(pattern), callback, defaultCallback);
     }
 
@@ -1670,10 +1687,10 @@ export class Stringable {
      *
      * new Stringable("laravel").whenIsAscii(s => s.title()); -> new Stringable("Laravel")
      */
-    whenIsAscii<TResult = never>(
+    whenIsAscii<TResult = never, TDefault = never>(
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isAscii(), callback, defaultCallback);
     }
 
@@ -1687,12 +1704,12 @@ export class Stringable {
      *
      * @example
      *
-     * new Stringable("a0a2a2d2-0b87-4a18-83f2-2529882be2de").whenIsUuid(s => s.substr(0, 8)); -> new Stringable("a0a2a2d2")
+     * new Stringable("a0a2a2d2-0b87-4a18-83f2-2529882be2de").whenIsUuid(s => s.take(8)); -> new Stringable("a0a2a2d2")
      */
-    whenIsUuid<TResult = never>(
+    whenIsUuid<TResult = never, TDefault = never>(
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isUuid(), callback, defaultCallback);
     }
 
@@ -1708,10 +1725,10 @@ export class Stringable {
      *
      * new Stringable("01gd6r360bp37zj17nxb55yv40").whenIsUlid(s => s.substr(0, 8)); -> new Stringable("01gd6r36")
      */
-    whenIsUlid<TResult = never>(
+    whenIsUlid<TResult = never, TDefault = never>(
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isUlid(), callback, defaultCallback);
     }
 
@@ -1728,11 +1745,11 @@ export class Stringable {
      *
      * new Stringable("disney world").whenStartsWith("disney", s => s.title()); -> new Stringable("Disney World")
      */
-    whenStartsWith<TResult = never>(
+    whenStartsWith<TResult = never, TDefault = never>(
         needles: string | Iterable<string>,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.startsWith(needles), callback, defaultCallback);
     }
 
@@ -1749,11 +1766,11 @@ export class Stringable {
      *
      * new Stringable("disney world").whenDoesntStartWith("land", s => s.title()); -> new Stringable("Disney World")
      */
-    whenDoesntStartWith<TResult = never>(
+    whenDoesntStartWith<TResult = never, TDefault = never>(
         needles: string | Iterable<string>,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(
             this.doesntStartWith(needles),
             callback,
@@ -1774,11 +1791,11 @@ export class Stringable {
      *
      * new Stringable("laravel framework").whenTest("/laravel/", s => s.title()); -> new Stringable("Laravel Framework")
      */
-    whenTest<TResult = never>(
+    whenTest<TResult = never, TDefault = never>(
         pattern: string,
         callback: ConditionalCallback<this, TResult>,
-        defaultCallback: ConditionalCallback<this, TResult> = null,
-    ): this | Exclude<TResult, null | undefined | void> {
+        defaultCallback: ConditionalCallback<this, TDefault> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.test(pattern), callback, defaultCallback);
     }
 

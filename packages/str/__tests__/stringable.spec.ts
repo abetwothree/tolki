@@ -1896,8 +1896,7 @@ describe("Stringable basic delegation", () => {
             readonly items: never[] = [];
         }
 
-        // docs/php-parity/Stringable/when.json and unless.json, "when-<row>" and "unless-<row>"
-        it.each([
+        const falsyRows: [string, unknown][] = [
             ["falsy-string-zero", "0"],
             ["falsy-empty-string", ""],
             ["falsy-int-zero", 0],
@@ -1906,18 +1905,9 @@ describe("Stringable basic delegation", () => {
             ["falsy-empty-array", []],
             ["falsy-null", null],
             ["falsy-false", false],
-        ])("reads %s as PHP does", (_row, condition) => {
-            const run = () => "ran";
-            const other = () => "default";
+        ];
 
-            expect(Str.of("subject").when(condition, run, other)).toBe(
-                "default",
-            );
-            expect(Str.of("subject").unless(condition, run, other)).toBe("ran");
-        });
-
-        // docs/php-parity/Stringable/when.json and unless.json, "when-<row>" and "unless-<row>"
-        it.each([
+        const truthyRows: [string, unknown][] = [
             ["truthy-string-double-zero", "00"],
             ["truthy-string-zero-point-zero", "0.0"],
             ["truthy-space", " "],
@@ -1926,15 +1916,54 @@ describe("Stringable basic delegation", () => {
             ["truthy-object", new Panel()],
             ["truthy-empty-stringable", Str.of("")],
             ["truthy-empty-collection", new EmptyCollection()],
-        ])("reads %s as PHP does", (_row, condition) => {
-            const run = () => "ran";
-            const other = () => "default";
+        ];
 
-            expect(Str.of("subject").when(condition, run, other)).toBe("ran");
-            expect(Str.of("subject").unless(condition, run, other)).toBe(
-                "default",
-            );
+        // docs/php-parity/Stringable/when.json, "when-<row>"
+        it.each(falsyRows)("when reads %s as PHP does", (_row, condition) => {
+            expect(
+                Str.of("subject").when(
+                    condition,
+                    () => "ran",
+                    () => "default",
+                ),
+            ).toBe("default");
         });
+
+        // docs/php-parity/Stringable/when.json, "when-<row>"
+        it.each(truthyRows)("when reads %s as PHP does", (_row, condition) => {
+            expect(
+                Str.of("subject").when(
+                    condition,
+                    () => "ran",
+                    () => "default",
+                ),
+            ).toBe("ran");
+        });
+
+        // docs/php-parity/Stringable/unless.json, "unless-<row>"
+        it.each(falsyRows)("unless reads %s as PHP does", (_row, condition) => {
+            expect(
+                Str.of("subject").unless(
+                    condition,
+                    () => "ran",
+                    () => "default",
+                ),
+            ).toBe("ran");
+        });
+
+        // docs/php-parity/Stringable/unless.json, "unless-<row>"
+        it.each(truthyRows)(
+            "unless reads %s as PHP does",
+            (_row, condition) => {
+                expect(
+                    Str.of("subject").unless(
+                        condition,
+                        () => "ran",
+                        () => "default",
+                    ),
+                ).toBe("default");
+            },
+        );
 
         it("returns the callback's scalar", () => {
             // docs/php-parity/Stringable/when.json, "when-callback-returns-scalar"
@@ -1954,6 +1983,98 @@ describe("Stringable basic delegation", () => {
     });
 
     describe("conditional helpers (when*)", () => {
+        const ran = () => "ran";
+        const other = () => "default";
+        const uuid = "550e8400-e29b-41d4-a716-446655440000";
+        const ulid = "01F8MECHZX2D7J8F8C8D4B8F8C";
+        const of = (value: string) => Str.of(value);
+
+        // Wiring only: each method must pick the callback by its own condition, as its Stringable.php body does.
+        it.each([
+            [
+                "whenContains",
+                () => of("subject").whenContains("sub", ran, other),
+                () => of("subject").whenContains("x", ran, other),
+            ],
+            [
+                "whenContainsAll",
+                () =>
+                    of("subject").whenContainsAll(["sub", "ject"], ran, other),
+                () => of("subject").whenContainsAll(["sub", "x"], ran, other),
+            ],
+            [
+                "whenEmpty",
+                () => of("").whenEmpty(ran, other),
+                () => of("a").whenEmpty(ran, other),
+            ],
+            [
+                "whenNotEmpty",
+                () => of("a").whenNotEmpty(ran, other),
+                () => of("").whenNotEmpty(ran, other),
+            ],
+            [
+                "whenEndsWith",
+                () => of("subject").whenEndsWith("ect", ran, other),
+                () => of("subject").whenEndsWith("x", ran, other),
+            ],
+            [
+                "whenDoesntEndWith",
+                () => of("subject").whenDoesntEndWith("x", ran, other),
+                () => of("subject").whenDoesntEndWith("ect", ran, other),
+            ],
+            [
+                "whenExactly",
+                () => of("subject").whenExactly("subject", ran, other),
+                () => of("subject").whenExactly("x", ran, other),
+            ],
+            [
+                "whenNotExactly",
+                () => of("subject").whenNotExactly("x", ran, other),
+                () => of("subject").whenNotExactly("subject", ran, other),
+            ],
+            [
+                "whenIs",
+                () => of("subject").whenIs("sub*", ran, other),
+                () => of("subject").whenIs("x*", ran, other),
+            ],
+            [
+                "whenIsAscii",
+                () => of("abc").whenIsAscii(ran, other),
+                () => of("こんにちは").whenIsAscii(ran, other),
+            ],
+            [
+                "whenIsUuid",
+                () => of(uuid).whenIsUuid(ran, other),
+                () => of("nope").whenIsUuid(ran, other),
+            ],
+            [
+                "whenIsUlid",
+                () => of(ulid).whenIsUlid(ran, other),
+                () => of("nope").whenIsUlid(ran, other),
+            ],
+            [
+                "whenStartsWith",
+                () => of("subject").whenStartsWith("sub", ran, other),
+                () => of("subject").whenStartsWith("x", ran, other),
+            ],
+            [
+                "whenDoesntStartWith",
+                () => of("subject").whenDoesntStartWith("x", ran, other),
+                () => of("subject").whenDoesntStartWith("sub", ran, other),
+            ],
+            [
+                "whenTest",
+                () => of("subject").whenTest("/ject/", ran, other),
+                () => of("subject").whenTest("/x/", ran, other),
+            ],
+        ])(
+            "%s runs the callback on a hit and the default on a miss",
+            (_name, hit, miss) => {
+                expect(hit()).toBe("ran");
+                expect(miss()).toBe("default");
+            },
+        );
+
         it("whenContains / whenContainsAll", () => {
             const s = Str.of("foo bar baz");
             expectEqual(
