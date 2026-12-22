@@ -91,6 +91,20 @@ describe("Arr", () => {
     });
 
     describe("add", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () => Reflect.apply(Arr.add, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
         it("keeps the caller's element for a fractional number key", () => {
             const input = [{ a: 1 }, { b: 2 }];
 
@@ -2124,6 +2138,22 @@ describe("Arr", () => {
     });
 
     describe("get", () => {
+        it("gets null for a class key", () => {
+            // docs/php-parity/Arr/class-values.json, "get-class-key"
+            class Panel {}
+
+            expect(Reflect.apply(Arr.get, null, [["a"], Panel])).toBeNull();
+        });
+
+        it("gets the default for a class key", () => {
+            // docs/php-parity/Arr/class-values.json, "get-class-key-default"
+            class Panel {}
+
+            expect(
+                Reflect.apply(Arr.get, null, [["a"], Panel, "default"]),
+            ).toBe("default");
+        });
+
         it("gets values by numeric index and dot-notation paths", () => {
             const data = [
                 "products",
@@ -2272,6 +2302,13 @@ describe("Arr", () => {
     });
 
     describe("has", () => {
+        it("does not have a class key", () => {
+            // docs/php-parity/Arr/class-values.json, "has-class-key"
+            class Panel {}
+
+            expect(Reflect.apply(Arr.has, null, [["a"], Panel])).toBe(false);
+        });
+
         it("has", () => {
             const data = ["products.desk", ["price", 100]];
             expect(Arr.has(data, "0")).toBe(true);
@@ -2607,6 +2644,20 @@ describe("Arr", () => {
     });
 
     describe("set", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () => Reflect.apply(Arr.set, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
         it("writes a number key mid-path as PHP stores it", () => {
             // docs/php-parity/Arr/set.json, "set-nested-append-keeps-key-order"
             const result = Arr.set([new Map<number, unknown>()], "0.5.x", 1);
@@ -2939,6 +2990,20 @@ describe("Arr", () => {
     });
 
     describe("push", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = [{ [String(Panel)]: ["a"] }];
+            const run = () => Reflect.apply(Arr.push, null, [data, Panel, "b"]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: ["a"] }]);
+        });
+
         it("keeps the caller's element for a fractional number key", () => {
             const input = [{ a: 1 }, [2]];
 

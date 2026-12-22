@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Utils from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
@@ -143,5 +145,57 @@ describe("Utils", () => {
         class Panel {}
 
         expect(Utils.resolveDefault(Panel)).toBe(Panel);
+    });
+
+    describe("className", () => {
+        it("names a class, or an anonymous one after what it extends", () => {
+            class Parent {}
+
+            // docs/php-parity/Collection/ensure.json, "C32-A-ensure-inheritance-message"
+            expect(Utils.className(Parent)).toBe("Parent");
+            // docs/php-parity/Collection/ensure.json, "C32-A-ensure-closure-and-anonymous-class-names"
+            expect(Utils.className(class {})).toBe("class@anonymous");
+            // docs/php-parity/Collection/ensure.json, "C32-A-ensure-anonymous-subclass-name"
+            expect(Utils.className(class extends Parent {})).toBe(
+                "Parent@anonymous",
+            );
+        });
+    });
+
+    describe("useAsCallable", () => {
+        it("answers true for arrows, functions, async and bound functions", () => {
+            expect(Utils.useAsCallable(() => 1)).toBe(true);
+            expect(Utils.useAsCallable(function f() {})).toBe(true);
+            expect(Utils.useAsCallable(async () => 1)).toBe(true);
+            expect(Utils.useAsCallable((() => 1).bind(null))).toBe(true);
+
+            // JS-only: a narrowed unknown takes arguments, as isFunction's does, so call sites need no cast.
+            const callback: unknown = (n: number) => n + 1;
+
+            expect(Utils.useAsCallable(callback) && callback(1)).toBe(2);
+        });
+
+        it("answers false for a class, a subclass and a class from another realm", () => {
+            class Panel {}
+            class Sub extends Panel {}
+            const remote = vm.runInNewContext("(class Remote {})") as unknown;
+
+            // docs/php-parity/Collection/class-values.json, "contains-class-value"
+            expect(Utils.useAsCallable(Panel)).toBe(false);
+            expect(Utils.useAsCallable(Sub)).toBe(false);
+            expect(Utils.useAsCallable(remote)).toBe(false);
+        });
+
+        it("answers true for a built-in constructor", () => {
+            // JS-only: a built-in is not written with `class`, the same rule value() follows.
+            expect(Utils.useAsCallable(Map)).toBe(true);
+            expect(Utils.useAsCallable(Date)).toBe(true);
+        });
+
+        it("answers false for anything not a function", () => {
+            for (const value of ["strlen", null, undefined, {}, []]) {
+                expect(Utils.useAsCallable(value)).toBe(false);
+            }
+        });
     });
 });

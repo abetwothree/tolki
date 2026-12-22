@@ -2,7 +2,7 @@ import type * as Exported from "@tolki/collection";
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import * as Data from "@tolki/data";
 import * as Str from "@tolki/str";
-import type { Arrayable, MapArrayKey } from "@tolki/types";
+import type { Arrayable, MapArrayKey, PathKey } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
 import { expectShape, type ItemsOf } from "../helpers.js";
@@ -1780,6 +1780,69 @@ describe("collection foundation type tests", () => {
             expectTypeOf(new Bag([1, 2]).called()).toEqualTypeOf<
                 Record<string, unknown>
             >();
+        });
+    });
+
+    describe("useAsCallable", () => {
+        it("accepts a subclass override typed with a plain predicate", () => {
+            class Loose extends Collection<number> {
+                protected override useAsCallable(
+                    value: unknown,
+                ): value is (...args: unknown[]) => unknown {
+                    return typeof value === "function";
+                }
+            }
+
+            expectTypeOf(new Loose([1])).toExtend<Collection<number>>();
+
+            // Negative control: a predicate that names no function does not override it.
+            class Wrong extends Collection<number> {
+                // @ts-expect-error a string is not what useAsCallable answers for
+                protected override useAsCallable(
+                    value: unknown,
+                ): value is string {
+                    return typeof value === "string";
+                }
+            }
+
+            expectTypeOf(new Wrong([1])).toExtend<object>();
+        });
+    });
+
+    describe("valueRetriever", () => {
+        it("accepts a generic subclass override that wraps the parent's reader", () => {
+            class Declared<TItem> extends Collection<TItem> {
+                protected override valueRetriever<TArgs, TReturn>(
+                    value: PathKey | ((...args: TArgs[]) => TReturn),
+                ): (...args: TArgs[]) => unknown {
+                    const read = super.valueRetriever(value);
+
+                    return (...args: TArgs[]) => read(...args);
+                }
+            }
+
+            class Inferred<TItem> extends Collection<TItem> {
+                protected override valueRetriever<TArgs, TReturn>(
+                    value: PathKey | ((...args: TArgs[]) => TReturn),
+                ) {
+                    const read = super.valueRetriever(value);
+
+                    return (...args: TArgs[]) => read(...args);
+                }
+            }
+
+            expectTypeOf(new Declared([1])).toExtend<Collection<number>>();
+            expectTypeOf(new Inferred([1])).toExtend<Collection<number>>();
+
+            // Negative control: an override that answers a value, not a reader, does not override it.
+            class Wrong extends Collection<number> {
+                // @ts-expect-error a string reads no item
+                protected override valueRetriever(): string {
+                    return "a";
+                }
+            }
+
+            expectTypeOf(new Wrong([1])).toExtend<object>();
         });
     });
 

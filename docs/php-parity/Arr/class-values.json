@@ -1,0 +1,248 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "get-class-key",
+            "php": "Arr::get(gh196Rows(), Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "get-class-key-default",
+            "php": "Arr::get(gh196Rows(), Gh196Panel::class, 'default')",
+            "value": "default"
+        },
+        {
+            "label": "has-class-key",
+            "php": "Arr::has(gh196Rows(), Gh196Panel::class)",
+            "value": false
+        },
+        {
+            "label": "pluck-class-key",
+            "php": "Arr::pluck(gh196Rows(), Gh196Panel::class)",
+            "value": [
+                null,
+                null
+            ]
+        },
+        {
+            "label": "keyBy-class-key",
+            "php": "Arr::keyBy(gh196Rows(), Gh196Panel::class)",
+            "value": {
+                "": {
+                    "a": 1
+                }
+            }
+        },
+        {
+            "label": "random-class-count",
+            "php": "Arr::random(gh196Rows(), Gh196Panel::class)",
+            "threw": "InvalidArgumentException",
+            "message": "You requested Gh196Panel items, but there are only 2 items available."
+        },
+        {
+            "label": "sort-class-key",
+            "php": "Arr::sort(gh196Rows(), Gh196Panel::class)",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "sort-class-key-list",
+            "php": "Arr::sort([['a' => 1], ['a' => 2]], [[Gh196Panel::class, 'desc']])",
+            "value": [
+                {
+                    "a": 1
+                },
+                {
+                    "a": 2
+                }
+            ]
+        },
+        {
+            "label": "sortDesc-class-key",
+            "php": "Arr::sortDesc([['a' => 1], ['a' => 2]], Gh196Panel::class)",
+            "value": [
+                {
+                    "a": 1
+                },
+                {
+                    "a": 2
+                }
+            ]
+        },
+        {
+            "label": "add-class-key-twice",
+            "php": "Arr::add(Arr::add([], Gh196Panel::class, 1), Gh196Panel::class, 2)",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "push-class-key-twice",
+            "php": "$a = []; Arr::push($a, Gh196Panel::class, 'a'); Arr::push($a, Gh196Panel::class, 'b'); $a",
+            "value": {
+                "Gh196Panel": [
+                    "a",
+                    "b"
+                ]
+            }
+        },
+        {
+            "label": "push-class-key-over-scalar",
+            "php": "$a = [Gh196Panel::class => 1]; Arr::push($a, Gh196Panel::class, 'a')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [Gh196Panel] must be an array, integer found."
+        },
+        {
+            "label": "set-class-key",
+            "php": "$a = []; Arr::set($a, Gh196Panel::class, 1); $a",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "except-class-key-held",
+            "php": "Arr::except([Gh196Panel::class => 1, 'a' => 2], Gh196Panel::class)",
+            "value": {
+                "a": 2
+            }
+        },
+        {
+            "label": "forget-class-key-held",
+            "php": "$a = [Gh196Panel::class => 1, 'a' => 2]; Arr::forget($a, Gh196Panel::class); $a",
+            "value": {
+                "a": 2
+            }
+        },
+        {
+            "label": "select-class-key-held",
+            "php": "Arr::select([[Gh196Panel::class => 1, 'a' => 2]], Gh196Panel::class)",
+            "value": [
+                {
+                    "Gh196Panel": 1
+                }
+            ]
+        },
+        {
+            "label": "only-class-key-held",
+            "php": "Arr::only([Gh196Panel::class => 1, 'a' => 2], Gh196Panel::class)",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "join-class-items",
+            "php": "Arr::join([Gh196Panel::class, Gh196Panel::class], ',')",
+            "value": "Gh196Panel,Gh196Panel"
+        },
+        {
+            "label": "join-class-glue",
+            "php": "Arr::join(['a', 'b'], Gh196Panel::class)",
+            "value": "aGh196Panelb"
+        },
+        {
+            "label": "prepend-class-key",
+            "php": "Arr::prepend(['a' => 2], 1, Gh196Panel::class)",
+            "value": {
+                "Gh196Panel": 1,
+                "a": 2
+            }
+        },
+        {
+            "label": "prependKeysWith-class-prefix",
+            "php": "Arr::prependKeysWith(['a' => 2], Gh196Panel::class)",
+            "value": {
+                "Gh196Panela": 2
+            }
+        },
+        {
+            "label": "dot-class-prefix",
+            "php": "Arr::dot(['a' => 2], Gh196Panel::class)",
+            "value": {
+                "Gh196Panela": 2
+            }
+        },
+        {
+            "label": "keyBy-class-value",
+            "php": "Arr::keyBy([['c' => Gh196Panel::class, 'a' => 1]], 'c')",
+            "value": {
+                "Gh196Panel": {
+                    "c": "Gh196Panel",
+                    "a": 1
+                }
+            }
+        },
+        {
+            "label": "pluck-class-value-as-key",
+            "php": "Arr::pluck([['c' => Gh196Panel::class, 'a' => 1]], 'a', 'c')",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "toCssClasses-class-item",
+            "php": "Arr::toCssClasses([Gh196Panel::class])",
+            "value": "Gh196Panel"
+        },
+        {
+            "label": "toCssStyles-class-item",
+            "php": "Arr::toCssStyles([Gh196Panel::class])",
+            "value": "Gh196Panel;"
+        },
+        {
+            "label": "except-closure-key",
+            "php": "Arr::except(['a' => 1], fn () => 'a')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "where-class-callable",
+            "php": "Arr::where(gh196Rows(), Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::where(): Argument #2 ($callback) must be of type callable, string given"
+        },
+        {
+            "label": "reject-class-callable",
+            "php": "Arr::reject(gh196Rows(), Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::reject(): Argument #2 ($callback) must be of type callable, string given"
+        },
+        {
+            "label": "pull-class-key-held",
+            "php": "$a = [Gh196Panel::class => 1, 'a' => 2]; [Arr::pull($a, Gh196Panel::class, 'default'), $a]",
+            "value": [
+                1,
+                {
+                    "a": 2
+                }
+            ]
+        },
+        {
+            "label": "add-closure-key",
+            "php": "Arr::add([], fn () => 1, 2)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "get-closure-key",
+            "php": "Arr::get(gh196Rows(), fn () => 1)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "where-class-callable-empty",
+            "php": "Arr::where([], Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::where(): Argument #2 ($callback) must be of type callable, string given"
+        }
+    ]
+}

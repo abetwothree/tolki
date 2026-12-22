@@ -125,6 +125,14 @@ For type tests, avoid using `toMatchTypeOf` as it is deprecated. See node_module
 - Use toMatchObjectType to perform a strict check on a subset of your type's keys
 - Use toExtend to check if your type extends the expected type
 
+## PHP parity probes
+
+Every spec, plan and change that adds or changes a Laravel behaviour records it with the real framework first:
+
+- Add probe rows under `scripts/php-parity/<Class>/` and commit their transcripts under `docs/php-parity/<Class>/` (see `scripts/php-parity/README.md`). Fixture classes go in `scripts/php-parity/shared.php`.
+- Each test that claims Laravel's behaviour cites its row: `// docs/php-parity/<Class>/<file>.json, "<label>"`. A behaviour with no PHP counterpart says why in a `// JS-only:` comment.
+- When an existing transcript was captured at an older Laravel than the checkout, put the new rows in a new cross-cutting probe file rather than regenerating it.
+
 ## Parameter types with generics
 
 When using generics in parameter types, make sure to use the correct syntax for arrays and objects.
@@ -187,6 +195,8 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `isObject(variable)` - checks if the variable is a non-null non-array object
   - `countableCount(variable)` - PHP's `count()` of an object with a callable `count()` (the JavaScript reading of a `Countable`), read once; undefined otherwise
   - `isClassConstructor(variable)` - checks if the variable is a class written with the `class` keyword (one from another realm too); a function, an arrow, a bound class and a built-in such as `Map` are not
+  - `className(constructor)` - the name of a class; an anonymous class gets the name of the class it extends and `@anonymous`
+  - `useAsCallable(variable)` - checks whether Laravel would call the value (`EnumeratesValues::useAsCallable`): a function that is not a class written with `class`; use it wherever Laravel calls `useAsCallable`
   - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array, Map, Set or plain object); undefined otherwise
   - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `Object.prototype` or `null`; an array, a class instance and a built-in such as `Date` or `Map` are not
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not
@@ -255,6 +265,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `resolveSpliceRange(size, offset, length)` - returns the `SpliceRange` (`{ start, count }`) that `array_splice()` resolves an offset and a length to
   - `resolveRangeSize(start, end, step)` - returns how many items PHP's `range()` makes room for, and throws what `range()` throws for a range it refuses
   - `phpSortComparator(compare)` - wraps a comparator for `Array.prototype.sort` so its answers are read as PHP's `usort()` reads them: a fraction below 1 ties, and a bool still sorts
+  - `conditionableWhen(target, value, callback, defaultCallback)` and `conditionableUnless(…)` - apply `Conditionable::when` and `::unless` for a class that ports the trait
   - `InvalidArgumentException`, `UnexpectedValueException`, `ItemNotFoundException` and `MultipleItemsFoundException` - the exceptions Laravel's collections and `Arr` throw; throw each where Laravel throws it, so a caller can tell them apart with `instanceof`
 - For better code coverage results, use full return statements with curly braces, even for single statements, no implicit returns:
 
@@ -537,6 +548,7 @@ export function dataCollapse(data: unknown): unknown {
   helpers to the file that matches their concern, never to the barrel:
   - `src/guards.ts` - `is*` type guards
   - `src/cast.ts` - conversion and coercion helpers
+  - `src/conditionable.ts` - Laravel's `Conditionable` trait bodies
   - `src/equality.ts` - comparison and equality helpers
   - `src/keys.ts` - object key helpers
   - `src/locale.ts` - locale spelling helpers

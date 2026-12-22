@@ -159,6 +159,26 @@ export function explodePluckPath(
 }
 
 /**
+ * Read one item's `pluck` path.
+ *
+ * @param item - The item to read from
+ * @param path - A dot-separated path, its segments, null for the item itself, or a class
+ * @returns The value at the path, or null when the path is missing
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function readPluckPath(item: unknown, path: unknown): unknown {
+    // A class is a key no item holds; split as text, it would match a key spelling its source.
+    if (isFunction(path)) {
+        return null;
+    }
+
+    return resolvePluckPath(
+        item,
+        explodePluckPath(path as string | readonly string[] | null),
+    );
+}
+
+/**
  * Read one segment of a path out of a target, the way `data_get` and `data_has` step into it.
  *
  * @param target - The value to read the segment from.

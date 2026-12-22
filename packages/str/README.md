@@ -1978,7 +1978,7 @@ const result = of("Laravel").upper();
 
 `of(value)` returns a `Stringable` (so does `str(value)`), an object holding a string whose methods chain. Each method below has the same name as its Laravel `Stringable` counterpart and follows its behavior. Where a method differs, its section says how.
 
-[after](#after-1) [afterLast](#afterlast-1) [apa](#apa-1) [append](#append) [ascii](#ascii-1) [basename](#basename) [before](#before-1) [beforeLast](#beforelast-1) [between](#between-1) [betweenFirst](#betweenfirst-1) [camel](#camel-1) [charAt](#charat-1) [chopEnd](#chopend-1) [chopStart](#chopstart-1) [contains](#contains-1) [containsAll](#containsall-1) [convertCase](#convertcase) [counted](#counted-1) [deduplicate](#deduplicate-1) [dirname](#dirname) [doesntContain](#doesntcontain-1) [doesntEndWith](#doesntendwith-1) [doesntStartWith](#doesntstartwith-1) [dump](#dump) [endsWith](#endswith-1) [exactly](#exactly) [excerpt](#excerpt-1) [explode](#explode) [finish](#finish-1) [fromBase64](#frombase64-1) [headline](#headline-1) [initials](#initials-1) [inlineMarkdown](#inlinemarkdown-1) [is](#is-1) [isAscii](#isascii-1) [isBlank](#isblank) [isEmpty](#isempty) [isJson](#isjson-1) [isMatch](#ismatch-1) [isNotBlank](#isnotblank) [isNotEmpty](#isnotempty) [isUlid](#isulid-1) [isUrl](#isurl-1) [isUuid](#isuuid-1) [jsonSerialize](#jsonserialize) [kebab](#kebab-1) [lcfirst](#lcfirst-1) [length](#length-1) [limit](#limit-1) [lower](#lower-1) [ltrim](#ltrim-1) [markdown](#markdown-1) [mask](#mask-1) [match](#match-1) [matchAll](#matchall-1) [newLine](#newline) [numbers](#numbers-1) [padBoth](#padboth-1) [padLeft](#padleft-1) [padRight](#padright-1) [pascal](#pascal-1) [pipe](#pipe) [plural](#plural-1) [pluralPascal](#pluralpascal-1) [pluralStudly](#pluralstudly-1) [position](#position-1) [prepend](#prepend) [remove](#remove-1) [repeat](#repeat-1) [replace](#replace-1) [replaceArray](#replacearray-1) [replaceEnd](#replaceend-1) [replaceFirst](#replacefirst-1) [replaceLast](#replacelast-1) [replaceMatches](#replacematches-1) [replaceStart](#replacestart-1) [reverse](#reverse-1) [rtrim](#rtrim-1) [scan](#scan) [singular](#singular-1) [slug](#slug-1) [snake](#snake-1) [split](#split) [squish](#squish-1) [start](#start-1) [startsWith](#startswith-1) [stripTags](#striptags-1) [studly](#studly-1) [substr](#substr-1) [substrCount](#substrcount-1) [substrReplace](#substrreplace-1) [swap](#swap-1) [take](#take-1) [test](#test) [title](#title-1) [toBase64](#tobase64-1) [toBoolean](#toboolean) [toDate](#todate) [toFloat](#tofloat) [toInteger](#tointeger) [toString](#tostring) [transliterate](#transliterate-1) [trim](#trim-1) [ucfirst](#ucfirst-1) [ucsplit](#ucsplit-1) [ucwords](#ucwords-1) [unless](#unless) [unwrap](#unwrap-1) [upper](#upper-1) [value](#value) [when](#when) [whenContains](#whencontains) [whenContainsAll](#whencontainsall) [whenDoesntEndWith](#whendoesntendwith) [whenEmpty](#whenempty) [whenEndsWith](#whenendswith) [whenExactly](#whenexactly) [whenIs](#whenis) [whenIsAscii](#whenisascii) [whenIsUlid](#whenisulid) [whenIsUuid](#whenisuuid) [whenNotEmpty](#whennotempty) [whenNotExactly](#whennotexactly) [whenStartsWith](#whenstartswith) [whenTest](#whentest) [wordCount](#wordcount-1) [words](#words-1) [wordWrap](#wordwrap-1) [wrap](#wrap-1)
+[after](#after-1) [afterLast](#afterlast-1) [apa](#apa-1) [append](#append) [ascii](#ascii-1) [basename](#basename) [before](#before-1) [beforeLast](#beforelast-1) [between](#between-1) [betweenFirst](#betweenfirst-1) [camel](#camel-1) [charAt](#charat-1) [chopEnd](#chopend-1) [chopStart](#chopstart-1) [contains](#contains-1) [containsAll](#containsall-1) [convertCase](#convertcase) [counted](#counted-1) [deduplicate](#deduplicate-1) [dirname](#dirname) [doesntContain](#doesntcontain-1) [doesntEndWith](#doesntendwith-1) [doesntStartWith](#doesntstartwith-1) [dump](#dump) [endsWith](#endswith-1) [exactly](#exactly) [excerpt](#excerpt-1) [explode](#explode) [finish](#finish-1) [fromBase64](#frombase64-1) [headline](#headline-1) [initials](#initials-1) [inlineMarkdown](#inlinemarkdown-1) [is](#is-1) [isAscii](#isascii-1) [isBlank](#isblank) [isEmpty](#isempty) [isJson](#isjson-1) [isMatch](#ismatch-1) [isNotBlank](#isnotblank) [isNotEmpty](#isnotempty) [isUlid](#isulid-1) [isUrl](#isurl-1) [isUuid](#isuuid-1) [jsonSerialize](#jsonserialize) [kebab](#kebab-1) [lcfirst](#lcfirst-1) [length](#length-1) [limit](#limit-1) [lower](#lower-1) [ltrim](#ltrim-1) [markdown](#markdown-1) [mask](#mask-1) [match](#match-1) [matchAll](#matchall-1) [newLine](#newline) [numbers](#numbers-1) [padBoth](#padboth-1) [padLeft](#padleft-1) [padRight](#padright-1) [pascal](#pascal-1) [pipe](#pipe) [plural](#plural-1) [pluralPascal](#pluralpascal-1) [pluralStudly](#pluralstudly-1) [position](#position-1) [prepend](#prepend) [remove](#remove-1) [repeat](#repeat-1) [replace](#replace-1) [replaceArray](#replacearray-1) [replaceEnd](#replaceend-1) [replaceFirst](#replacefirst-1) [replaceLast](#replacelast-1) [replaceMatches](#replacematches-1) [replaceStart](#replacestart-1) [reverse](#reverse-1) [rtrim](#rtrim-1) [scan](#scan) [singular](#singular-1) [slug](#slug-1) [snake](#snake-1) [split](#split) [squish](#squish-1) [start](#start-1) [startsWith](#startswith-1) [stripTags](#striptags-1) [studly](#studly-1) [substr](#substr-1) [substrCount](#substrcount-1) [substrReplace](#substrreplace-1) [swap](#swap-1) [take](#take-1) [test](#test) [title](#title-1) [toBase64](#tobase64-1) [toBoolean](#toboolean) [toDate](#todate) [toFloat](#tofloat) [toInteger](#tointeger) [toString](#tostring) [transliterate](#transliterate-1) [trim](#trim-1) [ucfirst](#ucfirst-1) [ucsplit](#ucsplit-1) [ucwords](#ucwords-1) [unless](#unless) [unwrap](#unwrap-1) [upper](#upper-1) [value](#value) [when](#when) [whenContains](#whencontains) [whenContainsAll](#whencontainsall) [whenDoesntEndWith](#whendoesntendwith) [whenDoesntStartWith](#whendoesntstartwith) [whenEmpty](#whenempty) [whenEndsWith](#whenendswith) [whenExactly](#whenexactly) [whenIs](#whenis) [whenIsAscii](#whenisascii) [whenIsUlid](#whenisulid) [whenIsUuid](#whenisuuid) [whenNotEmpty](#whennotempty) [whenNotExactly](#whennotexactly) [whenStartsWith](#whenstartswith) [whenTest](#whentest) [wordCount](#wordcount-1) [words](#words-1) [wordWrap](#wordwrap-1) [wrap](#wrap-1)
 
 ### Stringable Utilities Details
 
@@ -3541,6 +3541,35 @@ of("Taylor")
 // => "Taylor Otwell"
 ```
 
+The value follows [PHP truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). `"0"`, `""`, `0`, `null`, `undefined`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor")
+  .unless("0", (string) => string.append(" Otwell"))
+  .toString();
+// => "Taylor Otwell"
+```
+
+When the second argument, `callback`, is `null` and would run, `unless` throws an `Error` with the message `Value of type null is not callable`. A `null` default does not throw. Laravel's one-argument `unless($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").unless(false, null);
+// => throws Error
+```
+
+The result is whatever the callback returns. When the callback returns `null` or `undefined`, the result is the `Stringable` itself.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").unless(false, (string) => string.length());
+// => 6
+```
+
 #### unwrap
 
 Unwrap the string with the given strings.
@@ -3603,6 +3632,35 @@ of("Taylor")
 // => "Taylor Swift"
 ```
 
+The value follows [PHP truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). `"0"`, `""`, `0`, `null`, `undefined`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor")
+  .when("0", (string) => string.append(" Otwell"))
+  .toString();
+// => "Taylor"
+```
+
+When the second argument, `callback`, is `null` and would run, `when` throws an `Error` with the message `Value of type null is not callable`. A `null` default does not throw. Laravel's one-argument `when($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").when(true, null);
+// => throws Error
+```
+
+The result is whatever the callback returns. When the callback returns `null` or `undefined`, the result is the `Stringable` itself.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").when(true, (string) => string.length());
+// => 6
+```
+
 #### whenContains
 
 Execute the given callback if the string contains a given substring.
@@ -3643,6 +3701,19 @@ import { of } from "@tolki/str";
 
 of("disney world")
   .whenDoesntEndWith("land", (string) => string.title())
+  .toString();
+// => "Disney World"
+```
+
+#### whenDoesntStartWith
+
+Execute the given callback if the string doesn't start with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("disney world")
+  .whenDoesntStartWith("land", (string) => string.title())
   .toString();
 // => "Disney World"
 ```

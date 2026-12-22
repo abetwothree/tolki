@@ -1,4 +1,9 @@
-import { isInteger, phpTrim, value as resolveValue } from "@tolki/utils";
+import {
+    conditionableUnless,
+    conditionableWhen,
+    isInteger,
+    phpTrim,
+} from "@tolki/utils";
 
 import { ascii, slug } from "../ascii/index.js";
 import { fromBase64, toBase64 } from "../base64/index.js";
@@ -94,9 +99,12 @@ export type ConditionableValue =
     | boolean
     | ((instance: Stringable) => string | number | boolean);
 
-export type ConditionableClosure =
-    | ((instance: Stringable, value: ConditionableValue) => unknown)
-    | null;
+/** A callback of a conditional method; without a result type, it makes the method's result `unknown`. */
+export type ConditionableClosure<
+    TResult = unknown,
+    TInstance = Stringable,
+    TValue = ConditionableValue,
+> = ((instance: TInstance, value: TValue) => TResult) | null;
 
 /**
  * Get a new stringable object from the given string.
@@ -1395,94 +1403,110 @@ export class Stringable {
     }
 
     /**
-     * Apply the callback if the given "value" is (or resolves to) truthy.
+     * Apply the callback if the given "value" is (or resolves to) truthy (`Conditionable.php::when`).
      *
      * @param value - The value to evaluate or a closure that returns the value
      * @param callback - The callback to execute if the value is truthy
      * @param defaultCallback - The callback to execute if the value is falsy
-     * @returns Stringable - The current instance or the result of the callback
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the value is truthy and the callback null, as PHP's does
      *
      * @example
      *
-     * ```typescript
-     * const str = new Stringable('hello world');
-     *
-     * Using a direct value
-     * str.when(true, s => s.upper()); // Returns 'HELLO WORLD'
-     * str.when(false, s => s.upper(), s => s.lower()); // Returns 'hello world'
-     *
-     * Using a closure to determine the value
-     * str.when(s => s.contains('world'), s => s.upper()); // Returns 'HELLO WORLD'
-     * str.when(s => s.contains('foo'), s => s.upper(), s => s.lower()); // Returns 'hello world'
-     * ```
+     * new Stringable("hello").when(true, s => s.upper()); -> new Stringable("HELLO")
+     * new Stringable("hello").when("0", s => s.upper()); -> new Stringable("hello")
      */
-    when<TWhenParameter, TWhenReturnType>(
-        value: ((instance: this) => TWhenParameter) | TWhenParameter | null,
+    when<
+        TWhenParameter,
+        TWhenReturnType = never,
+        TWhenDefaultType = TWhenReturnType,
+    >(
+        value: ((instance: this) => TWhenParameter) | TWhenParameter,
         callback:
-            | ((instance: this, value: TWhenParameter) => TWhenReturnType)
-            | null = null,
+            | ((
+                  instance: this,
+                  value: NonNullable<TWhenParameter>,
+              ) => TWhenReturnType)
+            | null,
+        defaultCallback?:
+            | ((instance: this, value: TWhenParameter) => TWhenDefaultType)
+            | null,
+    ):
+        | this
+        | Exclude<TWhenReturnType | TWhenDefaultType, null | undefined | void>;
+    when(
+        value: unknown,
+        callback: ((instance: this, value: unknown) => unknown) | null = null,
         defaultCallback:
-            | ((instance: this, value: TWhenParameter) => TWhenReturnType)
+            | ((instance: this, value: unknown) => unknown)
             | null = null,
-    ): Stringable {
-        const resolvedValue = resolveValue(value, this) as TWhenParameter;
-
-        if (resolvedValue) {
-            return (callback?.(this, resolvedValue) ?? this) as Stringable;
-        } else if (defaultCallback) {
-            return (defaultCallback(this, resolvedValue) ?? this) as Stringable;
-        }
-
-        return this;
+    ): unknown {
+        return conditionableWhen(this, value, callback, defaultCallback);
     }
 
     /**
-     * Apply the callback if the given "value" is (or resolves to) falsy.
+     * Apply the callback if the given "value" is (or resolves to) falsy (`Conditionable.php::unless`).
      *
      * @param value - The value to evaluate or a closure that returns the value
      * @param callback - The callback to execute if the value is falsy
      * @param defaultCallback - The callback to execute if the value is truthy
-     * @returns Stringable - The current instance or the result of the callback
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the value is falsy and the callback null, as PHP's does
      *
      * @example
      *
-     * const str = new Stringable('hello world');
-     * str.unless(true, s => s.upper()); // Returns 'hello world'
-     * str.unless(false, s => s.upper(), s => s.lower()); // Returns 'HELLO WORLD'
+     * new Stringable("hello").unless(false, s => s.upper()); -> new Stringable("HELLO")
+     * new Stringable("hello").unless(true, s => s.upper()); -> new Stringable("hello")
      */
-    unless<TUnlessParameter, TUnlessReturnType>(
-        value: ((instance: this) => TUnlessParameter) | TUnlessParameter | null,
+    unless<
+        TUnlessParameter,
+        TUnlessReturnType = never,
+        TUnlessDefaultType = TUnlessReturnType,
+    >(
+        value: ((instance: this) => TUnlessParameter) | TUnlessParameter,
         callback:
             | ((instance: this, value: TUnlessParameter) => TUnlessReturnType)
-            | null = null,
+            | null,
+        defaultCallback?:
+            | ((
+                  instance: this,
+                  value: NonNullable<TUnlessParameter>,
+              ) => TUnlessDefaultType)
+            | null,
+    ):
+        | this
+        | Exclude<
+              TUnlessReturnType | TUnlessDefaultType,
+              null | undefined | void
+          >;
+    unless(
+        value: unknown,
+        callback: ((instance: this, value: unknown) => unknown) | null = null,
         defaultCallback:
-            | ((instance: this, value: TUnlessParameter) => TUnlessReturnType)
+            | ((instance: this, value: unknown) => unknown)
             | null = null,
-    ): Stringable {
-        const resolvedValue = resolveValue(value, this) as TUnlessParameter;
-
-        if (!resolvedValue) {
-            return (callback?.(this, resolvedValue) ?? this) as Stringable;
-        } else if (defaultCallback) {
-            return (defaultCallback(this, resolvedValue) ?? this) as Stringable;
-        }
-
-        return this;
+    ): unknown {
+        return conditionableUnless(this, value, callback, defaultCallback);
     }
 
     /**
      * Execute the given callback if the string contains a given substring.
      *
      * @param needles - The substring(s) to search for
-     * @param callback - The callback to execute if the substring(s) are found
-     * @param defaultCallback - The callback to execute if the substring(s) are not found
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string contains a given substring
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("tony stark").whenContains("tony", s => s.title()); -> new Stringable("Tony Stark")
      */
-    whenContains(
+    whenContains<TResult = never, TDefault = TResult>(
         needles: string | Iterable<string>,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.contains(needles), callback, defaultCallback);
     }
 
@@ -1490,15 +1514,20 @@ export class Stringable {
      * Execute the given callback if the string contains all array values.
      *
      * @param needles - The substring(s) to search for
-     * @param callback - The callback to execute if all substring(s) are found
-     * @param defaultCallback - The callback to execute if not all substring(s) are found
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string contains all array values
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("tony stark").whenContainsAll(["tony", "stark"], s => s.title()); -> new Stringable("Tony Stark")
      */
-    whenContainsAll(
+    whenContainsAll<TResult = never, TDefault = TResult>(
         needles: string | Iterable<string>,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.containsAll(needles), callback, defaultCallback);
     }
 
@@ -1506,13 +1535,18 @@ export class Stringable {
      * Execute the given callback if the string is empty.
      *
      * @param callback - The callback to execute if the string is empty
-     * @param defaultCallback - The callback to execute if the string is not empty
-     * @returns Stringable - The current instance or the result of the callback
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("").whenEmpty(s => s.append("Laravel")); -> new Stringable("Laravel")
      */
-    whenEmpty(
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+    whenEmpty<TResult = never, TDefault = TResult>(
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isEmpty(), callback, defaultCallback);
     }
 
@@ -1520,13 +1554,18 @@ export class Stringable {
      * Execute the given callback if the string is not empty.
      *
      * @param callback - The callback to execute if the string is not empty
-     * @param defaultCallback - The callback to execute if the string is empty
-     * @returns Stringable - The current instance or the result of the callback
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("Framework").whenNotEmpty(s => s.prepend("Laravel ")); -> new Stringable("Laravel Framework")
      */
-    whenNotEmpty(
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+    whenNotEmpty<TResult = never, TDefault = TResult>(
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isNotEmpty(), callback, defaultCallback);
     }
 
@@ -1534,15 +1573,20 @@ export class Stringable {
      * Execute the given callback if the string ends with a given substring.
      *
      * @param needles - The substring(s) to search for
-     * @param callback - The callback to execute if the substring(s) are found
-     * @param defaultCallback - The callback to execute if the substring(s) are not found
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string ends with a given substring
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("disney world").whenEndsWith("world", s => s.title()); -> new Stringable("Disney World")
      */
-    whenEndsWith(
+    whenEndsWith<TResult = never, TDefault = TResult>(
         needles: string | Iterable<string>,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.endsWith(needles), callback, defaultCallback);
     }
 
@@ -1550,15 +1594,20 @@ export class Stringable {
      * Execute the given callback if the string doesn't end with a given substring.
      *
      * @param needles - The substring(s) to search for
-     * @param callback - The callback to execute if the substring(s) are not found
-     * @param defaultCallback - The callback to execute if the substring(s) are found
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string doesn't end with a given substring
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("disney world").whenDoesntEndWith("land", s => s.title()); -> new Stringable("Disney World")
      */
-    whenDoesntEndWith(
+    whenDoesntEndWith<TResult = never, TDefault = TResult>(
         needles: string | Iterable<string>,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(
             this.doesntEndWith(needles),
             callback,
@@ -1570,15 +1619,20 @@ export class Stringable {
      * Execute the given callback if the string is an exact match with the given value.
      *
      * @param value - The value to compare against
-     * @param callback - The callback to execute if the string matches the value
-     * @param defaultCallback - The callback to execute if the string does not match the value
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string is an exact match with the given value
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("laravel").whenExactly("laravel", s => s.title()); -> new Stringable("Laravel")
      */
-    whenExactly(
+    whenExactly<TResult = never, TDefault = TResult>(
         value: string,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.exactly(value), callback, defaultCallback);
     }
 
@@ -1586,15 +1640,20 @@ export class Stringable {
      * Execute the given callback if the string is not an exact match with the given value.
      *
      * @param value - The value to compare against
-     * @param callback - The callback to execute if the string does not match the value
-     * @param defaultCallback - The callback to execute if the string matches the value
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string is not an exact match with the given value
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("framework").whenNotExactly("laravel", s => s.title()); -> new Stringable("Framework")
      */
-    whenNotExactly(
+    whenNotExactly<TResult = never, TDefault = TResult>(
         value: string,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(!this.exactly(value), callback, defaultCallback);
     }
 
@@ -1602,57 +1661,77 @@ export class Stringable {
      * Execute the given callback if the string matches a given pattern.
      *
      * @param pattern - The pattern(s) to match against
-     * @param callback - The callback to execute if the pattern(s) match
-     * @param defaultCallback - The callback to execute if the pattern(s) do not match
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string matches a given pattern
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("foo/bar").whenIs("foo/*", s => s.append("/baz")); -> new Stringable("foo/bar/baz")
      */
-    whenIs(
+    whenIs<TResult = never, TDefault = TResult>(
         pattern: string | Iterable<string>,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.is(pattern), callback, defaultCallback);
     }
 
     /**
      * Execute the given callback if the string is 7 bit ASCII.
      *
-     * @param callback - The callback to execute if the string is ASCII
-     * @param defaultCallback - The callback to execute if the string is not ASCII
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string is 7 bit ASCII
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("laravel").whenIsAscii(s => s.title()); -> new Stringable("Laravel")
      */
-    whenIsAscii(
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+    whenIsAscii<TResult = never, TDefault = TResult>(
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isAscii(), callback, defaultCallback);
     }
 
     /**
      * Execute the given callback if the string is a valid UUID.
      *
-     * @param callback - The callback to execute if the string is a UUID
-     * @param defaultCallback - The callback to execute if the string is not a UUID
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string is a valid UUID
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("a0a2a2d2-0b87-4a18-83f2-2529882be2de").whenIsUuid(s => s.take(8)); -> new Stringable("a0a2a2d2")
      */
-    whenIsUuid(
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+    whenIsUuid<TResult = never, TDefault = TResult>(
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isUuid(), callback, defaultCallback);
     }
 
     /**
      * Execute the given callback if the string is a valid ULID.
      *
-     * @param callback - The callback to execute if the string is a ULID
-     * @param defaultCallback - The callback to execute if the string is not a ULID
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string is a valid ULID
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("01gd6r360bp37zj17nxb55yv40").whenIsUlid(s => s.substr(0, 8)); -> new Stringable("01gd6r36")
      */
-    whenIsUlid(
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+    whenIsUlid<TResult = never, TDefault = TResult>(
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.isUlid(), callback, defaultCallback);
     }
 
@@ -1660,31 +1739,66 @@ export class Stringable {
      * Execute the given callback if the string starts with a given substring.
      *
      * @param needles - The substring(s) to search for
-     * @param callback - The callback to execute if the substring(s) are found
-     * @param defaultCallback - The callback to execute if the substring(s) are not found
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string starts with a given substring
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("disney world").whenStartsWith("disney", s => s.title()); -> new Stringable("Disney World")
      */
-    whenStartsWith(
+    whenStartsWith<TResult = never, TDefault = TResult>(
         needles: string | Iterable<string>,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.startsWith(needles), callback, defaultCallback);
+    }
+
+    /**
+     * Execute the given callback if the string doesn't start with a given substring.
+     *
+     * @param needles - The substring(s) to search for
+     * @param callback - The callback to execute if the string doesn't start with a given substring
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("disney world").whenDoesntStartWith("land", s => s.title()); -> new Stringable("Disney World")
+     */
+    whenDoesntStartWith<TResult = never, TDefault = TResult>(
+        needles: string | Iterable<string>,
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
+        return this.when(
+            this.doesntStartWith(needles),
+            callback,
+            defaultCallback,
+        );
     }
 
     /**
      * Execute the given callback if the string matches the given pattern.
      *
      * @param pattern - The pattern(s) to match against
-     * @param callback - The callback to execute if the pattern(s) match
-     * @param defaultCallback - The callback to execute if the pattern(s) do not match
-     * @returns Stringable - The current instance or the result of the callback
+     * @param callback - The callback to execute if the string matches the given pattern
+     * @param defaultCallback - The callback to execute otherwise
+     * @returns What the callback it runs returns, or the current instance when that is null or undefined or none runs
+     * @throws Error `Value of type null is not callable` when the callback it would run is null, as PHP's does
+     *
+     * @example
+     *
+     * new Stringable("laravel framework").whenTest("/laravel/", s => s.title()); -> new Stringable("Laravel Framework")
      */
-    whenTest(
+    whenTest<TResult = never, TDefault = TResult>(
         pattern: string,
-        callback: ConditionableClosure,
-        defaultCallback: ConditionableClosure = null,
-    ) {
+        callback: ConditionableClosure<TResult, this, boolean>,
+        defaultCallback: ConditionableClosure<TDefault, this, boolean> = null,
+    ): this | Exclude<TResult | TDefault, null | undefined | void> {
         return this.when(this.test(pattern), callback, defaultCallback);
     }
 

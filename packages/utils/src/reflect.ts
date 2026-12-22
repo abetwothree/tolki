@@ -38,6 +38,24 @@ export function typeOf(v: unknown): string {
 }
 
 /**
+ * Determine if the given value is callable, but not a string.
+ *
+ * @param value - The value to test
+ * @returns True for a function that is not a `class`, which the sites Laravel guards with `useAsCallable` may call
+ *
+ * @example
+ * useAsCallable(() => 1); -> true
+ * useAsCallable("strlen"); -> false
+ * useAsCallable(class {}); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function useAsCallable(
+    value: unknown,
+): value is (...args: unknown[]) => unknown {
+    return isFunction(value) && !isClassConstructor(value);
+}
+
+/**
  * Resolve a default value: call a function and return its result, but return a `class` or any other value as is.
  *
  * @param defaultValue - The default value or lazy function
@@ -152,8 +170,13 @@ export function phpDebugType(value: unknown): string {
  *
  * @param constructor - The class to name
  * @returns The class's name, or for an anonymous class the name of the class it extends and `@anonymous`
+ *
+ * @example
+ * className(Date); -> "Date"
+ * className(class {}); -> "class@anonymous"
  */
-function className(constructor: { name: string }): string {
+/* @__NO_SIDE_EFFECTS__ */
+export function className(constructor: { name: string }): string {
     if (constructor.name) {
         return constructor.name;
     }

@@ -6,7 +6,7 @@
 
 <div class="collection-method-list" markdown="1">
 
-[after](#after) [afterLast](#afterlast) [apa](#apa) [append](#append) [ascii](#ascii) [basename](#basename) [before](#before) [beforeLast](#beforelast) [between](#between) [betweenFirst](#betweenfirst) [camel](#camel) [charAt](#charat) [chopEnd](#chopend) [chopStart](#chopstart) [contains](#contains) [containsAll](#containsall) [convertCase](#convertcase) [counted](#counted) [deduplicate](#deduplicate) [dirname](#dirname) [doesntContain](#doesntcontain) [doesntEndWith](#doesntendwith) [doesntStartWith](#doesntstartwith) [dump](#dump) [endsWith](#endswith) [exactly](#exactly) [excerpt](#excerpt) [explode](#explode) [finish](#finish) [fromBase64](#frombase64) [headline](#headline) [initials](#initials) [inlineMarkdown](#inlinemarkdown) [is](#is) [isAscii](#isascii) [isBlank](#isblank) [isEmpty](#isempty) [isJson](#isjson) [isMatch](#ismatch) [isNotBlank](#isnotblank) [isNotEmpty](#isnotempty) [isUlid](#isulid) [isUrl](#isurl) [isUuid](#isuuid) [jsonSerialize](#jsonserialize) [kebab](#kebab) [lcfirst](#lcfirst) [length](#length) [limit](#limit) [lower](#lower) [ltrim](#ltrim) [markdown](#markdown) [mask](#mask) [match](#match) [matchAll](#matchall) [newLine](#newline) [numbers](#numbers) [padBoth](#padboth) [padLeft](#padleft) [padRight](#padright) [pascal](#pascal) [pipe](#pipe) [plural](#plural) [pluralPascal](#pluralpascal) [pluralStudly](#pluralstudly) [position](#position) [prepend](#prepend) [remove](#remove) [repeat](#repeat) [replace](#replace) [replaceArray](#replacearray) [replaceEnd](#replaceend) [replaceFirst](#replacefirst) [replaceLast](#replacelast) [replaceMatches](#replacematches) [replaceStart](#replacestart) [reverse](#reverse) [rtrim](#rtrim) [scan](#scan) [singular](#singular) [slug](#slug) [snake](#snake) [split](#split) [squish](#squish) [start](#start) [startsWith](#startswith) [stripTags](#striptags) [studly](#studly) [substr](#substr) [substrCount](#substrcount) [substrReplace](#substrreplace) [swap](#swap) [take](#take) [test](#test) [title](#title) [toBase64](#tobase64) [toBoolean](#toboolean) [toDate](#todate) [toFloat](#tofloat) [toInteger](#tointeger) [toString](#tostring) [transliterate](#transliterate) [trim](#trim) [ucfirst](#ucfirst) [ucsplit](#ucsplit) [ucwords](#ucwords) [unless](#unless) [unwrap](#unwrap) [upper](#upper) [value](#value) [when](#when) [whenContains](#whencontains) [whenContainsAll](#whencontainsall) [whenDoesntEndWith](#whendoesntendwith) [whenEmpty](#whenempty) [whenEndsWith](#whenendswith) [whenExactly](#whenexactly) [whenIs](#whenis) [whenIsAscii](#whenisascii) [whenIsUlid](#whenisulid) [whenIsUuid](#whenisuuid) [whenNotEmpty](#whennotempty) [whenNotExactly](#whennotexactly) [whenStartsWith](#whenstartswith) [whenTest](#whentest) [wordCount](#wordcount) [words](#words) [wordWrap](#wordwrap) [wrap](#wrap)
+[after](#after) [afterLast](#afterlast) [apa](#apa) [append](#append) [ascii](#ascii) [basename](#basename) [before](#before) [beforeLast](#beforelast) [between](#between) [betweenFirst](#betweenfirst) [camel](#camel) [charAt](#charat) [chopEnd](#chopend) [chopStart](#chopstart) [contains](#contains) [containsAll](#containsall) [convertCase](#convertcase) [counted](#counted) [deduplicate](#deduplicate) [dirname](#dirname) [doesntContain](#doesntcontain) [doesntEndWith](#doesntendwith) [doesntStartWith](#doesntstartwith) [dump](#dump) [endsWith](#endswith) [exactly](#exactly) [excerpt](#excerpt) [explode](#explode) [finish](#finish) [fromBase64](#frombase64) [headline](#headline) [initials](#initials) [inlineMarkdown](#inlinemarkdown) [is](#is) [isAscii](#isascii) [isBlank](#isblank) [isEmpty](#isempty) [isJson](#isjson) [isMatch](#ismatch) [isNotBlank](#isnotblank) [isNotEmpty](#isnotempty) [isUlid](#isulid) [isUrl](#isurl) [isUuid](#isuuid) [jsonSerialize](#jsonserialize) [kebab](#kebab) [lcfirst](#lcfirst) [length](#length) [limit](#limit) [lower](#lower) [ltrim](#ltrim) [markdown](#markdown) [mask](#mask) [match](#match) [matchAll](#matchall) [newLine](#newline) [numbers](#numbers) [padBoth](#padboth) [padLeft](#padleft) [padRight](#padright) [pascal](#pascal) [pipe](#pipe) [plural](#plural) [pluralPascal](#pluralpascal) [pluralStudly](#pluralstudly) [position](#position) [prepend](#prepend) [remove](#remove) [repeat](#repeat) [replace](#replace) [replaceArray](#replacearray) [replaceEnd](#replaceend) [replaceFirst](#replacefirst) [replaceLast](#replacelast) [replaceMatches](#replacematches) [replaceStart](#replacestart) [reverse](#reverse) [rtrim](#rtrim) [scan](#scan) [singular](#singular) [slug](#slug) [snake](#snake) [split](#split) [squish](#squish) [start](#start) [startsWith](#startswith) [stripTags](#striptags) [studly](#studly) [substr](#substr) [substrCount](#substrcount) [substrReplace](#substrreplace) [swap](#swap) [take](#take) [test](#test) [title](#title) [toBase64](#tobase64) [toBoolean](#toboolean) [toDate](#todate) [toFloat](#tofloat) [toInteger](#tointeger) [toString](#tostring) [transliterate](#transliterate) [trim](#trim) [ucfirst](#ucfirst) [ucsplit](#ucsplit) [ucwords](#ucwords) [unless](#unless) [unwrap](#unwrap) [upper](#upper) [value](#value) [when](#when) [whenContains](#whencontains) [whenContainsAll](#whencontainsall) [whenDoesntEndWith](#whendoesntendwith) [whenDoesntStartWith](#whendoesntstartwith) [whenEmpty](#whenempty) [whenEndsWith](#whenendswith) [whenExactly](#whenexactly) [whenIs](#whenis) [whenIsAscii](#whenisascii) [whenIsUlid](#whenisulid) [whenIsUuid](#whenisuuid) [whenNotEmpty](#whennotempty) [whenNotExactly](#whennotexactly) [whenStartsWith](#whenstartswith) [whenTest](#whentest) [wordCount](#wordcount) [words](#words) [wordWrap](#wordwrap) [wrap](#wrap)
 
 </div>
 
@@ -1587,6 +1587,35 @@ of("Taylor")
 // => "Taylor Otwell"
 ```
 
+The value follows [PHP truthiness](../arrays-objects/php-semantics.md#truthiness). `"0"`, `""`, `0`, `null`, `undefined`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor")
+  .unless("0", (string) => string.append(" Otwell"))
+  .toString();
+// => "Taylor Otwell"
+```
+
+When the second argument, `callback`, is `null` and would run, `unless` throws an `Error` with the message `Value of type null is not callable`. A `null` default does not throw. Laravel's one-argument `unless($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").unless(false, null);
+// => throws Error
+```
+
+The result is whatever the callback returns. When the callback returns `null` or `undefined`, the result is the `Stringable` itself.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").unless(false, (string) => string.length());
+// => 6
+```
+
 ### unwrap
 
 Unwrap the string with the given strings.
@@ -1649,6 +1678,35 @@ of("Taylor")
 // => "Taylor Swift"
 ```
 
+The value follows [PHP truthiness](../arrays-objects/php-semantics.md#truthiness). `"0"`, `""`, `0`, `null`, `undefined`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor")
+  .when("0", (string) => string.append(" Otwell"))
+  .toString();
+// => "Taylor"
+```
+
+When the second argument, `callback`, is `null` and would run, `when` throws an `Error` with the message `Value of type null is not callable`. A `null` default does not throw. Laravel's one-argument `when($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").when(true, null);
+// => throws Error
+```
+
+The result is whatever the callback returns. When the callback returns `null` or `undefined`, the result is the `Stringable` itself.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("Taylor").when(true, (string) => string.length());
+// => 6
+```
+
 ### whenContains
 
 Execute the given callback if the string contains a given substring.
@@ -1689,6 +1747,19 @@ import { of } from "@tolki/str";
 
 of("disney world")
   .whenDoesntEndWith("land", (string) => string.title())
+  .toString();
+// => "Disney World"
+```
+
+### whenDoesntStartWith
+
+Execute the given callback if the string doesn't start with a given substring.
+
+```javascript
+import { of } from "@tolki/str";
+
+of("disney world")
+  .whenDoesntStartWith("land", (string) => string.title())
   .toString();
 // => "Disney World"
 ```

@@ -190,7 +190,6 @@ import type {
 } from "@tolki/types";
 import {
     isArray,
-    isFunction,
     isMap,
     isNull,
     isPhpFalsy,
@@ -199,6 +198,7 @@ import {
     looseEqual,
     phpArrayKey,
     strictEqual,
+    useAsCallable,
 } from "@tolki/utils";
 
 import {
@@ -330,6 +330,7 @@ interface DataAdd {
  * @param key - The key to add at
  * @param value - The value to add
  * @returns New data with the element added, matching the delegate's own result
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -1820,28 +1821,17 @@ function searchEntries<TValue, TKey extends PropertyKey>(
     value: TValue | string | number | ((item: TValue, key: TKey) => unknown),
     strict: boolean,
 ): TKey | number | false {
+    // PHP's array_search compares arrays by value with ===/==, where JavaScript's compare by reference.
+    const equals = strict ? strictEqual : looseEqual;
+    // A class check reads a property descriptor, so the matcher is chosen once, not per entry.
+    const matches: (item: TValue, key: TKey) => boolean = useAsCallable(value)
+        ? (item, key) => !isPhpFalsy(value(item, key))
+        : (item) => equals(item, value);
+
     for (const [key, item] of entries) {
         const actualKey = phpArrayKey(key) as TKey;
 
-        if (isFunction(value)) {
-            if (!isPhpFalsy(value(item, actualKey))) {
-                return actualKey;
-            }
-
-            continue;
-        }
-
-        // PHP's array_search uses PHP's own ===/==, which compare arrays by value.
-        // JavaScript's compare by reference, so a literal needle could never match.
-        if (strict) {
-            if (strictEqual(item, value)) {
-                return actualKey;
-            }
-
-            continue;
-        }
-
-        if (looseEqual(item, value)) {
+        if (matches(item, actualKey)) {
             return actualKey;
         }
     }
@@ -2100,6 +2090,8 @@ function dataShiftImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to set
  * @param value - The value to set
  * @returns Data with the value set, matching the delegate's own result
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function,
+ * unless the data is a non-iterable class instance, such as a Date, which gives `{}`.
  *
  * @example
  *
@@ -2131,6 +2123,7 @@ function dataSetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to push to (for objects)
  * @param values - The values to push
  * @returns Data with pushed values, matching the delegate's own result
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *

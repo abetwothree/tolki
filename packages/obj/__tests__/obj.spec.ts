@@ -115,6 +115,20 @@ describe("Obj", () => {
     });
 
     describe("add", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+            const run = () => Reflect.apply(Obj.add, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+        });
+
         it("writes over a key already holding null, as Arr::add does", () => {
             // docs/php-parity/Arr/add.json, "add-over-null-keyed-value",
             // "add-over-null-nested-keyed", "add-leaves-zero-alone"
@@ -3095,6 +3109,43 @@ describe("Obj", () => {
     });
 
     describe("get", () => {
+        it("gets null for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key"
+            // JS-only: PHP finds a key spelled like the class name ("data_get-class-key-matches-fqcn-key");
+            // the port does not, because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Obj.get, null, [data, Panel])).toBeNull();
+        });
+
+        it("gets the default for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-default"
+            // JS-only: PHP finds a key spelled like the class name ("data_get-class-key-matches-fqcn-key");
+            // the port does not, because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Obj.get, null, [data, Panel, "default"])).toBe(
+                "default",
+            );
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-closure-default"
+            expect(Reflect.apply(Obj.get, null, [data, Panel, () => "x"])).toBe(
+                "x",
+            );
+        });
+
+        it("gets the default for a function key", () => {
+            // docs/php-parity/Arr/class-values.json, "get-closure-key"
+            // JS-only: PHP throws for a closure key; the port gives the default, as it does for a class.
+            const key = () => 1;
+            const data = { [String(key)]: 1 };
+
+            expect(Reflect.apply(Obj.get, null, [data, key, "none"])).toBe(
+                "none",
+            );
+        });
+
         it("should get simple values", () => {
             const obj = { name: "John", age: 30 };
             expect(Obj.get(obj, "name")).toBe("John");
@@ -3301,6 +3352,16 @@ describe("Obj", () => {
     });
 
     describe("has", () => {
+        it("does not have a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_has-class-key"
+            // JS-only: PHP finds a key spelled like the class name ("data_has-class-key-matches-fqcn-key");
+            // the port does not, because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Obj.has, null, [data, Panel])).toBe(false);
+        });
+
         it("should check for simple keys", () => {
             const obj = { name: "John", age: 30 };
             expect(Obj.has(obj, "name")).toBe(true);
@@ -4105,6 +4166,29 @@ describe("Obj", () => {
     });
 
     describe("set", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+            const run = () => Reflect.apply(Obj.set, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+        });
+
+        it("gives an empty object for a class key on non-accessible data", () => {
+            // JS-only: a Date stands for no PHP array, so nothing is written and the class key is not refused.
+            class Panel {}
+
+            expect(
+                Reflect.apply(Obj.set, null, [new Date(), Panel, 2]),
+            ).toStrictEqual({});
+        });
+
         it("writes a number key mid-path as PHP stores it", () => {
             // docs/php-parity/Arr/set.json, "set-nested-append-keeps-key-order"
             const result = Obj.set(
@@ -8732,6 +8816,31 @@ describe("Obj", () => {
     });
 
     describe("push", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-over-scalar"
+            // JS-only: PHP throws its own error for the scalar there; the port refuses the class key first, because a
+            // minifier renames classes and it does not key on the name.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+            const run = () => Reflect.apply(Obj.push, null, [data, Panel, "a"]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+        });
+
+        it("refuses a class key for data that is no object", () => {
+            // JS-only: PHP's Arr::push takes no null data; the port refuses a class key there too and does not key on
+            // the name, because a minifier renames classes.
+            class Panel {}
+            const run = () => Reflect.apply(Obj.push, null, [null, Panel, "a"]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+        });
+
         it("throws InvalidArgumentException, as Laravel's Arr::push does through Arr::array", () => {
             // docs/php-parity/Arr/push.json, "push-boolean-at-dotted"
             expect(() =>

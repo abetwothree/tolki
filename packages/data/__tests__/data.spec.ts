@@ -89,6 +89,36 @@ class D4Point {
 
 describe("Data", () => {
     describe("dataAdd", () => {
+        it("refuses a class key for a list and leaves it unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () =>
+                Reflect.apply(Data.dataAdd, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
+        it("refuses a class key for an object and leaves it unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+            const run = () =>
+                Reflect.apply(Data.dataAdd, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+        });
+
         it("writes over a null-valued key on either backing", () => {
             // docs/php-parity/Arr/add.json, "add-over-null-list-value",
             // "add-over-null-keyed-value". arr.add and obj.add disagreed here, and dataAdd
@@ -2402,6 +2432,28 @@ describe("Data", () => {
     });
 
     describe("dataGet", () => {
+        it("gets null for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key"
+            // JS-only: PHP finds a key spelled like the class name ("data_get-class-key-matches-fqcn-key");
+            // the port does not, because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Data.dataGet, null, [data, Panel])).toBeNull();
+        });
+
+        it("gets the default for a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-default"
+            // JS-only: PHP finds a key spelled like the class name ("data_get-class-key-matches-fqcn-key");
+            // the port does not, because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(
+                Reflect.apply(Data.dataGet, null, [data, Panel, "default"]),
+            ).toBe("default");
+        });
+
         it("is object", () => {
             const result = Data.dataGet({ a: 1, b: 2 }, "c", "default");
             expect(result).toBe("default");
@@ -2471,6 +2523,18 @@ describe("Data", () => {
     });
 
     describe("dataHas", () => {
+        it("does not have a class key", () => {
+            // docs/php-parity/Helpers/class-values.json, "data_has-class-key"
+            // JS-only: PHP finds a key spelled like the class name ("data_has-class-key-matches-fqcn-key");
+            // the port does not, because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+
+            expect(Reflect.apply(Data.dataHas, null, [data, Panel])).toBe(
+                false,
+            );
+        });
+
         it("is object", () => {
             const result = Data.dataHas({ a: 1, b: 2 }, ["a", "c"]);
             expect(result).toBe(false);
@@ -4103,6 +4167,25 @@ describe("Data", () => {
     });
 
     describe("dataSearch", () => {
+        it.each([
+            ["a list", [{ a: 2 }, { a: 1 }]],
+            ["an object", { x: { a: 2 }, y: { a: 1 } }],
+        ])("checks a callback once per call on %s", (_backing, data) => {
+            // JS-only: a class check reads a property descriptor, which PHP's own check does not.
+            const checks: PropertyKey[] = [];
+            const none = new Proxy(() => false, {
+                getOwnPropertyDescriptor(target, property) {
+                    checks.push(property);
+
+                    return Reflect.getOwnPropertyDescriptor(target, property);
+                },
+            });
+
+            Reflect.apply(Data.dataSearch, undefined, [data, none]);
+
+            expect(checks).toEqual(["prototype"]);
+        });
+
         it("is object", () => {
             const obj = { a: 1, b: 2, c: 3 };
             const result = Data.dataSearch(obj, "2");
@@ -4790,6 +4873,36 @@ describe("Data", () => {
     });
 
     describe("dataSet", () => {
+        it("refuses a class key for a list and leaves it unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () =>
+                Reflect.apply(Data.dataSet, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
+        it("refuses a class key for an object and leaves it unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+            const run = () =>
+                Reflect.apply(Data.dataSet, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+        });
+
         it("writes an empty dot segment on either backing", () => {
             // docs/php-parity/Arr/set.json, "set-interior-empty-segment",
             // "set-trailing-empty-segment". The record backing dropped the empty segment.
@@ -4972,6 +5085,36 @@ describe("Data", () => {
     });
 
     describe("dataPush", () => {
+        it("refuses a class key for a list and leaves it unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = [{ [String(Panel)]: ["a"] }];
+            const run = () =>
+                Reflect.apply(Data.dataPush, null, [data, Panel, "b"]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: ["a"] }]);
+        });
+
+        it("refuses a class key for an object and leaves it unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = { [String(Panel)]: ["a"], Panel: 1 };
+            const run = () =>
+                Reflect.apply(Data.dataPush, null, [data, Panel, "b"]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual({ [String(Panel)]: ["a"], Panel: 1 });
+        });
+
         it("throws InvalidArgumentException for either backing, as Laravel's Arr::push does through Arr::array", () => {
             // docs/php-parity/Arr/push.json, "push requires an array at the key"
             expect(() => Data.dataPush([1, 2, 3], 0, 9)).toThrow(

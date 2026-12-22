@@ -1,0 +1,39 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "data_get-class-key",
+            "php": "data_get(gh196Rows(), Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "data_get-class-key-default",
+            "php": "data_get(gh196Rows(), Gh196Panel::class, 'default')",
+            "value": "default"
+        },
+        {
+            "label": "data_has-class-key",
+            "php": "data_has(gh196Rows(), Gh196Panel::class)",
+            "value": false
+        },
+        {
+            "label": "data_get-class-key-closure-default",
+            "php": "data_get(gh196Rows(), Gh196Panel::class, fn () => 'x')",
+            "value": "x"
+        },
+        {
+            "label": "data_get-class-key-matches-fqcn-key",
+            "php": "data_get([Gh196Panel::class => 1], Gh196Panel::class)",
+            "value": 1
+        },
+        {
+            "label": "data_has-class-key-matches-fqcn-key",
+            "php": "data_has([Gh196Panel::class => 1], Gh196Panel::class)",
+            "value": true
+        }
+    ]
+}

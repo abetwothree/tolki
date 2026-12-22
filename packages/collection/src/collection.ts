@@ -89,6 +89,8 @@ import type {
 import {
     arrayKeyExistsError,
     compareValues,
+    conditionableUnless,
+    conditionableWhen,
     createSortSpecComparator,
     defineKey,
     escapeHtml,
@@ -145,6 +147,7 @@ import {
     toPhpKeyString,
     typeOf,
     UnexpectedValueException,
+    useAsCallable,
     value as resolveValue,
 } from "@tolki/utils";
 
@@ -1151,10 +1154,14 @@ export class Collection<
             return values[middle];
         }
 
-        // The middle values' type is unknown, so the identity stands in for average()'s missing callback.
-        return this.newInstance<unknown, number, "list">(
-            handOver([values[middle - 1], values[middle]]),
-        ).average(this.identity());
+        // Without a callback average() is typed for items PHP's + adds; these are unknown, so a wider type stands in.
+        const pair: { average(): number | null } = this.newInstance<
+            unknown,
+            number,
+            "list"
+        >(handOver([values[middle - 1], values[middle]]));
+
+        return pair.average();
     }
 
     /**
@@ -1356,13 +1363,7 @@ export class Collection<
         const [key] = args;
 
         if (args.length < 2) {
-            if (isFunction(key)) {
-                const callback = key as (value: TValue, index: TKey) => unknown;
-
-                return dataContains(this.items, callback);
-            }
-
-            return dataContains(this.items, key as TValue);
+            return dataContains(this.items, this.needleFor(key, false));
         }
 
         return this.contains(this.operatorForWhereArgs(args));
@@ -1407,21 +1408,18 @@ export class Collection<
             });
         }
 
-        if (isFunction(key)) {
+        if (this.useAsCallable(key)) {
             // `array_any` counts a match holding null, so only an absent item may equal the placeholder.
             const placeholder = Symbol("containsStrict");
 
             return (
-                this.first<typeof placeholder>(
-                    key as (value: TValue, index: TKey) => unknown,
-                    placeholder,
-                ) !== placeholder
+                this.first<typeof placeholder>(key, placeholder) !== placeholder
             );
         }
 
         // Routes through dataContains's strict flag rather than `===`, so an array or plain
         // object key matches by value, the way PHP's `in_array($key, $items, true)` does.
-        return dataContains(this.items, key as TValue, true);
+        return dataContains(this.items, this.needleFor(key, true), true);
     }
 
     /**
@@ -2524,7 +2522,7 @@ export class Collection<
         const joinItems = (items: unknown[], separator: string | null) =>
             items.map(phpStringCast).join(separator ?? "");
 
-        if (isFunction(value)) {
+        if (this.useAsCallable(value)) {
             const ordered = this.orderedEntries();
 
             // `map` answers from the plain object, which re-sorts integer keys ascending;
@@ -2540,11 +2538,10 @@ export class Collection<
         const first = this.first();
 
         if (isArray(first) || (isObject(first) && !joinsAsString(first))) {
-            // The cast re-narrows what isFunction left: its constraint takes unknown[], so it subtracts nothing.
+            const readPiece = itemReader(value);
+
             return joinItems(
-                this.orderedValues().map((item) =>
-                    itemValue(item, value as PathKey),
-                ),
+                this.orderedValues().map((item) => readPiece(item)),
                 glue,
             );
         }
@@ -2988,14 +2985,12 @@ export class Collection<
         }
 
         const results = new Map<string | number, unknown>();
+        const readValue = itemReader(value);
+        const readKey = itemReader(key);
 
         for (const item of this.orderedValues()) {
-            const pluckedValue = isFunction(value)
-                ? value(item)
-                : itemValue(item, value as PathKey);
-            const pluckedKey = isFunction(key)
-                ? key(item)
-                : itemValue(item, key as PathKey);
+            const pluckedValue = readValue(item);
+            const pluckedKey = readKey(item);
 
             // Arr::pluck casts an object with __toString to its string before PHP casts the array key.
             results.set(
@@ -3874,7 +3869,9 @@ export class Collection<
 
         const picked = dataRandom(
             this.items,
-            isFunction(count) ? (count(this) as number) : (count as number),
+            this.useAsCallable(count)
+                ? (count(this) as number)
+                : (count as number),
             preserveKeys,
         ) as DataItems<TValue, TKey | number>;
 
@@ -3988,7 +3985,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TKey | number | false {
-        return dataSearch(this.items, value, strict);
+        return dataSearch(this.items, this.needleFor(value, strict), strict);
     }
 
     /**
@@ -4012,7 +4009,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TValue | null {
-        return dataBefore(this.items, value, strict);
+        return dataBefore(this.items, this.needleFor(value, strict), strict);
     }
 
     /**
@@ -4037,7 +4034,7 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TValue | null {
-        return dataAfter(this.items, value, strict);
+        return dataAfter(this.items, this.needleFor(value, strict), strict);
     }
 
     /**
@@ -4622,9 +4619,12 @@ export class Collection<
     chunkBy(
         key: PathKey | ((value: TValue, key: TKey) => unknown),
     ): Collection<Collection<TValue, TKey, Removed<TShape>>, number, "list"> {
-        const chunked = dataChunkBy(
-            this.items as TValue[],
-            key as PathKey | ((value: TValue, index: number) => unknown),
+        const retrieve = this.valueRetriever(
+            key as PathKey | ((...args: (TValue | TKey)[]) => unknown),
+        );
+        // Wrapped, because dataChunkBy checks a callback again and could overrule the override's answer.
+        const chunked = dataChunkBy(this.items as TValue[], (value, index) =>
+            retrieve(value, index as TKey),
         );
 
         return this.wrapChunks<TKey, Removed<TShape>>(chunked);
@@ -5456,12 +5456,11 @@ export class Collection<
     ): unknown {
         const results = new Map<string | number, number>();
 
-        const callback = this.valueRetriever(
-            countByValue as PathKey | ((...args: (TValue | TKey)[]) => unknown),
-        );
+        // Collection.php::countBy counts through a LazyCollection, which asks no override of useAsCallable().
+        const readGroup = itemReader(countByValue);
 
         for (const [key, value] of this.entriesInOrder()) {
-            const result = callback(value, key);
+            const result = readGroup(value, key);
             const resultKey = phpComputedKey(result, {
                 enumCases: true,
                 invalid: issetOffset,
@@ -5928,8 +5927,11 @@ export class Collection<
     average(
         callback: ((value: TValue, key: TKey) => unknown) | PathKey = null,
     ): number | null {
-        // A generic `this` cannot show its items are ones PHP's + adds, so the identity stands in for no callback.
-        return this.avg(callback ?? this.identity());
+        // Without a callback avg() is typed for items PHP's + adds, which a generic `this` cannot show, so a wider type
+        // stands in.
+        return (this as { avg(by: typeof callback): number | null }).avg(
+            callback,
+        );
     }
 
     /**
@@ -7098,12 +7100,7 @@ export class Collection<
 
         return this.filter((value: TValue, key: TKey) => {
             if (useAsCallable) {
-                return isPhpFalsy(
-                    (callback as (value: TValue, key: TKey) => unknown)(
-                        value,
-                        key,
-                    ),
-                );
+                return isPhpFalsy(callback(value, key));
             }
 
             return !looseEqual(value, callback);
@@ -7344,13 +7341,41 @@ export class Collection<
     }
 
     /**
+     * Get what the data helpers look for, so that a function is called only when useAsCallable() accepts it.
+     *
+     * @param value - The value to match, or a callback
+     * @param strict - Whether an item must be identical to a function that is not called
+     * @returns The value itself, or for a function a callback that calls it or compares each item with it
+     */
+    private needleFor<TNeedle>(
+        value: TNeedle,
+        strict: boolean,
+    ): TNeedle | ((item: TValue, key: TKey) => unknown) {
+        // A callback also runs on a list's holes, which hold no item, so a plain value never becomes one.
+        if (!isFunction(value)) {
+            return value;
+        }
+
+        if (this.useAsCallable(value)) {
+            // Wrapped, because the data helpers check a callback again and could overrule the override's answer.
+            return (item, key) => value(item, key);
+        }
+
+        const equals = strict ? strictEqual : looseEqual;
+
+        return (item) => equals(item, value);
+    }
+
+    /**
      * Determine if the given value is callable, but not a string.
      *
      * @param value - The value to check
      * @returns True if the value is callable, false otherwise
      */
-    protected useAsCallable(value: unknown) {
-        return isFunction(value);
+    protected useAsCallable(
+        value: unknown,
+    ): value is (...args: unknown[]) => unknown {
+        return useAsCallable(value);
     }
 
     /**
@@ -7377,7 +7402,7 @@ export class Collection<
     protected valueRetriever<TArgs, TReturn>(
         value: PathKey | ((...args: TArgs[]) => TReturn),
     ) {
-        if (isFunction(value)) {
+        if (this.useAsCallable(value)) {
             return value;
         }
 
@@ -7388,9 +7413,10 @@ export class Collection<
             };
         }
 
-        return function (...args: TArgs[]) {
-            return itemValue(args[0], value as PathKey);
-        };
+        // A subclass's override repeats this type, and pathReader()'s wider parameters would reject it.
+        const read: (...args: TArgs[]) => unknown = pathReader(value);
+
+        return read;
     }
 
     /**
@@ -7550,19 +7576,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = resolveValue(value, this);
-
-        if (!isPhpFalsy(resolvedValue)) {
-            if (!isFunction(callback)) {
-                throw notCallableValue(callback);
-            }
-
-            return callback(this, resolvedValue) ?? this;
-        } else if (defaultCallback) {
-            return defaultCallback(this, resolvedValue) ?? this;
-        }
-
-        return this;
+        return conditionableWhen(this, value, callback, defaultCallback);
     }
 
     /**
@@ -7596,19 +7610,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = resolveValue(value, this);
-
-        if (isPhpFalsy(resolvedValue)) {
-            if (!isFunction(callback)) {
-                throw notCallableValue(callback);
-            }
-
-            return callback(this, resolvedValue) ?? this;
-        } else if (defaultCallback) {
-            return defaultCallback(this, resolvedValue) ?? this;
-        }
-
-        return this;
+        return conditionableUnless(this, value, callback, defaultCallback);
     }
 
     /**
@@ -8879,16 +8881,6 @@ function notCallable(method: string, argument: unknown): TypeError {
 }
 
 /**
- * The error PHP throws when it calls a value that is not callable, as when() and unless() call a null callback.
- *
- * @param value - The value called
- * @returns The Error PHP throws, naming the value's type as get_debug_type() does
- */
-function notCallableValue(value: unknown): Error {
-    return new Error(`Value of type ${phpDebugType(value)} is not callable`);
-}
-
-/**
  * Build a test of whether a value is among the given values, as PHP's `in_array` compares them.
  *
  * @param haystack - The values to look among
@@ -8970,25 +8962,68 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
     );
 }
 
+/** What a method takes to read each item by: a path, its segments, or a function. */
+type ItemPath = PathKey | readonly PathKey[] | ((...args: never[]) => unknown);
+
 /**
  * Read the value an item holds at a path, the way PHP's `data_get` does.
  *
  * @param item - The item to read
- * @param path - A dot-separated path or its segments; null reads the item itself
+ * @param path - A dot-separated path or its segments; null reads the item itself, and a class finds nothing
  * @returns The value at the path, or null when the item holds none there
  */
-function itemValue(item: unknown, path: PathKey | readonly PathKey[]): unknown {
-    return resolvePluckPath(item, pathSegments(path));
+function itemValue(item: unknown, path: ItemPath): unknown {
+    // A class is a key no item holds; read as text, it would match a key spelling its source.
+    if (isFunction(path)) {
+        return null;
+    }
+
+    return resolvePluckPath(
+        item,
+        pathSegments(path as PathKey | readonly PathKey[]),
+    );
+}
+
+/**
+ * Build the reader of one value per item, as `Arr::pluck` does: it checks for a closure itself, so an override of
+ * useAsCallable() is not asked.
+ *
+ * @param path - A callback, or the path to read as itemValue() reads it
+ * @returns The callback itself, or a callback that reads the path
+ */
+function itemReader(path: ItemPath): (...args: unknown[]) => unknown {
+    // A class check reads a property descriptor, so the reader is chosen once, not per item.
+    return useAsCallable(path) ? path : pathReader(path);
+}
+
+/**
+ * Build the reader of the value each item holds at a path, which splits the path once instead of once per item.
+ *
+ * @param path - The path to read as itemValue() reads it; a function finds nothing, as the caller chose not to call it
+ * @returns A callback that reads the path from the item it is given first
+ */
+function pathReader(path: ItemPath): (...args: unknown[]) => unknown {
+    if (isFunction(path)) {
+        return () => null;
+    }
+
+    const segments = pathSegments(path as PathKey | readonly PathKey[]);
+
+    return (item) => resolvePluckPath(item, segments);
 }
 
 /**
  * Determine whether an item holds a value at a path, the way PHP's `data_has` does.
  *
  * @param item - The item to check
- * @param path - A dot-separated path or its segments; null names no path, which no item holds
+ * @param path - A dot-separated path or its segments; null or a class names no path, which no item holds
  * @returns True when the item holds a value at the path, null included
  */
 function itemHas(item: unknown, path: PathKey | readonly PathKey[]): boolean {
+    if (isFunction(path)) {
+        return false;
+    }
+
     return hasPluckPath(item, pathSegments(path));
 }
 

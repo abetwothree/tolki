@@ -65,6 +65,78 @@ class D4Point
     public function __construct(public int $x) {}
 }
 
+/** A class whose name the class-value probes pass where Laravel takes a value, a key path or a callback. */
+class Gh196Panel {}
+
+/** Counts each call of useAsCallable(), and can answer false, so a probe sees which methods ask an override. */
+class Gh196AskedCollection extends Collection
+{
+    public int $asked = 0;
+
+    public bool $refuses = false;
+
+    /** Determine if the given value is callable, but not a string. */
+    protected function useAsCallable($value)
+    {
+        $this->asked++;
+
+        return ! $this->refuses && parent::useAsCallable($value);
+    }
+}
+
+/** Refuses in the new instances median() builds too, which setting `$refuses` on one instance does not reach. */
+class Gh196RefusingCollection extends Gh196AskedCollection
+{
+    public bool $refuses = true;
+}
+
+/** Never finds the first item with first(), so a probe sees whether a method reads the items through it. */
+class Gh196PastFirstCollection extends Collection
+{
+    /** Get the first item after the collection's first one passing the given truth test. */
+    public function first(?callable $callback = null, $default = null)
+    {
+        return parent::first(
+            fn ($item, $key) => $key > 0 && ($callback === null || $callback($item, $key)),
+            $default,
+        );
+    }
+}
+
+/** Upper-cases each value valueRetriever() reads, so a probe sees which methods use an override of it. */
+class Gh196UpperCasingCollection extends Collection
+{
+    /** Get a value retrieving callback. */
+    protected function valueRetriever($value)
+    {
+        $retrieve = parent::valueRetriever($value);
+
+        return fn (...$arguments) => strtoupper($retrieve(...$arguments));
+    }
+}
+
+/** Rows that hold no key named after `Gh196Panel`. */
+function gh196Rows(): array
+{
+    return [['a' => 2], ['a' => 1]];
+}
+
+/** A list holding the class name as a plain value. */
+function gh196Values(): array
+{
+    return [1, Gh196Panel::class, 2];
+}
+
+/** Rethrow a TypeError without its ", called in <path>" tail, which would put an absolute path in a transcript. */
+function withoutCallSite(callable $run): mixed
+{
+    try {
+        return $run();
+    } catch (TypeError $e) {
+        throw new TypeError(explode(', called in', $e->getMessage())[0]);
+    }
+}
+
 /** The out-of-order backing every order probe below starts from. */
 function d8Base(): array
 {

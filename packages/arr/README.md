@@ -2021,7 +2021,7 @@ collect({ a: { b: 1 } }).get("a.b");
 
 ## PHP Semantics
 
-These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the four places it matters. The helpers behind them live in `@tolki/utils`.
+These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the five places it matters. The helpers behind them live in `@tolki/utils`.
 
 ### Loose and strict comparison
 
@@ -2185,6 +2185,59 @@ values(
 );
 // => ["b"]
 ```
+
+### Classes
+
+Laravel names a class by a string, such as `Panel::class`, and JavaScript passes the class itself. `@tolki/arr`, `@tolki/obj` and `@tolki/data` never call a class written with `class` where Laravel takes a class name.
+
+As a value, the class is compared like any other value. A plain function or an arrow function is still a callback. The port matches the class itself, where PHP also matches a string of its name. Where Laravel also accepts a callback, as in `contains`, `pluck`, `keyBy` and `sort`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws. A function whose PHP parameter is typed `callable`, such as `where`, `reject` or `map`, throws a `TypeError` when it calls the class. With no item there is no call, so `where([], Panel)` returns `[]`, but PHP throws for a class name even for an empty array.
+
+<!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item", "map-class-callable" -->
+<!-- docs/php-parity/Arr/class-values.json, "where-class-callable", "reject-class-callable", "where-class-callable-empty" -->
+
+```js [@tolki/arr]
+import { contains } from "@tolki/arr";
+
+class Panel {}
+
+contains([1, Panel], Panel);
+// => true
+```
+
+When you read by key path, a class finds nothing: `get` returns the default and `has` returns `false`. PHP looks up the class name, so its `data_get()` and `data_has()` find a key spelled like it. The port does not, because a minifier changes a class's name.
+
+<!-- docs/php-parity/Arr/class-values.json, "get-class-key-default", "has-class-key" -->
+<!-- docs/php-parity/Helpers/class-values.json, "data_get-class-key-default", "data_has-class-key", "data_get-class-key-matches-fqcn-key", "data_has-class-key-matches-fqcn-key" -->
+
+```js [@tolki/arr]
+import { get, has, pluck } from "@tolki/arr";
+
+class Panel {}
+
+get(["a"], Panel, "none");
+// => "none"
+
+has(["a"], Panel);
+// => false
+
+pluck([{ Panel: 1 }], Panel);
+// => [null]
+```
+
+For a class, PHP uses the class name in each of these cases, because a class name is a string there. This port does not. The `data` forms, such as `dataAdd`, behave the same way.
+
+- `add`, `set` and `push` throw a `TypeError` for a class or any function used as the key.
+- `except`, `forget` and, on rows, `select` throw a `TypeError` for a class, and `only` keeps nothing.
+- `join` throws an `Error` when the items it joins are classes.
+- `pluck` throws a `TypeError` when the value it keys by is a class.
+- `pull` gives the default for a class and removes nothing, where PHP reads and removes the name's key.
+- `flip` drops a class.
+- These use a class's source text, not its name: the key or key prefix in `prepend`, `dot`, `prependKeysWith`, `combine` and `keyBy`, the glue in `join`, and each class in a list passed to `toCssClasses` or `toCssStyles`.
+
+<!-- docs/php-parity/Arr/class-values.json, "add-class-key-twice", "set-class-key", "push-class-key-twice", "except-class-key-held", "forget-class-key-held", "select-class-key-held", "only-class-key-held", "pull-class-key-held", "join-class-items", "pluck-class-value-as-key", "prepend-class-key", "dot-class-prefix", "prependKeysWith-class-prefix", "keyBy-class-value", "join-class-glue", "toCssClasses-class-item", "toCssStyles-class-item" -->
+<!-- docs/php-parity/Collection/class-values.json, "flip-class-items", "combine-class-items" -->
+
+`Collection` follows the same value rule. Some of its methods differ for a class used as a key: see [Values](https://tolki.abe.dev/collections/differences.html#values).
 
 ### Exceptions
 

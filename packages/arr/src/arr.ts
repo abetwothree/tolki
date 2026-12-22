@@ -13,7 +13,6 @@ import {
 } from "@tolki/obj";
 import {
     dotFlatten,
-    explodePluckPath,
     forgetKeys,
     getMixedValue,
     getNestedValue,
@@ -22,7 +21,7 @@ import {
     isCanonicalUndotIndex,
     MAX_UNDOT_INDEX,
     pushWithPath,
-    resolvePluckPath,
+    readPluckPath,
     setMixed,
     setMixedImmutable,
     undotExpandArray,
@@ -60,6 +59,7 @@ import {
     arrayableValues,
     arrayValueMessage,
     castableToArray,
+    className,
     compareValues,
     createSortSpecComparator,
     cssListItemToString,
@@ -68,6 +68,7 @@ import {
     InvalidArgumentException,
     isArray,
     isBoolean,
+    isClassConstructor,
     isFalsy,
     isFunction,
     isInteger,
@@ -106,6 +107,7 @@ import {
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    useAsCallable,
     value as resolveValue,
     writeMapKey,
 } from "@tolki/utils";
@@ -487,6 +489,7 @@ function copyAlongPath(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new array with the value added if the key didn't exist.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -732,8 +735,10 @@ export function chunkBy<TValue>(
     data: ArrayItems<TValue>,
     key: PathKey | ((value: TValue, index: number) => unknown),
 ): TValue[][] {
-    // isFunction's predicate is generic, so name the retriever's type rather than let the guard narrow it.
-    const retrieve: (value: TValue, index: number) => unknown = isFunction(key)
+    // useAsCallable's predicate takes unknown[], so name the retriever's type rather than let the guard narrow it.
+    const retrieve: (value: TValue, index: number) => unknown = useAsCallable(
+        key,
+    )
         ? (key as (value: TValue, index: number) => unknown)
         : (value) =>
               isNull(key) || isUndefined(key)
@@ -2316,10 +2321,15 @@ export function keyBy<TValue extends object>(
     const values = data as ArrayItems<TValue>;
     const results: Record<PropertyKey, TValue> = {};
 
+    // A class check reads a property descriptor, so the reader is chosen once, not per item.
+    const readKey: (item: TValue, index: number) => unknown = useAsCallable(
+        keyBy,
+    )
+        ? keyBy
+        : (item) => getNestedValue(item, keyBy as string);
+
     for (const [index, item] of values.entries()) {
-        const key = isFunction(keyBy)
-            ? keyBy(item, index)
-            : getNestedValue(item, keyBy as string);
+        const key = readKey(item, index);
 
         defineKey(
             results as Record<string, TValue>,
@@ -2583,20 +2593,16 @@ export function pluck<TValue extends object>(
     const results: unknown[] | Record<string | number, unknown> =
         isNull(key) || isUndefined(key) ? [] : {};
 
-    for (const item of values) {
-        let itemValue: unknown;
+    // A class check reads a property descriptor, so each reader is chosen once, not per item.
+    const readValue: (item: TValue) => unknown = useAsCallable(valuePath)
+        ? valuePath
+        : (item) => readPluckPath(item, valuePath);
+    const readKey: (item: TValue) => unknown = useAsCallable(key)
+        ? key
+        : (item) => readPluckPath(item, key);
 
-        // Get the value
-        if (isFunction(valuePath)) {
-            itemValue = valuePath(item);
-        } else {
-            itemValue = resolvePluckPath(
-                item,
-                explodePluckPath(
-                    valuePath as string | readonly string[] | null,
-                ),
-            );
-        }
+    for (const item of values) {
+        const itemValue = readValue(item);
 
         if (isNull(key) || isUndefined(key)) {
             (results as unknown[]).push(itemValue);
@@ -2604,12 +2610,7 @@ export function pluck<TValue extends object>(
             continue;
         }
 
-        const itemKey = isFunction(key)
-            ? (key as (item: TValue) => unknown)(item)
-            : resolvePluckPath(
-                  item,
-                  explodePluckPath(key as string | readonly string[]),
-              );
+        const itemKey = readKey(item);
 
         // Arr::pluck casts an object with __toString to its string before PHP casts the array key.
         defineKey(
@@ -3164,6 +3165,13 @@ export function random<TValue>(
     const count = values.length;
     const requested = numberProvided ? number : 1;
 
+    // A class name is a string to PHP, so as a count it compares as text and exceeds any item count.
+    if (isFunction(requested) && isClassConstructor(requested)) {
+        throw new InvalidArgumentException(
+            `You requested ${className(requested)} items, but there are only ${count} items available.`,
+        );
+    }
+
     // PHP compares a count that is not numeric as a string, and orders NAN with nothing.
     if (operatorMatch(requested, ">", count)) {
         throw new InvalidArgumentException(
@@ -3309,6 +3317,7 @@ export function shift<TValue>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new array with the item set, or the value itself when key is null/undefined.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  * set(['a', 'b', 'c'], 1, 'x'); -> ['a', 'x', 'c']
@@ -3387,6 +3396,7 @@ export function set(
  * @param key - The key or dot-notated path of the array to push into. If null, push into root.
  * @param values - The values to push.
  * @returns The array with the values pushed into the array, object or Map at the key.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  */
 // Overload: typed array → element type preserved (including unions)
@@ -3750,7 +3760,7 @@ export function sort<TValue>(
         });
     }
 
-    if (isFunction(callback)) {
+    if (useAsCallable(callback)) {
         // Extract sort values using callback, then sort by those values
         const indexed = result.map((value, key) => ({
             value,
@@ -3851,7 +3861,7 @@ export function sortDesc<TValue>(
         });
     }
 
-    if (isFunction(callback)) {
+    if (useAsCallable(callback)) {
         // Sort by callback result in descending order
         // Same indexed shape as `sort`, so the callback sees the key too.
         const indexed = result.map((value, key) => ({
@@ -4662,7 +4672,7 @@ function operatorPredicate<TValue>(
     operator: string,
     value: unknown,
 ): (item: TValue) => boolean {
-    if (isFunction(key)) {
+    if (useAsCallable(key)) {
         return key as (item: TValue) => boolean;
     }
 
@@ -4791,7 +4801,7 @@ export function contains<TValue>(
         return false;
     }
 
-    if (isFunction(value)) {
+    if (useAsCallable(value)) {
         const callback = value as (value: TValue, key: number) => unknown;
 
         for (const [index, item] of data.entries()) {
@@ -5539,13 +5549,13 @@ export function intersectByKeys<TValue>(
 /**
  * Make the test skipUntil, skipWhile, takeUntil and takeWhile run, as LazyCollection builds it.
  *
- * @param value - A callback, used as it is, or the value an item must be identical to
+ * @param value - A callback, used as it is, or the value an item must be identical to, a class included
  * @returns The test each item is handed to, with its index or key
  */
 function conditionFor<TValue, TKey>(
     value: unknown,
 ): (item: TValue, key: TKey) => unknown {
-    if (isFunction(value)) {
+    if (useAsCallable(value)) {
         return value as (item: TValue, key: TKey) => unknown;
     }
 
