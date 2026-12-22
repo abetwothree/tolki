@@ -621,6 +621,50 @@
             "label": "toJson-class-item-keyed",
             "php": "collect(['a' => 1, 'p' => Gh196Panel::class])->toJson()",
             "value": "{\"a\":1,\"p\":\"Gh196Panel\"}"
+        },
+        {
+            "label": "filter-class-callable-empty",
+            "php": "collect([])->filter(Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Collection::filter(): Argument #1 ($callback) must be of type ?callable, string given"
+        },
+        {
+            "label": "pluck-refusing-useAsCallable",
+            "php": "keyed pluck() with a closure, under an override of useAsCallable() that answers false, and on the parent",
+            "value": {
+                "override": [
+                    {
+                        "2": 2,
+                        "1": 1
+                    },
+                    {
+                        "2": 2,
+                        "1": 1
+                    }
+                ],
+                "parent": [
+                    {
+                        "2": 2,
+                        "1": 1
+                    },
+                    {
+                        "2": 2,
+                        "1": 1
+                    }
+                ],
+                "asked": 0
+            }
+        },
+        {
+            "label": "useAsCallable-asking-methods",
+            "php": "the methods, of containsStrict, implode, random, where and sum, that call an override",
+            "value": [
+                "containsStrict",
+                "implode",
+                "random",
+                "where",
+                "sum"
+            ]
         }
     ]
 }

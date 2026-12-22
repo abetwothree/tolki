@@ -318,9 +318,13 @@ describe("a class used as text or as a key", () => {
         // docs/php-parity/Collection/class-values.json, "combine-class-items"
         ["combine", [{ x: Panel }, { x: 1 }], { [source]: 1 }],
         // docs/php-parity/Arr/class-values.json, "only-class-key-held"
-        ["only", [{ a: 1 }, Panel], {}],
+        ["only", [{ Panel: 1, [source]: 2, a: 3 }, Panel], {}],
         // docs/php-parity/Arr/class-values.json, "pull-class-key-held"
-        ["pull", [{ a: 1 }, Panel, "none"], { value: "none", data: { a: 1 } }],
+        [
+            "pull",
+            [{ Panel: 1, [source]: 2, a: 3 }, Panel, "none"],
+            { value: "none", data: { Panel: 1, [source]: 2, a: 3 } },
+        ],
         // docs/php-parity/Arr/class-values.json, "prepend-class-key"
         ["prepend", [{ a: 2 }, 1, Panel], { [source]: 1, a: 2 }],
         // docs/php-parity/Arr/class-values.json, "dot-class-prefix"

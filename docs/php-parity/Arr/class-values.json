@@ -237,6 +237,12 @@
             "php": "Arr::get(gh196Rows(), fn () => 1)",
             "threw": "TypeError",
             "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "where-class-callable-empty",
+            "php": "Arr::where([], Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::where(): Argument #2 ($callback) must be of type callable, string given"
         }
     ]
 }

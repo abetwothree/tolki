@@ -101,5 +101,30 @@ probe('put-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->put(
 probe('select-class-key-held', 'collect([[Gh196Panel::class => 1, \'a\' => 2]])->select(Gh196Panel::class)->all()', fn () => collect([[Gh196Panel::class => 1, 'a' => 2]])->select(Gh196Panel::class)->all());
 probe('only-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->only(Gh196Panel::class)->all()', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->only(Gh196Panel::class)->all());
 probe('toJson-class-item-keyed', 'collect([\'a\' => 1, \'p\' => Gh196Panel::class])->toJson()', fn () => collect(['a' => 1, 'p' => Gh196Panel::class])->toJson());
+probe('filter-class-callable-empty', 'collect([])->filter(Gh196Panel::class)', fn () => withoutCallSite(fn () => collect([])->filter(Gh196Panel::class)));
+probe('pluck-refusing-useAsCallable', 'keyed pluck() with a closure, under an override of useAsCallable() that answers false, and on the parent', function () {
+    $read = fn ($row) => $row['a'];
+    $refusing = new Gh196AskedCollection(gh196Rows());
+    $refusing->refuses = true;
+    $keyed = fn ($rows) => [$rows->pluck($read, 'a')->all(), $rows->pluck('a', $read)->all()];
+
+    return ['override' => $keyed($refusing), 'parent' => $keyed(collect(gh196Rows())), 'asked' => $refusing->asked];
+});
+probe('useAsCallable-asking-methods', 'the methods, of containsStrict, implode, random, where and sum, that call an override', function () {
+    $read = fn ($row) => $row['a'];
+    $arguments = ['containsStrict' => $read, 'implode' => $read, 'random' => fn () => 1, 'where' => $read, 'sum' => $read];
+    $asking = [];
+
+    foreach ($arguments as $method => $argument) {
+        $rows = new Gh196AskedCollection(gh196Rows());
+        $rows->{$method}($argument);
+
+        if ($rows->asked > 0) {
+            $asking[] = $method;
+        }
+    }
+
+    return $asking;
+});
 
 emit();

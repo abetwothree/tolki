@@ -105,6 +105,7 @@ describe("conditionableWhen", () => {
 
         Utils.conditionableWhen(target, 2, callback, null);
 
+        expect(callback.mock.calls[0]?.[0]).toBe(target);
         expect(callback).toHaveBeenCalledWith(target, 2);
     });
 
@@ -213,6 +214,7 @@ describe("conditionableUnless", () => {
 
         Utils.conditionableUnless(target, 0, callback, null);
 
+        expect(callback.mock.calls[0]?.[0]).toBe(target);
         expect(callback).toHaveBeenCalledWith(target, 0);
     });
 

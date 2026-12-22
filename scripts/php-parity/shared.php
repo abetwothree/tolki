@@ -68,6 +68,22 @@ class D4Point
 /** A class whose name the class-value probes pass where Laravel takes a value, a key path or a callback. */
 class Gh196Panel {}
 
+/** Counts each call of useAsCallable(), and can answer false, so a probe sees which methods ask an override. */
+class Gh196AskedCollection extends Collection
+{
+    public int $asked = 0;
+
+    public bool $refuses = false;
+
+    /** Determine if the given value is callable, but not a string. */
+    protected function useAsCallable($value)
+    {
+        $this->asked++;
+
+        return ! $this->refuses && parent::useAsCallable($value);
+    }
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {

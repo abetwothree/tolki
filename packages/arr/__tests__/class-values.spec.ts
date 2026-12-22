@@ -347,3 +347,11 @@ describe("a class used as text or as a key", () => {
         ).toThrow(error);
     });
 });
+
+describe("where", () => {
+    it("never calls a class callback for an empty array", () => {
+        // docs/php-parity/Arr/class-values.json, "where-class-callable-empty"
+        // JS-only: PHP rejects the class name at the parameter's type; the port only fails when it calls the class.
+        expect(Reflect.apply(Arr.where, undefined, [[], Panel])).toEqual([]);
+    });
+});

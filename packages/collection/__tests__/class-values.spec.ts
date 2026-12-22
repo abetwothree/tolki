@@ -920,8 +920,7 @@ describe("takeWhile", () => {
 });
 
 describe("pluck", () => {
-    // JS-only: Collection.php::pluck hands off to Arr.php::pluck, which tests `instanceof Closure` and never asks the
-    // collection, so an override of useAsCallable changes nothing here.
+    // docs/php-parity/Collection/class-values.json, "pluck-refusing-useAsCallable"
     it.each([
         { backing: "a list", items: rows },
         { backing: "a keyed object", items: Object.fromEntries(keyed(rows)) },
@@ -1071,7 +1070,7 @@ describe.each(["filter", "first", "map"])("%s", (method) => {
 
 describe("a class used as text or as a key", () => {
     const source = String(Panel);
-    const heldKeys = { [source]: 1, a: 2 };
+    const heldKeys = { Panel: 1, [source]: 2, a: 3 };
     const classes = [Panel, Panel];
     const rowsOfClasses = [{ c: Panel, a: 1 }];
 
@@ -1136,28 +1135,43 @@ describe("a class used as text or as a key", () => {
     });
 });
 
-const asked: unknown[] = [];
+describe("useAsCallable", () => {
+    const asked: unknown[] = [];
 
-class Counting extends Collection<unknown, string | number> {
-    protected override useAsCallable(
-        value: unknown,
-    ): value is (...args: unknown[]) => unknown {
-        asked.push(value);
+    class Counting extends Collection<unknown, string | number> {
+        protected override useAsCallable(
+            value: unknown,
+        ): value is (...args: unknown[]) => unknown {
+            asked.push(value);
 
-        return super.useAsCallable(value);
+            return super.useAsCallable(value);
+        }
     }
-}
 
-// Collection.php and EnumeratesValues.php ask $this->useAsCallable() in each of these methods.
-it.each([
-    ["containsStrict", byA],
-    ["implode", byA],
-    ["random", () => 1],
-    ["where", byA],
-    ["sum", byA],
-])("asks an overridden useAsCallable in %s", (method, argument) => {
-    asked.length = 0;
-    call(new Counting([...rows]), method, argument);
+    // docs/php-parity/Collection/class-values.json, "useAsCallable-asking-methods"
+    it.each([
+        ["containsStrict", byA],
+        ["implode", byA],
+        ["random", () => 1],
+        ["where", byA],
+        ["sum", byA],
+    ])("asks an overridden useAsCallable in %s", (method, argument) => {
+        asked.length = 0;
+        call(new Counting([...rows]), method, argument);
 
-    expect(asked).toContain(argument);
+        expect(asked).toContain(argument);
+    });
+});
+
+describe("an empty collection", () => {
+    it("never calls a class callback", () => {
+        // docs/php-parity/Collection/class-values.json, "filter-class-callable-empty"
+        // JS-only: PHP rejects the class name at the parameter's type; the port only fails when it calls the class.
+        expect(arrayOf(call(collect([]), "filter", Panel))).toEqual([]);
+    });
+
+    it("has none of a class key", () => {
+        // docs/php-parity/Collection/hasAny.json, "C32-B-hasAny-empty-reads-no-key"
+        expect(call(collect([]), "hasAny", Panel)).toBe(false);
+    });
 });
