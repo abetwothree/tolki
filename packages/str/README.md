@@ -3552,7 +3552,7 @@ of("Taylor")
 // => "Taylor Otwell"
 ```
 
-A `null` callback throws an `Error` with the message `Value of type null is not callable` when it would run. Laravel's one-argument `unless($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
+When the second argument, `callback`, is `null` and would run, `unless` throws an `Error` with the message `Value of type null is not callable`. A `null` default does not throw. Laravel's one-argument `unless($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -3643,7 +3643,7 @@ of("Taylor")
 // => "Taylor"
 ```
 
-A `null` callback throws an `Error` with the message `Value of type null is not callable` when it would run. Laravel's one-argument `when($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
+When the second argument, `callback`, is `null` and would run, `when` throws an `Error` with the message `Value of type null is not callable`. A `null` default does not throw. Laravel's one-argument `when($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
 
 ```javascript
 import { of } from "@tolki/str";

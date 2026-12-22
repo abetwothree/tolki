@@ -5131,7 +5131,7 @@ c.all().a;
   // => '["a/b","é"]'
   ```
 
-- Laravel names a class by a string, `Panel::class`, and JavaScript passes the class itself. Where Laravel takes a class name as a value, as in `contains()`, `search()`, `reject()` and `skipUntil()`, a class written with the `class` keyword is compared like any other value and is never called. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws. The port matches the class itself, not a string of its name. PHP's class name is a string, so its `contains(Panel::class)` finds `"Panel"` in the list. A method whose PHP parameter is typed `callable`, such as `filter()` or `map()`, throws a `TypeError` for a class, as PHP's does for a class name. <!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item", "search-class-value", "reject-class-value", "skipUntil-class-value", "filter-class-callable", "map-class-callable" -->
+- Laravel names a class by a string, `Panel::class`, and JavaScript passes the class itself. Where Laravel takes a class name as a value, as in `contains()`, `search()`, `reject()` and `skipUntil()`, a class written with the `class` keyword is compared like any other value and is never called. The port matches the class itself, not a string of its name. PHP's class name is a string, so its `contains(Panel::class)` finds the string `"Panel"`. Where Laravel also accepts a callback, as in `contains()`, `where()`, `sortBy()`, `pluck()` and `keyBy()`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws. A method whose PHP parameter is typed `callable`, such as `filter()` or `map()`, throws a `TypeError` for a class, as PHP's does for a class name. <!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item", "search-class-value", "reject-class-value", "skipUntil-class-value", "filter-class-callable", "map-class-callable" -->
 
   ```js
   import { collect } from "@tolki/collection";
@@ -5146,14 +5146,15 @@ c.all().a;
   ```
 
 - Where Laravel takes a class name as a key path, as in `where()`, `pluck()`, `groupBy()` and `sortBy()`, a class finds nothing. PHP looks up the class name, so it finds a key spelled like it. This port does not use `Panel.name`, because a minifier changes a class's name. <!-- docs/php-parity/Collection/class-values.json, "where-class-key", "where-class-key-matches-fqcn-key" -->
-- Where PHP uses the class name as text or as an array key, this port does not. Pass the string yourself, such as `Panel.name` if your build keeps class names. <!-- docs/php-parity/Collection/class-values.json, "implode-class-glue", "join-class-glue", "countBy-class-items", "has-class-key", "toJson-class-item" -->
+- Where PHP uses the class name as text or as an array key, this port does not. Pass the string yourself, such as `Panel.name` if your build keeps class names. <!-- docs/php-parity/Collection/class-values.json, "implode-class-glue", "join-class-glue", "implode-class-items", "countBy-class-items", "mode-class-items", "groupBy-class-value", "keyBy-class-value", "pluck-class-value-as-key", "flip-class-items", "prepend-class-key", "combine-class-items", "has-class-key", "hasAny-class-key-held", "get-class-key-held", "pull-class-key-held", "getOrPut-class-key-held", "except-class-key-held", "forget-class-key-held", "put-class-key-held", "select-class-key-held", "only-class-key-held", "toJson-class-item", "toJson-class-item-keyed"; docs/php-parity/Arr/class-values.json, "except-closure-key" -->
   - `implode(Panel)` and `join(Panel)` on a collection of strings or numbers glue them with the class's source text, where PHP glues them with the class name.
-  - `countBy()` on a collection that holds classes throws a `TypeError`, where PHP counts each name. `mode()` throws one there too.
+  - `countBy()` and `mode()` on a collection that holds classes throw a `TypeError`, where PHP counts each name.
   - `implode(",")` and `join(",")` on a collection that holds classes throw an `Error`.
-  - `groupBy()`, `keyBy()` and `pluck(value, key)` throw when the key they read is a class.
+  - `groupBy()`, `keyBy()` and `pluck(value, key)` throw when the value they key by is a class.
   - `flip()` drops a class.
   - `prepend(value, Panel)`, and `combine()` on a collection of classes, use the class's source text as the key.
   - `has(Panel)`, `hasAny(Panel)`, `get(Panel)`, `pull(Panel)`, `getOrPut(Panel, value)`, `except(Panel)`, `forget(Panel)`, `put(Panel, value)` and, on rows, `select(Panel)` throw the `TypeError` PHP throws for a closure used as an array key, where PHP uses the name as the key.
+  - `only(Panel)` keeps nothing, where PHP keeps the name's key.
   - `toJson()` writes `null` for a class in a list and leaves it out of a keyed collection, where PHP writes the name.
 
 ### JavaScript-only additions
