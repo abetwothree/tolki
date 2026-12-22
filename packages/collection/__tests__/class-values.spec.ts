@@ -918,7 +918,7 @@ describe("pluck", () => {
         (c) => arrayOf(call(c, "pluck", "a", Panel)),
         { "": 1 },
     );
-    // JS-only: no probe row plucks a class value beside a key; "pluck-class-key" pins what the value side reads.
+    // docs/php-parity/Collection/class-values.json, "pluck-class-value-keyed"
     onEveryBacking(
         "reads a class value path as missing beside a key",
         rows,
@@ -969,9 +969,16 @@ describe("mode", () => {
 });
 
 describe("value", () => {
-    // JS-only: no probe row covers value(); a class key is a path no data holds, even where a key spells it.
+    // docs/php-parity/Collection/class-values.json, "value-class-key-default"
     onEveryBacking(
         "gives the default for a class key",
+        rows,
+        (c) => call(c, "value", Panel, "none"),
+        "none",
+    );
+    // JS-only: a minifier changes what a JS class spells, so a key spelled like the class is not read either.
+    onEveryBacking(
+        "gives the default even where a key is spelled like the class",
         [{ [String(Panel)]: "source", Panel: "name" }],
         (c) => call(c, "value", Panel, "none"),
         "none",

@@ -19,5 +19,16 @@ probe('random-class-count', 'Arr::random(gh196Rows(), Gh196Panel::class)', fn ()
 probe('sort-class-key', 'Arr::sort(gh196Rows(), Gh196Panel::class)', fn () => Arr::sort(gh196Rows(), Gh196Panel::class));
 probe('sort-class-key-list', 'Arr::sort([[\'a\' => 1], [\'a\' => 2]], [[Gh196Panel::class, \'desc\']])', fn () => Arr::sort([['a' => 1], ['a' => 2]], [[Gh196Panel::class, 'desc']]));
 probe('sortDesc-class-key', 'Arr::sortDesc([[\'a\' => 1], [\'a\' => 2]], Gh196Panel::class)', fn () => Arr::sortDesc([['a' => 1], ['a' => 2]], Gh196Panel::class));
+probe('add-class-key-twice', 'Arr::add(Arr::add([], Gh196Panel::class, 1), Gh196Panel::class, 2)', fn () => Arr::add(Arr::add([], Gh196Panel::class, 1), Gh196Panel::class, 2));
+probe('push-class-key-twice', '$a = []; Arr::push($a, Gh196Panel::class, \'a\'); Arr::push($a, Gh196Panel::class, \'b\'); $a', function () {
+    $a = [];
+    Arr::push($a, Gh196Panel::class, 'a');
+    Arr::push($a, Gh196Panel::class, 'b');
+    return $a;
+});
+probe('push-class-key-over-scalar', '$a = [Gh196Panel::class => 1]; Arr::push($a, Gh196Panel::class, \'a\')', function () {
+    $a = [Gh196Panel::class => 1];
+    return Arr::push($a, Gh196Panel::class, 'a');
+});
 
 emit();

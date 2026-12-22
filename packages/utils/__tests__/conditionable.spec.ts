@@ -8,7 +8,6 @@ const ran = () => "ran";
 const fallback = () => "default";
 const resolved = (_target: unknown, value: unknown) => value;
 
-// PHP's Stringable and collection conditions are objects, as any class instance is here.
 const falsy: Array<[string, unknown]> = [
     ["string-zero", "0"],
     ["empty-string", ""],
@@ -20,6 +19,7 @@ const falsy: Array<[string, unknown]> = [
     ["false", false],
 ];
 
+// PHP's Stringable and collection conditions are objects, as any class instance is here.
 const truthy: Array<[string, unknown]> = [
     ["string-double-zero", "00"],
     ["string-zero-point-zero", "0.0"],
@@ -30,14 +30,18 @@ const truthy: Array<[string, unknown]> = [
 ];
 
 describe("conditionableWhen", () => {
-    // docs/php-parity/Stringable/when.json, "when-falsy-*"
+    // docs/php-parity/Stringable/when.json, "when-falsy-string-zero", "when-falsy-empty-string",
+    // "when-falsy-int-zero", "when-falsy-float-zero", "when-falsy-negative-float-zero",
+    // "when-falsy-empty-array", "when-falsy-null", "when-falsy-false"
     it.each(falsy)("runs the default for the falsy %s", (_label, condition) => {
         expect(Utils.conditionableWhen(target, condition, ran, fallback)).toBe(
             "default",
         );
     });
 
-    // docs/php-parity/Stringable/when.json, "when-truthy-*"
+    // docs/php-parity/Stringable/when.json, "when-truthy-string-double-zero",
+    // "when-truthy-string-zero-point-zero", "when-truthy-space", "when-truthy-nan",
+    // "when-truthy-array-of-zero", "when-truthy-object"
     it.each(truthy)(
         "runs the callback for the truthy %s",
         (_label, condition) => {
@@ -72,6 +76,7 @@ describe("conditionableWhen", () => {
         expect(Utils.conditionableWhen(target, true, () => null, null)).toBe(
             target,
         );
+        // JS-only: PHP has no undefined; it is read as the null that `??` replaces with the target.
         expect(
             Utils.conditionableWhen(target, true, () => undefined, null),
         ).toBe(target);
@@ -80,6 +85,8 @@ describe("conditionableWhen", () => {
     it("passes the resolved value to the default", () => {
         // docs/php-parity/Stringable/when.json, "when-default-receives-value"
         expect(Utils.conditionableWhen(target, 0, ran, resolved)).toBe(0);
+        // docs/php-parity/Stringable/when.json, "when-closure-condition-default-value"
+        expect(Utils.conditionableWhen(target, () => 0, ran, resolved)).toBe(0);
     });
 
     it("resolves a closure condition with the target", () => {
@@ -93,7 +100,7 @@ describe("conditionableWhen", () => {
     });
 
     it("passes the target to the callback", () => {
-        // docs/php-parity/Collection/when.json, "C32-H-when-closure-value"
+        // Conditionable.php::when
         const callback = vi.fn();
 
         Utils.conditionableWhen(target, 2, callback, null);
@@ -145,7 +152,9 @@ describe("conditionableWhen", () => {
 });
 
 describe("conditionableUnless", () => {
-    // docs/php-parity/Stringable/unless.json, "unless-falsy-*"
+    // docs/php-parity/Stringable/unless.json, "unless-falsy-string-zero", "unless-falsy-empty-string",
+    // "unless-falsy-int-zero", "unless-falsy-float-zero", "unless-falsy-negative-float-zero",
+    // "unless-falsy-empty-array", "unless-falsy-null", "unless-falsy-false"
     it.each(falsy)(
         "runs the callback for the falsy %s",
         (_label, condition) => {
@@ -155,7 +164,9 @@ describe("conditionableUnless", () => {
         },
     );
 
-    // docs/php-parity/Stringable/unless.json, "unless-truthy-*"
+    // docs/php-parity/Stringable/unless.json, "unless-truthy-string-double-zero",
+    // "unless-truthy-string-zero-point-zero", "unless-truthy-space", "unless-truthy-nan",
+    // "unless-truthy-array-of-zero", "unless-truthy-object"
     it.each(truthy)(
         "runs the default for the truthy %s",
         (_label, condition) => {
@@ -199,6 +210,10 @@ describe("conditionableUnless", () => {
     it("passes the resolved value to the default", () => {
         // docs/php-parity/Stringable/unless.json, "unless-default-receives-value"
         expect(Utils.conditionableUnless(target, 1, ran, resolved)).toBe(1);
+        // docs/php-parity/Stringable/unless.json, "unless-closure-condition-default-value"
+        expect(Utils.conditionableUnless(target, () => 1, ran, resolved)).toBe(
+            1,
+        );
     });
 
     it("resolves a closure condition with the target", () => {

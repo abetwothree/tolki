@@ -120,6 +120,11 @@
             "value": "0"
         },
         {
+            "label": "when-closure-condition-default-value",
+            "php": "Str::of('subject')->when(fn () => 0, fn () => 'ran', fn ($s, $v) => var_export($v, true))",
+            "value": "0"
+        },
+        {
             "label": "when-null-callback-throws",
             "php": "Str::of('subject')->when(true, null)",
             "threw": "Error",

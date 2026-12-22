@@ -120,6 +120,11 @@
             "value": "1"
         },
         {
+            "label": "unless-closure-condition-default-value",
+            "php": "Str::of('subject')->unless(fn () => 1, fn () => 'ran', fn ($s, $v) => var_export($v, true))",
+            "value": "1"
+        },
+        {
             "label": "unless-null-callback-throws",
             "php": "Str::of('subject')->unless(false, null)",
             "threw": "Error",

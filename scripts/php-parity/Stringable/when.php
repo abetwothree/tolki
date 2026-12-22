@@ -39,6 +39,7 @@ probe('when-callback-returns-null', '$s = Str::of(\'subject\'); [$s->when(true, 
     return [$s->when(true, fn () => null) === $s, (string) $s->when(true, fn () => null)];
 });
 probe('when-default-receives-value', 'Str::of(\'subject\')->when(0, fn () => \'ran\', fn ($s, $v) => var_export($v, true))', fn () => Str::of('subject')->when(0, fn () => 'ran', fn ($s, $v) => var_export($v, true)));
+probe('when-closure-condition-default-value', 'Str::of(\'subject\')->when(fn () => 0, fn () => \'ran\', fn ($s, $v) => var_export($v, true))', fn () => Str::of('subject')->when(fn () => 0, fn () => 'ran', fn ($s, $v) => var_export($v, true)));
 probe('when-null-callback-throws', 'Str::of(\'subject\')->when(true, null)', fn () => Str::of('subject')->when(true, null));
 probe('when-null-callback-untaken', '$s = Str::of(\'subject\'); $s->when(false, null) === $s', function () {
     $s = Str::of('subject');

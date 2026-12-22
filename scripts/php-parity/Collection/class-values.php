@@ -48,6 +48,8 @@ probe('sortBy-class-key-list', 'collect([[\'a\' => 1], [\'a\' => 2]])->sortBy([[
 probe('chunkBy-class-key', 'collect(gh196Rows())->chunkBy(Gh196Panel::class)->toArray()', fn () => collect(gh196Rows())->chunkBy(Gh196Panel::class)->toArray());
 probe('pluck-class-key', 'collect(gh196Rows())->pluck(Gh196Panel::class)->all()', fn () => collect(gh196Rows())->pluck(Gh196Panel::class)->all());
 probe('pluck-class-key-by', 'collect(gh196Rows())->pluck(\'a\', Gh196Panel::class)->all()', fn () => collect(gh196Rows())->pluck('a', Gh196Panel::class)->all());
+probe('pluck-class-value-keyed', 'collect(gh196Rows())->pluck(Gh196Panel::class, \'a\')->all()', fn () => collect(gh196Rows())->pluck(Gh196Panel::class, 'a')->all());
+probe('value-class-key-default', 'collect(gh196Rows())->value(Gh196Panel::class, \'none\')', fn () => collect(gh196Rows())->value(Gh196Panel::class, 'none'));
 probe('median-class-key', 'collect(gh196Rows())->median(Gh196Panel::class)', fn () => collect(gh196Rows())->median(Gh196Panel::class));
 probe('mode-class-key', 'collect(gh196Rows())->mode(Gh196Panel::class)', fn () => collect(gh196Rows())->mode(Gh196Panel::class));
 probe('implode-class-key', 'collect(gh196Rows())->implode(Gh196Panel::class)', fn () => collect(gh196Rows())->implode(Gh196Panel::class));

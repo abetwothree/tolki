@@ -19,6 +19,21 @@
             "label": "data_has-class-key",
             "php": "data_has(gh196Rows(), Gh196Panel::class)",
             "value": false
+        },
+        {
+            "label": "data_get-class-key-closure-default",
+            "php": "data_get(gh196Rows(), Gh196Panel::class, fn () => 'x')",
+            "value": "x"
+        },
+        {
+            "label": "data_get-class-key-matches-fqcn-key",
+            "php": "data_get([Gh196Panel::class => 1], Gh196Panel::class)",
+            "value": 1
+        },
+        {
+            "label": "data_has-class-key-matches-fqcn-key",
+            "php": "data_has([Gh196Panel::class => 1], Gh196Panel::class)",
+            "value": true
         }
     ]
 }

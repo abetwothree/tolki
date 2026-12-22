@@ -78,6 +78,29 @@
                     "a": 2
                 }
             ]
+        },
+        {
+            "label": "add-class-key-twice",
+            "php": "Arr::add(Arr::add([], Gh196Panel::class, 1), Gh196Panel::class, 2)",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "push-class-key-twice",
+            "php": "$a = []; Arr::push($a, Gh196Panel::class, 'a'); Arr::push($a, Gh196Panel::class, 'b'); $a",
+            "value": {
+                "Gh196Panel": [
+                    "a",
+                    "b"
+                ]
+            }
+        },
+        {
+            "label": "push-class-key-over-scalar",
+            "php": "$a = [Gh196Panel::class => 1]; Arr::push($a, Gh196Panel::class, 'a')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [Gh196Panel] must be an array, integer found."
         }
     ]
 }

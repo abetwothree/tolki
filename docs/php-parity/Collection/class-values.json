@@ -296,6 +296,19 @@
             }
         },
         {
+            "label": "pluck-class-value-keyed",
+            "php": "collect(gh196Rows())->pluck(Gh196Panel::class, 'a')->all()",
+            "value": {
+                "2": null,
+                "1": null
+            }
+        },
+        {
+            "label": "value-class-key-default",
+            "php": "collect(gh196Rows())->value(Gh196Panel::class, 'none')",
+            "value": "none"
+        },
+        {
             "label": "median-class-key",
             "php": "collect(gh196Rows())->median(Gh196Panel::class)",
             "value": null

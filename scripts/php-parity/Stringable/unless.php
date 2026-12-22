@@ -39,6 +39,7 @@ probe('unless-callback-returns-null', '$s = Str::of(\'subject\'); [$s->unless(fa
     return [$s->unless(false, fn () => null) === $s, (string) $s->unless(false, fn () => null)];
 });
 probe('unless-default-receives-value', 'Str::of(\'subject\')->unless(1, fn () => \'ran\', fn ($s, $v) => var_export($v, true))', fn () => Str::of('subject')->unless(1, fn () => 'ran', fn ($s, $v) => var_export($v, true)));
+probe('unless-closure-condition-default-value', 'Str::of(\'subject\')->unless(fn () => 1, fn () => \'ran\', fn ($s, $v) => var_export($v, true))', fn () => Str::of('subject')->unless(fn () => 1, fn () => 'ran', fn ($s, $v) => var_export($v, true)));
 probe('unless-null-callback-throws', 'Str::of(\'subject\')->unless(false, null)', fn () => Str::of('subject')->unless(false, null));
 probe('unless-null-callback-untaken', '$s = Str::of(\'subject\'); $s->unless(true, null) === $s', function () {
     $s = Str::of('subject');
