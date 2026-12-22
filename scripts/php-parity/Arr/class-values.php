@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Ground truth for a class name passed to Arr as a key, a count or a sort.
+ * Ground truth for a class name passed to Arr as a key, a count, a sort or text.
  */
 
 declare(strict_types=1);
@@ -30,5 +30,28 @@ probe('push-class-key-over-scalar', '$a = [Gh196Panel::class => 1]; Arr::push($a
     $a = [Gh196Panel::class => 1];
     return Arr::push($a, Gh196Panel::class, 'a');
 });
+probe('set-class-key', '$a = []; Arr::set($a, Gh196Panel::class, 1); $a', function () {
+    $a = [];
+    Arr::set($a, Gh196Panel::class, 1);
+    return $a;
+});
+probe('except-class-key-held', 'Arr::except([Gh196Panel::class => 1, \'a\' => 2], Gh196Panel::class)', fn () => Arr::except([Gh196Panel::class => 1, 'a' => 2], Gh196Panel::class));
+probe('forget-class-key-held', '$a = [Gh196Panel::class => 1, \'a\' => 2]; Arr::forget($a, Gh196Panel::class); $a', function () {
+    $a = [Gh196Panel::class => 1, 'a' => 2];
+    Arr::forget($a, Gh196Panel::class);
+    return $a;
+});
+probe('select-class-key-held', 'Arr::select([[Gh196Panel::class => 1, \'a\' => 2]], Gh196Panel::class)', fn () => Arr::select([[Gh196Panel::class => 1, 'a' => 2]], Gh196Panel::class));
+probe('only-class-key-held', 'Arr::only([Gh196Panel::class => 1, \'a\' => 2], Gh196Panel::class)', fn () => Arr::only([Gh196Panel::class => 1, 'a' => 2], Gh196Panel::class));
+probe('join-class-items', 'Arr::join([Gh196Panel::class, Gh196Panel::class], \',\')', fn () => Arr::join([Gh196Panel::class, Gh196Panel::class], ','));
+probe('join-class-glue', 'Arr::join([\'a\', \'b\'], Gh196Panel::class)', fn () => Arr::join(['a', 'b'], Gh196Panel::class));
+probe('prepend-class-key', 'Arr::prepend([\'a\' => 2], 1, Gh196Panel::class)', fn () => Arr::prepend(['a' => 2], 1, Gh196Panel::class));
+probe('prependKeysWith-class-prefix', 'Arr::prependKeysWith([\'a\' => 2], Gh196Panel::class)', fn () => Arr::prependKeysWith(['a' => 2], Gh196Panel::class));
+probe('dot-class-prefix', 'Arr::dot([\'a\' => 2], Gh196Panel::class)', fn () => Arr::dot(['a' => 2], Gh196Panel::class));
+probe('keyBy-class-value', 'Arr::keyBy([[\'c\' => Gh196Panel::class, \'a\' => 1]], \'c\')', fn () => Arr::keyBy([['c' => Gh196Panel::class, 'a' => 1]], 'c'));
+probe('pluck-class-value-as-key', 'Arr::pluck([[\'c\' => Gh196Panel::class, \'a\' => 1]], \'a\', \'c\')', fn () => Arr::pluck([['c' => Gh196Panel::class, 'a' => 1]], 'a', 'c'));
+probe('toCssClasses-class-item', 'Arr::toCssClasses([Gh196Panel::class])', fn () => Arr::toCssClasses([Gh196Panel::class]));
+probe('toCssStyles-class-item', 'Arr::toCssStyles([Gh196Panel::class])', fn () => Arr::toCssStyles([Gh196Panel::class]));
+probe('except-closure-key', 'Arr::except([\'a\' => 1], fn () => \'a\')', fn () => withoutCallSite(fn () => Arr::except(['a' => 1], fn () => 'a')));
 
 emit();

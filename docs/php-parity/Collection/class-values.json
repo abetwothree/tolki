@@ -489,6 +489,138 @@
             "php": "collect(gh196Values())->map(Gh196Panel::class)->all()",
             "threw": "TypeError",
             "message": "Illuminate\\Support\\Collection::map(): Argument #1 ($callback) must be of type callable, string given"
+        },
+        {
+            "label": "implode-class-items",
+            "php": "collect([Gh196Panel::class, Gh196Panel::class])->implode(',')",
+            "value": "Gh196Panel,Gh196Panel"
+        },
+        {
+            "label": "mode-class-items",
+            "php": "collect([Gh196Panel::class, Gh196Panel::class])->mode()",
+            "value": [
+                "Gh196Panel"
+            ]
+        },
+        {
+            "label": "groupBy-class-value",
+            "php": "collect([['c' => Gh196Panel::class, 'a' => 1]])->groupBy('c')->toArray()",
+            "value": {
+                "Gh196Panel": [
+                    {
+                        "c": "Gh196Panel",
+                        "a": 1
+                    }
+                ]
+            }
+        },
+        {
+            "label": "keyBy-class-value",
+            "php": "collect([['c' => Gh196Panel::class, 'a' => 1]])->keyBy('c')->all()",
+            "value": {
+                "Gh196Panel": {
+                    "c": "Gh196Panel",
+                    "a": 1
+                }
+            }
+        },
+        {
+            "label": "pluck-class-value-as-key",
+            "php": "collect([['c' => Gh196Panel::class, 'a' => 1]])->pluck('a', 'c')->all()",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "flip-class-items",
+            "php": "collect([Gh196Panel::class, 'a'])->flip()->all()",
+            "value": {
+                "Gh196Panel": 0,
+                "a": 1
+            }
+        },
+        {
+            "label": "prepend-class-key",
+            "php": "collect(['a' => 2])->prepend(1, Gh196Panel::class)->all()",
+            "value": {
+                "Gh196Panel": 1,
+                "a": 2
+            }
+        },
+        {
+            "label": "combine-class-items",
+            "php": "collect([Gh196Panel::class])->combine([1])->all()",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "hasAny-class-key-held",
+            "php": "collect([Gh196Panel::class => 1, 'a' => 2])->hasAny(Gh196Panel::class)",
+            "value": true
+        },
+        {
+            "label": "get-class-key-held",
+            "php": "collect([Gh196Panel::class => 1, 'a' => 2])->get(Gh196Panel::class)",
+            "value": 1
+        },
+        {
+            "label": "pull-class-key-held",
+            "php": "$c = collect([Gh196Panel::class => 1, 'a' => 2]); $pulled = $c->pull(Gh196Panel::class); [$pulled, $c->all()]",
+            "value": [
+                1,
+                {
+                    "a": 2
+                }
+            ]
+        },
+        {
+            "label": "getOrPut-class-key-held",
+            "php": "collect([Gh196Panel::class => 1, 'a' => 2])->getOrPut(Gh196Panel::class, 9)",
+            "value": 1
+        },
+        {
+            "label": "except-class-key-held",
+            "php": "collect([Gh196Panel::class => 1, 'a' => 2])->except(Gh196Panel::class)->all()",
+            "value": {
+                "a": 2
+            }
+        },
+        {
+            "label": "forget-class-key-held",
+            "php": "collect([Gh196Panel::class => 1, 'a' => 2])->forget(Gh196Panel::class)->all()",
+            "value": {
+                "a": 2
+            }
+        },
+        {
+            "label": "put-class-key-held",
+            "php": "collect([Gh196Panel::class => 1, 'a' => 2])->put(Gh196Panel::class, 9)->all()",
+            "value": {
+                "Gh196Panel": 9,
+                "a": 2
+            }
+        },
+        {
+            "label": "select-class-key-held",
+            "php": "collect([[Gh196Panel::class => 1, 'a' => 2]])->select(Gh196Panel::class)->all()",
+            "value": [
+                {
+                    "Gh196Panel": 1
+                }
+            ]
+        },
+        {
+            "label": "only-class-key-held",
+            "php": "collect([Gh196Panel::class => 1, 'a' => 2])->only(Gh196Panel::class)->all()",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "toJson-class-item-keyed",
+            "php": "collect(['a' => 1, 'p' => Gh196Panel::class])->toJson()",
+            "value": "{\"a\":1,\"p\":\"Gh196Panel\"}"
         }
     ]
 }

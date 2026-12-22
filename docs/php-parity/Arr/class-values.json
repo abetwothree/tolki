@@ -101,6 +101,108 @@
             "php": "$a = [Gh196Panel::class => 1]; Arr::push($a, Gh196Panel::class, 'a')",
             "threw": "InvalidArgumentException",
             "message": "Array value for key [Gh196Panel] must be an array, integer found."
+        },
+        {
+            "label": "set-class-key",
+            "php": "$a = []; Arr::set($a, Gh196Panel::class, 1); $a",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "except-class-key-held",
+            "php": "Arr::except([Gh196Panel::class => 1, 'a' => 2], Gh196Panel::class)",
+            "value": {
+                "a": 2
+            }
+        },
+        {
+            "label": "forget-class-key-held",
+            "php": "$a = [Gh196Panel::class => 1, 'a' => 2]; Arr::forget($a, Gh196Panel::class); $a",
+            "value": {
+                "a": 2
+            }
+        },
+        {
+            "label": "select-class-key-held",
+            "php": "Arr::select([[Gh196Panel::class => 1, 'a' => 2]], Gh196Panel::class)",
+            "value": [
+                {
+                    "Gh196Panel": 1
+                }
+            ]
+        },
+        {
+            "label": "only-class-key-held",
+            "php": "Arr::only([Gh196Panel::class => 1, 'a' => 2], Gh196Panel::class)",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "join-class-items",
+            "php": "Arr::join([Gh196Panel::class, Gh196Panel::class], ',')",
+            "value": "Gh196Panel,Gh196Panel"
+        },
+        {
+            "label": "join-class-glue",
+            "php": "Arr::join(['a', 'b'], Gh196Panel::class)",
+            "value": "aGh196Panelb"
+        },
+        {
+            "label": "prepend-class-key",
+            "php": "Arr::prepend(['a' => 2], 1, Gh196Panel::class)",
+            "value": {
+                "Gh196Panel": 1,
+                "a": 2
+            }
+        },
+        {
+            "label": "prependKeysWith-class-prefix",
+            "php": "Arr::prependKeysWith(['a' => 2], Gh196Panel::class)",
+            "value": {
+                "Gh196Panela": 2
+            }
+        },
+        {
+            "label": "dot-class-prefix",
+            "php": "Arr::dot(['a' => 2], Gh196Panel::class)",
+            "value": {
+                "Gh196Panela": 2
+            }
+        },
+        {
+            "label": "keyBy-class-value",
+            "php": "Arr::keyBy([['c' => Gh196Panel::class, 'a' => 1]], 'c')",
+            "value": {
+                "Gh196Panel": {
+                    "c": "Gh196Panel",
+                    "a": 1
+                }
+            }
+        },
+        {
+            "label": "pluck-class-value-as-key",
+            "php": "Arr::pluck([['c' => Gh196Panel::class, 'a' => 1]], 'a', 'c')",
+            "value": {
+                "Gh196Panel": 1
+            }
+        },
+        {
+            "label": "toCssClasses-class-item",
+            "php": "Arr::toCssClasses([Gh196Panel::class])",
+            "value": "Gh196Panel"
+        },
+        {
+            "label": "toCssStyles-class-item",
+            "php": "Arr::toCssStyles([Gh196Panel::class])",
+            "value": "Gh196Panel;"
+        },
+        {
+            "label": "except-closure-key",
+            "php": "Arr::except(['a' => 1], fn () => 'a')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
         }
     ]
 }

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Ground truth for a class name passed to Collection as a value, a key path or a callback.
+ * Ground truth for a class name passed to Collection as a value, a key, text or a callback.
  */
 
 declare(strict_types=1);
@@ -79,5 +79,27 @@ probe('where-class-key-matches-fqcn-key', 'collect([...gh196Rows(), [\'Gh196Pane
 probe('filter-class-callable', 'collect(gh196Values())->filter(Gh196Panel::class)->all()', fn () => withoutCallSite(fn () => collect(gh196Values())->filter(Gh196Panel::class)->all()));
 probe('first-class-callable', 'collect(gh196Values())->first(Gh196Panel::class)', fn () => withoutCallSite(fn () => collect(gh196Values())->first(Gh196Panel::class)));
 probe('map-class-callable', 'collect(gh196Values())->map(Gh196Panel::class)->all()', fn () => withoutCallSite(fn () => collect(gh196Values())->map(Gh196Panel::class)->all()));
+probe('implode-class-items', 'collect([Gh196Panel::class, Gh196Panel::class])->implode(\',\')', fn () => collect([Gh196Panel::class, Gh196Panel::class])->implode(','));
+probe('mode-class-items', 'collect([Gh196Panel::class, Gh196Panel::class])->mode()', fn () => collect([Gh196Panel::class, Gh196Panel::class])->mode());
+probe('groupBy-class-value', 'collect([[\'c\' => Gh196Panel::class, \'a\' => 1]])->groupBy(\'c\')->toArray()', fn () => collect([['c' => Gh196Panel::class, 'a' => 1]])->groupBy('c')->toArray());
+probe('keyBy-class-value', 'collect([[\'c\' => Gh196Panel::class, \'a\' => 1]])->keyBy(\'c\')->all()', fn () => collect([['c' => Gh196Panel::class, 'a' => 1]])->keyBy('c')->all());
+probe('pluck-class-value-as-key', 'collect([[\'c\' => Gh196Panel::class, \'a\' => 1]])->pluck(\'a\', \'c\')->all()', fn () => collect([['c' => Gh196Panel::class, 'a' => 1]])->pluck('a', 'c')->all());
+probe('flip-class-items', 'collect([Gh196Panel::class, \'a\'])->flip()->all()', fn () => collect([Gh196Panel::class, 'a'])->flip()->all());
+probe('prepend-class-key', 'collect([\'a\' => 2])->prepend(1, Gh196Panel::class)->all()', fn () => collect(['a' => 2])->prepend(1, Gh196Panel::class)->all());
+probe('combine-class-items', 'collect([Gh196Panel::class])->combine([1])->all()', fn () => collect([Gh196Panel::class])->combine([1])->all());
+probe('hasAny-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->hasAny(Gh196Panel::class)', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->hasAny(Gh196Panel::class));
+probe('get-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->get(Gh196Panel::class)', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->get(Gh196Panel::class));
+probe('pull-class-key-held', '$c = collect([Gh196Panel::class => 1, \'a\' => 2]); $pulled = $c->pull(Gh196Panel::class); [$pulled, $c->all()]', function () {
+    $c = collect([Gh196Panel::class => 1, 'a' => 2]);
+    $pulled = $c->pull(Gh196Panel::class);
+    return [$pulled, $c->all()];
+});
+probe('getOrPut-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->getOrPut(Gh196Panel::class, 9)', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->getOrPut(Gh196Panel::class, 9));
+probe('except-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->except(Gh196Panel::class)->all()', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->except(Gh196Panel::class)->all());
+probe('forget-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->forget(Gh196Panel::class)->all()', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->forget(Gh196Panel::class)->all());
+probe('put-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->put(Gh196Panel::class, 9)->all()', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->put(Gh196Panel::class, 9)->all());
+probe('select-class-key-held', 'collect([[Gh196Panel::class => 1, \'a\' => 2]])->select(Gh196Panel::class)->all()', fn () => collect([[Gh196Panel::class => 1, 'a' => 2]])->select(Gh196Panel::class)->all());
+probe('only-class-key-held', 'collect([Gh196Panel::class => 1, \'a\' => 2])->only(Gh196Panel::class)->all()', fn () => collect([Gh196Panel::class => 1, 'a' => 2])->only(Gh196Panel::class)->all());
+probe('toJson-class-item-keyed', 'collect([\'a\' => 1, \'p\' => Gh196Panel::class])->toJson()', fn () => collect(['a' => 1, 'p' => Gh196Panel::class])->toJson());
 
 emit();
