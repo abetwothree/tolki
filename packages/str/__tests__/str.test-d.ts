@@ -886,23 +886,271 @@ describe("str type tests", () => {
             expectTypeOf(s.whenTest("/a/", null)).not.toBeUnknown();
         });
 
-        it("hands a when* callback a boolean and keeps a subclass", () => {
+        it("hands both callbacks of every when* method a boolean and keeps a subclass", () => {
             class Tagged extends Str.Stringable {
                 readonly tag = "a";
             }
-            const result = new Tagged("a").whenEmpty(
-                (_tagged, value) => {
-                    expectTypeOf(value).toEqualTypeOf<boolean>();
-                    expectTypeOf(value).not.toBeAny();
-                    expectTypeOf(
-                        value,
-                    ).not.toEqualTypeOf<Str.ConditionableValue>();
-                },
-                (tagged) => tagged,
-            );
+            const tagged = new Tagged("a");
 
-            expectTypeOf(result).toEqualTypeOf<Tagged>();
-            expectTypeOf(result).not.toEqualTypeOf<Str.Stringable>();
+            const whenContains = tagged.whenContains(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenContains).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenContains).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenContainsAll = tagged.whenContainsAll(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenContainsAll).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenContainsAll).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenEmpty = tagged.whenEmpty(
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenEmpty).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenEmpty).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenNotEmpty = tagged.whenNotEmpty(
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenNotEmpty).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenNotEmpty).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenEndsWith = tagged.whenEndsWith(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenEndsWith).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenEndsWith).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenDoesntEndWith = tagged.whenDoesntEndWith(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenDoesntEndWith).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenDoesntEndWith).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenExactly = tagged.whenExactly(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenExactly).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenExactly).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenNotExactly = tagged.whenNotExactly(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenNotExactly).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenNotExactly).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenIs = tagged.whenIs(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenIs).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenIs).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenIsAscii = tagged.whenIsAscii(
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenIsAscii).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenIsAscii).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenIsUuid = tagged.whenIsUuid(
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenIsUuid).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenIsUuid).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenIsUlid = tagged.whenIsUlid(
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenIsUlid).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenIsUlid).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenStartsWith = tagged.whenStartsWith(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenStartsWith).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenStartsWith).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenDoesntStartWith = tagged.whenDoesntStartWith(
+                "a",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenDoesntStartWith).toEqualTypeOf<Tagged>();
+            expectTypeOf(
+                whenDoesntStartWith,
+            ).not.toEqualTypeOf<Str.Stringable>();
+
+            const whenTest = tagged.whenTest(
+                "/a/",
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+                (self, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+
+                    return self;
+                },
+            );
+            expectTypeOf(whenTest).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenTest).not.toEqualTypeOf<Str.Stringable>();
+        });
+
+        it("keeps a subclass through when and unless", () => {
+            class Tagged extends Str.Stringable {
+                readonly tag = "a";
+            }
+            const tagged = new Tagged("a");
+
+            const whenResult = tagged.when(
+                true,
+                (self) => self,
+                (self) => self,
+            );
+            expectTypeOf(whenResult).toEqualTypeOf<Tagged>();
+            expectTypeOf(whenResult).not.toEqualTypeOf<Str.Stringable>();
+
+            const unlessResult = tagged.unless(
+                true,
+                (self) => self,
+                (self) => self,
+            );
+            expectTypeOf(unlessResult).toEqualTypeOf<Tagged>();
+            expectTypeOf(unlessResult).not.toEqualTypeOf<Str.Stringable>();
         });
 
         it("types closure, class and ConditionableClosure arguments", () => {
@@ -1014,28 +1262,38 @@ describe("str type tests", () => {
             s.unless([text], upper);
         });
 
-        it("hands every when* callback a boolean", () => {
+        it("needs null in the types a caller gives for a nullable condition", () => {
             const s = Str.of("a");
-            const takesBoolean = (_string: Str.Stringable, value: boolean) =>
-                value;
+            const same = (string: Str.Stringable) => string;
+            const upper = ((string) =>
+                string.upper()) as Str.ConditionableClosure<Str.Stringable>;
+            const nullable = ((string) =>
+                string.upper()) as Str.ConditionableClosure<
+                Str.Stringable,
+                Str.Stringable,
+                Str.ConditionableValue | null
+            >;
 
-            s.whenContains("a", takesBoolean, takesBoolean);
-            s.whenContainsAll("a", takesBoolean, takesBoolean);
-            s.whenEmpty(takesBoolean, takesBoolean);
-            s.whenNotEmpty(takesBoolean, takesBoolean);
-            s.whenEndsWith("a", takesBoolean, takesBoolean);
-            s.whenDoesntEndWith("a", takesBoolean, takesBoolean);
-            s.whenExactly("a", takesBoolean, takesBoolean);
-            s.whenNotExactly("a", takesBoolean, takesBoolean);
-            s.whenIs("a", takesBoolean, takesBoolean);
-            s.whenIsAscii(takesBoolean, takesBoolean);
-            s.whenIsUuid(takesBoolean, takesBoolean);
-            s.whenIsUlid(takesBoolean, takesBoolean);
-            s.whenStartsWith("a", takesBoolean, takesBoolean);
-            s.whenDoesntStartWith("a", takesBoolean, takesBoolean);
-            s.whenTest("/a/", takesBoolean, takesBoolean);
-            // @ts-expect-error when() hands its callback the condition, which is a string here
-            s.when(text, takesBoolean);
+            expectTypeOf(
+                s.unless(maybe, nullable),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.when(maybe, same, nullable),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.when<string | null, Str.Stringable>(maybe, same),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.unless<string | null, Str.Stringable>(maybe, same),
+            ).toEqualTypeOf<Str.Stringable>();
+            // @ts-expect-error the callback also runs for null, which a ConditionableValue leaves out
+            s.unless(maybe, upper);
+            // @ts-expect-error the default callback also runs for null, which a ConditionableValue leaves out
+            s.when(maybe, same, upper);
+            // @ts-expect-error the condition can be null
+            s.when<string, Str.Stringable>(maybe, same);
+            // @ts-expect-error the condition can be null
+            s.unless<string, Str.Stringable>(maybe, same);
         });
 
         it("accepts a callback that annotates its value as a ConditionableValue", () => {
@@ -1195,13 +1453,24 @@ describe("str type tests", () => {
             ).not.toEqualTypeOf<Str.Stringable>();
         });
 
-        it("requires a callback, which can be null", () => {
+        it("requires a callback, which can be null but not undefined", () => {
             const s = Str.of("a");
+            const passed = undefined as (() => number) | undefined;
 
             // @ts-expect-error the callback is required
             s.when(true);
             // @ts-expect-error the callback is required
             s.unless(false);
+            // @ts-expect-error an undefined callback has to become null
+            s.when(true, passed);
+            // @ts-expect-error an undefined callback has to become null
+            s.unless(true, passed);
+            expectTypeOf(s.when(true, passed ?? null)).toEqualTypeOf<
+                Str.Stringable | number
+            >();
+            expectTypeOf(s.unless(true, passed ?? null)).toEqualTypeOf<
+                Str.Stringable | number
+            >();
             expectTypeOf(s.when(false, null)).toEqualTypeOf<Str.Stringable>();
             expectTypeOf(s.unless(true, null)).toEqualTypeOf<Str.Stringable>();
         });
