@@ -1,0 +1,140 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "when-falsy-string-zero",
+            "php": "(string) Str::of('subject')->when('0', fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-falsy-empty-string",
+            "php": "(string) Str::of('subject')->when('', fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-falsy-int-zero",
+            "php": "(string) Str::of('subject')->when(0, fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-falsy-float-zero",
+            "php": "(string) Str::of('subject')->when(0.0, fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-falsy-negative-float-zero",
+            "php": "(string) Str::of('subject')->when(-0.0, fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-falsy-empty-array",
+            "php": "(string) Str::of('subject')->when([], fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-falsy-null",
+            "php": "(string) Str::of('subject')->when(null, fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-falsy-false",
+            "php": "(string) Str::of('subject')->when(false, fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "when-truthy-string-double-zero",
+            "php": "(string) Str::of('subject')->when('00', fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-truthy-string-zero-point-zero",
+            "php": "(string) Str::of('subject')->when('0.0', fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-truthy-space",
+            "php": "(string) Str::of('subject')->when(' ', fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-truthy-nan",
+            "php": "(string) Str::of('subject')->when(NAN, fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-truthy-array-of-zero",
+            "php": "(string) Str::of('subject')->when([0], fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-truthy-object",
+            "php": "(string) Str::of('subject')->when(new stdClass, fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-truthy-empty-stringable",
+            "php": "(string) Str::of('subject')->when(Str::of(''), fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-truthy-empty-collection",
+            "php": "(string) Str::of('subject')->when(collect([]), fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "when-closure-condition-receives-instance",
+            "php": "$s = Str::of('subject'); (string) $s->when(fn ($arg) => $arg === $s ? 'same instance' : '', fn ($self, $value) => $value)",
+            "value": "same instance"
+        },
+        {
+            "label": "when-class-name-condition-is-value",
+            "php": "Str::of('subject')->when(Gh196Panel::class, fn ($s, $v) => ['ran', $v], fn () => ['default'])",
+            "value": [
+                "ran",
+                "Gh196Panel"
+            ]
+        },
+        {
+            "label": "when-callback-returns-scalar",
+            "php": "[Str::of('subject')->when(true, fn () => false), Str::of('subject')->when(true, fn () => 42)]",
+            "value": [
+                false,
+                42
+            ]
+        },
+        {
+            "label": "when-callback-returns-null",
+            "php": "$s = Str::of('subject'); [$s->when(true, fn () => null) === $s, (string) $s->when(true, fn () => null)]",
+            "value": [
+                true,
+                "subject"
+            ]
+        },
+        {
+            "label": "when-default-receives-value",
+            "php": "Str::of('subject')->when(0, fn () => 'ran', fn ($s, $v) => var_export($v, true))",
+            "value": "0"
+        },
+        {
+            "label": "when-null-callback-throws",
+            "php": "Str::of('subject')->when(true, null)",
+            "threw": "Error",
+            "message": "Value of type null is not callable"
+        },
+        {
+            "label": "when-null-callback-untaken",
+            "php": "$s = Str::of('subject'); $s->when(false, null) === $s",
+            "value": true
+        },
+        {
+            "label": "whenEmpty-null-callback-throws",
+            "php": "Str::of('')->whenEmpty(null)",
+            "threw": "Error",
+            "message": "Value of type null is not callable"
+        }
+    ]
+}

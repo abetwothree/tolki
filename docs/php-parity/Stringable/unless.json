@@ -1,0 +1,134 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "unless-falsy-string-zero",
+            "php": "(string) Str::of('subject')->unless('0', fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-falsy-empty-string",
+            "php": "(string) Str::of('subject')->unless('', fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-falsy-int-zero",
+            "php": "(string) Str::of('subject')->unless(0, fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-falsy-float-zero",
+            "php": "(string) Str::of('subject')->unless(0.0, fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-falsy-negative-float-zero",
+            "php": "(string) Str::of('subject')->unless(-0.0, fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-falsy-empty-array",
+            "php": "(string) Str::of('subject')->unless([], fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-falsy-null",
+            "php": "(string) Str::of('subject')->unless(null, fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-falsy-false",
+            "php": "(string) Str::of('subject')->unless(false, fn () => 'ran', fn () => 'default')",
+            "value": "ran"
+        },
+        {
+            "label": "unless-truthy-string-double-zero",
+            "php": "(string) Str::of('subject')->unless('00', fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-truthy-string-zero-point-zero",
+            "php": "(string) Str::of('subject')->unless('0.0', fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-truthy-space",
+            "php": "(string) Str::of('subject')->unless(' ', fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-truthy-nan",
+            "php": "(string) Str::of('subject')->unless(NAN, fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-truthy-array-of-zero",
+            "php": "(string) Str::of('subject')->unless([0], fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-truthy-object",
+            "php": "(string) Str::of('subject')->unless(new stdClass, fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-truthy-empty-stringable",
+            "php": "(string) Str::of('subject')->unless(Str::of(''), fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-truthy-empty-collection",
+            "php": "(string) Str::of('subject')->unless(collect([]), fn () => 'ran', fn () => 'default')",
+            "value": "default"
+        },
+        {
+            "label": "unless-closure-condition-receives-instance",
+            "php": "$s = Str::of('subject'); (string) $s->unless(fn ($arg) => $arg === $s ? '0' : 'other instance', fn ($self, $value) => $value)",
+            "value": "0"
+        },
+        {
+            "label": "unless-class-name-condition-is-value",
+            "php": "Str::of('subject')->unless(Gh196Panel::class, fn () => ['ran'], fn ($s, $v) => ['default', $v])",
+            "value": [
+                "default",
+                "Gh196Panel"
+            ]
+        },
+        {
+            "label": "unless-callback-returns-scalar",
+            "php": "[Str::of('subject')->unless(false, fn () => false), Str::of('subject')->unless(false, fn () => 42)]",
+            "value": [
+                false,
+                42
+            ]
+        },
+        {
+            "label": "unless-callback-returns-null",
+            "php": "$s = Str::of('subject'); [$s->unless(false, fn () => null) === $s, (string) $s->unless(false, fn () => null)]",
+            "value": [
+                true,
+                "subject"
+            ]
+        },
+        {
+            "label": "unless-default-receives-value",
+            "php": "Str::of('subject')->unless(1, fn () => 'ran', fn ($s, $v) => var_export($v, true))",
+            "value": "1"
+        },
+        {
+            "label": "unless-null-callback-throws",
+            "php": "Str::of('subject')->unless(false, null)",
+            "threw": "Error",
+            "message": "Value of type null is not callable"
+        },
+        {
+            "label": "unless-null-callback-untaken",
+            "php": "$s = Str::of('subject'); $s->unless(true, null) === $s",
+            "value": true
+        }
+    ]
+}

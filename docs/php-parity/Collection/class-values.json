@@ -1,0 +1,480 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "contains-class-value",
+            "php": "collect(gh196Values())->contains(Gh196Panel::class)",
+            "value": true
+        },
+        {
+            "label": "containsStrict-class-value",
+            "php": "collect(gh196Values())->containsStrict(Gh196Panel::class)",
+            "value": true
+        },
+        {
+            "label": "doesntContain-class-value",
+            "php": "collect(gh196Values())->doesntContain(Gh196Panel::class)",
+            "value": false
+        },
+        {
+            "label": "search-class-value",
+            "php": "collect(gh196Values())->search(Gh196Panel::class)",
+            "value": 1
+        },
+        {
+            "label": "before-class-value",
+            "php": "collect(gh196Values())->before(Gh196Panel::class)",
+            "value": 1
+        },
+        {
+            "label": "after-class-value",
+            "php": "collect(gh196Values())->after(Gh196Panel::class)",
+            "value": 2
+        },
+        {
+            "label": "reject-class-value",
+            "php": "collect(gh196Values())->reject(Gh196Panel::class)->all()",
+            "value": {
+                "0": 1,
+                "2": 2
+            }
+        },
+        {
+            "label": "skipUntil-class-value",
+            "php": "collect(gh196Values())->skipUntil(Gh196Panel::class)->all()",
+            "value": {
+                "1": "Gh196Panel",
+                "2": 2
+            }
+        },
+        {
+            "label": "skipWhile-class-value",
+            "php": "collect(gh196Values())->skipWhile(Gh196Panel::class)->all()",
+            "value": [
+                1,
+                "Gh196Panel",
+                2
+            ]
+        },
+        {
+            "label": "takeUntil-class-value",
+            "php": "collect(gh196Values())->takeUntil(Gh196Panel::class)->all()",
+            "value": [
+                1
+            ]
+        },
+        {
+            "label": "takeWhile-class-value",
+            "php": "collect(gh196Values())->takeWhile(Gh196Panel::class)->all()",
+            "value": []
+        },
+        {
+            "label": "some-class-value",
+            "php": "collect(gh196Values())->some(Gh196Panel::class)",
+            "value": true
+        },
+        {
+            "label": "doesntContainStrict-class-value",
+            "php": "collect(gh196Values())->doesntContainStrict(Gh196Panel::class)",
+            "value": false
+        },
+        {
+            "label": "contains-class-key-operator",
+            "php": "collect(gh196Rows())->contains(Gh196Panel::class, 1)",
+            "value": false
+        },
+        {
+            "label": "where-class-key",
+            "php": "collect(gh196Rows())->where(Gh196Panel::class, 1)->all()",
+            "value": []
+        },
+        {
+            "label": "whereStrict-class-key",
+            "php": "collect(gh196Rows())->whereStrict(Gh196Panel::class, 1)->all()",
+            "value": []
+        },
+        {
+            "label": "whereNull-class-key",
+            "php": "collect(gh196Rows())->whereNull(Gh196Panel::class)->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "whereNotNull-class-key",
+            "php": "collect(gh196Rows())->whereNotNull(Gh196Panel::class)->all()",
+            "value": []
+        },
+        {
+            "label": "whereBetween-class-key",
+            "php": "collect(gh196Rows())->whereBetween(Gh196Panel::class, [0, 3])->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "firstWhere-class-key",
+            "php": "collect(gh196Rows())->firstWhere(Gh196Panel::class, 1)",
+            "value": null
+        },
+        {
+            "label": "every-class-key-value",
+            "php": "collect(gh196Rows())->every(Gh196Panel::class, 1)",
+            "value": false
+        },
+        {
+            "label": "partition-class-key-value",
+            "php": "collect(gh196Rows())->partition(Gh196Panel::class, 1)->toArray()",
+            "value": [
+                [],
+                [
+                    {
+                        "a": 2
+                    },
+                    {
+                        "a": 1
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "firstOrFail-class-key-value",
+            "php": "collect(gh196Rows())->firstOrFail(Gh196Panel::class, 1)",
+            "threw": "Illuminate\\Support\\ItemNotFoundException",
+            "message": ""
+        },
+        {
+            "label": "sole-class-key-value",
+            "php": "collect(gh196Rows())->sole(Gh196Panel::class, null)",
+            "threw": "Illuminate\\Support\\MultipleItemsFoundException",
+            "message": "2 items were found."
+        },
+        {
+            "label": "groupBy-class-key",
+            "php": "collect(gh196Rows())->groupBy(Gh196Panel::class)->toArray()",
+            "value": {
+                "": [
+                    {
+                        "a": 2
+                    },
+                    {
+                        "a": 1
+                    }
+                ]
+            }
+        },
+        {
+            "label": "keyBy-class-key",
+            "php": "collect(gh196Rows())->keyBy(Gh196Panel::class)->all()",
+            "value": {
+                "": {
+                    "a": 1
+                }
+            }
+        },
+        {
+            "label": "unique-class-key",
+            "php": "collect(gh196Rows())->unique(Gh196Panel::class)->all()",
+            "value": [
+                {
+                    "a": 2
+                }
+            ]
+        },
+        {
+            "label": "duplicates-class-key",
+            "php": "collect(gh196Rows())->duplicates(Gh196Panel::class)->all()",
+            "value": {
+                "1": null
+            }
+        },
+        {
+            "label": "sum-class-key",
+            "php": "collect(gh196Rows())->sum(Gh196Panel::class)",
+            "value": 0
+        },
+        {
+            "label": "avg-class-key",
+            "php": "collect(gh196Rows())->avg(Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "min-class-key",
+            "php": "collect(gh196Rows())->min(Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "max-class-key",
+            "php": "collect(gh196Rows())->max(Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "countBy-class-key",
+            "php": "collect(gh196Rows())->countBy(Gh196Panel::class)->all()",
+            "value": {
+                "": 2
+            }
+        },
+        {
+            "label": "sortBy-class-key",
+            "php": "collect(gh196Rows())->sortBy(Gh196Panel::class)->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "sortByDesc-class-key",
+            "php": "collect(gh196Rows())->sortByDesc(Gh196Panel::class)->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "sortBy-class-key-list",
+            "php": "collect(gh196Rows())->sortBy([[Gh196Panel::class, 'desc']])->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "chunkBy-class-key",
+            "php": "collect(gh196Rows())->chunkBy(Gh196Panel::class)->toArray()",
+            "value": [
+                [
+                    {
+                        "a": 2
+                    },
+                    {
+                        "a": 1
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "pluck-class-key",
+            "php": "collect(gh196Rows())->pluck(Gh196Panel::class)->all()",
+            "value": [
+                null,
+                null
+            ]
+        },
+        {
+            "label": "pluck-class-key-by",
+            "php": "collect(gh196Rows())->pluck('a', Gh196Panel::class)->all()",
+            "value": {
+                "": 1
+            }
+        },
+        {
+            "label": "median-class-key",
+            "php": "collect(gh196Rows())->median(Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "mode-class-key",
+            "php": "collect(gh196Rows())->mode(Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "implode-class-key",
+            "php": "collect(gh196Rows())->implode(Gh196Panel::class)",
+            "value": ""
+        },
+        {
+            "label": "every-class-key",
+            "php": "collect(gh196Rows())->every(Gh196Panel::class)",
+            "value": false
+        },
+        {
+            "label": "partition-class-key",
+            "php": "collect(gh196Rows())->partition(Gh196Panel::class)->toArray()",
+            "value": [
+                [],
+                [
+                    {
+                        "a": 2
+                    },
+                    {
+                        "a": 1
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "containsStrict-class-key-value",
+            "php": "collect(gh196Rows())->containsStrict(Gh196Panel::class, 1)",
+            "value": false
+        },
+        {
+            "label": "whereIn-class-key",
+            "php": "collect(gh196Rows())->whereIn(Gh196Panel::class, [1])->all()",
+            "value": []
+        },
+        {
+            "label": "whereInStrict-class-key",
+            "php": "collect(gh196Rows())->whereInStrict(Gh196Panel::class, [1])->all()",
+            "value": []
+        },
+        {
+            "label": "whereNotIn-class-key",
+            "php": "collect(gh196Rows())->whereNotIn(Gh196Panel::class, [1])->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "whereNotInStrict-class-key",
+            "php": "collect(gh196Rows())->whereNotInStrict(Gh196Panel::class, [1])->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "whereNotBetween-class-key",
+            "php": "collect(gh196Rows())->whereNotBetween(Gh196Panel::class, [0, 3])->all()",
+            "value": []
+        },
+        {
+            "label": "hasSole-class-key-value",
+            "php": "collect(gh196Rows())->hasSole(Gh196Panel::class, null)",
+            "value": false
+        },
+        {
+            "label": "hasMany-class-key-value",
+            "php": "collect(gh196Rows())->hasMany(Gh196Panel::class, null)",
+            "value": true
+        },
+        {
+            "label": "uniqueStrict-class-key",
+            "php": "collect(gh196Rows())->uniqueStrict(Gh196Panel::class)->all()",
+            "value": [
+                {
+                    "a": 2
+                }
+            ]
+        },
+        {
+            "label": "duplicatesStrict-class-key",
+            "php": "collect(gh196Rows())->duplicatesStrict(Gh196Panel::class)->all()",
+            "value": {
+                "1": null
+            }
+        },
+        {
+            "label": "average-class-key",
+            "php": "collect(gh196Rows())->average(Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "sortByDesc-class-key-list",
+            "php": "collect(gh196Rows())->sortByDesc([Gh196Panel::class])->all()",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "random-class-count",
+            "php": "collect(gh196Rows())->random(Gh196Panel::class)",
+            "threw": "InvalidArgumentException",
+            "message": "You requested Gh196Panel items, but there are only 2 items available."
+        },
+        {
+            "label": "implode-class-glue",
+            "php": "collect(['a', 'b'])->implode(Gh196Panel::class)",
+            "value": "aGh196Panelb"
+        },
+        {
+            "label": "join-class-glue",
+            "php": "collect(['a', 'b'])->join(Gh196Panel::class)",
+            "value": "aGh196Panelb"
+        },
+        {
+            "label": "countBy-class-items",
+            "php": "collect([Gh196Panel::class, Gh196Panel::class])->countBy()->all()",
+            "value": {
+                "Gh196Panel": 2
+            }
+        },
+        {
+            "label": "has-class-key",
+            "php": "collect(gh196Rows())->has(Gh196Panel::class)",
+            "value": false
+        },
+        {
+            "label": "toJson-class-item",
+            "php": "collect(gh196Values())->toJson()",
+            "value": "[1,\"Gh196Panel\",2]"
+        },
+        {
+            "label": "where-class-key-matches-fqcn-key",
+            "php": "collect([...gh196Rows(), ['Gh196Panel' => 1]])->where(Gh196Panel::class, 1)->all()",
+            "value": {
+                "2": {
+                    "Gh196Panel": 1
+                }
+            }
+        },
+        {
+            "label": "filter-class-callable",
+            "php": "collect(gh196Values())->filter(Gh196Panel::class)->all()",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Collection::filter(): Argument #1 ($callback) must be of type ?callable, string given"
+        },
+        {
+            "label": "first-class-callable",
+            "php": "collect(gh196Values())->first(Gh196Panel::class)",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Collection::first(): Argument #1 ($callback) must be of type ?callable, string given"
+        },
+        {
+            "label": "map-class-callable",
+            "php": "collect(gh196Values())->map(Gh196Panel::class)->all()",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Collection::map(): Argument #1 ($callback) must be of type callable, string given"
+        }
+    ]
+}

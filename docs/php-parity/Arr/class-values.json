@@ -1,0 +1,83 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "get-class-key",
+            "php": "Arr::get(gh196Rows(), Gh196Panel::class)",
+            "value": null
+        },
+        {
+            "label": "get-class-key-default",
+            "php": "Arr::get(gh196Rows(), Gh196Panel::class, 'default')",
+            "value": "default"
+        },
+        {
+            "label": "has-class-key",
+            "php": "Arr::has(gh196Rows(), Gh196Panel::class)",
+            "value": false
+        },
+        {
+            "label": "pluck-class-key",
+            "php": "Arr::pluck(gh196Rows(), Gh196Panel::class)",
+            "value": [
+                null,
+                null
+            ]
+        },
+        {
+            "label": "keyBy-class-key",
+            "php": "Arr::keyBy(gh196Rows(), Gh196Panel::class)",
+            "value": {
+                "": {
+                    "a": 1
+                }
+            }
+        },
+        {
+            "label": "random-class-count",
+            "php": "Arr::random(gh196Rows(), Gh196Panel::class)",
+            "threw": "InvalidArgumentException",
+            "message": "You requested Gh196Panel items, but there are only 2 items available."
+        },
+        {
+            "label": "sort-class-key",
+            "php": "Arr::sort(gh196Rows(), Gh196Panel::class)",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "sort-class-key-list",
+            "php": "Arr::sort(gh196Rows(), [[Gh196Panel::class, 'desc']])",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        },
+        {
+            "label": "sortDesc-class-key",
+            "php": "Arr::sortDesc(gh196Rows(), Gh196Panel::class)",
+            "value": [
+                {
+                    "a": 2
+                },
+                {
+                    "a": 1
+                }
+            ]
+        }
+    ]
+}

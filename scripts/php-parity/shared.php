@@ -65,6 +65,31 @@ class D4Point
     public function __construct(public int $x) {}
 }
 
+/** A class whose name the class-value probes pass where Laravel takes a value, a key path or a callback. */
+class Gh196Panel {}
+
+/** Rows that hold no key named after `Gh196Panel`. */
+function gh196Rows(): array
+{
+    return [['a' => 2], ['a' => 1]];
+}
+
+/** A list holding the class name as a plain value. */
+function gh196Values(): array
+{
+    return [1, Gh196Panel::class, 2];
+}
+
+/** Rethrow a TypeError without its ", called in <path>" tail, which would put an absolute path in a transcript. */
+function withoutCallSite(callable $run): mixed
+{
+    try {
+        return $run();
+    } catch (TypeError $e) {
+        throw new TypeError(explode(', called in', $e->getMessage())[0]);
+    }
+}
+
 /** The out-of-order backing every order probe below starts from. */
 function d8Base(): array
 {
