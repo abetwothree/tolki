@@ -2983,10 +2983,11 @@ export class Collection<
 
         const results = new Map<string | number, unknown>();
         // A class check reads a property descriptor, so each reader is chosen once, not per item.
-        const readValue: (item: TValue) => unknown = this.useAsCallable(value)
+        // Arr.php::pluck tests for a closure itself, so an override of useAsCallable is not asked.
+        const readValue: (item: TValue) => unknown = useAsCallable(value)
             ? value
             : (item) => itemValue(item, value as PathKey);
-        const readKey: (item: TValue) => unknown = this.useAsCallable(key)
+        const readKey: (item: TValue) => unknown = useAsCallable(key)
             ? key
             : (item) => itemValue(item, key as PathKey);
 

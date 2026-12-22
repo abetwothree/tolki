@@ -4167,6 +4167,25 @@ describe("Data", () => {
     });
 
     describe("dataSearch", () => {
+        it.each([
+            ["a list", [{ a: 2 }, { a: 1 }]],
+            ["an object", { x: { a: 2 }, y: { a: 1 } }],
+        ])("checks a callback once per call on %s", (_backing, data) => {
+            // JS-only: a class check reads a property descriptor, which PHP's own check does not.
+            const checks: PropertyKey[] = [];
+            const none = new Proxy(() => false, {
+                getOwnPropertyDescriptor(target, property) {
+                    checks.push(property);
+
+                    return Reflect.getOwnPropertyDescriptor(target, property);
+                },
+            });
+
+            Reflect.apply(Data.dataSearch, undefined, [data, none]);
+
+            expect(checks).toEqual(["prototype"]);
+        });
+
         it("is object", () => {
             const obj = { a: 1, b: 2, c: 3 };
             const result = Data.dataSearch(obj, "2");

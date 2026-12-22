@@ -87,6 +87,22 @@ const isTwo = (value: unknown) => value === 2;
 const isOne = (value: unknown) => value === 1;
 const byA = (row: { a: number }) => row.a;
 
+/** Wrap a callback so each read of a property descriptor, which a class check makes, is recorded. */
+function counted<TArgs extends unknown[], TResult>(
+    callback: (...args: TArgs) => TResult,
+) {
+    const checks: PropertyKey[] = [];
+    const proxy = new Proxy(callback, {
+        getOwnPropertyDescriptor(target, property) {
+            checks.push(property);
+
+            return Reflect.getOwnPropertyDescriptor(target, property);
+        },
+    });
+
+    return { proxy, checks };
+}
+
 describe("contains", () => {
     // docs/php-parity/Collection/class-values.json, "contains-class-value"
     onEveryBacking(
@@ -905,30 +921,39 @@ describe("takeWhile", () => {
 
 describe("pluck", () => {
     // JS-only: Collection.php::pluck hands off to Arr.php::pluck, which tests `instanceof Closure` and never asks the
-    // collection, so only the port calls an override of useAsCallable.
+    // collection, so an override of useAsCallable changes nothing here.
     it.each([
         { backing: "a list", items: rows },
         { backing: "a keyed object", items: Object.fromEntries(keyed(rows)) },
         { backing: "a Map", items: new Map(keyed(rows)) },
-    ])("asks useAsCallable once per argument on $backing", ({ items }) => {
-        const asked: unknown[] = [];
-
-        class Counting extends Collection<unknown, string | number> {
+    ])("ignores an overridden useAsCallable on $backing", ({ items }) => {
+        class Refusing extends Collection<unknown, string | number> {
             protected override useAsCallable(
                 value: unknown,
             ): value is (...args: unknown[]) => unknown {
-                asked.push(value);
-
-                return super.useAsCallable(value);
+                return value === undefined;
             }
         }
 
         const read = (row: unknown) => (row as { a: number }).a;
-        const plucked = new Counting(items).pluck(read, "a");
+        const refusing = new Refusing(items);
 
-        expect(arrayOf(plucked)).toEqual({ 2: 2, 1: 1 });
-        expect(asked).toEqual([read, "a"]);
+        expect(arrayOf(refusing.pluck(read, "a"))).toEqual({ 2: 2, 1: 1 });
+        expect(arrayOf(refusing.pluck("a", read))).toEqual({ 2: 2, 1: 1 });
     });
+    // JS-only: a class check reads a property descriptor, which PHP's `instanceof Closure` does not.
+    it.each(backings)(
+        "checks each callback once per call on $backing",
+        ({ make }) => {
+            const value = counted((row: { a: number }) => row.a);
+            const key = counted((row: { a: number }) => `k${row.a}`);
+
+            call(make(rows), "pluck", value.proxy, key.proxy);
+
+            expect(value.checks).toEqual(["prototype"]);
+            expect(key.checks).toEqual(["prototype"]);
+        },
+    );
     // docs/php-parity/Collection/class-values.json, "pluck-class-key"
     onEveryBacking(
         "reads a class value path as missing",
@@ -1109,4 +1134,30 @@ describe("a class used as text or as a key", () => {
         expect(call(items, "value", key, "none")).toBe("none");
         expect(held(call(items, "whereIn", key, [1]))).toEqual([]);
     });
+});
+
+const asked: unknown[] = [];
+
+class Counting extends Collection<unknown, string | number> {
+    protected override useAsCallable(
+        value: unknown,
+    ): value is (...args: unknown[]) => unknown {
+        asked.push(value);
+
+        return super.useAsCallable(value);
+    }
+}
+
+// Collection.php and EnumeratesValues.php ask $this->useAsCallable() in each of these methods.
+it.each([
+    ["containsStrict", byA],
+    ["implode", byA],
+    ["random", () => 1],
+    ["where", byA],
+    ["sum", byA],
+])("asks an overridden useAsCallable in %s", (method, argument) => {
+    asked.length = 0;
+    call(new Counting([...rows]), method, argument);
+
+    expect(asked).toContain(argument);
 });

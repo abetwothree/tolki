@@ -10,6 +10,22 @@ const rows = [{ a: 2 }, { a: 1 }];
 /** `gh196Values()`: a list holding the class as a plain value. */
 const values = [1, Panel, 2];
 
+/** Wrap a callback so each read of a property descriptor, which a class check makes, is recorded. */
+function counted<TArgs extends unknown[], TResult>(
+    callback: (...args: TArgs) => TResult,
+) {
+    const checks: PropertyKey[] = [];
+    const proxy = new Proxy(callback, {
+        getOwnPropertyDescriptor(target, property) {
+            checks.push(property);
+
+            return Reflect.getOwnPropertyDescriptor(target, property);
+        },
+    });
+
+    return { proxy, checks };
+}
+
 describe("contains", () => {
     it("compares a class as a value", () => {
         // docs/php-parity/Collection/class-values.json, "contains-class-value"
@@ -61,6 +77,15 @@ describe("chunkBy", () => {
 });
 
 describe("keyBy", () => {
+    it("checks a callback once per call", () => {
+        // JS-only: a class check reads a property descriptor, which PHP's own check does not.
+        const key = counted((row: { a: number }) => row.a);
+
+        Reflect.apply(Arr.keyBy, undefined, [rows, key.proxy]);
+
+        expect(key.checks).toEqual(["prototype"]);
+    });
+
     it("reads a class as a path no row holds", () => {
         // docs/php-parity/Arr/class-values.json, "keyBy-class-key"
         expect(Reflect.apply(Arr.keyBy, undefined, [rows, Panel])).toEqual({
@@ -77,6 +102,17 @@ describe("keyBy", () => {
 });
 
 describe("pluck", () => {
+    it("checks each callback once per call", () => {
+        // JS-only: a class check reads a property descriptor, which PHP's `instanceof Closure` does not.
+        const value = counted((row: { a: number }) => row.a);
+        const key = counted((row: { a: number }) => `k${row.a}`);
+
+        Reflect.apply(Arr.pluck, undefined, [rows, value.proxy, key.proxy]);
+
+        expect(value.checks).toEqual(["prototype"]);
+        expect(key.checks).toEqual(["prototype"]);
+    });
+
     /** Rows holding the keys a class would turn into if it were read as text. */
     const named = [
         { a: 2, [String(Panel)]: "source", Panel: "name" },
