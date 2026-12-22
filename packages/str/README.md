@@ -3541,7 +3541,7 @@ of("Taylor")
 // => "Taylor Otwell"
 ```
 
-The value follows [PHP truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). `"0"`, `""`, `0`, `null`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
+The value follows [PHP truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). `"0"`, `""`, `0`, `null`, `undefined`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -3552,7 +3552,7 @@ of("Taylor")
 // => "Taylor Otwell"
 ```
 
-A `null` callback throws an `Error` with the message `Value of type null is not callable` when it would run. Laravel's one-argument `unless($value)` returns a proxy, which this port does not have, so that call throws in the same case.
+A `null` callback throws an `Error` with the message `Value of type null is not callable` when it would run. Laravel's one-argument `unless($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -3632,7 +3632,7 @@ of("Taylor")
 // => "Taylor Swift"
 ```
 
-The value follows [PHP truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). `"0"`, `""`, `0`, `null`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
+The value follows [PHP truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). `"0"`, `""`, `0`, `null`, `undefined`, `false` and an empty array, plain object, `Map` or `Set` are falsy. Any other object is truthy.
 
 ```javascript
 import { of } from "@tolki/str";
@@ -3643,7 +3643,7 @@ of("Taylor")
 // => "Taylor"
 ```
 
-A `null` callback throws an `Error` with the message `Value of type null is not callable` when it would run. Laravel's one-argument `when($value)` returns a proxy, which this port does not have, so that call throws in the same case.
+A `null` callback throws an `Error` with the message `Value of type null is not callable` when it would run. Laravel's one-argument `when($value)` returns a proxy, which this port does not have, so that call throws in the same case. TypeScript rejects the one-argument call, because the callback argument is required and may be `null`.
 
 ```javascript
 import { of } from "@tolki/str";

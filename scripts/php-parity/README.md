@@ -91,7 +91,9 @@ docs/php-parity/
   `array-union` (`+` on arrays).
 - A probe or loop that checks one property across several methods goes to a
   kebab-case idea file in that class's folder, such as
-  `Collection/item-order.php`. Use one only when no single method fits.
+  `Collection/item-order.php`. Use one only when no single method fits, or
+  when the method's transcript was captured at an older Laravel than the
+  checkout: put the new rows in a new idea file rather than regenerating it.
 - Every label one statement records goes to the same file; a loop is never
   split.
 - A file's name is the method's name exactly as Laravel spells it

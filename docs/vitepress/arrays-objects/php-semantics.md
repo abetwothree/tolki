@@ -233,11 +233,11 @@ values(
 
 ## Classes
 
-Laravel names a class by a string, such as `Panel::class`, and JavaScript passes the class itself. `@tolki/arr`, `@tolki/obj` and `@tolki/data` never call a class written with `class` where Laravel takes a class name.
+Laravel names a class by a string, such as `Panel::class`, and JavaScript passes the class itself. `@tolki/arr`, `@tolki/obj` and `@tolki/data` never call a class written with `class` where Laravel takes a class name. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
 
-As a value, the class is compared like any other value. A plain function or an arrow function is still a callback.
+As a value, the class is compared like any other value. A plain function or an arrow function is still a callback. The port matches the class itself, where PHP also matches a string of its name.
 
-<!-- docs/php-parity/Collection/class-values.json, "contains-class-value" -->
+<!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item" -->
 
 ::: code-group
 
@@ -270,10 +270,10 @@ dataContains([1, Panel], Panel);
 
 :::
 
-As a key path, a class finds nothing: `get` returns the default and `has` returns `false`. PHP looks up the class name, so it finds a key spelled like it. The port does not, because a minifier changes a class's name.
+When you read by key path, a class finds nothing: `get` returns the default and `has` returns `false`. PHP looks up the class name, so its `data_get()` and `data_has()` find a key spelled like it. The port does not, because a minifier changes a class's name.
 
 <!-- docs/php-parity/Arr/class-values.json, "get-class-key-default", "has-class-key" -->
-<!-- docs/php-parity/Helpers/class-values.json, "data_get-class-key-default", "data_has-class-key" -->
+<!-- docs/php-parity/Helpers/class-values.json, "data_get-class-key-default", "data_has-class-key", "data_get-class-key-matches-fqcn-key", "data_has-class-key-matches-fqcn-key" -->
 
 ::: code-group
 
@@ -314,6 +314,17 @@ dataHas({ Panel: 1 }, Panel);
 ```
 
 :::
+
+Other uses of a class differ from PHP, where a class name is a string. The `data` forms, such as `dataAdd`, behave the same way.
+
+- `add`, `set` and `push` throw a `TypeError` for a class or any function used as the key. PHP's `add` and `push` use the class name.
+- `except`, `forget` and, on rows, `select` throw a `TypeError` for a class, as PHP does for a closure used as an array key.
+- `join` throws an `Error` when the items it joins are classes.
+- `pluck` throws a `TypeError` when the key it reads is a class.
+- `flip` drops a class.
+- These use a class's source text, not its name: the key or key prefix in `prepend`, `dot`, `prependKeysWith`, `combine` and `keyBy`, the glue in `join`, and each class in a list passed to `toCssClasses` or `toCssStyles`.
+
+<!-- docs/php-parity/Arr/class-values.json, "add-class-key-twice", "push-class-key-twice" -->
 
 `Collection` follows the same value rule. Some of its methods differ for a class used as a key: see [Values](../collections/differences.md#values).
 
