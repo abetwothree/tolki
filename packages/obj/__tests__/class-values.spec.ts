@@ -271,3 +271,59 @@ describe("sortDesc", () => {
         ]);
     });
 });
+
+describe("a class used as text or as a key", () => {
+    const source = String(Panel);
+
+    // JS-only: PHP uses the class name in each row; this port does not, because a minifier renames classes.
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "flip-class-items"
+        ["flip", [{ x: Panel }], {}],
+        // docs/php-parity/Collection/class-values.json, "combine-class-items"
+        ["combine", [{ x: Panel }, { x: 1 }], { [source]: 1 }],
+        // docs/php-parity/Arr/class-values.json, "only-class-key-held"
+        ["only", [{ a: 1 }, Panel], {}],
+        // docs/php-parity/Arr/class-values.json, "pull-class-key-held"
+        ["pull", [{ a: 1 }, Panel, "none"], { value: "none", data: { a: 1 } }],
+        // docs/php-parity/Arr/class-values.json, "prepend-class-key"
+        ["prepend", [{ a: 2 }, 1, Panel], { [source]: 1, a: 2 }],
+        // docs/php-parity/Arr/class-values.json, "dot-class-prefix"
+        ["dot", [{ a: 2 }, Panel], { [`${source}a`]: 2 }],
+        // docs/php-parity/Arr/class-values.json, "prependKeysWith-class-prefix"
+        ["prependKeysWith", [{ a: 2 }, Panel], { [`${source}a`]: 2 }],
+        // docs/php-parity/Arr/class-values.json, "keyBy-class-value"
+        [
+            "keyBy",
+            [{ x: { c: Panel, a: 1 } }, "c"],
+            { [source]: { c: Panel, a: 1 } },
+        ],
+        // docs/php-parity/Arr/class-values.json, "join-class-glue"
+        ["join", [{ x: "a", y: "b" }, Panel], `a${source}b`],
+        // docs/php-parity/Arr/class-values.json, "toCssClasses-class-item"
+        ["toCssClasses", [{ 0: Panel }], source],
+        // docs/php-parity/Arr/class-values.json, "toCssStyles-class-item"
+        ["toCssStyles", [{ 0: Panel }], `${source};`],
+    ])("%s uses no class name", (method, args, expected) => {
+        expect(
+            Reflect.apply(Reflect.get(Obj, method), undefined, args),
+        ).toStrictEqual(expected);
+    });
+
+    // JS-only: PHP uses the class name as the key or the text in each row; the port throws instead.
+    it.each([
+        // docs/php-parity/Arr/class-values.json, "except-class-key-held"
+        ["except", [{ a: 1 }, Panel], TypeError],
+        // docs/php-parity/Arr/class-values.json, "forget-class-key-held"
+        ["forget", [{ a: 1 }, Panel], TypeError],
+        // docs/php-parity/Arr/class-values.json, "select-class-key-held"
+        ["select", [{ x: { a: 1 } }, Panel], TypeError],
+        // docs/php-parity/Arr/class-values.json, "pluck-class-value-as-key"
+        ["pluck", [{ x: { c: Panel, a: 1 } }, "a", "c"], TypeError],
+        // docs/php-parity/Arr/class-values.json, "join-class-items"
+        ["join", [{ x: Panel, y: Panel }, ","], Error],
+    ])("%s throws", (method, args, error) => {
+        expect(() =>
+            Reflect.apply(Reflect.get(Obj, method), undefined, args),
+        ).toThrow(error);
+    });
+});

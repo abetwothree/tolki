@@ -4855,7 +4855,7 @@ describe("Data", () => {
 
     describe("dataSet", () => {
         it("refuses a class key for a list and leaves it unchanged", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
             // because a minifier renames classes.
             class Panel {}
@@ -4870,7 +4870,7 @@ describe("Data", () => {
         });
 
         it("refuses a class key for an object and leaves it unchanged", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
             // because a minifier renames classes.
             class Panel {}

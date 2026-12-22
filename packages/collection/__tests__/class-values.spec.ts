@@ -1043,3 +1043,70 @@ describe.each(["filter", "first", "map"])("%s", (method) => {
         },
     );
 });
+
+describe("a class used as text or as a key", () => {
+    const source = String(Panel);
+    const heldKeys = { [source]: 1, a: 2 };
+    const classes = [Panel, Panel];
+    const rowsOfClasses = [{ c: Panel, a: 1 }];
+
+    // JS-only: PHP uses the class name in each row; this port does not, because a minifier renames classes.
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "flip-class-items"
+        ["flip", [Panel, "a"], [], { a: 1 }],
+        // docs/php-parity/Collection/class-values.json, "prepend-class-key"
+        ["prepend", { a: 2 }, [1, Panel], { [source]: 1, a: 2 }],
+        // docs/php-parity/Collection/class-values.json, "combine-class-items"
+        ["combine", [Panel], [[1]], { [source]: 1 }],
+        // docs/php-parity/Collection/class-values.json, "only-class-key-held"
+        ["only", heldKeys, [Panel], {}],
+    ])("%s uses no class name", (method, items, args, expected) => {
+        const result = call(collect(items as object), method, ...args);
+
+        expect(arrayOf(result)).toEqual(expected);
+    });
+
+    // JS-only: PHP uses the class name as the key or the text in each row; the port throws instead.
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "mode-class-items"
+        ["mode", classes, [], TypeError],
+        // docs/php-parity/Collection/class-values.json, "implode-class-items"
+        ["implode", classes, [","], Error],
+        ["join", classes, [","], Error],
+        // docs/php-parity/Collection/class-values.json, "groupBy-class-value"
+        ["groupBy", rowsOfClasses, ["c"], TypeError],
+        // docs/php-parity/Collection/class-values.json, "keyBy-class-value"
+        ["keyBy", rowsOfClasses, ["c"], "could not be converted to string"],
+        // docs/php-parity/Collection/class-values.json, "pluck-class-value-as-key"
+        ["pluck", rowsOfClasses, ["a", "c"], TypeError],
+        // docs/php-parity/Collection/class-values.json, "hasAny-class-key-held"
+        ["hasAny", heldKeys, [Panel], TypeError],
+        // docs/php-parity/Collection/class-values.json, "get-class-key-held"
+        ["get", heldKeys, [Panel], TypeError],
+        // docs/php-parity/Collection/class-values.json, "pull-class-key-held"
+        ["pull", heldKeys, [Panel], TypeError],
+        // docs/php-parity/Collection/class-values.json, "getOrPut-class-key-held"
+        ["getOrPut", heldKeys, [Panel, 9], TypeError],
+        // docs/php-parity/Collection/class-values.json, "except-class-key-held"
+        ["except", heldKeys, [Panel], TypeError],
+        // docs/php-parity/Collection/class-values.json, "forget-class-key-held"
+        ["forget", heldKeys, [Panel], TypeError],
+        // docs/php-parity/Collection/class-values.json, "put-class-key-held"
+        ["put", heldKeys, [Panel, 9], TypeError],
+        // docs/php-parity/Collection/class-values.json, "select-class-key-held"
+        ["select", [heldKeys], [Panel], TypeError],
+    ])("%s throws", (method, items, args, error) => {
+        const target = collect(items as object);
+
+        expect(() => call(target, method, ...args)).toThrow(error);
+    });
+
+    it("finds nothing where a function key spells a stored one", () => {
+        const key = () => 1;
+        const items = collect([{ [String(key)]: 1 }]);
+
+        // JS-only: PHP takes no function as a key path; the port finds nothing, as it does for a class.
+        expect(call(items, "value", key, "none")).toBe("none");
+        expect(held(call(items, "whereIn", key, [1]))).toEqual([]);
+    });
+});

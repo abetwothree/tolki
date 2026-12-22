@@ -1552,7 +1552,7 @@ describe("Path Functions", () => {
 
     describe("setMixed", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
             // because a minifier renames classes.
             class Panel {}
@@ -2201,7 +2201,7 @@ describe("Path Functions", () => {
 
     describe("setMixedImmutable", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
             // because a minifier renames classes.
             class Panel {}
@@ -2641,7 +2641,7 @@ describe("Path Functions", () => {
 
     describe("setObjectValue", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
             // because a minifier renames classes.
             class Panel {}
@@ -3739,5 +3739,40 @@ describe("Path Functions", () => {
                 expect(Path.getMixedValue(["a", "b"], "01")).toBeNull();
             });
         });
+    });
+});
+
+describe("a plain function key", () => {
+    const key = () => 1;
+    const data = { [String(key)]: 1 };
+    // A dot in the source text is read as a path into nested objects.
+    const dotted = () => 1.5;
+    const [head = "", tail = ""] = String(dotted).split(".");
+    const nested = { [head]: { [tail]: 1 } };
+
+    // docs/php-parity/Arr/class-values.json, "get-closure-key"
+    // JS-only: PHP throws for a closure key; the port finds nothing, as it does for a class.
+    it.each([
+        ["hasPath", [data, key], false],
+        ["getRaw", [data, key], { found: false }],
+        ["getNestedValue", [data, key], undefined],
+        ["getMixedValue", [nested, dotted, "none"], "none"],
+        ["hasMixed", [nested, dotted], false],
+        ["getObjectValue", [data, key, "none"], "none"],
+        ["hasObjectKey", [data, key], false],
+        ["readPluckPath", [data, key], null],
+    ])("%s finds nothing", (method, args, expected) => {
+        expect(Reflect.apply(Reflect.get(Path, method), null, args)).toEqual(
+            expected,
+        );
+    });
+
+    it("is refused as the key to write under", () => {
+        // docs/php-parity/Arr/class-values.json, "add-closure-key"
+        expect(() =>
+            Reflect.apply(Path.setObjectValue, null, [{}, key, 2]),
+        ).toThrow(
+            new TypeError("Cannot access offset of type Closure on array"),
+        );
     });
 });

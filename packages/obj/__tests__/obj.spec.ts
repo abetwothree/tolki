@@ -3135,6 +3135,17 @@ describe("Obj", () => {
             );
         });
 
+        it("gets the default for a function key", () => {
+            // docs/php-parity/Arr/class-values.json, "get-closure-key"
+            // JS-only: PHP throws for a closure key; the port gives the default, as it does for a class.
+            const key = () => 1;
+            const data = { [String(key)]: 1 };
+
+            expect(Reflect.apply(Obj.get, null, [data, key, "none"])).toBe(
+                "none",
+            );
+        });
+
         it("should get simple values", () => {
             const obj = { name: "John", age: 30 };
             expect(Obj.get(obj, "name")).toBe("John");
@@ -4156,7 +4167,7 @@ describe("Obj", () => {
 
     describe("set", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
             // because a minifier renames classes.
             class Panel {}
@@ -4167,6 +4178,15 @@ describe("Obj", () => {
                 new TypeError("Cannot access offset of type Closure on array"),
             );
             expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+        });
+
+        it("gives an empty object for a class key on non-accessible data", () => {
+            // JS-only: a Date stands for no PHP array, so nothing is written and the class key is not refused.
+            class Panel {}
+
+            expect(
+                Reflect.apply(Obj.set, null, [new Date(), Panel, 2]),
+            ).toStrictEqual({});
         });
 
         it("writes a number key mid-path as PHP stores it", () => {

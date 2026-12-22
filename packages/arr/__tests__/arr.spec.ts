@@ -2645,7 +2645,7 @@ describe("Arr", () => {
 
     describe("set", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
             // because a minifier renames classes.
             class Panel {}

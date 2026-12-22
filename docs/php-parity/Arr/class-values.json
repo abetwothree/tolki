@@ -225,6 +225,18 @@
                     "a": 2
                 }
             ]
+        },
+        {
+            "label": "add-closure-key",
+            "php": "Arr::add([], fn () => 1, 2)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "get-closure-key",
+            "php": "Arr::get(gh196Rows(), fn () => 1)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
         }
     ]
 }

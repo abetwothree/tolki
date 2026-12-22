@@ -59,5 +59,7 @@ probe('pull-class-key-held', '$a = [Gh196Panel::class => 1, \'a\' => 2]; [Arr::p
     $a = [Gh196Panel::class => 1, 'a' => 2];
     return [Arr::pull($a, Gh196Panel::class, 'default'), $a];
 });
+probe('add-closure-key', 'Arr::add([], fn () => 1, 2)', fn () => withoutCallSite(fn () => Arr::add([], fn () => 1, 2)));
+probe('get-closure-key', 'Arr::get(gh196Rows(), fn () => 1)', fn () => withoutCallSite(fn () => Arr::get(gh196Rows(), fn () => 1)));
 
 emit();
