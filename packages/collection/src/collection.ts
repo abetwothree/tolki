@@ -1417,14 +1417,9 @@ export class Collection<
             );
         }
 
-        // dataContains would call a function the override refused, so that one is compared in a callback.
-        const needle = isFunction(key)
-            ? (item: TValue) => strictEqual(item, key)
-            : key;
-
         // Routes through dataContains's strict flag rather than `===`, so an array or plain
         // object key matches by value, the way PHP's `in_array($key, $items, true)` does.
-        return dataContains(this.items, needle, true);
+        return dataContains(this.items, this.needleFor(key, true), true);
     }
 
     /**
@@ -8996,8 +8991,18 @@ function itemValue(item: unknown, path: ItemPath): unknown {
  * @returns The callback itself, or a callback that reads the path
  */
 function itemReader(path: ItemPath): (...args: unknown[]) => unknown {
-    // A class check reads a property descriptor, so the reader is chosen once, not per item.
-    return useAsCallable(path) ? path : (item) => itemValue(item, path);
+    // The class check and the path split run once here, not per item.
+    if (useAsCallable(path)) {
+        return path;
+    }
+
+    if (isFunction(path)) {
+        return () => null;
+    }
+
+    const segments = pathSegments(path as PathKey | readonly PathKey[]);
+
+    return (item) => resolvePluckPath(item, segments);
 }
 
 /**
