@@ -2,13 +2,8 @@ import type { PathKey, SortSpec } from "@tolki/types";
 
 import { phpIntCast } from "./cast.js";
 import { compareValues } from "./equality.js";
-import {
-    isArray,
-    isBoolean,
-    isFunction,
-    isNumber,
-    isUndefined,
-} from "./guards.js";
+import { isArray, isBoolean, isNumber, isUndefined } from "./guards.js";
+import { useAsCallable } from "./reflect.js";
 
 /**
  * Reads the value a sort descriptor's key names on one item.
@@ -73,12 +68,12 @@ export function createSortSpecComparator(resolve: SortValueResolver) {
  * Determine whether a sort descriptor is a comparator of two items, which PHP's is_callable() tells from a key path.
  *
  * @param spec - The descriptor, or the first entry of one
- * @returns True for a function, which the sort reads as a comparator answering a number or a bool
+ * @returns True for a function but no `class`, which the sort reads as a comparator answering a number or a bool
  */
 function isComparator<TValue>(
     spec: unknown,
 ): spec is (a: TValue, b: TValue) => number | boolean {
-    return isFunction(spec);
+    return useAsCallable(spec);
 }
 
 /**

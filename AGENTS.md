@@ -195,6 +195,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `isObject(variable)` - checks if the variable is a non-null non-array object
   - `countableCount(variable)` - PHP's `count()` of an object with a callable `count()` (the JavaScript reading of a `Countable`), read once; undefined otherwise
   - `isClassConstructor(variable)` - checks if the variable is a class written with the `class` keyword (one from another realm too); a function, an arrow, a bound class and a built-in such as `Map` are not
+  - `useAsCallable(variable)` - checks whether Laravel would call the value (`EnumeratesValues::useAsCallable`): a function that is not a class written with `class`; use it wherever Laravel calls `useAsCallable`
   - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array, Map, Set or plain object); undefined otherwise
   - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `Object.prototype` or `null`; an array, a class instance and a built-in such as `Date` or `Map` are not
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not

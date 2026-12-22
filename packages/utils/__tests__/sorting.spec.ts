@@ -1,6 +1,6 @@
 import type { PathKey, SortSpec } from "@tolki/types";
 import { createSortSpecComparator, phpSortComparator } from "@tolki/utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 type Row = { age: number };
 
@@ -39,6 +39,33 @@ describe("createSortSpecComparator", () => {
 
         expect(comparator({ age: 2 }, { age: 10 })).toBe(-1);
         expect(seen).toEqual(["age", "age"]);
+    });
+
+    it("reads a class in a spec as a key path", () => {
+        class Panel {}
+
+        const resolve = vi.fn(
+            (item: unknown, _key: PathKey) => (item as Row).age,
+        );
+        const sortSpec = createSortSpecComparator(resolve);
+        // A class is no PathKey to the types, but PHP's class name is one.
+        const key = Panel as unknown as PathKey;
+
+        // docs/php-parity/Collection/class-values.json, "sortBy-class-key-list"
+        for (const [spec, answer] of [
+            [[key, "desc"], 1],
+            [key, -1],
+        ] as [SortSpec<Row>, number][]) {
+            resolve.mockClear();
+
+            expect(sortSpec<Row>(spec, false)({ age: 1 }, { age: 2 })).toBe(
+                answer,
+            );
+            expect(resolve.mock.calls).toEqual([
+                [{ age: 1 }, Panel],
+                [{ age: 2 }, Panel],
+            ]);
+        }
     });
 
     it("treats true, 'asc', 'Ascending' and an omitted direction as ascending", () => {

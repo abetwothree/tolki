@@ -38,6 +38,24 @@ export function typeOf(v: unknown): string {
 }
 
 /**
+ * Determine if the given value is callable, but not a string.
+ *
+ * @param value - The value to test
+ * @returns True for a function that is not a `class`, which the sites Laravel guards with `useAsCallable` may call
+ *
+ * @example
+ * useAsCallable(() => 1); -> true
+ * useAsCallable("strlen"); -> false
+ * useAsCallable(class {}); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function useAsCallable<T extends (...args: unknown[]) => unknown>(
+    value: unknown,
+): value is T {
+    return isFunction(value) && !isClassConstructor(value);
+}
+
+/**
  * Resolve a default value: call a function and return its result, but return a `class` or any other value as is.
  *
  * @param defaultValue - The default value or lazy function
