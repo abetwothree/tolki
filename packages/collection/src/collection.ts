@@ -145,6 +145,7 @@ import {
     toPhpKeyString,
     typeOf,
     UnexpectedValueException,
+    useAsCallable,
     value as resolveValue,
 } from "@tolki/utils";
 
@@ -1356,10 +1357,8 @@ export class Collection<
         const [key] = args;
 
         if (args.length < 2) {
-            if (isFunction(key)) {
-                const callback = key as (value: TValue, index: TKey) => unknown;
-
-                return dataContains(this.items, callback);
+            if (this.useAsCallable(key)) {
+                return dataContains(this.items, key);
             }
 
             return dataContains(this.items, key as TValue);
@@ -1407,15 +1406,12 @@ export class Collection<
             });
         }
 
-        if (isFunction(key)) {
+        if (this.useAsCallable(key)) {
             // `array_any` counts a match holding null, so only an absent item may equal the placeholder.
             const placeholder = Symbol("containsStrict");
 
             return (
-                this.first<typeof placeholder>(
-                    key as (value: TValue, index: TKey) => unknown,
-                    placeholder,
-                ) !== placeholder
+                this.first<typeof placeholder>(key, placeholder) !== placeholder
             );
         }
 
@@ -2524,7 +2520,7 @@ export class Collection<
         const joinItems = (items: unknown[], separator: string | null) =>
             items.map(phpStringCast).join(separator ?? "");
 
-        if (isFunction(value)) {
+        if (this.useAsCallable(value)) {
             const ordered = this.orderedEntries();
 
             // `map` answers from the plain object, which re-sorts integer keys ascending;
@@ -2540,7 +2536,7 @@ export class Collection<
         const first = this.first();
 
         if (isArray(first) || (isObject(first) && !joinsAsString(first))) {
-            // The cast re-narrows what isFunction left: its constraint takes unknown[], so it subtracts nothing.
+            // The cast re-narrows what useAsCallable left: its constraint takes unknown[], so it subtracts nothing.
             return joinItems(
                 this.orderedValues().map((item) =>
                     itemValue(item, value as PathKey),
@@ -2990,10 +2986,10 @@ export class Collection<
         const results = new Map<string | number, unknown>();
 
         for (const item of this.orderedValues()) {
-            const pluckedValue = isFunction(value)
+            const pluckedValue = this.useAsCallable(value)
                 ? value(item)
                 : itemValue(item, value as PathKey);
-            const pluckedKey = isFunction(key)
+            const pluckedKey = this.useAsCallable(key)
                 ? key(item)
                 : itemValue(item, key as PathKey);
 
@@ -3874,7 +3870,9 @@ export class Collection<
 
         const picked = dataRandom(
             this.items,
-            isFunction(count) ? (count(this) as number) : (count as number),
+            this.useAsCallable(count)
+                ? (count(this) as number)
+                : (count as number),
             preserveKeys,
         ) as DataItems<TValue, TKey | number>;
 
@@ -7098,12 +7096,7 @@ export class Collection<
 
         return this.filter((value: TValue, key: TKey) => {
             if (useAsCallable) {
-                return isPhpFalsy(
-                    (callback as (value: TValue, key: TKey) => unknown)(
-                        value,
-                        key,
-                    ),
-                );
+                return isPhpFalsy(callback(value, key));
             }
 
             return !looseEqual(value, callback);
@@ -7349,8 +7342,10 @@ export class Collection<
      * @param value - The value to check
      * @returns True if the value is callable, false otherwise
      */
-    protected useAsCallable(value: unknown) {
-        return isFunction(value);
+    protected useAsCallable<T extends (...args: unknown[]) => unknown>(
+        value: unknown,
+    ): value is T {
+        return useAsCallable(value);
     }
 
     /**
@@ -7377,7 +7372,7 @@ export class Collection<
     protected valueRetriever<TArgs, TReturn>(
         value: PathKey | ((...args: TArgs[]) => TReturn),
     ) {
-        if (isFunction(value)) {
+        if (this.useAsCallable(value)) {
             return value;
         }
 
@@ -8974,10 +8969,15 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
  * Read the value an item holds at a path, the way PHP's `data_get` does.
  *
  * @param item - The item to read
- * @param path - A dot-separated path or its segments; null reads the item itself
+ * @param path - A dot-separated path or its segments; null reads the item itself, and a class finds nothing
  * @returns The value at the path, or null when the item holds none there
  */
 function itemValue(item: unknown, path: PathKey | readonly PathKey[]): unknown {
+    // A class is a key no item holds; read as text, it would match a key spelling its source.
+    if (isFunction(path)) {
+        return null;
+    }
+
     return resolvePluckPath(item, pathSegments(path));
 }
 
@@ -8985,10 +8985,14 @@ function itemValue(item: unknown, path: PathKey | readonly PathKey[]): unknown {
  * Determine whether an item holds a value at a path, the way PHP's `data_has` does.
  *
  * @param item - The item to check
- * @param path - A dot-separated path or its segments; null names no path, which no item holds
+ * @param path - A dot-separated path or its segments; null or a class names no path, which no item holds
  * @returns True when the item holds a value at the path, null included
  */
 function itemHas(item: unknown, path: PathKey | readonly PathKey[]): boolean {
+    if (isFunction(path)) {
+        return false;
+    }
+
     return hasPluckPath(item, pathSegments(path));
 }
 

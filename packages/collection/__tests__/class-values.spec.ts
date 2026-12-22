@@ -1,0 +1,988 @@
+import { collect, Collection } from "@tolki/collection";
+import {
+    InvalidArgumentException,
+    ItemNotFoundException,
+    MultipleItemsFoundException,
+} from "@tolki/utils";
+import { describe, expect, it } from "vitest";
+
+class Panel {}
+
+/** `gh196Rows()`: rows that hold no key named after the class. */
+const rows = [{ a: 2 }, { a: 1 }];
+
+/** `gh196Values()`: a list holding the class as a plain value. */
+const values = [1, Panel, 2];
+
+/** Rows in ascending order, which a descending sort by `a` would swap. */
+const ascending = [{ a: 1 }, { a: 2 }];
+
+/** The class at both ends, which skipWhile and takeWhile tell apart. */
+const ends = [Panel, 1, Panel];
+
+/** Two equal rows and one other, so a control has one answer to find. */
+const repeated = [{ a: 1 }, { a: 1 }, { a: 2 }];
+
+const keyed = (items: readonly unknown[]): [string, unknown][] =>
+    items.map((item, index) => [`k${index}`, item]);
+
+/** Each backing, with the key it gives the item at a transcript index. */
+const backings = [
+    {
+        backing: "a list",
+        make: (items: readonly unknown[]) => collect([...items]),
+        keyAt: (index: number): number | string => index,
+    },
+    {
+        backing: "a keyed object",
+        make: (items: readonly unknown[]) =>
+            collect(Object.fromEntries(keyed(items))),
+        keyAt: (index: number): number | string => `k${index}`,
+    },
+    {
+        backing: "a Map",
+        make: (items: readonly unknown[]) => collect(new Map(keyed(items))),
+        keyAt: (index: number): number | string => `k${index}`,
+    },
+];
+
+/** Call a method through `Reflect.apply`, since the types reject a class at most of these sites. */
+function call(target: object, method: string, ...args: unknown[]): unknown {
+    return Reflect.apply(Reflect.get(target, method), target, args);
+}
+
+/** The values a returned collection or one of its parts holds, in order; the keys differ by backing. */
+function held(result: unknown): unknown[] {
+    return Object.values(
+        (result instanceof Collection ? result.toArray() : result) as object,
+    );
+}
+
+/** The values of each part of a partition or a chunking. */
+function parts(result: unknown): unknown[][] {
+    return held(result).map(held);
+}
+
+/** A returned collection as `toArray()` gives it, for results keyed by what the method computed. */
+function arrayOf(result: unknown): unknown {
+    return (result as Collection<unknown>).toArray();
+}
+
+/** Run one method on every backing of the same items and pin what it answers. */
+function onEveryBacking(
+    title: string,
+    items: readonly unknown[],
+    answer: (
+        collection: object,
+        keyAt: (index: number) => number | string,
+    ) => unknown,
+    expected: unknown,
+): void {
+    it.each(backings)(`${title} on $backing`, ({ make, keyAt }) => {
+        expect(answer(make(items), keyAt)).toStrictEqual(expected);
+    });
+}
+
+const isTwo = (value: unknown) => value === 2;
+const isOne = (value: unknown) => value === 1;
+const byA = (row: { a: number }) => row.a;
+
+describe("contains", () => {
+    // docs/php-parity/Collection/class-values.json, "contains-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => call(c, "contains", Panel),
+        true,
+    );
+    // docs/php-parity/Collection/class-values.json, "contains-class-key-operator"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => call(c, "contains", Panel, 1),
+        false,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "contains", isTwo),
+        true,
+    );
+});
+
+describe("doesntContain", () => {
+    // docs/php-parity/Collection/class-values.json, "doesntContain-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => call(c, "doesntContain", Panel),
+        false,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "doesntContain", isTwo),
+        false,
+    );
+});
+
+describe("some", () => {
+    // docs/php-parity/Collection/class-values.json, "some-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => call(c, "some", Panel),
+        true,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "some", isTwo),
+        true,
+    );
+});
+
+describe("containsStrict", () => {
+    // docs/php-parity/Collection/class-values.json, "containsStrict-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => call(c, "containsStrict", Panel),
+        true,
+    );
+    // docs/php-parity/Collection/class-values.json, "containsStrict-class-key-value"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => call(c, "containsStrict", Panel, 1),
+        false,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "containsStrict", isTwo),
+        true,
+    );
+});
+
+describe("doesntContainStrict", () => {
+    // docs/php-parity/Collection/class-values.json, "doesntContainStrict-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => call(c, "doesntContainStrict", Panel),
+        false,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "doesntContainStrict", isTwo),
+        false,
+    );
+});
+
+describe("where", () => {
+    // docs/php-parity/Collection/class-values.json, "where-class-key"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => held(call(c, "where", Panel, 1)),
+        [],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => held(call(c, "where", (row: { a: number }) => row.a === 1)),
+        [{ a: 1 }],
+    );
+
+    it("finds nothing even where a key is spelled like the class", () => {
+        const named = [...rows, { [String(Panel)]: 1 }, { Panel: 1 }];
+
+        for (const { make } of backings) {
+            // JS-only: PHP keeps the row keyed by the class name, "where-class-key-matches-fqcn-key"; a minifier
+            // changes what a JS class spells, so the port reads a class key as a path no data holds.
+            expect(held(call(make(named), "where", Panel, 1))).toStrictEqual(
+                [],
+            );
+        }
+    });
+});
+
+describe("whereStrict", () => {
+    // docs/php-parity/Collection/class-values.json, "whereStrict-class-key"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => held(call(c, "whereStrict", Panel, 1)),
+        [],
+    );
+});
+
+describe("whereNull", () => {
+    // docs/php-parity/Collection/class-values.json, "whereNull-class-key"
+    onEveryBacking(
+        "keeps every row, as none holds the path",
+        rows,
+        (c) => held(call(c, "whereNull", Panel)),
+        rows,
+    );
+});
+
+describe("whereNotNull", () => {
+    // docs/php-parity/Collection/class-values.json, "whereNotNull-class-key"
+    onEveryBacking(
+        "drops every row, as none holds the path",
+        rows,
+        (c) => held(call(c, "whereNotNull", Panel)),
+        [],
+    );
+});
+
+describe("whereBetween", () => {
+    // docs/php-parity/Collection/class-values.json, "whereBetween-class-key"
+    onEveryBacking(
+        "compares the null a missing path reads",
+        rows,
+        (c) => held(call(c, "whereBetween", Panel, [0, 3])),
+        rows,
+    );
+});
+
+describe("whereNotBetween", () => {
+    // docs/php-parity/Collection/class-values.json, "whereNotBetween-class-key"
+    onEveryBacking(
+        "compares the null a missing path reads",
+        rows,
+        (c) => held(call(c, "whereNotBetween", Panel, [0, 3])),
+        [],
+    );
+});
+
+describe("whereIn", () => {
+    // docs/php-parity/Collection/class-values.json, "whereIn-class-key"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => held(call(c, "whereIn", Panel, [1])),
+        [],
+    );
+});
+
+describe("whereInStrict", () => {
+    // docs/php-parity/Collection/class-values.json, "whereInStrict-class-key"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => held(call(c, "whereInStrict", Panel, [1])),
+        [],
+    );
+});
+
+describe("whereNotIn", () => {
+    // docs/php-parity/Collection/class-values.json, "whereNotIn-class-key"
+    onEveryBacking(
+        "keeps every row, as none holds the path",
+        rows,
+        (c) => held(call(c, "whereNotIn", Panel, [1])),
+        rows,
+    );
+});
+
+describe("whereNotInStrict", () => {
+    // docs/php-parity/Collection/class-values.json, "whereNotInStrict-class-key"
+    onEveryBacking(
+        "keeps every row, as none holds the path",
+        rows,
+        (c) => held(call(c, "whereNotInStrict", Panel, [1])),
+        rows,
+    );
+});
+
+describe("firstWhere", () => {
+    // docs/php-parity/Collection/class-values.json, "firstWhere-class-key"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => call(c, "firstWhere", Panel, 1),
+        null,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => call(c, "firstWhere", (row: { a: number }) => row.a === 1),
+        { a: 1 },
+    );
+});
+
+describe("every", () => {
+    // docs/php-parity/Collection/class-values.json, "every-class-key-value"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => call(c, "every", Panel, 1),
+        false,
+    );
+    // docs/php-parity/Collection/class-values.json, "every-class-key"
+    onEveryBacking(
+        "reads a lone class as a path no row holds",
+        rows,
+        (c) => call(c, "every", Panel),
+        false,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => call(c, "every", byA),
+        true,
+    );
+});
+
+describe("partition", () => {
+    // docs/php-parity/Collection/class-values.json, "partition-class-key-value"
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => parts(call(c, "partition", Panel, 1)),
+        [[], rows],
+    );
+    // docs/php-parity/Collection/class-values.json, "partition-class-key"
+    onEveryBacking(
+        "reads a lone class as a path no row holds",
+        rows,
+        (c) => parts(call(c, "partition", Panel)),
+        [[], rows],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => parts(call(c, "partition", isTwo)),
+        [[2], [1, Panel]],
+    );
+});
+
+describe("firstOrFail", () => {
+    onEveryBacking(
+        "reads a class key as a path no row holds",
+        rows,
+        (c) => {
+            // docs/php-parity/Collection/class-values.json, "firstOrFail-class-key-value"
+            expect(() => call(c, "firstOrFail", Panel, 1)).toThrow(
+                ItemNotFoundException,
+            );
+
+            return true;
+        },
+        true,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "firstOrFail", isTwo),
+        2,
+    );
+});
+
+describe("sole", () => {
+    onEveryBacking(
+        "reads a class key as a path every row lacks",
+        rows,
+        (c) => {
+            const run = () => call(c, "sole", Panel, null);
+
+            // docs/php-parity/Collection/class-values.json, "sole-class-key-value"
+            expect(run).toThrow(MultipleItemsFoundException);
+            expect(run).toThrow("2 items were found.");
+
+            return true;
+        },
+        true,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "sole", isTwo),
+        2,
+    );
+});
+
+describe("hasSole", () => {
+    // docs/php-parity/Collection/class-values.json, "hasSole-class-key-value"
+    onEveryBacking(
+        "reads a class key as a path every row lacks",
+        rows,
+        (c) => call(c, "hasSole", Panel, null),
+        false,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "hasSole", isTwo),
+        true,
+    );
+});
+
+describe("hasMany", () => {
+    // docs/php-parity/Collection/class-values.json, "hasMany-class-key-value"
+    onEveryBacking(
+        "reads a class key as a path every row lacks",
+        rows,
+        (c) => call(c, "hasMany", Panel, null),
+        true,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "hasMany", isTwo),
+        false,
+    );
+});
+
+describe("search", () => {
+    // docs/php-parity/Collection/class-values.json, "search-class-value"
+    it.each(backings)(
+        "compares a class as a value on $backing",
+        ({ make, keyAt }) => {
+            expect(call(make(values), "search", Panel)).toBe(keyAt(1));
+        },
+    );
+    it.each(backings)("still calls an arrow on $backing", ({ make, keyAt }) => {
+        expect(call(make(values), "search", isTwo)).toBe(keyAt(2));
+    });
+});
+
+describe("before", () => {
+    // docs/php-parity/Collection/class-values.json, "before-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => call(c, "before", Panel),
+        1,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "before", isTwo),
+        Panel,
+    );
+});
+
+describe("after", () => {
+    // docs/php-parity/Collection/class-values.json, "after-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => call(c, "after", Panel),
+        2,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => call(c, "after", isOne),
+        Panel,
+    );
+});
+
+describe("reject", () => {
+    // docs/php-parity/Collection/class-values.json, "reject-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => held(call(c, "reject", Panel)),
+        [1, 2],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => held(call(c, "reject", isTwo)),
+        [1, Panel],
+    );
+});
+
+describe("random", () => {
+    onEveryBacking(
+        "throws for a class count, naming the class",
+        rows,
+        (c) => {
+            const run = () => call(c, "random", Panel);
+
+            // docs/php-parity/Collection/class-values.json, "random-class-count"
+            expect(run).toThrow(InvalidArgumentException);
+            expect(run).toThrow(
+                "You requested Panel items, but there are only 2 items available.",
+            );
+
+            return true;
+        },
+        true,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        [7, 7],
+        (c) => held(call(c, "random", () => 2)),
+        [7, 7],
+    );
+});
+
+describe("implode", () => {
+    // docs/php-parity/Collection/class-values.json, "implode-class-key"
+    onEveryBacking(
+        "reads a class as a path no row holds",
+        rows,
+        (c) => call(c, "implode", Panel),
+        "",
+    );
+    // JS-only: PHP glues with the class name, "implode-class-glue"; a JS class turns into its source text.
+    onEveryBacking(
+        "glues with a class as JavaScript spells it",
+        ["a", "b"],
+        (c) => call(c, "implode", Panel),
+        `a${String(Panel)}b`,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => call(c, "implode", byA, ","),
+        "2,1",
+    );
+});
+
+describe("join", () => {
+    // JS-only: PHP glues with the class name, "join-class-glue"; a JS class turns into its source text.
+    onEveryBacking(
+        "glues with a class as JavaScript spells it",
+        ["a", "b"],
+        (c) => call(c, "join", Panel),
+        `a${String(Panel)}b`,
+    );
+});
+
+describe("groupBy", () => {
+    // docs/php-parity/Collection/class-values.json, "groupBy-class-key"
+    onEveryBacking(
+        "groups every row under the missing key",
+        rows,
+        (c) => arrayOf(call(c, "groupBy", Panel)),
+        { "": rows },
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => arrayOf(call(c, "groupBy", byA)),
+        { 2: [{ a: 2 }], 1: [{ a: 1 }] },
+    );
+});
+
+describe("keyBy", () => {
+    // docs/php-parity/Collection/class-values.json, "keyBy-class-key"
+    onEveryBacking(
+        "keys every row by the missing key",
+        rows,
+        (c) => arrayOf(call(c, "keyBy", Panel)),
+        { "": { a: 1 } },
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => arrayOf(call(c, "keyBy", byA)),
+        { 2: { a: 2 }, 1: { a: 1 } },
+    );
+});
+
+describe("unique", () => {
+    // docs/php-parity/Collection/class-values.json, "unique-class-key"
+    onEveryBacking(
+        "finds every row alike",
+        rows,
+        (c) => held(call(c, "unique", Panel)),
+        [{ a: 2 }],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => held(call(c, "unique", byA)),
+        rows,
+    );
+});
+
+describe("uniqueStrict", () => {
+    // docs/php-parity/Collection/class-values.json, "uniqueStrict-class-key"
+    onEveryBacking(
+        "finds every row alike",
+        rows,
+        (c) => held(call(c, "uniqueStrict", Panel)),
+        [{ a: 2 }],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => held(call(c, "uniqueStrict", byA)),
+        rows,
+    );
+});
+
+describe("duplicates", () => {
+    // docs/php-parity/Collection/class-values.json, "duplicates-class-key"
+    onEveryBacking(
+        "finds the null a missing path reads twice",
+        rows,
+        (c) => held(call(c, "duplicates", Panel)),
+        [null],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        repeated,
+        (c) => held(call(c, "duplicates", byA)),
+        [1],
+    );
+});
+
+describe("duplicatesStrict", () => {
+    // docs/php-parity/Collection/class-values.json, "duplicatesStrict-class-key"
+    onEveryBacking(
+        "finds the null a missing path reads twice",
+        rows,
+        (c) => held(call(c, "duplicatesStrict", Panel)),
+        [null],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        repeated,
+        (c) => held(call(c, "duplicatesStrict", byA)),
+        [1],
+    );
+});
+
+describe("sum", () => {
+    // docs/php-parity/Collection/class-values.json, "sum-class-key"
+    onEveryBacking("sums nothing", rows, (c) => call(c, "sum", Panel), 0);
+    onEveryBacking("still calls an arrow", rows, (c) => call(c, "sum", byA), 3);
+});
+
+describe("avg", () => {
+    // docs/php-parity/Collection/class-values.json, "avg-class-key"
+    onEveryBacking(
+        "averages nothing",
+        rows,
+        (c) => call(c, "avg", Panel),
+        null,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => call(c, "avg", byA),
+        1.5,
+    );
+});
+
+describe("average", () => {
+    // docs/php-parity/Collection/class-values.json, "average-class-key"
+    onEveryBacking(
+        "averages nothing",
+        rows,
+        (c) => call(c, "average", Panel),
+        null,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => call(c, "average", byA),
+        1.5,
+    );
+});
+
+describe("min", () => {
+    // docs/php-parity/Collection/class-values.json, "min-class-key"
+    onEveryBacking("finds no value", rows, (c) => call(c, "min", Panel), null);
+    onEveryBacking("still calls an arrow", rows, (c) => call(c, "min", byA), 1);
+});
+
+describe("max", () => {
+    // docs/php-parity/Collection/class-values.json, "max-class-key"
+    onEveryBacking("finds no value", rows, (c) => call(c, "max", Panel), null);
+    onEveryBacking("still calls an arrow", rows, (c) => call(c, "max", byA), 2);
+});
+
+describe("countBy", () => {
+    // docs/php-parity/Collection/class-values.json, "countBy-class-key"
+    onEveryBacking(
+        "counts every row under the missing key",
+        rows,
+        (c) => arrayOf(call(c, "countBy", Panel)),
+        { "": 2 },
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => arrayOf(call(c, "countBy", byA)),
+        { 2: 1, 1: 1 },
+    );
+    onEveryBacking(
+        "rejects a class item as a key",
+        [Panel, Panel],
+        (c) => {
+            // JS-only: PHP counts the class name, "countBy-class-items"; a JS class is no array key.
+            expect(() => call(c, "countBy")).toThrow(
+                new TypeError(
+                    "Cannot access offset of type Closure in isset or empty",
+                ),
+            );
+
+            return true;
+        },
+        true,
+    );
+});
+
+describe("sortBy", () => {
+    // docs/php-parity/Collection/class-values.json, "sortBy-class-key"
+    onEveryBacking(
+        "keeps the order",
+        rows,
+        (c) => held(call(c, "sortBy", Panel)),
+        rows,
+    );
+    // docs/php-parity/Collection/class-values.json, "sortBy-class-key-list"
+    onEveryBacking(
+        "keeps the order for a class in a spec list",
+        ascending,
+        (c) => held(call(c, "sortBy", [[Panel, "desc"]])),
+        ascending,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => held(call(c, "sortBy", byA)),
+        ascending,
+    );
+    onEveryBacking(
+        "still calls a comparator in a list",
+        rows,
+        (c) =>
+            held(
+                call(c, "sortBy", [
+                    (a: { a: number }, b: { a: number }) => a.a - b.a,
+                ]),
+            ),
+        ascending,
+    );
+});
+
+describe("sortByDesc", () => {
+    // docs/php-parity/Collection/class-values.json, "sortByDesc-class-key"
+    onEveryBacking(
+        "keeps the order",
+        ascending,
+        (c) => held(call(c, "sortByDesc", Panel)),
+        ascending,
+    );
+    // docs/php-parity/Collection/class-values.json, "sortByDesc-class-key-list"
+    onEveryBacking(
+        "keeps the order for a class in a spec list",
+        ascending,
+        (c) => held(call(c, "sortByDesc", [Panel])),
+        ascending,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        ascending,
+        (c) => held(call(c, "sortByDesc", byA)),
+        rows,
+    );
+});
+
+describe("chunkBy", () => {
+    // docs/php-parity/Collection/class-values.json, "chunkBy-class-key"
+    onEveryBacking(
+        "puts every row in one chunk",
+        rows,
+        (c) => parts(call(c, "chunkBy", Panel)),
+        [rows],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => parts(call(c, "chunkBy", byA)),
+        [[{ a: 2 }], [{ a: 1 }]],
+    );
+});
+
+describe("skipUntil", () => {
+    // docs/php-parity/Collection/class-values.json, "skipUntil-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => held(call(c, "skipUntil", Panel)),
+        [Panel, 2],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => held(call(c, "skipUntil", isTwo)),
+        [2],
+    );
+});
+
+describe("skipWhile", () => {
+    // docs/php-parity/Collection/class-values.json, "skipWhile-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        ends,
+        (c) => held(call(c, "skipWhile", Panel)),
+        [1, Panel],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => held(call(c, "skipWhile", isOne)),
+        [Panel, 2],
+    );
+});
+
+describe("takeUntil", () => {
+    // docs/php-parity/Collection/class-values.json, "takeUntil-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        values,
+        (c) => held(call(c, "takeUntil", Panel)),
+        [1],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => held(call(c, "takeUntil", isTwo)),
+        [1, Panel],
+    );
+});
+
+describe("takeWhile", () => {
+    // docs/php-parity/Collection/class-values.json, "takeWhile-class-value"
+    onEveryBacking(
+        "compares a class as a value",
+        ends,
+        (c) => held(call(c, "takeWhile", Panel)),
+        [Panel],
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        values,
+        (c) => held(call(c, "takeWhile", isOne)),
+        [1],
+    );
+});
+
+describe("pluck", () => {
+    // docs/php-parity/Collection/class-values.json, "pluck-class-key"
+    onEveryBacking(
+        "reads a class value path as missing",
+        rows,
+        (c) => held(call(c, "pluck", Panel)),
+        [null, null],
+    );
+    // docs/php-parity/Collection/class-values.json, "pluck-class-key-by"
+    onEveryBacking(
+        "reads a class key path as missing",
+        rows,
+        (c) => arrayOf(call(c, "pluck", "a", Panel)),
+        { "": 1 },
+    );
+    // JS-only: no probe row plucks a class value beside a key; "pluck-class-key" pins what the value side reads.
+    onEveryBacking(
+        "reads a class value path as missing beside a key",
+        rows,
+        (c) => arrayOf(call(c, "pluck", Panel, "a")),
+        { 2: null, 1: null },
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) =>
+            arrayOf(
+                call(
+                    c,
+                    "pluck",
+                    (row: { a: number }) => row.a * 10,
+                    (row: { a: number }) => `k${row.a}`,
+                ),
+            ),
+        { k2: 20, k1: 10 },
+    );
+});
+
+describe("median", () => {
+    // docs/php-parity/Collection/class-values.json, "median-class-key"
+    onEveryBacking(
+        "finds no value",
+        rows,
+        (c) => call(c, "median", Panel),
+        null,
+    );
+    onEveryBacking(
+        "still calls an arrow",
+        rows,
+        (c) => call(c, "median", byA),
+        1.5,
+    );
+});
+
+describe("mode", () => {
+    // docs/php-parity/Collection/class-values.json, "mode-class-key"
+    onEveryBacking("finds no value", rows, (c) => call(c, "mode", Panel), null);
+    onEveryBacking(
+        "still calls an arrow",
+        repeated,
+        (c) => call(c, "mode", byA),
+        [1],
+    );
+});
+
+describe("value", () => {
+    // JS-only: no probe row covers value(); a class key is a path no data holds, even where a key spells it.
+    onEveryBacking(
+        "gives the default for a class key",
+        [{ [String(Panel)]: "source", Panel: "name" }],
+        (c) => call(c, "value", Panel, "none"),
+        "none",
+    );
+});
+
+describe("has", () => {
+    onEveryBacking(
+        "rejects a class as a key",
+        rows,
+        (c) => {
+            // JS-only: PHP answers false for the class name, "has-class-key"; a JS class is no array key.
+            expect(() => call(c, "has", Panel)).toThrow(
+                new TypeError(
+                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+                ),
+            );
+
+            return true;
+        },
+        true,
+    );
+});
+
+describe("toJson", () => {
+    // JS-only: PHP writes the class name, "toJson-class-item"; JSON.stringify drops a function, or nulls it in a list.
+    it.each(backings)(
+        "writes no class item on $backing",
+        ({ backing, make }) => {
+            expect(call(make(values), "toJson")).toBe(
+                backing === "a list" ? "[1,null,2]" : '{"k0":1,"k2":2}',
+            );
+        },
+    );
+});
+
+describe.each(["filter", "first", "map"])("%s", (method) => {
+    // docs/php-parity/Collection/class-values.json, "filter-class-callable", "first-class-callable",
+    // "map-class-callable"
+    it.each(backings)(
+        "throws a TypeError for a class callback on $backing",
+        ({ make }) => {
+            expect(() => call(make(values), method, Panel)).toThrow(TypeError);
+        },
+    );
+});
