@@ -117,8 +117,8 @@ describe("Obj", () => {
     describe("add", () => {
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
-            // JS-only: PHP stores the class name as a string key and keeps the first value; a class here has no name to
-            // store, so the write is refused.
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
             const run = () => Reflect.apply(Obj.add, null, [data, Panel, 2]);
@@ -4156,7 +4156,9 @@ describe("Obj", () => {
 
     describe("set", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
             const run = () => Reflect.apply(Obj.set, null, [data, Panel, 2]);
@@ -8796,7 +8798,8 @@ describe("Obj", () => {
     describe("push", () => {
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-over-scalar"
-            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            // JS-only: PHP throws its own error for the scalar there; the port refuses the class key first, because a
+            // minifier renames classes and it does not key on the name.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
             const run = () => Reflect.apply(Obj.push, null, [data, Panel, "a"]);
@@ -8808,8 +8811,8 @@ describe("Obj", () => {
         });
 
         it("refuses a class key for data that is no object", () => {
-            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
-            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            // JS-only: PHP's Arr::push takes no null data; the port refuses a class key there too and does not key on
+            // the name, because a minifier renames classes.
             class Panel {}
             const run = () => Reflect.apply(Obj.push, null, [null, Panel, "a"]);
 

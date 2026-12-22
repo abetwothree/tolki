@@ -2090,7 +2090,8 @@ function dataShiftImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to set
  * @param value - The value to set
  * @returns Data with the value set, matching the delegate's own result
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function,
+ * unless the data is a non-iterable class instance, such as a Date, which gives `{}`.
  *
  * @example
  *

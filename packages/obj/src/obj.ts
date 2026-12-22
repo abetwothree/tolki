@@ -4596,7 +4596,8 @@ export function shift<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new object with the item set or the original object if the path is invalid.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function
+ * and the data is a plain object or a Map.
  *
  * @example
  * set({ name: 'John', age: 30 }, 'age', 31); -> { name: 'John', age: 31 }

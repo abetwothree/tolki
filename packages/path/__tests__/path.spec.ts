@@ -809,16 +809,17 @@ describe("Path Functions", () => {
     describe("pushWithPath", () => {
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
-            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
-            const data = [{ [String(Panel)]: 1 }];
+            const data = [{ [String(Panel)]: ["a"] }];
             const run = () =>
                 Reflect.apply(Path.pushWithPath, null, [data, Panel, "b"]);
 
             expect(run).toThrow(
                 new TypeError("Cannot access offset of type Closure on array"),
             );
-            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+            expect(data).toStrictEqual([{ [String(Panel)]: ["a"] }]);
         });
 
         it("throws InvalidArgumentException for a non-array at the key, as Laravel's Arr::push does through Arr::array", () => {
@@ -1551,7 +1552,9 @@ describe("Path Functions", () => {
 
     describe("setMixed", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const data = [{ [String(Panel)]: 1 }];
             const run = () =>
@@ -2198,7 +2201,9 @@ describe("Path Functions", () => {
 
     describe("setMixedImmutable", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const data = [{ [String(Panel)]: 1 }];
             const run = () =>
@@ -2211,7 +2216,9 @@ describe("Path Functions", () => {
         });
 
         it("refuses a class key for data that is no array", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const run = () =>
                 Reflect.apply(Path.setMixedImmutable, null, [null, Panel, 2]);
@@ -2635,7 +2642,9 @@ describe("Path Functions", () => {
 
     describe("setObjectValue", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
             const run = () =>

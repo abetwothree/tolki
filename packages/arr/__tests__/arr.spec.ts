@@ -93,8 +93,8 @@ describe("Arr", () => {
     describe("add", () => {
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
-            // JS-only: PHP stores the class name as a string key and keeps the first value; a class here has no name to
-            // store, so the write is refused.
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
             class Panel {}
             const data = [{ [String(Panel)]: 1 }];
             const run = () => Reflect.apply(Arr.add, null, [data, Panel, 2]);
@@ -2645,7 +2645,9 @@ describe("Arr", () => {
 
     describe("set", () => {
         it("refuses a class key and leaves the input unchanged", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const data = [{ [String(Panel)]: 1 }];
             const run = () => Reflect.apply(Arr.set, null, [data, Panel, 2]);
@@ -2990,15 +2992,16 @@ describe("Arr", () => {
     describe("push", () => {
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
-            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
-            const data = [{ [String(Panel)]: 1 }];
+            const data = [{ [String(Panel)]: ["a"] }];
             const run = () => Reflect.apply(Arr.push, null, [data, Panel, "b"]);
 
             expect(run).toThrow(
                 new TypeError("Cannot access offset of type Closure on array"),
             );
-            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+            expect(data).toStrictEqual([{ [String(Panel)]: ["a"] }]);
         });
 
         it("keeps the caller's element for a fractional number key", () => {

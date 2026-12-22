@@ -91,8 +91,8 @@ describe("Data", () => {
     describe("dataAdd", () => {
         it("refuses a class key for a list and leaves it unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
-            // JS-only: PHP stores the class name as a string key and keeps the first value; a class here has no name to
-            // store, so the write is refused.
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
             class Panel {}
             const data = [{ [String(Panel)]: 1 }];
             const run = () =>
@@ -106,8 +106,8 @@ describe("Data", () => {
 
         it("refuses a class key for an object and leaves it unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
-            // JS-only: PHP stores the class name as a string key and keeps the first value; a class here has no name to
-            // store, so the write is refused.
+            // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
+            // renames classes and it does not key on the name.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
             const run = () =>
@@ -4855,7 +4855,9 @@ describe("Data", () => {
 
     describe("dataSet", () => {
         it("refuses a class key for a list and leaves it unchanged", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const data = [{ [String(Panel)]: 1 }];
             const run = () =>
@@ -4868,7 +4870,9 @@ describe("Data", () => {
         });
 
         it("refuses a class key for an object and leaves it unchanged", () => {
-            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
             const run = () =>
@@ -5064,30 +5068,32 @@ describe("Data", () => {
     describe("dataPush", () => {
         it("refuses a class key for a list and leaves it unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
-            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
-            const data = [{ [String(Panel)]: 1 }];
+            const data = [{ [String(Panel)]: ["a"] }];
             const run = () =>
                 Reflect.apply(Data.dataPush, null, [data, Panel, "b"]);
 
             expect(run).toThrow(
                 new TypeError("Cannot access offset of type Closure on array"),
             );
-            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+            expect(data).toStrictEqual([{ [String(Panel)]: ["a"] }]);
         });
 
         it("refuses a class key for an object and leaves it unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
-            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
             class Panel {}
-            const data = { [String(Panel)]: 1, Panel: 1 };
+            const data = { [String(Panel)]: ["a"], Panel: 1 };
             const run = () =>
                 Reflect.apply(Data.dataPush, null, [data, Panel, "b"]);
 
             expect(run).toThrow(
                 new TypeError("Cannot access offset of type Closure on array"),
             );
-            expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+            expect(data).toStrictEqual({ [String(Panel)]: ["a"], Panel: 1 });
         });
 
         it("throws InvalidArgumentException for either backing, as Laravel's Arr::push does through Arr::array", () => {
