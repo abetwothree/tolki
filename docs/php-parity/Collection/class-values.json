@@ -826,6 +826,91 @@
                 2,
                 1
             ]
+        },
+        {
+            "label": "contains-key-value-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->contains('a', 1)",
+            "value": false
+        },
+        {
+            "label": "contains-key-operator-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->contains('a', '=', 1)",
+            "value": false
+        },
+        {
+            "label": "some-key-value-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->some('a', 1)",
+            "value": false
+        },
+        {
+            "label": "containsStrict-key-value-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->containsStrict('a', 1)",
+            "value": false
+        },
+        {
+            "label": "doesntContain-key-value-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->doesntContain('a', 1)",
+            "value": true
+        },
+        {
+            "label": "doesntContainStrict-key-value-refusing-useAsCallable",
+            "php": "(new Gh196RefusingCollection(gh196Rows()))->doesntContainStrict('a', 1)",
+            "value": true
+        },
+        {
+            "label": "contains-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->contains(fn ($value) => $value === 'b')",
+            "value": true
+        },
+        {
+            "label": "containsStrict-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->containsStrict(fn ($value) => $value === 'b')",
+            "value": false
+        },
+        {
+            "label": "search-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->search(fn ($value) => $value === 'b')",
+            "value": 1
+        },
+        {
+            "label": "search-strict-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->search(fn ($value) => $value === 'b', true)",
+            "value": false
+        },
+        {
+            "label": "before-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->before(fn ($value) => $value === 'b')",
+            "value": 0
+        },
+        {
+            "label": "before-strict-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->before(fn ($value) => $value === 'b', true)",
+            "value": null
+        },
+        {
+            "label": "after-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->after(fn ($value) => $value === 'b')",
+            "value": 2
+        },
+        {
+            "label": "after-strict-refusing-useAsCallable-true-item",
+            "php": "(new Gh196RefusingCollection([0, true, 2]))->after(fn ($value) => $value === 'b', true)",
+            "value": null
+        },
+        {
+            "label": "containsStrict-value-overriding-first",
+            "php": "(new Gh196PastFirstCollection([1, 2]))->containsStrict(1)",
+            "value": true
+        },
+        {
+            "label": "containsStrict-class-value-overriding-first",
+            "php": "(new Gh196PastFirstCollection([Gh196Panel::class, 2]))->containsStrict(Gh196Panel::class)",
+            "value": true
+        },
+        {
+            "label": "first-overriding-first",
+            "php": "(new Gh196PastFirstCollection([1, 2]))->first()",
+            "value": 2
         }
     ]
 }

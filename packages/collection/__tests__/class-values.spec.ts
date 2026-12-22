@@ -1162,6 +1162,16 @@ describe("a class used as text or as a key", () => {
         expect(call(items, "value", key, "none")).toBe("none");
         expect(held(call(items, "whereIn", key, [1]))).toEqual([]);
     });
+
+    it("finds nothing where a class key spells a stored one", () => {
+        const items = collect([{ [source]: 1, a: 2 }]);
+
+        // docs/php-parity/Collection/class-values.json, "where-class-key-matches-fqcn-key"
+        // JS-only: PHP finds a key spelled as the class name; the port reads no key for a class, its source included.
+        expect(arrayOf(call(items, "countBy", Panel))).toEqual({ "": 1 });
+        expect(call(items, "implode", Panel)).toBe("");
+        expect(arrayOf(call(items, "pluck", Panel, "a"))).toEqual({ 2: null });
+    });
 });
 
 describe("useAsCallable", () => {
@@ -1267,18 +1277,25 @@ describe("useAsCallable", () => {
         expect(call(new Refusing([...letters]), method, isB)).toBe(expected);
     });
 
-    // docs/php-parity/Php/loose-equal.json, "plain object and true"
     it.each([
+        // docs/php-parity/Collection/class-values.json, "contains-refusing-useAsCallable-true-item"
         ["contains", [], true],
+        // docs/php-parity/Collection/class-values.json, "containsStrict-refusing-useAsCallable-true-item"
         ["containsStrict", [], false],
+        // docs/php-parity/Collection/class-values.json, "search-refusing-useAsCallable-true-item"
         ["search", [], 1],
+        // docs/php-parity/Collection/class-values.json, "search-strict-refusing-useAsCallable-true-item"
         ["search", [true], false],
+        // docs/php-parity/Collection/class-values.json, "before-refusing-useAsCallable-true-item"
         ["before", [], 0],
+        // docs/php-parity/Collection/class-values.json, "before-strict-refusing-useAsCallable-true-item"
         ["before", [true], null],
+        // docs/php-parity/Collection/class-values.json, "after-refusing-useAsCallable-true-item"
         ["after", [], 2],
+        // docs/php-parity/Collection/class-values.json, "after-strict-refusing-useAsCallable-true-item"
         ["after", [true], null],
     ])(
-        "compares a callback an override refuses in %s with %j as PHP compares an object",
+        "compares a callback an override refuses in %s with true, strict argument %j",
         (method, strict, expected) => {
             expect(
                 call(new Refusing([0, true, 2]), method, isB, ...strict),
@@ -1312,6 +1329,28 @@ describe("useAsCallable", () => {
         },
     );
 
+    it.each([
+        // docs/php-parity/Collection/class-values.json, "contains-key-value-refusing-useAsCallable"
+        ["contains", ["a", 1], false],
+        // docs/php-parity/Collection/class-values.json, "contains-key-operator-refusing-useAsCallable"
+        ["contains", ["a", "=", 1], false],
+        // docs/php-parity/Collection/class-values.json, "some-key-value-refusing-useAsCallable"
+        ["some", ["a", 1], false],
+        // docs/php-parity/Collection/class-values.json, "containsStrict-key-value-refusing-useAsCallable"
+        ["containsStrict", ["a", 1], false],
+        // docs/php-parity/Collection/class-values.json, "doesntContain-key-value-refusing-useAsCallable"
+        ["doesntContain", ["a", 1], true],
+        // docs/php-parity/Collection/class-values.json, "doesntContainStrict-key-value-refusing-useAsCallable"
+        ["doesntContainStrict", ["a", 1], true],
+    ])(
+        "lets an override refuse the test %s builds from %j",
+        (method, args, expected) => {
+            expect(call(new Refusing([...rows]), method, ...args)).toBe(
+                expected,
+            );
+        },
+    );
+
     // JS-only: a class is the one function the parent refuses, and calling it throws the native TypeError.
     it.each([
         "contains",
@@ -1320,6 +1359,21 @@ describe("useAsCallable", () => {
         "before",
         "after",
         "chunkBy",
+        "implode",
+        "random",
+        "reject",
+        "where",
+        "sum",
+        "avg",
+        "min",
+        "max",
+        "groupBy",
+        "keyBy",
+        "sortBy",
+        "unique",
+        "duplicates",
+        "every",
+        "partition",
     ])("calls a class an override accepts in %s", (method) => {
         expect(() => call(new Accepting([...rows]), method, Panel)).toThrow(
             new TypeError(

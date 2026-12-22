@@ -1943,9 +1943,11 @@ describe("Collection", () => {
             }
             const collection = new PastFirst([1, 2]);
 
-            // Collection.php::containsStrict compares a value with in_array(), which never calls first().
+            // docs/php-parity/Collection/class-values.json, "containsStrict-value-overriding-first"
             expect(collection.containsStrict(1)).toBe(true);
+            // docs/php-parity/Collection/class-values.json, "containsStrict-class-value-overriding-first"
             expect(new PastFirst([Panel, 2]).containsStrict(Panel)).toBe(true);
+            // docs/php-parity/Collection/class-values.json, "first-overriding-first"
             expect(collection.first()).toBe(2);
         });
 

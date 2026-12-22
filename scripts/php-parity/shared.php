@@ -90,6 +90,19 @@ class Gh196RefusingCollection extends Gh196AskedCollection
     public bool $refuses = true;
 }
 
+/** Never finds the first item with first(), so a probe sees whether a method reads the items through it. */
+class Gh196PastFirstCollection extends Collection
+{
+    /** Get the first item after the collection's first one passing the given truth test. */
+    public function first(?callable $callback = null, $default = null)
+    {
+        return parent::first(
+            fn ($item, $key) => $key > 0 && ($callback === null || $callback($item, $key)),
+            $default,
+        );
+    }
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {

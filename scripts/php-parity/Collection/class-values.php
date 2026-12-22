@@ -163,5 +163,22 @@ probe('chunkBy-callback-receives-key', 'collect([5 => \'a\', 6 => \'b\', 7 => \'
 probe('chunkBy-wildcard-path', 'collect([1, 1, 3])->map(fn ($b) => [\'a\' => [[\'b\' => $b], [\'b\' => 2]]])->chunkBy(\'a.*.b\')->map->count()->all()', fn () => collect([1, 1, 3])->map(fn ($b) => ['a' => [['b' => $b], ['b' => 2]]])->chunkBy('a.*.b')->map->count()->all());
 probe('chunkBy-collection-items', 'collect([1, 1, 2])->map(fn ($a) => collect([\'a\' => $a]))->chunkBy(\'a\')->map->count()->all()', fn () => collect([1, 1, 2])->map(fn ($a) => collect(['a' => $a]))->chunkBy('a')->map->count()->all());
 probe('chunkBy-empty-path', 'collect([1, 1, 2])->chunkBy([])->map->count()->all()', fn () => collect([1, 1, 2])->chunkBy([])->map->count()->all());
+probe('contains-key-value-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->contains(\'a\', 1)', fn () => (new Gh196RefusingCollection(gh196Rows()))->contains('a', 1));
+probe('contains-key-operator-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->contains(\'a\', \'=\', 1)', fn () => (new Gh196RefusingCollection(gh196Rows()))->contains('a', '=', 1));
+probe('some-key-value-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->some(\'a\', 1)', fn () => (new Gh196RefusingCollection(gh196Rows()))->some('a', 1));
+probe('containsStrict-key-value-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->containsStrict(\'a\', 1)', fn () => (new Gh196RefusingCollection(gh196Rows()))->containsStrict('a', 1));
+probe('doesntContain-key-value-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->doesntContain(\'a\', 1)', fn () => (new Gh196RefusingCollection(gh196Rows()))->doesntContain('a', 1));
+probe('doesntContainStrict-key-value-refusing-useAsCallable', '(new Gh196RefusingCollection(gh196Rows()))->doesntContainStrict(\'a\', 1)', fn () => (new Gh196RefusingCollection(gh196Rows()))->doesntContainStrict('a', 1));
+probe('contains-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->contains(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection([0, true, 2]))->contains(fn ($value) => $value === 'b'));
+probe('containsStrict-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->containsStrict(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection([0, true, 2]))->containsStrict(fn ($value) => $value === 'b'));
+probe('search-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->search(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection([0, true, 2]))->search(fn ($value) => $value === 'b'));
+probe('search-strict-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->search(fn ($value) => $value === \'b\', true)', fn () => (new Gh196RefusingCollection([0, true, 2]))->search(fn ($value) => $value === 'b', true));
+probe('before-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->before(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection([0, true, 2]))->before(fn ($value) => $value === 'b'));
+probe('before-strict-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->before(fn ($value) => $value === \'b\', true)', fn () => (new Gh196RefusingCollection([0, true, 2]))->before(fn ($value) => $value === 'b', true));
+probe('after-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->after(fn ($value) => $value === \'b\')', fn () => (new Gh196RefusingCollection([0, true, 2]))->after(fn ($value) => $value === 'b'));
+probe('after-strict-refusing-useAsCallable-true-item', '(new Gh196RefusingCollection([0, true, 2]))->after(fn ($value) => $value === \'b\', true)', fn () => (new Gh196RefusingCollection([0, true, 2]))->after(fn ($value) => $value === 'b', true));
+probe('containsStrict-value-overriding-first', '(new Gh196PastFirstCollection([1, 2]))->containsStrict(1)', fn () => (new Gh196PastFirstCollection([1, 2]))->containsStrict(1));
+probe('containsStrict-class-value-overriding-first', '(new Gh196PastFirstCollection([Gh196Panel::class, 2]))->containsStrict(Gh196Panel::class)', fn () => (new Gh196PastFirstCollection([Gh196Panel::class, 2]))->containsStrict(Gh196Panel::class));
+probe('first-overriding-first', '(new Gh196PastFirstCollection([1, 2]))->first()', fn () => (new Gh196PastFirstCollection([1, 2]))->first());
 
 emit();
