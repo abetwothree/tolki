@@ -1163,14 +1163,16 @@ describe("useAsCallable", () => {
     });
 });
 
-describe("an empty collection", () => {
-    it("never calls a class callback", () => {
+describe("filter", () => {
+    it("never calls a class callback when there is no item", () => {
         // docs/php-parity/Collection/class-values.json, "filter-class-callable-empty"
         // JS-only: PHP rejects the class name at the parameter's type; the port only fails when it calls the class.
         expect(arrayOf(call(collect([]), "filter", Panel))).toEqual([]);
     });
+});
 
-    it("has none of a class key", () => {
+describe("hasAny", () => {
+    it("has none of a class key when it is empty", () => {
         // docs/php-parity/Collection/hasAny.json, "C32-B-hasAny-empty-reads-no-key"
         expect(call(collect([]), "hasAny", Panel)).toBe(false);
     });
