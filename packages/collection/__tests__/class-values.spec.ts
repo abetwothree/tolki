@@ -489,6 +489,12 @@ describe("hasMany", () => {
         (c) => call(c, "hasMany", isTwo),
         true,
     );
+    onEveryBacking(
+        "counts only the items an arrow accepts",
+        values,
+        (c) => call(c, "hasMany", isTwo),
+        false,
+    );
 });
 
 describe("search", () => {
