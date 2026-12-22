@@ -551,6 +551,7 @@ export function objectifiable(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new object with the value added if the key didn't exist.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -4591,6 +4592,7 @@ export function shift<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new object with the item set or the original object if the path is invalid.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  * set({ name: 'John', age: 30 }, 'age', 31); -> { name: 'John', age: 31 }
@@ -4651,6 +4653,7 @@ export function set<TValue, TKey extends PropertyKey = PropertyKey>(
  * to the object itself under the next integer key, mirroring Arr::push.
  * @param values - The values to push.
  * @returns A new object with the values pushed in.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  *
  * @example

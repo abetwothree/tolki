@@ -330,6 +330,7 @@ interface DataAdd {
  * @param key - The key to add at
  * @param value - The value to add
  * @returns New data with the element added, matching the delegate's own result
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -2100,6 +2101,7 @@ function dataShiftImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to set
  * @param value - The value to set
  * @returns Data with the value set, matching the delegate's own result
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -2131,6 +2133,7 @@ function dataSetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to push to (for objects)
  * @param values - The values to push
  * @returns Data with pushed values, matching the delegate's own result
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *

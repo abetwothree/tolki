@@ -488,6 +488,7 @@ function copyAlongPath(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new array with the value added if the key didn't exist.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -3311,6 +3312,7 @@ export function shift<TValue>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new array with the item set, or the value itself when key is null/undefined.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  * set(['a', 'b', 'c'], 1, 'x'); -> ['a', 'x', 'c']
@@ -3389,6 +3391,7 @@ export function set(
  * @param key - The key or dot-notated path of the array to push into. If null, push into root.
  * @param values - The values to push.
  * @returns The array with the values pushed into the array, object or Map at the key.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  */
 // Overload: typed array → element type preserved (including unions)

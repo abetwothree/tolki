@@ -742,6 +742,7 @@ export function setImmutable<TValue>(
  * @param key - The path where to push values (number, string, null, or undefined).
  * @param values - The values to push.
  * @returns The modified array with values pushed at the specified path.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  * @throws InvalidArgumentException if the value at the key is not an array, a plain object or a Map.
  *
  * @example
@@ -759,6 +760,8 @@ export function pushWithPath<TValue>(
     key: PathKey,
     ...values: TValue[]
 ): TValue[] {
+    rejectFunctionKey(key);
+
     // Non-accessible data stands in for the empty array PHP's `Arr::push` would
     // have been handed, so both shapes build the same nested structure. A
     // prototype object joins it: writing there would land on a shared global.
@@ -1558,6 +1561,19 @@ function isWritableContainer(value: unknown): boolean {
 }
 
 /**
+ * Refuse a function as the key to write under.
+ *
+ * @param key - The key about to be written.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ */
+function rejectFunctionKey(key: unknown): void {
+    // The readers find nothing for a function key, so a value written under its source text is lost.
+    if (isFunction(key)) {
+        throw new TypeError("Cannot access offset of type Closure on array");
+    }
+}
+
+/**
  * Set a value in an array using mixed array/object dot notation (mutable version).
  * Supports both numeric array indices and object property names in paths.
  *
@@ -1566,6 +1582,7 @@ function isWritableContainer(value: unknown): boolean {
  * @param key - The path where to set the value.
  * @param value - The value to set.
  * @returns The modified original array.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -1582,6 +1599,8 @@ export function setMixed<TValue>(
     if (isPrototypeObject(arr)) {
         return arr;
     }
+
+    rejectFunctionKey(key);
 
     if (isNull(key) || isUndefined(key)) {
         // If key is null, replace the entire array
@@ -1848,6 +1867,7 @@ export function pushMixed<TValue>(
  * @param key - The path where to set the value.
  * @param value - The value to set.
  * @returns A new array with the value set.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  *
  * @example
  *
@@ -1860,6 +1880,8 @@ export function setMixedImmutable<TValue>(
     key: PathKey,
     value: TValue,
 ): TValue[] {
+    rejectFunctionKey(key);
+
     // Handle null key - replace entire data structure
     if (isNull(key) || isUndefined(key)) {
         return value as unknown as TValue[];
@@ -2057,6 +2079,7 @@ export function getObjectValue<
  * @param key - The key or dot-notated path.
  * @param value - The value to set.
  * @returns A new object with the value set.
+ * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function setObjectValue<TValue, TKey extends PropertyKey = PropertyKey>(
@@ -2064,6 +2087,8 @@ export function setObjectValue<TValue, TKey extends PropertyKey = PropertyKey>(
     key: PathKey | null,
     value: unknown,
 ): Record<TKey, TValue> {
+    rejectFunctionKey(key);
+
     if (isNull(key)) {
         return value as Record<TKey, TValue>;
     }

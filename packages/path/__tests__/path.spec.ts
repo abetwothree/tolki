@@ -144,7 +144,9 @@ describe("Path Functions", () => {
         const testArray = [["a", "b"], ["c", "d"], "e"];
 
         it("finds nothing for a class key even where a key is spelled like the class", () => {
-            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            // docs/php-parity/Helpers/class-values.json, "data_has-class-key-matches-fqcn-key"
+            // JS-only: PHP finds the key spelled like the class name; the port does not,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
 
@@ -284,7 +286,9 @@ describe("Path Functions", () => {
         const testArray = [["a", "b"], ["c", "d"], "e"];
 
         it("finds nothing for a class key even where a key is spelled like the class", () => {
-            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-matches-fqcn-key"
+            // JS-only: PHP finds the key spelled like the class name; the port does not,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
 
@@ -803,6 +807,20 @@ describe("Path Functions", () => {
     });
 
     describe("pushWithPath", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
+            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () =>
+                Reflect.apply(Path.pushWithPath, null, [data, Panel, "b"]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
         it("throws InvalidArgumentException for a non-array at the key, as Laravel's Arr::push does through Arr::array", () => {
             // docs/php-parity/Arr/push.json, "push rejects a boolean at the leaf"
             expect(() => Path.pushWithPath([true], "0", "value")).toThrow(
@@ -1345,7 +1363,9 @@ describe("Path Functions", () => {
         ];
 
         it("finds nothing for a class key even where a key is spelled like the class", () => {
-            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-matches-fqcn-key"
+            // JS-only: PHP finds the key spelled like the class name; the port does not,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
 
@@ -1439,11 +1459,14 @@ describe("Path Functions", () => {
         const testData = [{ name: "John", items: ["a", "b"] }, "simple"];
 
         it("finds nothing for a class key even where a key is spelled like the class", () => {
-            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
-            // A field gives the source text a dot, which this helper reads as a path into nested objects.
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-matches-fqcn-key"
+            // JS-only: PHP finds the key spelled like the class name; the port does not,
+            // because a minifier renames classes.
             class Panel {
                 ratio = 1.5;
             }
+            // A field gives the source text a dot, which this helper reads as a path into nested objects.
+            expect(String(Panel).split(".")).toHaveLength(2);
             const [head = "", tail = ""] = String(Panel).split(".");
             const data = { [head]: { [tail]: 1 }, Panel: 1 };
 
@@ -1454,6 +1477,14 @@ describe("Path Functions", () => {
                     "default",
                 ]),
             ).toBe("default");
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-closure-default"
+            expect(
+                Reflect.apply(Path.getMixedValue, null, [
+                    data,
+                    Panel,
+                    () => "x",
+                ]),
+            ).toBe("x");
         });
 
         it("returns data when key is null", () => {
@@ -1519,6 +1550,19 @@ describe("Path Functions", () => {
     });
 
     describe("setMixed", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () =>
+                Reflect.apply(Path.setMixed, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
         it("replaces entire array when key is null", () => {
             const arr = ["a", "b"];
             const result = Path.setMixed(arr, null, ["x", "y"]);
@@ -2153,6 +2197,30 @@ describe("Path Functions", () => {
     });
 
     describe("setMixedImmutable", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () =>
+                Reflect.apply(Path.setMixedImmutable, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
+        it("refuses a class key for data that is no array", () => {
+            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            class Panel {}
+            const run = () =>
+                Reflect.apply(Path.setMixedImmutable, null, [null, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+        });
+
         it("returns value as array when key is null", () => {
             expect(Path.setMixedImmutable(["a"], null, "replacement")).toEqual(
                 "replacement",
@@ -2335,7 +2403,9 @@ describe("Path Functions", () => {
         const testData = [{ name: "John", items: ["a", "b"] }];
 
         it("finds nothing for a class key even where a key is spelled like the class", () => {
-            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            // docs/php-parity/Helpers/class-values.json, "data_has-class-key-matches-fqcn-key"
+            // JS-only: PHP finds the key spelled like the class name; the port does not,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
 
@@ -2454,7 +2524,9 @@ describe("Path Functions", () => {
 
     describe("getObjectValue", () => {
         it("finds nothing for a class key even where a key is spelled like the class", () => {
-            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-matches-fqcn-key"
+            // JS-only: PHP finds the key spelled like the class name; the port does not,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
 
@@ -2465,6 +2537,14 @@ describe("Path Functions", () => {
                     "default",
                 ]),
             ).toBe("default");
+            // docs/php-parity/Helpers/class-values.json, "data_get-class-key-closure-default"
+            expect(
+                Reflect.apply(Path.getObjectValue, null, [
+                    data,
+                    Panel,
+                    () => "x",
+                ]),
+            ).toBe("x");
         });
 
         it("returns object when key is null", () => {
@@ -2554,6 +2634,19 @@ describe("Path Functions", () => {
     });
 
     describe("setObjectValue", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            class Panel {}
+            const data = { [String(Panel)]: 1, Panel: 1 };
+            const run = () =>
+                Reflect.apply(Path.setObjectValue, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual({ [String(Panel)]: 1, Panel: 1 });
+        });
+
         it("returns value when key is null", () => {
             const result = Path.setObjectValue({ old: 1 }, null, { new: 2 });
             expect(result).toEqual({ new: 2 });
@@ -2688,7 +2781,9 @@ describe("Path Functions", () => {
 
     describe("hasObjectKey", () => {
         it("finds nothing for a class key even where a key is spelled like the class", () => {
-            // JS-only: PHP has no source text of a class, so no PHP array holds such a key.
+            // docs/php-parity/Helpers/class-values.json, "data_has-class-key-matches-fqcn-key"
+            // JS-only: PHP finds the key spelled like the class name; the port does not,
+            // because a minifier renames classes.
             class Panel {}
             const data = { [String(Panel)]: 1, Panel: 1 };
 

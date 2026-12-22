@@ -91,6 +91,20 @@ describe("Arr", () => {
     });
 
     describe("add", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
+            // JS-only: PHP stores the class name as a string key and keeps the first value; a class here has no name to
+            // store, so the write is refused.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () => Reflect.apply(Arr.add, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
         it("keeps the caller's element for a fractional number key", () => {
             const input = [{ a: 1 }, { b: 2 }];
 
@@ -2630,6 +2644,18 @@ describe("Arr", () => {
     });
 
     describe("set", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // JS-only: PHP writes under the class name; a class here has no name to store, so the write is refused.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () => Reflect.apply(Arr.set, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
         it("writes a number key mid-path as PHP stores it", () => {
             // docs/php-parity/Arr/set.json, "set-nested-append-keeps-key-order"
             const result = Arr.set([new Map<number, unknown>()], "0.5.x", 1);
@@ -2962,6 +2988,19 @@ describe("Arr", () => {
     });
 
     describe("push", () => {
+        it("refuses a class key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
+            // JS-only: PHP appends under the class name; a class here has no name to store, so the write is refused.
+            class Panel {}
+            const data = [{ [String(Panel)]: 1 }];
+            const run = () => Reflect.apply(Arr.push, null, [data, Panel, "b"]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([{ [String(Panel)]: 1 }]);
+        });
+
         it("keeps the caller's element for a fractional number key", () => {
             const input = [{ a: 1 }, [2]];
 
