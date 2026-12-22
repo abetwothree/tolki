@@ -1,0 +1,255 @@
+import * as Obj from "@tolki/obj";
+import { InvalidArgumentException } from "@tolki/utils";
+import { describe, expect, it } from "vitest";
+
+class Panel {}
+
+/** `gh196Rows()`: rows that hold no key named after the class. */
+const rows = { x: { a: 2 }, y: { a: 1 } };
+
+/** `gh196Values()`: an object holding the class as a plain value. */
+const values = { x: 1, y: Panel, z: 2 };
+
+describe("contains", () => {
+    it("compares a class as a value", () => {
+        // docs/php-parity/Collection/class-values.json, "contains-class-value"
+        expect(Obj.contains(values, Panel)).toBe(true);
+    });
+
+    it("reads a class key as a path no row holds", () => {
+        // docs/php-parity/Collection/class-values.json, "contains-class-key-operator"
+        expect(Reflect.apply(Obj.contains, undefined, [rows, Panel, 1])).toBe(
+            false,
+        );
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.contains(values, (value) => value === 2)).toBe(true);
+    });
+});
+
+describe("containsStrict", () => {
+    it("compares a class as a value", () => {
+        // docs/php-parity/Collection/class-values.json, "containsStrict-class-value"
+        expect(Obj.containsStrict(values, Panel)).toBe(true);
+    });
+
+    it("reads a class key as a path no row holds", () => {
+        // docs/php-parity/Collection/class-values.json, "containsStrict-class-key-value"
+        expect(Obj.containsStrict(rows, Panel, 1)).toBe(false);
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.containsStrict(values, (value) => value === 2)).toBe(true);
+    });
+});
+
+describe("chunkBy", () => {
+    it("reads a class as a path no row holds", () => {
+        // docs/php-parity/Collection/class-values.json, "chunkBy-class-key"
+        expect(Reflect.apply(Obj.chunkBy, undefined, [rows, Panel])).toEqual({
+            0: { x: { a: 2 }, y: { a: 1 } },
+        });
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.chunkBy(rows, (row) => row.a)).toEqual({
+            0: { x: { a: 2 } },
+            1: { y: { a: 1 } },
+        });
+    });
+});
+
+describe("keyBy", () => {
+    it("reads a class as a path no row holds", () => {
+        // docs/php-parity/Arr/class-values.json, "keyBy-class-key"
+        expect(Reflect.apply(Obj.keyBy, undefined, [rows, Panel])).toEqual({
+            "": { a: 1 },
+        });
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.keyBy(rows, (row) => row.a)).toEqual({
+            1: { a: 1 },
+            2: { a: 2 },
+        });
+    });
+});
+
+describe("pluck", () => {
+    /** Rows holding the keys a class would turn into if it were read as text. */
+    const named = {
+        x: { a: 2, [String(Panel)]: "source", Panel: "name" },
+        y: { a: 1, [String(Panel)]: "source", Panel: "name" },
+    };
+
+    it("reads a class value path as missing", () => {
+        // docs/php-parity/Arr/class-values.json, "pluck-class-key"
+        expect(Reflect.apply(Obj.pluck, undefined, [named, Panel])).toEqual([
+            null,
+            null,
+        ]);
+    });
+
+    it("reads a class key path as missing", () => {
+        // docs/php-parity/Collection/class-values.json, "pluck-class-key-by"
+        expect(
+            Reflect.apply(Obj.pluck, undefined, [named, "a", Panel]),
+        ).toEqual({ "": 1 });
+    });
+
+    it("still calls an arrow", () => {
+        expect(
+            Obj.pluck(
+                rows,
+                (row) => row.a * 10,
+                (row) => `k${row.a}`,
+            ),
+        ).toEqual({ k2: 20, k1: 10 });
+    });
+});
+
+describe("skipUntil", () => {
+    it("compares a class as a value", () => {
+        // docs/php-parity/Collection/class-values.json, "skipUntil-class-value"
+        expect(Obj.skipUntil(values, Panel)).toEqual({ y: Panel, z: 2 });
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.skipUntil(values, (value) => value === 2)).toEqual({
+            z: 2,
+        });
+    });
+});
+
+describe("skipWhile", () => {
+    it("compares a class as a value", () => {
+        // docs/php-parity/Collection/class-values.json, "skipWhile-class-value"
+        expect(Obj.skipWhile({ x: Panel, y: 1, z: Panel }, Panel)).toEqual({
+            y: 1,
+            z: Panel,
+        });
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.skipWhile(values, (value) => value === 1)).toEqual({
+            y: Panel,
+            z: 2,
+        });
+    });
+});
+
+describe("takeUntil", () => {
+    it("compares a class as a value", () => {
+        // docs/php-parity/Collection/class-values.json, "takeUntil-class-value"
+        expect(Obj.takeUntil(values, Panel)).toEqual({ x: 1 });
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.takeUntil(values, (value) => value === 2)).toEqual({
+            x: 1,
+            y: Panel,
+        });
+    });
+});
+
+describe("takeWhile", () => {
+    it("compares a class as a value", () => {
+        // docs/php-parity/Collection/class-values.json, "takeWhile-class-value"
+        expect(Obj.takeWhile({ x: Panel, y: 1, z: Panel }, Panel)).toEqual({
+            x: Panel,
+        });
+    });
+
+    it("still calls an arrow", () => {
+        expect(Obj.takeWhile(values, (value) => value === 1)).toEqual({ x: 1 });
+    });
+});
+
+describe("random", () => {
+    it("throws for a class count, naming the class", () => {
+        const run = () => Reflect.apply(Obj.random, undefined, [rows, Panel]);
+
+        // docs/php-parity/Arr/class-values.json, "random-class-count"
+        expect(run).toThrow(InvalidArgumentException);
+        expect(run).toThrow(
+            "You requested Panel items, but there are only 2 items available.",
+        );
+    });
+
+    it("throws for an anonymous class count", () => {
+        const run = () =>
+            Reflect.apply(Obj.random, undefined, [{ x: 1 }, class {}]);
+
+        // docs/php-parity/Arr/class-values.json, "random-class-count"
+        expect(run).toThrow(InvalidArgumentException);
+        expect(run).toThrow(
+            "You requested class@anonymous items, but there are only 1 items available.",
+        );
+    });
+
+    // JS-only: PHP takes no callback count; this pins that only a class is named in place of the count.
+    it("does not name an arrow count as a class", () => {
+        expect(Reflect.apply(Obj.random, undefined, [rows, () => 1])).toEqual(
+            {},
+        );
+    });
+});
+
+/** Rows in ascending order, which a descending sort by `a` would swap. */
+const ascending = { x: { a: 1 }, y: { a: 2 } };
+
+describe("sort", () => {
+    it("reads a class as a path no row holds", () => {
+        const sorted = Reflect.apply(Obj.sort, undefined, [rows, Panel]);
+
+        // docs/php-parity/Arr/class-values.json, "sort-class-key"
+        expect(Object.entries(sorted)).toEqual([
+            ["x", { a: 2 }],
+            ["y", { a: 1 }],
+        ]);
+    });
+
+    it("reads a class in a spec list as a path no row holds", () => {
+        const sorted = Reflect.apply(Obj.sort, undefined, [
+            ascending,
+            [[Panel, "desc"]],
+        ]);
+
+        // docs/php-parity/Arr/class-values.json, "sort-class-key-list"
+        expect(Object.keys(sorted)).toEqual(["x", "y"]);
+    });
+
+    it("still calls an arrow", () => {
+        expect(Object.keys(Obj.sort(rows, (row) => row.a))).toEqual(["y", "x"]);
+    });
+});
+
+describe("sortDesc", () => {
+    it("reads a class as a path no row holds", () => {
+        const sorted = Reflect.apply(Obj.sortDesc, undefined, [
+            ascending,
+            Panel,
+        ]);
+
+        // docs/php-parity/Arr/class-values.json, "sortDesc-class-key"
+        expect(Object.keys(sorted)).toEqual(["x", "y"]);
+    });
+
+    it("reads a class in a spec list as a path no row holds", () => {
+        const sorted = Reflect.apply(Obj.sortDesc, undefined, [
+            ascending,
+            [Panel],
+        ]);
+
+        // docs/php-parity/Collection/class-values.json, "sortByDesc-class-key-list"
+        expect(Object.keys(sorted)).toEqual(["x", "y"]);
+    });
+
+    it("still calls an arrow", () => {
+        expect(Object.keys(Obj.sortDesc(ascending, (row) => row.a))).toEqual([
+            "y",
+            "x",
+        ]);
+    });
+});

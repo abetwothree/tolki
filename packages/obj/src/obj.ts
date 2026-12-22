@@ -66,6 +66,7 @@ import {
     InvalidArgumentException,
     isArray,
     isBoolean,
+    isClassConstructor,
     isFalsy,
     isFunction,
     isIllegalOffset,
@@ -109,6 +110,7 @@ import {
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    useAsCallable,
     value as resolveValue,
 } from "@tolki/utils";
 
@@ -970,8 +972,8 @@ export function chunkBy<TValue, TKey extends PropertyKey = PropertyKey>(
     data: Record<TKey, TValue> | unknown,
     key: PathKey | ((value: TValue, key: TKey) => unknown),
 ): Record<number, Record<TKey, TValue>> {
-    // isFunction's predicate is generic, so name the retriever's type rather than let the guard narrow it.
-    const retrieve: (value: TValue, key: TKey) => unknown = isFunction(key)
+    // useAsCallable's predicate is generic, so name the retriever's type rather than let the guard narrow it.
+    const retrieve: (value: TValue, key: TKey) => unknown = useAsCallable(key)
         ? (key as (value: TValue, key: TKey) => unknown)
         : (value) =>
               isNull(key) || isUndefined(key)
@@ -2940,7 +2942,7 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
     const results: Record<PropertyKey, TValue> = {};
 
     for (const [itemKey, item] of keyedEntries<TValue>(data)) {
-        const key = isFunction(keyBy)
+        const key = useAsCallable(keyBy)
             ? keyBy(item, phpArrayKey(itemKey))
             : getObjectValue(item, keyBy as PathKey);
 
@@ -3498,15 +3500,10 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
         let itemValue: unknown;
 
         // Get the value
-        if (isFunction(valuePath)) {
+        if (useAsCallable(valuePath)) {
             itemValue = valuePath(item);
         } else {
-            itemValue = resolvePluckPath(
-                item,
-                explodePluckPath(
-                    valuePath as string | readonly string[] | null,
-                ),
-            );
+            itemValue = readPluckValue(item, valuePath);
         }
 
         if (isNull(key) || isUndefined(key)) {
@@ -3515,12 +3512,9 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
             continue;
         }
 
-        const itemKey = isFunction(key)
+        const itemKey = useAsCallable(key)
             ? (key as (item: TValue) => unknown)(item)
-            : resolvePluckPath(
-                  item,
-                  explodePluckPath(key as string | readonly string[]),
-              );
+            : readPluckValue(item, key);
 
         // Arr::pluck casts an object with __toString to its string before PHP casts the array key.
         defineKey(
@@ -4377,6 +4371,13 @@ export function random<TValue, TKey extends PropertyKey = PropertyKey>(
     const count = entries.length;
     const requested = isNull(number) || isUndefined(number) ? 1 : number;
 
+    // A class name is a string to PHP, so as a count it compares as text and exceeds any item count.
+    if (isFunction(requested) && isClassConstructor(requested)) {
+        throw new InvalidArgumentException(
+            `You requested ${requested.name || "class@anonymous"} items, but there are only ${count} items available.`,
+        );
+    }
+
     // PHP compares a count that is not numeric as a string, and orders NAN with nothing.
     if (operatorMatch(requested, ">", count)) {
         throw new InvalidArgumentException(
@@ -5183,7 +5184,7 @@ export function sort<TValue, TKey extends PropertyKey = PropertyKey>(
                 getObjectValue(b as Record<string, unknown>, callback),
             ),
         );
-    } else if (isFunction(callback)) {
+    } else if (useAsCallable(callback)) {
         // Extract sort values using callback, then sort by those values
         entries = entries
             .map(([key, value]) => ({
@@ -5318,7 +5319,7 @@ export function sortDesc<TValue, TKey extends PropertyKey = PropertyKey>(
                 getObjectValue(a as Record<string, unknown>, callback),
             ),
         );
-    } else if (isFunction(callback)) {
+    } else if (useAsCallable(callback)) {
         // Extract sort values using callback, then sort by those values in descending order
         entries = entries
             .map(([key, value]) => ({
@@ -6445,7 +6446,7 @@ export function contains<TValue>(
 
     const entries = keyedEntries<TValue>(data);
 
-    if (isFunction(value)) {
+    if (useAsCallable(value)) {
         for (const [key, val] of entries) {
             if (!isPhpFalsy(value(val, phpArrayKey(key)))) {
                 return true;
@@ -6499,7 +6500,7 @@ function operatorPredicate<TValue>(
     operator: string,
     value: unknown,
 ): (item: TValue) => boolean {
-    if (isFunction(key)) {
+    if (useAsCallable(key)) {
         return key as (item: TValue) => boolean;
     }
 
@@ -7466,15 +7467,34 @@ function selectItem(
 }
 
 /**
+ * Read one item's `pluck` path.
+ *
+ * @param item - The item to read from
+ * @param path - The dot-notated path, its segments, null for the item itself, or a class
+ * @returns The value at the path, or null when the path is missing
+ */
+function readPluckValue(item: unknown, path: unknown): unknown {
+    // A class is a key no item holds; split as text, it would match a key spelling its source.
+    if (isFunction(path)) {
+        return null;
+    }
+
+    return resolvePluckPath(
+        item,
+        explodePluckPath(path as string | readonly string[] | null),
+    );
+}
+
+/**
  * Make the test skipUntil, skipWhile, takeUntil and takeWhile run, as LazyCollection builds it.
  *
- * @param value - A callback, used as it is, or the value an item must be identical to
+ * @param value - A callback, used as it is, or the value an item must be identical to, a class included
  * @returns The test each item is handed to, with its key
  */
 function conditionFor<TValue, TKey>(
     value: unknown,
 ): (item: TValue, key: TKey) => unknown {
-    if (isFunction(value)) {
+    if (useAsCallable(value)) {
         return value as (item: TValue, key: TKey) => unknown;
     }
 

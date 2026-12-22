@@ -190,7 +190,6 @@ import type {
 } from "@tolki/types";
 import {
     isArray,
-    isFunction,
     isMap,
     isNull,
     isPhpFalsy,
@@ -199,6 +198,7 @@ import {
     looseEqual,
     phpArrayKey,
     strictEqual,
+    useAsCallable,
 } from "@tolki/utils";
 
 import {
@@ -1823,7 +1823,7 @@ function searchEntries<TValue, TKey extends PropertyKey>(
     for (const [key, item] of entries) {
         const actualKey = phpArrayKey(key) as TKey;
 
-        if (isFunction(value)) {
+        if (useAsCallable(value)) {
             if (!isPhpFalsy(value(item, actualKey))) {
                 return actualKey;
             }
