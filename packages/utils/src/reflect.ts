@@ -49,9 +49,9 @@ export function typeOf(v: unknown): string {
  * useAsCallable(class {}); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function useAsCallable<T extends (...args: unknown[]) => unknown>(
+export function useAsCallable(
     value: unknown,
-): value is T {
+): value is (...args: unknown[]) => unknown {
     return isFunction(value) && !isClassConstructor(value);
 }
 
@@ -170,8 +170,13 @@ export function phpDebugType(value: unknown): string {
  *
  * @param constructor - The class to name
  * @returns The class's name, or for an anonymous class the name of the class it extends and `@anonymous`
+ *
+ * @example
+ * className(Date); -> "Date"
+ * className(class {}); -> "class@anonymous"
  */
-function className(constructor: { name: string }): string {
+/* @__NO_SIDE_EFFECTS__ */
+export function className(constructor: { name: string }): string {
     if (constructor.name) {
         return constructor.name;
     }

@@ -1783,6 +1783,32 @@ describe("collection foundation type tests", () => {
         });
     });
 
+    describe("useAsCallable", () => {
+        it("accepts a subclass override typed with a plain predicate", () => {
+            class Loose extends Collection<number> {
+                protected override useAsCallable(
+                    value: unknown,
+                ): value is (...args: unknown[]) => unknown {
+                    return typeof value === "function";
+                }
+            }
+
+            expectTypeOf(new Loose([1])).toExtend<Collection<number>>();
+
+            // Negative control: a predicate that names no function does not override it.
+            class Wrong extends Collection<number> {
+                // @ts-expect-error a string is not what useAsCallable answers for
+                protected override useAsCallable(
+                    value: unknown,
+                ): value is string {
+                    return typeof value === "string";
+                }
+            }
+
+            expectTypeOf(new Wrong([1])).toExtend<object>();
+        });
+    });
+
     describe("Str interop", () => {
         it("types Str.remove over a collection as what all() holds", () => {
             expectTypeOf(Str.remove("o", collect({ x: "Foo" }))).toEqualTypeOf<{

@@ -1821,28 +1821,17 @@ function searchEntries<TValue, TKey extends PropertyKey>(
     value: TValue | string | number | ((item: TValue, key: TKey) => unknown),
     strict: boolean,
 ): TKey | number | false {
+    // PHP's array_search compares arrays by value with ===/==, where JavaScript's compare by reference.
+    const equals = strict ? strictEqual : looseEqual;
+    // A class check reads a property descriptor, so the matcher is chosen once, not per entry.
+    const matches: (item: TValue, key: TKey) => boolean = useAsCallable(value)
+        ? (item, key) => !isPhpFalsy(value(item, key))
+        : (item) => equals(item, value);
+
     for (const [key, item] of entries) {
         const actualKey = phpArrayKey(key) as TKey;
 
-        if (useAsCallable(value)) {
-            if (!isPhpFalsy(value(item, actualKey))) {
-                return actualKey;
-            }
-
-            continue;
-        }
-
-        // PHP's array_search uses PHP's own ===/==, which compare arrays by value.
-        // JavaScript's compare by reference, so a literal needle could never match.
-        if (strict) {
-            if (strictEqual(item, value)) {
-                return actualKey;
-            }
-
-            continue;
-        }
-
-        if (looseEqual(item, value)) {
+        if (matches(item, actualKey)) {
             return actualKey;
         }
     }

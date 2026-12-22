@@ -58,6 +58,7 @@ import {
     arrayableValues,
     arrayKeyExistsError,
     arrayValueMessage,
+    className,
     compareValues,
     createSortSpecComparator,
     cssListItemToString,
@@ -972,7 +973,7 @@ export function chunkBy<TValue, TKey extends PropertyKey = PropertyKey>(
     data: Record<TKey, TValue> | unknown,
     key: PathKey | ((value: TValue, key: TKey) => unknown),
 ): Record<number, Record<TKey, TValue>> {
-    // useAsCallable's predicate is generic, so name the retriever's type rather than let the guard narrow it.
+    // useAsCallable's predicate takes unknown[], so name the retriever's type rather than let the guard narrow it.
     const retrieve: (value: TValue, key: TKey) => unknown = useAsCallable(key)
         ? (key as (value: TValue, key: TKey) => unknown)
         : (value) =>
@@ -2941,10 +2942,14 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
 
     const results: Record<PropertyKey, TValue> = {};
 
+    // A class check reads a property descriptor, so the reader is chosen once, not per item.
+    const readKey: (item: TValue, key: string | number) => unknown =
+        useAsCallable(keyBy)
+            ? keyBy
+            : (item) => getObjectValue(item, keyBy as PathKey);
+
     for (const [itemKey, item] of keyedEntries<TValue>(data)) {
-        const key = useAsCallable(keyBy)
-            ? keyBy(item, phpArrayKey(itemKey))
-            : getObjectValue(item, keyBy as PathKey);
+        const key = readKey(item, phpArrayKey(itemKey));
 
         defineKey(
             results as Record<string, TValue>,
@@ -3496,15 +3501,16 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
     const results: unknown[] | Record<PropertyKey, unknown> =
         isNull(key) || isUndefined(key) ? [] : {};
 
-    for (const [, item] of keyedEntries<TValue>(data)) {
-        let itemValue: unknown;
+    // A class check reads a property descriptor, so each reader is chosen once, not per item.
+    const readValue: (item: TValue) => unknown = useAsCallable(valuePath)
+        ? valuePath
+        : (item) => readPluckPath(item, valuePath);
+    const readKey: (item: TValue) => unknown = useAsCallable(key)
+        ? key
+        : (item) => readPluckPath(item, key);
 
-        // Get the value
-        if (useAsCallable(valuePath)) {
-            itemValue = valuePath(item);
-        } else {
-            itemValue = readPluckPath(item, valuePath);
-        }
+    for (const [, item] of keyedEntries<TValue>(data)) {
+        const itemValue = readValue(item);
 
         if (isNull(key) || isUndefined(key)) {
             (results as unknown[]).push(itemValue);
@@ -3512,9 +3518,7 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
             continue;
         }
 
-        const itemKey = useAsCallable(key)
-            ? (key as (item: TValue) => unknown)(item)
-            : readPluckPath(item, key);
+        const itemKey = readKey(item);
 
         // Arr::pluck casts an object with __toString to its string before PHP casts the array key.
         defineKey(
@@ -4374,7 +4378,7 @@ export function random<TValue, TKey extends PropertyKey = PropertyKey>(
     // A class name is a string to PHP, so as a count it compares as text and exceeds any item count.
     if (isFunction(requested) && isClassConstructor(requested)) {
         throw new InvalidArgumentException(
-            `You requested ${requested.name || "class@anonymous"} items, but there are only ${count} items available.`,
+            `You requested ${className(requested)} items, but there are only ${count} items available.`,
         );
     }
 

@@ -68,7 +68,7 @@ export function createSortSpecComparator(resolve: SortValueResolver) {
  * Determine whether a sort descriptor is a comparator of two items, which PHP's is_callable() tells from a key path.
  *
  * @param spec - The descriptor, or the first entry of one
- * @returns True for a function but no `class`, which the sort reads as a comparator answering a number or a bool
+ * @returns True for a function that is not a `class`, which the sort reads as a comparator answering a number or a bool
  */
 function isComparator<TValue>(
     spec: unknown,

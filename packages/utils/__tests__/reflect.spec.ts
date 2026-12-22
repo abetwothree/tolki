@@ -147,6 +147,20 @@ describe("Utils", () => {
         expect(Utils.resolveDefault(Panel)).toBe(Panel);
     });
 
+    describe("className", () => {
+        it("names a class, or an anonymous one after what it extends", () => {
+            class Parent {}
+
+            // docs/php-parity/Collection/ensure.json,
+            // "C32-A-ensure-closure-and-anonymous-class-names" and "C32-A-ensure-inheritance-message"
+            expect(Utils.className(Parent)).toBe("Parent");
+            expect(Utils.className(class {})).toBe("class@anonymous");
+            expect(Utils.className(class extends Parent {})).toBe(
+                "Parent@anonymous",
+            );
+        });
+    });
+
     describe("useAsCallable", () => {
         it("answers true for arrows, functions, async and bound functions", () => {
             expect(Utils.useAsCallable(() => 1)).toBe(true);

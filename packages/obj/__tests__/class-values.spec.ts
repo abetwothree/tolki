@@ -191,6 +191,20 @@ describe("random", () => {
         );
     });
 
+    it("names an anonymous subclass count after the class it extends", () => {
+        const run = () =>
+            Reflect.apply(Obj.random, undefined, [
+                { x: 1 },
+                class extends Panel {},
+            ]);
+
+        // docs/php-parity/Arr/class-values.json, "random-class-count"
+        // JS-only: the row counts by a named class; PHP's own name for an anonymous subclass is `Panel@anonymous`.
+        expect(run).toThrow(
+            "You requested Panel@anonymous items, but there are only 1 items available.",
+        );
+    });
+
     // JS-only: PHP takes no callback count; this pins that only a class is named in place of the count.
     it("does not name an arrow count as a class", () => {
         expect(Reflect.apply(Obj.random, undefined, [rows, () => 1])).toEqual(

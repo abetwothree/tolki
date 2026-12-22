@@ -1359,10 +1359,6 @@ export class Collection<
         const [key] = args;
 
         if (args.length < 2) {
-            if (this.useAsCallable(key)) {
-                return dataContains(this.items, key);
-            }
-
             return dataContains(this.items, key as TValue);
         }
 
@@ -2538,7 +2534,7 @@ export class Collection<
         const first = this.first();
 
         if (isArray(first) || (isObject(first) && !joinsAsString(first))) {
-            // The cast re-narrows what useAsCallable left: its constraint takes unknown[], so it subtracts nothing.
+            // The cast re-narrows what useAsCallable left: its predicate takes unknown[], so it subtracts nothing.
             return joinItems(
                 this.orderedValues().map((item) =>
                     itemValue(item, value as PathKey),
@@ -2986,14 +2982,17 @@ export class Collection<
         }
 
         const results = new Map<string | number, unknown>();
+        // A class check reads a property descriptor, so each reader is chosen once, not per item.
+        const readValue: (item: TValue) => unknown = this.useAsCallable(value)
+            ? value
+            : (item) => itemValue(item, value as PathKey);
+        const readKey: (item: TValue) => unknown = this.useAsCallable(key)
+            ? key
+            : (item) => itemValue(item, key as PathKey);
 
         for (const item of this.orderedValues()) {
-            const pluckedValue = this.useAsCallable(value)
-                ? value(item)
-                : itemValue(item, value as PathKey);
-            const pluckedKey = this.useAsCallable(key)
-                ? key(item)
-                : itemValue(item, key as PathKey);
+            const pluckedValue = readValue(item);
+            const pluckedKey = readKey(item);
 
             // Arr::pluck casts an object with __toString to its string before PHP casts the array key.
             results.set(
@@ -7344,9 +7343,9 @@ export class Collection<
      * @param value - The value to check
      * @returns True if the value is callable, false otherwise
      */
-    protected useAsCallable<T extends (...args: unknown[]) => unknown>(
+    protected useAsCallable(
         value: unknown,
-    ): value is T {
+    ): value is (...args: unknown[]) => unknown {
         return useAsCallable(value);
     }
 
