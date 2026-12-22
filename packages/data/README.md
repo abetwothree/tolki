@@ -1913,7 +1913,7 @@ collect({ a: { b: 1 } }).get("a.b");
 
 ## PHP Semantics
 
-These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the four places it matters. The helpers behind them live in `@tolki/utils`.
+These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the five places it matters. The helpers behind them live in `@tolki/utils`.
 
 ### Loose and strict comparison
 
@@ -2077,6 +2077,42 @@ values(
 );
 // => ["b"]
 ```
+
+### Classes
+
+Laravel names a class by a string, such as `Panel::class`, and JavaScript passes the class itself. `@tolki/arr`, `@tolki/obj` and `@tolki/data` never call a class written with `class` where Laravel takes a class name.
+
+As a value, the class is compared like any other value. A plain function or an arrow function is still a callback.
+
+<!-- docs/php-parity/Collection/class-values.json, "contains-class-value" -->
+
+```js [@tolki/data]
+import { dataContains } from "@tolki/data";
+
+class Panel {}
+
+dataContains([1, Panel], Panel);
+// => true
+```
+
+As a key path, a class finds nothing: `get` returns the default and `has` returns `false`. PHP looks up the class name, so it finds a key spelled like it. The port does not, because a minifier changes a class's name.
+
+<!-- docs/php-parity/Arr/class-values.json, "get-class-key-default", "has-class-key" -->
+<!-- docs/php-parity/Helpers/class-values.json, "data_get-class-key-default", "data_has-class-key" -->
+
+```js [@tolki/data]
+import { dataGet, dataHas } from "@tolki/data";
+
+class Panel {}
+
+dataGet({ Panel: 1 }, Panel, "none");
+// => "none"
+
+dataHas({ Panel: 1 }, Panel);
+// => false
+```
+
+`Collection` follows the same value rule. Some of its methods differ for a class used as a key: see [Values](https://tolki.abe.dev/collections/differences.html#values).
 
 ### Exceptions
 

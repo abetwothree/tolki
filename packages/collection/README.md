@@ -5131,6 +5131,27 @@ c.all().a;
   // => '["a/b","é"]'
   ```
 
+- Laravel names a class by a string, `Panel::class`, and JavaScript passes the class itself. Where Laravel takes a class name as a value, as in `contains()`, `search()`, `reject()` and `skipUntil()`, the class is compared like any other value and is never called. It matches the class itself, not a string of its name. A method whose PHP parameter is typed `callable`, such as `filter()` or `map()`, throws a `TypeError` for a class, as PHP's does for a class name. <!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "search-class-value", "reject-class-value", "skipUntil-class-value", "filter-class-callable", "map-class-callable" -->
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  class Panel {}
+
+  collect([1, Panel]).contains(Panel);
+  // => true
+
+  collect(["Panel"]).contains(Panel);
+  // => false
+  ```
+
+- Where Laravel takes a class name as a key path, as in `where()`, `pluck()`, `groupBy()` and `sortBy()`, a class finds nothing. PHP looks up the class name, so it finds a key spelled like it. This port does not use `Panel.name`, because a minifier changes a class's name. <!-- docs/php-parity/Collection/class-values.json, "where-class-key", "where-class-key-matches-fqcn-key" -->
+- Where PHP uses the class name as text or as an array key, this port does not. Pass the string yourself, such as `Panel.name` if your build keeps class names. <!-- docs/php-parity/Collection/class-values.json, "implode-class-glue", "join-class-glue", "countBy-class-items", "has-class-key", "toJson-class-item" -->
+  - `implode(Panel)` and `join(Panel)` on a collection of strings or numbers glue them with the class's source text, where PHP glues them with the class name.
+  - `countBy()` on a collection that holds classes throws a `TypeError`, where PHP counts each name.
+  - `has(Panel)`, `get(Panel)`, `except(Panel)`, `forget(Panel)` and `put(Panel, value)` throw the `TypeError` PHP throws for a closure used as an array key, where PHP uses the name as the key.
+  - `toJson()` writes `null` for a class in a list and leaves it out of a keyed collection, where PHP writes the name.
+
 ### JavaScript-only additions
 
 - `length`, `[Symbol.iterator]` (so `for...of` and spreading work), `toJSON()` (so `JSON.stringify(c)` encodes the items) and `[Symbol.toPrimitive]` (the count for `+c`, and the JSON for `` `${c}` ``, as PHP's string cast gives). <!-- docs/php-parity/Collection/__toString.json, "C32-A-string-concat-is-json" -->
