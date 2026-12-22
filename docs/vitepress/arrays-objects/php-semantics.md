@@ -235,7 +235,7 @@ values(
 
 Laravel names a class by a string, such as `Panel::class`, and JavaScript passes the class itself. `@tolki/arr`, `@tolki/obj` and `@tolki/data` never call a class written with `class` where Laravel takes a class name.
 
-As a value, the class is compared like any other value. A plain function or an arrow function is still a callback. The port matches the class itself, where PHP also matches a string of its name. Where Laravel also accepts a callback, as in `contains`, `where`, `sortBy`, `pluck` and `keyBy`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
+As a value, the class is compared like any other value. A plain function or an arrow function is still a callback. The port matches the class itself, where PHP also matches a string of its name. Where Laravel also accepts a callback, as in `contains`, `where`, `pluck` and `keyBy`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
 
 <!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item" -->
 
@@ -315,7 +315,7 @@ dataHas({ Panel: 1 }, Panel);
 
 :::
 
-PHP uses the class name in each of these cases, because a class name is a string there. This port does not. The `data` forms, such as `dataAdd`, behave the same way.
+For a class, PHP uses the class name in each of these cases, because a class name is a string there. This port does not. The `data` forms, such as `dataAdd`, behave the same way.
 
 - `add`, `set` and `push` throw a `TypeError` for a class or any function used as the key.
 - `except`, `forget` and, on rows, `select` throw a `TypeError` for a class, and `only` keeps nothing.
