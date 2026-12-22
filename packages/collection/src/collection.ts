@@ -89,6 +89,8 @@ import type {
 import {
     arrayKeyExistsError,
     compareValues,
+    conditionableUnless,
+    conditionableWhen,
     createSortSpecComparator,
     defineKey,
     escapeHtml,
@@ -7545,19 +7547,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = resolveValue(value, this);
-
-        if (!isPhpFalsy(resolvedValue)) {
-            if (!isFunction(callback)) {
-                throw notCallableValue(callback);
-            }
-
-            return callback(this, resolvedValue) ?? this;
-        } else if (defaultCallback) {
-            return defaultCallback(this, resolvedValue) ?? this;
-        }
-
-        return this;
+        return conditionableWhen(this, value, callback, defaultCallback);
     }
 
     /**
@@ -7591,19 +7581,7 @@ export class Collection<
             | ((collection: this, value: unknown) => unknown)
             | null = null,
     ): unknown {
-        const resolvedValue = resolveValue(value, this);
-
-        if (isPhpFalsy(resolvedValue)) {
-            if (!isFunction(callback)) {
-                throw notCallableValue(callback);
-            }
-
-            return callback(this, resolvedValue) ?? this;
-        } else if (defaultCallback) {
-            return defaultCallback(this, resolvedValue) ?? this;
-        }
-
-        return this;
+        return conditionableUnless(this, value, callback, defaultCallback);
     }
 
     /**
@@ -8871,16 +8849,6 @@ function notCallable(method: string, argument: unknown): TypeError {
     return new TypeError(
         `Collection::${method}(): Argument #1 ($callback) must be of type ?callable, ${phpDebugType(argument)} given`,
     );
-}
-
-/**
- * The error PHP throws when it calls a value that is not callable, as when() and unless() call a null callback.
- *
- * @param value - The value called
- * @returns The Error PHP throws, naming the value's type as get_debug_type() does
- */
-function notCallableValue(value: unknown): Error {
-    return new Error(`Value of type ${phpDebugType(value)} is not callable`);
 }
 
 /**

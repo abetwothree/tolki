@@ -264,6 +264,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `resolveSpliceRange(size, offset, length)` - returns the `SpliceRange` (`{ start, count }`) that `array_splice()` resolves an offset and a length to
   - `resolveRangeSize(start, end, step)` - returns how many items PHP's `range()` makes room for, and throws what `range()` throws for a range it refuses
   - `phpSortComparator(compare)` - wraps a comparator for `Array.prototype.sort` so its answers are read as PHP's `usort()` reads them: a fraction below 1 ties, and a bool still sorts
+  - `conditionableWhen(target, value, callback, defaultCallback)` and `conditionableUnless(…)` - apply `Conditionable::when` and `::unless` for a class that ports the trait
   - `InvalidArgumentException`, `UnexpectedValueException`, `ItemNotFoundException` and `MultipleItemsFoundException` - the exceptions Laravel's collections and `Arr` throw; throw each where Laravel throws it, so a caller can tell them apart with `instanceof`
 - For better code coverage results, use full return statements with curly braces, even for single statements, no implicit returns:
 
@@ -546,6 +547,7 @@ export function dataCollapse(data: unknown): unknown {
   helpers to the file that matches their concern, never to the barrel:
   - `src/guards.ts` - `is*` type guards
   - `src/cast.ts` - conversion and coercion helpers
+  - `src/conditionable.ts` - Laravel's `Conditionable` trait bodies
   - `src/equality.ts` - comparison and equality helpers
   - `src/keys.ts` - object key helpers
   - `src/locale.ts` - locale spelling helpers
