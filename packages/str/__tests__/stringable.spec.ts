@@ -1809,8 +1809,9 @@ describe("Stringable basic delegation", () => {
         });
 
         it("when with one argument throws when the value is truthy", () => {
-            // JS-only: Laravel returns a HigherOrderWhenProxy, which cannot be ported (GH-196 D7).
-            expect(() => Str.of("subject").when(true)).toThrow(
+            // JS-only: Laravel's one-argument call returns a higher-order proxy, which this port does not have.
+            const s = Str.of("subject");
+            expect(() => Reflect.apply(s.when, s, [true])).toThrow(
                 "Value of type null is not callable",
             );
         });
@@ -1839,8 +1840,9 @@ describe("Stringable basic delegation", () => {
         });
 
         it("unless with one argument throws when the value is falsy", () => {
-            // JS-only: Laravel returns a HigherOrderWhenProxy, which cannot be ported (GH-196 D7).
-            expect(() => Str.of("subject").unless(false)).toThrow(
+            // JS-only: Laravel's one-argument call returns a higher-order proxy, which this port does not have.
+            const s = Str.of("subject");
+            expect(() => Reflect.apply(s.unless, s, [false])).toThrow(
                 "Value of type null is not callable",
             );
         });
@@ -1861,10 +1863,10 @@ describe("Stringable basic delegation", () => {
             expect(result).toBe(s);
         });
 
-        it("unless with truthy value and no defaultCallback returns this", () => {
-            // Tests where defaultCallback is null
+        it("unless with one argument returns this when the value is truthy", () => {
+            // JS-only: Laravel's one-argument call returns a higher-order proxy, which this port does not have.
             const s = Str.of("hello");
-            const result = s.unless(true);
+            const result: unknown = Reflect.apply(s.unless, s, [true]);
             expect(result).toBe(s);
         });
 
@@ -1896,65 +1898,93 @@ describe("Stringable basic delegation", () => {
             readonly items: never[] = [];
         }
 
-        const falsyRows: [string, unknown][] = [
-            ["falsy-string-zero", "0"],
-            ["falsy-empty-string", ""],
-            ["falsy-int-zero", 0],
-            ["falsy-float-zero", 0.0],
-            ["falsy-negative-float-zero", -0],
-            ["falsy-empty-array", []],
-            ["falsy-null", null],
-            ["falsy-false", false],
+        // Each row cites its labels in docs/php-parity/Stringable/when.json and docs/php-parity/Stringable/unless.json.
+        type ConditionRow = [when: string, unless: string, condition: unknown];
+
+        const falsyRows: ConditionRow[] = [
+            ["when-falsy-string-zero", "unless-falsy-string-zero", "0"],
+            ["when-falsy-empty-string", "unless-falsy-empty-string", ""],
+            ["when-falsy-int-zero", "unless-falsy-int-zero", 0],
+            ["when-falsy-float-zero", "unless-falsy-float-zero", 0.0],
+            [
+                "when-falsy-negative-float-zero",
+                "unless-falsy-negative-float-zero",
+                -0,
+            ],
+            ["when-falsy-empty-array", "unless-falsy-empty-array", []],
+            ["when-falsy-null", "unless-falsy-null", null],
+            ["when-falsy-false", "unless-falsy-false", false],
         ];
 
-        const truthyRows: [string, unknown][] = [
-            ["truthy-string-double-zero", "00"],
-            ["truthy-string-zero-point-zero", "0.0"],
-            ["truthy-space", " "],
-            ["truthy-nan", NaN],
-            ["truthy-array-of-zero", [0]],
-            ["truthy-object", new Panel()],
-            ["truthy-empty-stringable", Str.of("")],
-            ["truthy-empty-collection", new EmptyCollection()],
+        const truthyRows: ConditionRow[] = [
+            [
+                "when-truthy-string-double-zero",
+                "unless-truthy-string-double-zero",
+                "00",
+            ],
+            [
+                "when-truthy-string-zero-point-zero",
+                "unless-truthy-string-zero-point-zero",
+                "0.0",
+            ],
+            ["when-truthy-space", "unless-truthy-space", " "],
+            ["when-truthy-nan", "unless-truthy-nan", NaN],
+            ["when-truthy-array-of-zero", "unless-truthy-array-of-zero", [0]],
+            ["when-truthy-object", "unless-truthy-object", new Panel()],
+            [
+                "when-truthy-empty-stringable",
+                "unless-truthy-empty-stringable",
+                Str.of(""),
+            ],
+            [
+                "when-truthy-empty-collection",
+                "unless-truthy-empty-collection",
+                new EmptyCollection(),
+            ],
         ];
 
-        // docs/php-parity/Stringable/when.json, "when-<row>"
-        it.each(falsyRows)("when reads %s as PHP does", (_row, condition) => {
-            expect(
-                Str.of("subject").when(
-                    condition,
-                    () => "ran",
-                    () => "default",
-                ),
-            ).toBe("default");
-        });
+        it.each(falsyRows)(
+            "runs the branch PHP runs for $0",
+            (_when, _unless, condition) => {
+                expect(
+                    Str.of("subject").when(
+                        condition,
+                        () => "ran",
+                        () => "default",
+                    ),
+                ).toBe("default");
+            },
+        );
 
-        // docs/php-parity/Stringable/when.json, "when-<row>"
-        it.each(truthyRows)("when reads %s as PHP does", (_row, condition) => {
-            expect(
-                Str.of("subject").when(
-                    condition,
-                    () => "ran",
-                    () => "default",
-                ),
-            ).toBe("ran");
-        });
-
-        // docs/php-parity/Stringable/unless.json, "unless-<row>"
-        it.each(falsyRows)("unless reads %s as PHP does", (_row, condition) => {
-            expect(
-                Str.of("subject").unless(
-                    condition,
-                    () => "ran",
-                    () => "default",
-                ),
-            ).toBe("ran");
-        });
-
-        // docs/php-parity/Stringable/unless.json, "unless-<row>"
         it.each(truthyRows)(
-            "unless reads %s as PHP does",
-            (_row, condition) => {
+            "runs the branch PHP runs for $0",
+            (_when, _unless, condition) => {
+                expect(
+                    Str.of("subject").when(
+                        condition,
+                        () => "ran",
+                        () => "default",
+                    ),
+                ).toBe("ran");
+            },
+        );
+
+        it.each(falsyRows)(
+            "runs the branch PHP runs for $1",
+            (_when, _unless, condition) => {
+                expect(
+                    Str.of("subject").unless(
+                        condition,
+                        () => "ran",
+                        () => "default",
+                    ),
+                ).toBe("ran");
+            },
+        );
+
+        it.each(truthyRows)(
+            "runs the branch PHP runs for $1",
+            (_when, _unless, condition) => {
                 expect(
                     Str.of("subject").unless(
                         condition,

@@ -726,6 +726,406 @@ describe("str type tests", () => {
     });
 
     describe("when and unless", () => {
+        it("drops null and void from every result type, and any branch that cannot run", () => {
+            const s = Str.of("a");
+            const none = (): null => null;
+            const nothing = (): void => {};
+
+            expectTypeOf(
+                s.when(true, none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.when(true, none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.unless(true, none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.unless(true, none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(s.unless(true, null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.unless(true, null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenContains("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenContains("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenContains("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenContains("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenContainsAll("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenContainsAll("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenContainsAll("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenContainsAll("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenEmpty(none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenEmpty(none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(s.whenEmpty(null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenEmpty(null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenNotEmpty(none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenNotEmpty(none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(s.whenNotEmpty(null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenNotEmpty(null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenEndsWith("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenEndsWith("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenEndsWith("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenEndsWith("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenDoesntEndWith("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenDoesntEndWith("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenDoesntEndWith("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenDoesntEndWith("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenExactly("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenExactly("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenExactly("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenExactly("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenNotExactly("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenNotExactly("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenNotExactly("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenNotExactly("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenIs("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIs("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(s.whenIs("a", null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenIs("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenIsAscii(none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIsAscii(none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(s.whenIsAscii(null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenIsAscii(null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenIsUuid(none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIsUuid(none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(s.whenIsUuid(null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenIsUuid(null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenIsUlid(none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIsUlid(none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(s.whenIsUlid(null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenIsUlid(null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenStartsWith("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenStartsWith("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenStartsWith("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenStartsWith("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenDoesntStartWith("a", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenDoesntStartWith("a", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenDoesntStartWith("a", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenDoesntStartWith("a", null)).not.toBeUnknown();
+            expectTypeOf(
+                s.whenTest("/a/", none, nothing),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenTest("/a/", none, nothing),
+            ).not.toEqualTypeOf<Str.Stringable | null>();
+            expectTypeOf(
+                s.whenTest("/a/", null),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenTest("/a/", null)).not.toBeUnknown();
+        });
+
+        it("hands a when* callback a boolean and keeps a subclass", () => {
+            class Tagged extends Str.Stringable {
+                readonly tag = "a";
+            }
+            const result = new Tagged("a").whenEmpty(
+                (_tagged, value) => {
+                    expectTypeOf(value).toEqualTypeOf<boolean>();
+                    expectTypeOf(value).not.toBeAny();
+                },
+                (tagged) => tagged,
+            );
+
+            expectTypeOf(result).toEqualTypeOf<Tagged>();
+            expectTypeOf(result).not.toEqualTypeOf<Str.Stringable>();
+        });
+
+        it("types closure, class and ConditionableClosure arguments", () => {
+            class Panel {}
+            const closure = (() => 1) as Str.ConditionableClosure;
+
+            Str.of("a").when(
+                () => maybe,
+                (s, v) => {
+                    expectTypeOf(v).toEqualTypeOf<string>();
+                    expectTypeOf(v).not.toEqualTypeOf<() => string | null>();
+
+                    return s;
+                },
+            );
+            Str.of("a").when(Panel, (s, v) => {
+                expectTypeOf(v).toEqualTypeOf<typeof Panel>();
+                expectTypeOf(v).not.toEqualTypeOf<Panel>();
+
+                return s;
+            });
+            expectTypeOf(Str.of("a").whenEmpty(closure)).toBeUnknown();
+            expectTypeOf(Str.of("a").when(true, closure)).toBeUnknown();
+        });
+
+        it("types the result by what a ConditionableClosure says it returns", () => {
+            class Tagged extends Str.Stringable {
+                readonly tag = "a";
+            }
+            const upper = ((s) =>
+                s.upper()) as Str.ConditionableClosure<Str.Stringable>;
+            const same = ((s) => s) as Str.ConditionableClosure<Tagged, Tagged>;
+
+            expectTypeOf(
+                Str.of("a").whenEmpty(upper),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(Str.of("a").whenEmpty(upper)).not.toBeUnknown();
+            expectTypeOf(
+                Str.of("a").when(true, upper),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(Str.of("a").when(true, upper)).not.toBeUnknown();
+            expectTypeOf(
+                new Tagged("a").whenEmpty(same),
+            ).toEqualTypeOf<Tagged>();
+            // @ts-expect-error a plain Stringable is not the subclass the callback takes
+            Str.of("a").whenEmpty(same);
+        });
+
+        it("types a ConditionableClosure as a callback that takes a boolean, or null", () => {
+            type Closure = Str.ConditionableClosure<number>;
+            type Callback = (
+                instance: Str.Stringable,
+                value: boolean,
+            ) => number;
+
+            expectTypeOf<Closure>().toEqualTypeOf<Callback | null>();
+            expectTypeOf<Closure>().not.toEqualTypeOf<Callback>();
+        });
+
+        it("accepts a callback that annotates its value as a ConditionableValue", () => {
+            const s = Str.of("a");
+            const annotated = (
+                string: Str.Stringable,
+                value: Str.ConditionableValue,
+            ) => (value === true ? string.upper() : string);
+
+            expectTypeOf(
+                s.whenEmpty(annotated),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.when(true, annotated),
+            ).toEqualTypeOf<Str.Stringable>();
+            // @ts-expect-error a when* method hands its callback a boolean
+            s.whenEmpty((string: Str.Stringable, _value: string) => string);
+        });
+
+        it("lets a default callback share the explicit result type", () => {
+            type Result = Str.Stringable | number;
+            const s = Str.of("a");
+            const hit = () => 5;
+            const miss = () => 6;
+
+            expectTypeOf(
+                s.when<boolean, Str.Stringable>(
+                    true,
+                    (string) => string.upper(),
+                    (string) => string.lower(),
+                ),
+            ).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.unless<boolean, Str.Stringable>(
+                    true,
+                    (string) => string.upper(),
+                    (string) => string.lower(),
+                ),
+            ).toEqualTypeOf<Str.Stringable>();
+            // @ts-expect-error the default callback must return a Stringable too
+            s.when<boolean, Str.Stringable>(true, (string) => string, miss);
+            // @ts-expect-error the default callback must return a Stringable too
+            s.unless<boolean, Str.Stringable>(true, (string) => string, miss);
+            expectTypeOf(
+                s.whenContains<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenContains<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenContainsAll<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenContainsAll<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenEmpty<number>(hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenEmpty<number>(hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenNotEmpty<number>(hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenNotEmpty<number>(hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenEndsWith<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenEndsWith<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenDoesntEndWith<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenDoesntEndWith<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenExactly<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenExactly<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenNotExactly<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenNotExactly<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIs<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenIs<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIsAscii<number>(hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenIsAscii<number>(hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIsUuid<number>(hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenIsUuid<number>(hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenIsUlid<number>(hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenIsUlid<number>(hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenStartsWith<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenStartsWith<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenDoesntStartWith<number>("a", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenDoesntStartWith<number>("a", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(
+                s.whenTest<number>("/a/", hit, miss),
+            ).toEqualTypeOf<Result>();
+            expectTypeOf(
+                s.whenTest<number>("/a/", hit, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+        });
+
+        it("types a default callback on its own beside a null callback", () => {
+            const s = Str.of("a");
+            const miss = () => 6;
+
+            expectTypeOf(s.when(false, null, miss)).toEqualTypeOf<
+                Str.Stringable | number
+            >();
+            expectTypeOf(
+                s.when(false, null, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.unless(true, null, miss)).toEqualTypeOf<
+                Str.Stringable | number
+            >();
+            expectTypeOf(
+                s.unless(true, null, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.whenEmpty(null, miss)).toEqualTypeOf<
+                Str.Stringable | number
+            >();
+            expectTypeOf(
+                s.whenEmpty(null, miss),
+            ).not.toEqualTypeOf<Str.Stringable>();
+        });
+
+        it("requires a callback, which can be null", () => {
+            const s = Str.of("a");
+
+            // @ts-expect-error the callback is required
+            s.when(true);
+            // @ts-expect-error the callback is required
+            s.unless(false);
+            expectTypeOf(s.when(false, null)).toEqualTypeOf<Str.Stringable>();
+            expectTypeOf(s.unless(true, null)).toEqualTypeOf<Str.Stringable>();
+        });
+
         it("returns a Stringable for a Stringable callback", () => {
             const whenResult = Str.of("a").when(true, (s) => s.upper());
             const unlessResult = Str.of("a").unless(true, (s) => s.upper());
