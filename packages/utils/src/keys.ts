@@ -197,8 +197,8 @@ export function phpComputedKey(
  * @param value - The key read from, or computed for, an item
  * @returns The key PHP stores: an enum case's value, a `Stringable`'s string, else as {@linkcode phpArrayKey} casts
  * it; a symbol is kept
- * @throws TypeError for an array
- * @throws Error for any other object or function without its own `toString`
+ * @throws TypeError for an array, or a plain object without its own `toString`, enum cases aside
+ * @throws Error for a function or a class instance without its own `toString`, a `Date` included
  *
  * @example
  * phpItemKey(1.5); -> 1

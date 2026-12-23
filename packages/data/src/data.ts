@@ -1364,8 +1364,8 @@ function dataJoinImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to key
  * @param keyBy - Path (dot-notated or its segments) or callback to key by; a callback receives each item and its key
  * @returns Keyed data, matching the delegate's own result
- * @throws TypeError when an item's key is an array.
- * @throws Error when an item's key is a function or another object without its own `toString`, a `Date` included.
+ * @throws TypeError when an item's key is an array, or a plain object without its own `toString`, enum cases aside.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example

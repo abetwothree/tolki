@@ -2829,8 +2829,8 @@ export function join(
  * @param data - The object or Map to key.
  * @param keyBy - The path to key by, or a callback function.
  * @returns A new object keyed by the specified path or callback result.
- * @throws TypeError when an item's key is an array.
- * @throws Error when an item's key is a function or another object without its own `toString`, a `Date` included.
+ * @throws TypeError when an item's key is an array, or a plain object without its own `toString`, enum cases aside.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
