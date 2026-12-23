@@ -326,9 +326,10 @@ type CollapsedPluck<T> = unknown extends T
  * match what `pluck` actually returns.
  *
  * The same mapping applies to intermediate segments: an optional or
- * nullable intermediate makes the whole resolved type nullable, because
+ * nullable intermediate makes the resolved type nullable, because
  * `itemPathReader` short-circuits to `null` the moment any segment is
- * null or undefined.
+ * null or undefined. Between two `*` it does not: collapsing the values
+ * drops every result that is not a list, a `null` included.
  *
  * @example
  * PluckValue<{ name: string }, "name">                    // string
