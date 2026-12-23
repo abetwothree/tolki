@@ -1,6 +1,7 @@
+import vm from "node:vm";
+
 import * as Path from "@tolki/path";
 import { InvalidArgumentException } from "@tolki/utils";
-import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 import { AccessTarget, Item, itemRows, ItemsTarget } from "./item-rows.js";
