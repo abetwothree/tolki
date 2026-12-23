@@ -1637,6 +1637,11 @@
             "value": true
         },
         {
+            "label": "every-first-falsy",
+            "php": "$rows = [['a' => [['b' => 3], ['b' => 1]], 'id' => 0], ['a' => [['b' => 0], ['b' => 1]], 'id' => 1]]; collect($rows)->every('a.{first}.b')",
+            "value": false
+        },
+        {
             "label": "unique-nested-wildcard",
             "php": "$rows = [['t' => [['tags' => ['a', 'b']]]], ['t' => [['tags' => ['a']], ['tags' => ['b']]]], ['t' => [['tags' => ['c']]]]]; gh203At($rows, collect($rows)->unique('t.*.tags.*'))",
             "value": [

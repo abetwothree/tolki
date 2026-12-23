@@ -106,6 +106,11 @@ probe('every-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($
 
     return (new Collection($rows))->every($key);
 });
+probe('every-first-falsy', '$rows = [[\'a\' => [[\'b\' => 3], [\'b\' => 1]], \'id\' => 0], [\'a\' => [[\'b\' => 0], [\'b\' => 1]], \'id\' => 1]]; collect($rows)->every(\'a.{first}.b\')', function () {
+    $rows = [['a' => [['b' => 3], ['b' => 1]], 'id' => 0], ['a' => [['b' => 0], ['b' => 1]], 'id' => 1]];
+
+    return collect($rows)->every('a.{first}.b');
+});
 
 probe('unique-nested-wildcard', '$rows = [[\'t\' => [[\'tags\' => [\'a\', \'b\']]]], [\'t\' => [[\'tags\' => [\'a\']], [\'tags\' => [\'b\']]]], [\'t\' => [[\'tags\' => [\'c\']]]]]; gh203At($rows, collect($rows)->unique(\'t.*.tags.*\'))', function () {
     $rows = [['t' => [['tags' => ['a', 'b']]]], ['t' => [['tags' => ['a']], ['tags' => ['b']]]], ['t' => [['tags' => ['c']]]]];

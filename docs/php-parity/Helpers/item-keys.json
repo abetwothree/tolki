@@ -119,6 +119,14 @@
             ]
         },
         {
+            "label": "get-wildcard-unordered-collection",
+            "php": "data_get(collect([2 => 'c', 0 => 'a']), '*')",
+            "value": [
+                "c",
+                "a"
+            ]
+        },
+        {
             "label": "get-wildcard-iterator",
             "php": "data_get(new Gh203Items(['x' => 1, 'y' => 2]), '*', 'none')",
             "value": [
@@ -182,6 +190,16 @@
         {
             "label": "get-first-unordered-keys",
             "php": "data_get([2 => 'c', 0 => 'a'], '{first}')",
+            "value": "c"
+        },
+        {
+            "label": "get-last-unordered-keys",
+            "php": "data_get([2 => 'c', 0 => 'a'], '{last}')",
+            "value": "a"
+        },
+        {
+            "label": "get-first-unordered-collection",
+            "php": "data_get(collect([2 => 'c', 0 => 'a']), '{first}')",
             "value": "c"
         },
         {
@@ -258,6 +276,52 @@
             "php": "data_get(['v' => null], 'v.{first}', 'none')",
             "threw": "InvalidArgumentException",
             "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "get-last-string",
+            "php": "data_get(['v' => 'abc'], 'v.{last}', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "get-last-number",
+            "php": "data_get(['v' => 5], 'v.{last}', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "get-last-boolean",
+            "php": "data_get(['v' => true], 'v.{last}', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "get-last-null",
+            "php": "data_get(['v' => null], 'v.{last}', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "get-first-null-in-collection",
+            "php": "data_get(collect(['v' => null]), 'v.{first}', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "get-first-null-in-access",
+            "php": "data_get(new C32D_SelectAccess(['v' => null]), 'v.{first}', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "get-first-null-property",
+            "php": "data_get(new C32D_Point, 'p.{first}', 'none')",
+            "value": "none"
+        },
+        {
+            "label": "get-last-null-property",
+            "php": "data_get(new C32D_Point, 'p.{last}', 'none')",
+            "value": "none"
         },
         {
             "label": "get-first-closure",
@@ -359,6 +423,14 @@
             ]
         },
         {
+            "label": "get-own-property-name",
+            "php": "[data_get(['hasOwnProperty' => 'h'], 'hasOwnProperty'), data_get(['a' => 1], 'hasOwnProperty')]",
+            "value": [
+                "h",
+                null
+            ]
+        },
+        {
             "label": "has-nested-wildcard",
             "php": "data_has(['items' => [['tags' => ['a']]]], 'items.*.tags')",
             "value": false
@@ -377,6 +449,15 @@
             "label": "has-real-wildcard-key",
             "php": "data_has(['*' => 1], '*')",
             "value": true
+        },
+        {
+            "label": "has-list-keys",
+            "php": "[data_has([10, 20], '01'), data_has([10], ''), data_has([10], '-1')]",
+            "value": [
+                false,
+                false,
+                false
+            ]
         },
         {
             "label": "has-null-path",
