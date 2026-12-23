@@ -367,7 +367,7 @@ describe("value", () => {
         expect(call(items, "value", key, "def")).toBe(expected);
     });
 
-    it("keeps a null a plain object holds", () => {
+    it("keeps a null that a plain object from another realm holds", () => {
         // docs/php-parity/Collection/item-keys.json, "value-null-item"
         // JS-only: each realm has its own Object.prototype.
         const rows = vm.runInNewContext('JSON.parse(`[{"a":null}]`)') as {
