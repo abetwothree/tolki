@@ -1215,9 +1215,10 @@ export class Collection<
             nested.push(held);
 
             if (item instanceof Collection) {
-                parts.push(this.renumberedItems(held));
+                parts.push(renumberedItems(held));
             } else {
-                // dataCollapse() would skip this Map, as it skips any item that is itself one.
+                // dataCollapse() would skip this Map, as it skips any item that is itself one. A record lists integer
+                // keys ascending, so they are renumbered first, or the Map's order would be lost.
                 parts.push(
                     isMap(held)
                         ? Object.fromEntries(
@@ -8111,35 +8112,6 @@ export class Collection<
     }
 
     /**
-     * A collection's items as array_merge() appends them: integer keys renumbered from 0, in the order it holds them.
-     *
-     * @param held - What enumerableItems() gave for the collection
-     * @returns The values when every key is an integer, otherwise a record keeping the string keys
-     */
-    protected renumberedItems(
-        held: object,
-    ): unknown[] | Record<string, unknown> {
-        if (isArray(held)) {
-            return Object.values(held);
-        }
-
-        const entries = renumberPhpIntegerKeys(keyedEntries(held));
-
-        // all() cannot express integer keys out of ascending order, so a list is handed over as its values.
-        if (isListOrder(entries.map(([key]) => phpArrayKey(key)))) {
-            return entries.map(([, value]) => value);
-        }
-
-        const items: Record<string, unknown> = {};
-
-        for (const [key, value] of entries) {
-            defineKey(items, key, value);
-        }
-
-        return items;
-    }
-
-    /**
      * A copy of this collection that shares no backing with it.
      *
      * PHP gets this for free: `new static($this->items)` copies the array, because an array
@@ -8952,6 +8924,33 @@ function renumberIntegerKeys<TValue>(
     }
 
     return renumbered;
+}
+
+/**
+ * A collection's items as array_merge() appends them: integer keys renumbered from 0, in the order it holds them.
+ *
+ * @param held - What enumerableItems() gave for the collection
+ * @returns The values when every key is an integer, otherwise a record keeping the string keys
+ */
+function renumberedItems(held: object): unknown[] | Record<string, unknown> {
+    if (isArray(held)) {
+        return Object.values(held);
+    }
+
+    const entries = renumberPhpIntegerKeys(keyedEntries(held));
+
+    // all() cannot express integer keys out of ascending order, so a list is handed over as its values.
+    if (isListOrder(entries.map(([key]) => phpArrayKey(key)))) {
+        return entries.map(([, value]) => value);
+    }
+
+    const items: Record<string, unknown> = {};
+
+    for (const [key, value] of entries) {
+        defineKey(items, key, value);
+    }
+
+    return items;
 }
 
 /**

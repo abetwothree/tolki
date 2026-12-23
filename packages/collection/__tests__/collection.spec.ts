@@ -14451,8 +14451,16 @@ describe("Collection", () => {
             });
 
             // docs/php-parity/Collection/integer-key-order.json, "sortKeys-three-keys"
-            const data2 = collect({ "3": "three", "1": "one", "2": "two" });
-            expect(data2.sortKeys().all()).toEqual({
+            const sorted = collect(
+                new Map([
+                    [3, "three"],
+                    [1, "one"],
+                    [2, "two"],
+                ]),
+            ).sortKeys();
+            expect(sorted.keys().all()).toEqual([1, 2, 3]);
+            expect(sorted.values().all()).toEqual(["one", "two", "three"]);
+            expect(sorted.all()).toEqual({
                 "1": "one",
                 "2": "two",
                 "3": "three",
