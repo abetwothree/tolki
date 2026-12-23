@@ -277,7 +277,8 @@ type KeyByResult<V, K> = [Extract<K, symbol>] extends [never]
             [S in Extract<K, symbol>]?: V;
         };
 // A path typed `string` may reach any value, or none (null): any string or number, or a symbol it can reach.
-// ItemPathValue types no list path, so one is keyed by any string or number too.
+// ItemPathValue types no list path, so one is keyed by any string or number too. A list path that ends at a symbol
+// keys by it at runtime, which this type does not say.
 type KeyByPath<V, P> = string extends P
     ? string | number | Extract<ObjectPathValue<V>, symbol>
     : ItemPathValue<V, P>;

@@ -603,7 +603,7 @@ describe("Path Item Functions", () => {
             it.each(["{first}", "{last}"])(
                 "keeps a null a Map holds at %s",
                 (segment) => {
-                    // docs/php-parity/Collection/item-keys.json, "value-null-item": a null array item is held
+                    // JS-only: a PHP array has no object keys, so no PHP item holds a null under one.
                     const item = new Map([[{ id: 1 }, null]]);
 
                     expect(
