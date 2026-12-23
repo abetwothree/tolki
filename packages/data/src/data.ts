@@ -1362,14 +1362,18 @@ function dataJoinImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * when two items resolve to the same key, the one PHP reaches last is the one kept.
  *
  * @param data - The data to key
- * @param keyBy - Key or callback to key by; the callback receives each item and its key (a list's index)
+ * @param keyBy - Path (dot-notated or its segments) or callback to key by; a callback receives each item and its key
  * @returns Keyed data, matching the delegate's own result
+ * @throws TypeError when an item's key is an array.
+ * @throws Error when an item's key is another object or a function without its own `toString`.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
  * dataKeyBy([{id: 1, name: 'John'}, {id: 2, name: 'Jane'}], 'id');
  * -> {1: {id: 1, name: 'John'}, 2: {id: 2, name: 'Jane'}}
  * dataKeyBy(new Map([[2, {id: 'r'}], [0, {id: 'p'}]]), 'id'); -> {r: {id: 'r'}, p: {id: 'p'}}
+ * dataKeyBy([{user: {id: 7}}], ['user', 'id']); -> {7: {user: {id: 7}}}
  */
 export const dataKeyBy = dataKeyByImpl as unknown as Dispatched<
     typeof arrKeyBy,

@@ -68,6 +68,18 @@ describe("data keying type tests", () => {
             >();
         });
 
+        it("keys a list and a record by an array path", () => {
+            expectTypeOf(Data.dataKeyBy(rowList, ["id"])).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            expectTypeOf(Data.dataKeyBy(rowsById, ["id"])).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            expectTypeOf<{ user: string }>().not.toExtend<
+                Parameters<typeof Data.dataKeyBy>[1]
+            >();
+        });
+
         it("matches obj.keyBy for a record given a callback", () => {
             expectTypeOf(
                 Data.dataKeyBy(rowsById, (row) => row.id),
