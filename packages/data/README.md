@@ -867,7 +867,9 @@ dataJoin({ a: "x", b: "y" }, ", ", " and ");
 
 #### keyBy
 
-Key an array or object of rows by a field, or by the result of a callback.
+Key an array or object of rows by a field, or by the result of a callback. The field can also be a path written as a list, such as `["customer", "id"]`.
+
+`keyBy` throws when an item's key is an array, or an object with no `toString()` of its own. An enum case counts as its value. <!-- docs/php-parity/Arr/item-keys.json, "keyBy-array-path", "keyBy-array-value", "keyBy-object-value" -->
 
 Exported as `keyBy` from `@tolki/arr` and `@tolki/obj`, and as `dataKeyBy` from `@tolki/data`.
 
@@ -1862,13 +1864,49 @@ dataPluck(posts, "tags.*.id", "title");
 // => { A: [1, 2], B: [3] }
 ```
 
-### Where wildcards do not work
+A second `*` flattens the result by one level. Each shop below gets one list of book ids, not one per shelf. <!-- docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard" -->
 
-Of the functions above, only `pluck` reads a `*`. `get`, `has` and their `data` versions take it as the name of a key, so a path with `*` finds nothing. The same goes for the `{first}` and `{last}` segments.
+`{first}` and `{last}` read only the first or last item at that step. They work behind a `*` too. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-behind-wildcard" -->
+
+```js [@tolki/data]
+import { dataPluck } from "@tolki/data";
+
+const shops = [
+  {
+    name: "A",
+    shelves: [{ books: [{ id: 1 }, { id: 2 }] }, { books: [{ id: 3 }] }],
+  },
+  { name: "B", shelves: [{ books: [{ id: 4 }] }] },
+];
+
+dataPluck(shops, "shelves.*.books.*.id");
+// => [[1, 2, 3], [4]]
+
+dataPluck(shops, "shelves.{first}.books.{last}.id");
+// => [2, 4]
+```
+
+A `*` reads arrays, plain objects, `Map`s, collections and other iterable objects, such as a `Set`. On other values, such as a string or most class instances, it gives `null`.
+
+`{first}` and `{last}` throw an `InvalidArgumentException` on text, a number, a boolean or `null`. A missing key before them gives `null` instead, and so does a `null` field of a class instance. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-null", "get-first-missing", "get-first-null-property" -->
+
+To read a key that is spelled `*`, `{first}` or `{last}`, put a backslash in front: `\*`, `\{first}` or `\{last}`. A JavaScript string needs two backslashes, as in `"\\*"`. The functions that read wildcards also read the backslash. With `get`, write the name as it is. <!-- docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard", "get-escaped-first", "get-escaped-last" -->
+
+### Which functions read wildcards
+
+These functions read `*`, `{first}` and `{last}` in the key they look up in each item. This holds in `@tolki/arr`, `@tolki/obj` and `@tolki/data`, where the names start with `data`, such as `dataPluck`.
+
+- `pluck`
+- `keyBy`
+- `sort` and `sortDesc`
+- `chunkBy`
+- `contains` and `containsStrict`, when you pass a key and a value
+
+`get`, `has`, `set` and the other functions that take a path into the data itself read them as plain key names. So a `get` path with `*` finds nothing, unless a key is spelled `*`.
 
 <!-- docs/php-parity/Helpers/data_get.json, "data-get-wildcard-and-first-last-segments" -->
 
-Laravel's `data_get()` expands both of them. See [Differences from Laravel](https://tolki.abe.dev/arrays-objects/differences.html#behaviour-differences) for the full list.
+Laravel's `data_get()` expands them. See [Differences from Laravel](https://tolki.abe.dev/arrays-objects/differences.html#behaviour-differences) for the full list.
 
 ```js [@tolki/data]
 import { dataGet, dataHas } from "@tolki/data";
@@ -1885,7 +1923,9 @@ dataGet({ s: [{ x: 1 }, { x: 2 }] }, "s.{first}.x");
 
 ### Collections read the same paths
 
-`@tolki/collection` methods that look inside items, such as `pluck`, `where`, `sortBy`, `keyBy` and `sum`, take the same paths, and `pluck` takes the same `*`. `get` is the exception: it takes one key, not a path. The method pages are in the Collections section, under [Methods List](https://tolki.abe.dev/collections/methods-list.html#pluck).
+Every `@tolki/collection` method that takes a key path into its items reads the same syntax, such as `pluck`, `where`, `sortBy`, `groupBy`, `keyBy` and `sum`. `get` takes one key, not a path. `value()` first looks for an item that holds the key literally. <!-- docs/php-parity/Collection/item-keys.json, "value-first" -->
+
+The method pages are in the Collections section, under [Methods List](https://tolki.abe.dev/collections/methods-list.html#pluck).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -2117,11 +2157,11 @@ For a class, PHP uses the class name in each of these cases, because a class nam
 
 - `add`, `set` and `push` throw a `TypeError` for a class or any function used as the key.
 - `except`, `forget` and, on rows, `select` throw a `TypeError` for a class, and `only` keeps nothing.
-- `join` throws an `Error` when the items it joins are classes.
+- `join` throws an `Error` when the items it joins are classes, and `keyBy` when the value it keys by is a class.
 - `pluck` throws a `TypeError` when the value it keys by is a class.
 - `pull` gives the default for a class and removes nothing, where PHP reads and removes the name's key.
 - `flip` drops a class.
-- These use a class's source text, not its name: the key or key prefix in `prepend`, `dot`, `prependKeysWith`, `combine` and `keyBy`, the glue in `join`, and each class in a list passed to `toCssClasses` or `toCssStyles`.
+- These use a class's source text, not its name: the key or key prefix in `prepend`, `dot`, `prependKeysWith` and `combine`, the glue in `join`, and each class in a list passed to `toCssClasses` or `toCssStyles`.
 
 <!-- docs/php-parity/Arr/class-values.json, "add-class-key-twice", "set-class-key", "push-class-key-twice", "except-class-key-held", "forget-class-key-held", "select-class-key-held", "only-class-key-held", "pull-class-key-held", "join-class-items", "pluck-class-value-as-key", "prepend-class-key", "dot-class-prefix", "prependKeysWith-class-prefix", "keyBy-class-value", "join-class-glue", "toCssClasses-class-item", "toCssStyles-class-item" -->
 <!-- docs/php-parity/Collection/class-values.json, "flip-class-items", "combine-class-items" -->
@@ -2253,10 +2293,11 @@ queue;
 ### Behaviour differences
 
 - `float` accepts a whole number such as `1`, where Laravel's `Arr::float()` throws, because PHP's `is_float()` rejects an integer. JavaScript has one number type. <!-- docs/php-parity/Arr/float.json, "Arr::float rejects a whole-number int" -->
-- `get`, `has` and the other path readers take `*`, `{first}` and `{last}` as plain key names, where Laravel's `data_get()` expands them. `pluck` does read a `*`. <!-- docs/php-parity/Helpers/data_get.json, "data-get-wildcard-and-first-last-segments" -->
+- `get`, `has` and the other functions that take a path into the data itself read `*`, `{first}` and `{last}` as plain key names, where Laravel's `data_get()` expands them. See [Which functions read wildcards](https://tolki.abe.dev/arrays-objects/dot-notation.html#which-functions-read-wildcards). <!-- docs/php-parity/Helpers/data_get.json, "data-get-wildcard-and-first-last-segments" -->
 - On a list, `where`, `reject` and `whereNotNull` return the kept values as a new array numbered from 0, where Laravel keeps each value's original key. An object keeps its keys. <!-- docs/php-parity/Arr/where.json, "where-preserves-int-keys"; docs/php-parity/Arr/reject.json, "reject-preserves-int-keys"; docs/php-parity/Arr/whereNotNull.json, "whereNotNull-list-preserves-keys" -->
 - The functions Laravel takes from `Collection` give the same list result: `filter`, `intersectAssoc`, `intersectByKeys`, `diffKeys`, `reverse`, `skipUntil` and `skipWhile` return a list numbered from 0 where Laravel keeps each value's original key. `chunk`, `chunkBy` and `chunkWhile` renumber the values inside each chunk, where Laravel keeps their keys. `diff`, `diffAssoc`, `intersect` and `slice` return a fresh list in the same way. `@tolki/obj` keeps the keys of an object. <!-- docs/php-parity/Collection/filter.json, "filter-list-gap-keys"; docs/php-parity/Collection/intersectAssoc.json, "intersectAssoc-list-keeps-gap-keys"; docs/php-parity/Collection/intersectByKeys.json, "intersectByKeys-list-keeps-gap-keys"; docs/php-parity/Collection/diffKeys.json, "C32-F-diffKeys-signature-examples"; docs/php-parity/Collection/reverse.json, "reverse preserves keys and reverses entry order"; docs/php-parity/Collection/skipUntil.json, "C32-D-skipUntil-list-keys"; docs/php-parity/Collection/skipWhile.json, "C32-D-skipWhile-list-keys"; docs/php-parity/Collection/chunk.json, "collection-chunk-last-chunk-keys"; docs/php-parity/Collection/chunkBy.json, "chunkBy with a callback"; docs/php-parity/Collection/chunkWhile.json, "chunkWhile on equal adjacent elements"; docs/php-parity/Collection/diff.json, "diff on array-backed collection"; docs/php-parity/Collection/diffAssoc.json, "diffAssoc on array-backed collection"; docs/php-parity/Collection/intersect.json, "intersect on array-backed collection"; docs/php-parity/Collection/slice.json, "X15 slice with a negative offset and a length" -->
 - `dataGet` reads a literal key that contains a dot before it splits the path, so `dataGet({ "a.b": 1, a: { b: 2 } }, "a.b")` is `1`, where Laravel's `data_get()` is `2`. When the literal key is the only one, `dataGet` still finds it and `data_get()` returns the default. `get` in `@tolki/obj` does the same. <!-- docs/php-parity/Helpers/data_get.json, "C32-D-data-get-literal-dotted-key" -->
+- `contains` with only a value never matches a number with an object, and `chunkBy` never puts the two in one chunk. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. <!-- docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "chunkBy-number-and-object", "handleError-notice" -->
 - A plain object lists integer-like keys first, in ascending order, whatever order you wrote them. Laravel's arrays keep insertion order. A `Map` keeps insertion order, so pass one when the order matters. <!-- docs/php-parity/Arr/divide.json, "divide-mixed" -->
 - With a final glue and a single item, `join` returns that item cast to a string, where Laravel returns the item as it is: `1` stays the number `1`. <!-- docs/php-parity/Arr/join.json, "C32-H-arr-join-pieces" -->
 

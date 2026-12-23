@@ -1,0 +1,17 @@
+---
+"@tolki/arr": minor
+---
+
+Functions that look inside each item by key now read that key the way Laravel's `data_get()` does. `*`, `{first}`, `{last}` and lists of keys work in `chunkBy()`, `contains()`, `containsStrict()`, `keyBy()`, `pluck()`, `sort()` and `sortDesc()`.
+
+- **Breaking:** a second `*` in a `pluck()` path flattens the result by one level. `pluck(shops, "shelves.*.books.*.id")` gives one list of ids per shop, not one per shelf, so remove a `.flat()` that you added for this. The result type changes the same way.
+- **Breaking:** a `*` over a class instance finds nothing, unless the instance can be looped over. Pass a callback to read its fields.
+- **Breaking:** `{first}` and `{last}` in a key read the first and last item, and throw an `InvalidArgumentException` on text, a number, a boolean or `null`. Write `"\\{first}"` or `"\\{last}"` for a key that is spelled that way.
+- **Breaking:** `sort(rows, "")` and `sortDesc(rows, "")` read the key `""`. Leave the key out to compare whole items.
+- **Breaking:** `sort()` and `sortDesc()` without a key place `undefined` items where they place `null`, instead of last. Filter them out first if you need the old order.
+- **Breaking:** `keyBy()` throws for an item whose key is an array, a class, or an object without its own `toString()`. Pass a callback that returns text or a number.
+- **Breaking:** `add()`, `set()` and `push()` throw a `TypeError` for an array as the key, instead of ignoring it. Write the path as text, such as `"0.name"`.
+- A key can go through a collection or an object that answers like one, such as `contains(orders, "items.total", 5)` where `items` is a collection.
+- `keyBy()` accepts a list of keys, such as `keyBy(orders, ["customer", "id"])`.
+- `"\\*"` reads a key that is spelled `*`.
+- `sort()` and `sortDesc()` by a key are faster on long lists, because they read each item's key once.

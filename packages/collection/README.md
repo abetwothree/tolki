@@ -1825,6 +1825,8 @@ Laravel: [`keyBy()`](https://laravel.com/docs/collections#method-keyby)
 
 When several items give the same key, only the last one is kept. The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#keyby).
 
+`keyBy()` throws when an item's key is an array, or an object with no `toString()` of its own. An enum case counts as its value. <!-- docs/php-parity/Collection/item-keys.json, "keyBy-array-path"; docs/php-parity/Arr/item-keys.json, "keyBy-array-value", "keyBy-object-value" -->
+
 ```js
 import { collect } from "@tolki/collection";
 
@@ -1844,6 +1846,11 @@ products.keyBy((item) => item.product_id.toUpperCase()).all();
 //   "PROD-100": { product_id: "prod-100", name: "Desk" },
 //   "PROD-200": { product_id: "prod-200", name: "Chair" },
 // }
+
+const orders = collect([{ customer: { id: 7 }, total: 20 }]);
+
+orders.keyBy(["customer", "id"]).all();
+// => { 7: { customer: { id: 7 }, total: 20 } }
 ```
 
 #### keys
@@ -4451,9 +4458,9 @@ Get one value from the first item that holds the key.
 
 Laravel: [`value()`](https://laravel.com/docs/collections#method-value)
 
-The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. A `null` key always gives `null`.
+The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. A `null` key always gives `null`. Unlike [pluck](#pluck), `value()` reads `*`, `{first}` and `{last}` as plain names when it looks for an item that holds the key, so a wildcard path usually finds nothing.
 
-<!-- docs/php-parity/Collection/value.json, "C32-C-value-null-key" -->
+<!-- docs/php-parity/Collection/value.json, "C32-C-value-null-key"; docs/php-parity/Collection/item-keys.json, "value-first" -->
 
 ```js
 import { collect } from "@tolki/collection";
@@ -5111,6 +5118,7 @@ c.all().a;
   // => ["abc", "0", ""]
   ```
 
+- `contains()` with only a value, `whereIn()`, `unique()` and `chunkBy()` never match a number with an object. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. `where()` does not match the two in Laravel either. <!-- docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "whereIn-number-object", "chunkBy-number-and-object", "unique-number-and-object", "where-number-object", "handleError-notice" -->
 - `diff()`, `diffAssoc()`, `intersect()` and `intersectAssoc()` match an array or object item by identity, where PHP compares string casts: every array casts to `"Array"`, so `collect([[1], [2]]).diff([[1]])` keeps both items where PHP's keeps none, and an object casts through its `__toString()`, or throws without one. <!-- docs/php-parity/Collection/diff.json, "diff-over-array-items-collapses-to-Array", "diff-object-items-cast-through-tostring", "diff-object-items-without-tostring-throw"; docs/php-parity/Collection/intersect.json, "intersect-over-array-items-collapses-to-Array"; docs/php-parity/Collection/diffAssoc.json, "diffAssoc-over-array-items-collapses-to-Array"; docs/php-parity/Collection/intersectAssoc.json, "intersectAssoc-over-array-items-collapses-to-Array" -->
 
   ```js
