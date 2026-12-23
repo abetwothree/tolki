@@ -89,6 +89,21 @@ describe("arr keying type tests", () => {
                 Record<number, { id: number }>
             >();
         });
+
+        it("keys by an array path", () => {
+            const rows = [{ user: { id: 1 } }];
+
+            expectTypeOf(Arr.keyBy(rows, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, { user: { id: number } }>
+            >();
+            expectTypeOf(
+                Arr.keyBy(rows, ["user", "id"] as const),
+            ).toEqualTypeOf<
+                Record<string | number, { user: { id: number } }>
+            >();
+            // @ts-expect-error - a map of segments is not a key path.
+            Arr.keyBy(rows, { user: "id" });
+        });
     });
 
     describe("prependKeysWith", () => {

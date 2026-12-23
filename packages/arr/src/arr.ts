@@ -15,15 +15,16 @@ import {
     dotFlatten,
     forgetKeys,
     getMixedValue,
-    getNestedValue,
     getRaw,
     hasMixed,
     isCanonicalUndotIndex,
+    itemPathReader,
+    itemReader,
     MAX_UNDOT_INDEX,
     pushWithPath,
-    readPluckPath,
     setMixed,
     setMixedImmutable,
+    sortSpecsComparator,
     undotExpandArray,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
@@ -61,7 +62,6 @@ import {
     castableToArray,
     className,
     compareValues,
-    createSortSpecComparator,
     cssListItemToString,
     defineKey,
     getAccessibleValues,
@@ -84,7 +84,6 @@ import {
     isPlainObject,
     isPrototypeObject,
     isString,
-    isSymbol,
     isUndefined,
     isWeakMap,
     ItemNotFoundException,
@@ -94,7 +93,7 @@ import {
     operatorMatch,
     phpArrayKey,
     phpComputedKey,
-    phpSortComparator,
+    phpItemKey,
     phpStringCast,
     phpTypeName,
     phpValueMatch,
@@ -305,22 +304,6 @@ type ListPrependRecord<TValue, TPrependValue, TStoredKey> = [
                   TPrependValue
               >
       >;
-
-/**
- * Build the comparator one sort descriptor implies, resolving keys with a dot-path read.
- *
- * @param spec - The sort descriptor.
- * @param forceDescending - Whether every descriptor sorts descending.
- * @returns The comparator for the descriptor.
- */
-function sortSpecComparator<TValue>(
-    spec: SortSpec<TValue>,
-    forceDescending: boolean,
-): (a: TValue, b: TValue) => number | boolean {
-    return createSortSpecComparator((item, key) =>
-        getNestedValue(item, key as PropertyKey),
-    )(spec, forceDescending);
-}
 
 /**
  * Determine whether the given value is array accessible.
@@ -724,6 +707,7 @@ export function chunkWhile<TValue>(
  * @param data - The array to chunk
  * @param key - A path into each item, or a callback receiving the value and its index
  * @returns The chunked array
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -735,15 +719,7 @@ export function chunkBy<TValue>(
     data: ArrayItems<TValue>,
     key: PathKey | ((value: TValue, index: number) => unknown),
 ): TValue[][] {
-    // useAsCallable's predicate takes unknown[], so name the retriever's type rather than let the guard narrow it.
-    const retrieve: (value: TValue, index: number) => unknown = useAsCallable(
-        key,
-    )
-        ? (key as (value: TValue, index: number) => unknown)
-        : (value) =>
-              isNull(key) || isUndefined(key)
-                  ? value
-                  : getNestedValue(value, key as string);
+    const retrieve = itemReader(key);
 
     // chunkWhile invokes the callback before pushing `value`, and even a reset pushes
     // within the same iteration, so at iteration `index` chunk is never empty and its
@@ -2269,17 +2245,21 @@ export function join<TValue>(
 /**
  * Key an associative array by a field or using a callback.
  * Each resolved key is stored the way PHP stores an array key: `null` as `""`, a boolean as `0`/`1`,
- * and a float truncated toward zero.
+ * and a float truncated toward zero. An enum case is filed under its value and a `Stringable` under its string.
  *
  * @param data - The array to key.
- * @param keyBy - The field name to key by, or a callback function that receives each item and its index.
- * @returns A new object keyed by the specified field or callback result.
+ * @param keyBy - The path to key by, or a callback function that receives each item and its index.
+ * @returns A new object keyed by the specified path or callback result.
+ * @throws TypeError when an item's key is an array.
+ * @throws Error when an item's key is another object or a function without its own `toString`.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
  * keyBy([{id: 1, name: 'John'}, {id: 2, name: 'Jane'}], 'id'); -> {1: {id: 1, name: 'John'}, 2: {id: 2, name: 'Jane'}}
  * keyBy([{name: 'John'}, {name: 'Jane'}], (item) => item.name); -> {John: {name: 'John'}, Jane: {name: 'Jane'}}
  * keyBy([{name: 'John'}], (item, index) => `k${index}`); -> {k0: {name: 'John'}}
+ * keyBy([{user: {id: 7}}], ['user', 'id']); -> {7: {user: {id: 7}}}
  */
 // The callback row comes before the path row: there a callback would also be inferred to the bare `P`, which then
 // falls back to the whole `string`.
@@ -2298,12 +2278,17 @@ export function keyBy<
     data: ArrayItems<TValue>,
     keyBy: P | ((item: TValue, key: number) => R),
 ): Record<MapArrayKey<R | PluckValue<TValue, P>>, TValue>;
+export function keyBy<TValue extends object>(
+    data: ArrayItems<TValue>,
+    keyBy: readonly PathKey[],
+): Record<string | number, TValue>;
 // Overload: untyped array or nullish fallback. `Record<string, unknown>`, not the
 // unresolved `TValue`: that row answered `Record<string, object>`, which permits no read.
 export function keyBy<TValue extends object>(
     data: readonly unknown[] | null | undefined,
     keyBy:
         | string
+        | readonly PathKey[]
         | ((item: TValue, key: number) => string | number | null | undefined),
 ): Record<string, unknown>;
 // Implementation
@@ -2312,6 +2297,7 @@ export function keyBy<TValue extends object>(
     data: ArrayItems<TValue> | unknown,
     keyBy:
         | string
+        | readonly PathKey[]
         | ((item: TValue, key: number) => string | number | null | undefined),
 ): Record<string, TValue> {
     if (!accessible(data)) {
@@ -2322,18 +2308,12 @@ export function keyBy<TValue extends object>(
     const results: Record<PropertyKey, TValue> = {};
 
     // A class check reads a property descriptor, so the reader is chosen once, not per item.
-    const readKey: (item: TValue, index: number) => unknown = useAsCallable(
-        keyBy,
-    )
-        ? keyBy
-        : (item) => getNestedValue(item, keyBy as string);
+    const readKey = itemReader(keyBy);
 
     for (const [index, item] of values.entries()) {
-        const key = readKey(item, index);
-
         defineKey(
             results as Record<string, TValue>,
-            isSymbol(key) ? key : phpArrayKey(key),
+            phpItemKey(readKey(item, index)),
             item,
         );
     }
@@ -2499,6 +2479,7 @@ export function select<TValue extends object>(
  * @param key - Optional key path to use as keys in result, or callback function.
  * @returns A new array of plucked values, or a record keyed by the
  *   resolved `key` values when a key is given.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -2594,12 +2575,8 @@ export function pluck<TValue extends object>(
         isNull(key) || isUndefined(key) ? [] : {};
 
     // A class check reads a property descriptor, so each reader is chosen once, not per item.
-    const readValue: (item: TValue) => unknown = useAsCallable(valuePath)
-        ? valuePath
-        : (item) => readPluckPath(item, valuePath);
-    const readKey: (item: TValue) => unknown = useAsCallable(key)
-        ? key
-        : (item) => readPluckPath(item, key);
+    const readValue = itemReader(valuePath);
+    const readKey = itemReader(key);
 
     for (const item of values) {
         const itemValue = readValue(item);
@@ -3641,47 +3618,13 @@ export function sole<TValue>(
 }
 
 /**
- * Sort by a list of descriptors, falling through to the next descriptor
- * whenever the current one ties. Shared by `sort` and `sortDesc`'s
- * multi-key branches; only `forceDescending` differs between them.
- *
- * @param result - The array to sort in place.
- * @param specs - The sort descriptors to apply in order.
- * @param forceDescending - Forwarded to {@linkcode sortSpecComparator} for every descriptor.
- * @returns The sorted array (same reference as `result`).
- */
-function sortByComparators<TValue>(
-    result: TValue[],
-    specs: readonly SortSpec<TValue>[],
-    forceDescending = false,
-): TValue[] {
-    const comparators = specs.map((spec) =>
-        sortSpecComparator<TValue>(spec, forceDescending),
-    );
-
-    // Collection::sortByMany hands uasort() its closure's whole answer, a comparator's bool included.
-    return result.sort(
-        phpSortComparator((a, b) => {
-            for (const comparator of comparators) {
-                const comparison = comparator(a, b);
-
-                if (comparison !== 0) {
-                    return comparison;
-                }
-            }
-
-            return 0;
-        }),
-    );
-}
-
-/**
  * Sort the array using the given callback, "dot" notation, or an array of
  * sort descriptors for multi-key sorting.
  *
  * @param data - The array to sort.
  * @param callback - The sorting callback, field name, an array of sort descriptors, or null for natural sorting.
  * @returns A new sorted array.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3727,52 +3670,20 @@ export function sort<TValue>(
         | null = null,
 ): TValue[] {
     const values = getAccessibleValues(data) as TValue[];
-    const result = values.slice();
 
     if (isArray(callback)) {
-        // Must be checked before isFalsy: an empty descriptor array is
-        // falsy too, but an empty array here is a stable no-op, not a
-        // natural-value sort.
-        return sortByComparators(
-            result,
-            callback as readonly SortSpec<TValue>[],
-        );
+        return values
+            .slice()
+            .sort(sortSpecsComparator(callback as readonly SortSpec<TValue>[]));
     }
 
-    if (isFalsy(callback)) {
-        // Natural sorting - use compareValues for proper numeric/string comparison
-        return result.sort((a, b) => compareValues(a, b));
-    }
+    // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
+    const read = itemReader(callback);
 
-    if (isString(callback)) {
-        // Sort by field name using dot notation
-        return result.sort((a, b) => {
-            const aValue = getNestedValue(
-                a as Record<string, unknown>,
-                callback,
-            );
-            const bValue = getNestedValue(
-                b as Record<string, unknown>,
-                callback,
-            );
-
-            return compareValues(aValue, bValue);
-        });
-    }
-
-    if (useAsCallable(callback)) {
-        // Extract sort values using callback, then sort by those values
-        const indexed = result.map((value, key) => ({
-            value,
-            sortKey: callback(value, key),
-        }));
-
-        indexed.sort((a, b) => compareValues(a.sortKey, b.sortKey));
-
-        return indexed.map((item) => item.value);
-    }
-
-    return result;
+    return values
+        .map((value, index) => ({ value, sortKey: read(value, index) }))
+        .sort((a, b) => compareValues(a.sortKey, b.sortKey))
+        .map((item) => item.value);
 }
 
 /**
@@ -3782,6 +3693,7 @@ export function sort<TValue>(
  * @param data - The array to sort.
  * @param callback - The sorting callback, field name, an array of sort descriptors, or null for natural sorting.
  * @returns A new sorted array in descending order.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3827,54 +3739,26 @@ export function sortDesc<TValue>(
         | null,
 ): TValue[] {
     const values = getAccessibleValues(data) as TValue[];
-    const result = values.slice();
 
     if (isArray(callback)) {
-        // Every descriptor's own direction is overridden to descending; a comparator is
-        // unaffected. Checked first since an empty descriptor array is falsy too, but
-        // must stay a stable no-op here, not fall through to a natural-value sort.
-        return sortByComparators(
-            result,
-            callback as readonly SortSpec<TValue>[],
-            true,
-        );
-    }
-
-    if (isFalsy(callback)) {
-        // PHP 8 orders numeric strings numerically; compareValues carries that rule.
-        return result.sort((a, b) => compareValues(b, a));
-    }
-
-    if (isString(callback)) {
-        // Sort by field name using dot notation in descending order
-        return result.sort((a, b) => {
-            const aValue = getNestedValue(
-                a as Record<string, unknown>,
-                callback,
+        // Every path sorts descending, whatever its direction says; a comparator stays as it is.
+        return values
+            .slice()
+            .sort(
+                sortSpecsComparator(
+                    callback as readonly SortSpec<TValue>[],
+                    true,
+                ),
             );
-            const bValue = getNestedValue(
-                b as Record<string, unknown>,
-                callback,
-            );
-
-            return compareValues(bValue, aValue); // Reverse order
-        });
     }
 
-    if (useAsCallable(callback)) {
-        // Sort by callback result in descending order
-        // Same indexed shape as `sort`, so the callback sees the key too.
-        const indexed = result.map((value, key) => ({
-            value,
-            sortKey: callback(value, key),
-        }));
+    // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
+    const read = itemReader(callback);
 
-        indexed.sort((a, b) => compareValues(b.sortKey, a.sortKey));
-
-        return indexed.map((item) => item.value);
-    }
-
-    return result;
+    return values
+        .map((value, index) => ({ value, sortKey: read(value, index) }))
+        .sort((a, b) => compareValues(b.sortKey, a.sortKey))
+        .map((item) => item.value);
 }
 
 /**
@@ -4676,24 +4560,10 @@ function operatorPredicate<TValue>(
         return key as (item: TValue) => boolean;
     }
 
+    const read = itemPathReader(key);
+
     return (item: TValue): boolean =>
-        operatorMatch(readItemPath(item, key), operator, value);
-}
-
-/**
- * Read `key` from one item the way PHP's `data_get()` does: a null key answers the item
- * itself, a missing path answers null rather than JavaScript's undefined.
- *
- * @param item - The item to read from
- * @param key - The dot-notated path, or null for the item itself
- * @returns The value at the path, or null when the path is missing
- */
-function readItemPath(item: unknown, key: unknown): unknown {
-    if (isNull(key) || isUndefined(key)) {
-        return item;
-    }
-
-    return getNestedValue(item, key as PropertyKey) ?? null;
+        operatorMatch(read(item), operator, value);
 }
 
 /**
@@ -4722,6 +4592,7 @@ function readItemPath(item: unknown, key: unknown): unknown {
  *                   other value shares the `=` arm, as PHP's `switch` default does.
  * @param strict - Whether to use strict comparison.
  * @returns True if the value is found, false otherwise.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -4835,6 +4706,7 @@ export function contains<TValue>(
  * @param key - The value to search for, or the path to compare when `value` is given.
  * @param value - The value the path must strictly equal.
  * @returns True if the item is found, false otherwise.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -4860,8 +4732,10 @@ export function containsStrict<TValue>(
 ): boolean {
     // PHP takes the two-argument form whenever a second argument is passed, a null one included.
     if (!isUndefined(value)) {
+        const read = itemPathReader(key);
+
         return contains(data as readonly unknown[], (item) =>
-            strictEqual(readItemPath(item, key), value),
+            strictEqual(read(item), value),
         );
     }
 
