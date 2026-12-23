@@ -389,6 +389,21 @@ describe("constructor", () => {
         expect(Array.isArray(collection.all())).toBe(true);
     });
 
+    it("runs no getter named toJson on a plain object", () => {
+        // Not enumerable, so the copy the collection takes of its items leaves it out.
+        const items = Object.defineProperty({ a: 1 }, "toJson", {
+            get: () => {
+                throw new Error("toJson was read");
+            },
+        });
+
+        // JS-only: a plain object models a PHP array, whose members are data and never a Jsonable's methods.
+        expect(order(collect(items))).toStrictEqual({
+            keys: ["a"],
+            values: [1],
+        });
+    });
+
     it("reads a Jsonable's JSON once", () => {
         const operand = new CountingJsonable();
         collect(operand);
@@ -481,7 +496,7 @@ describe("put", () => {
 
     // JS-only: a reactive proxy, such as Vue's, hears an assignment but not Object.defineProperty().
     it.each(backings)(
-        "writes the item before the order, through an assignment, on %s",
+        "writes a new item through an assignment on %s",
         (_, make) => {
             const before = order(make());
             const after = {
@@ -492,6 +507,28 @@ describe("put", () => {
 
             expect(heard).toContainEqual(after);
             expect([before, after]).toEqual(expect.arrayContaining(heard));
+        },
+    );
+
+    it.each(backings)(
+        "leaves the order alone when the items of %s refuse a new one",
+        (_, make) => {
+            const collection = make();
+            const refusing = new Proxy(collection, {
+                get: (target, key, receiver) => {
+                    const value: unknown = Reflect.get(target, key, receiver);
+
+                    return key === "items"
+                        ? new Proxy(value as object, { set: () => false })
+                        : value;
+                },
+            });
+
+            expect(() => refusing.put(9, 3)).toThrow(TypeError);
+            collection.put(8, 4).all()[9] = 5;
+
+            // JS-only: a refused key that stayed in the order would come before the 8, though it was written after it.
+            expect(order(collection).keys.slice(-2)).toStrictEqual([8, 9]);
         },
     );
 
@@ -656,26 +693,11 @@ describe("pop", () => {
     });
 
     it("keeps an item under a symbol key", () => {
-        const marker = Symbol("marker");
-        const withMarker = () =>
-            collect(
-                new Map<symbol | number, string>([
-                    [2, "c"],
-                    [marker, "s"],
-                    [0, "a"],
-                ]),
-            );
-        const popped = withMarker();
-        popped.pop();
+        const collection = symbolBesideOrder();
+        collection.pop();
 
         // JS-only: PHP has no symbol key; replacing the items must not lose what keys() leaves out.
-        expect(popped.all()).toStrictEqual({ 2: "c", [marker]: "s" });
-        expect(withMarker().concat(["z"]).all()).toStrictEqual({
-            0: "a",
-            2: "c",
-            3: "z",
-            [marker]: "s",
-        });
+        expect(collection.all()).toStrictEqual({ 2: "c", [marker]: "s" });
     });
 
     it("gives null once every key is forgotten", () => {
@@ -739,6 +761,14 @@ describe("splice", () => {
         // docs/php-parity/Collection/integer-key-order.json, "jsonable-splice"
         expect(collection.all()).toStrictEqual(["x", "c", "a", "y"]);
     });
+
+    it("keeps an item under a symbol key", () => {
+        const collection = symbolBesideOrder();
+        collection.splice(0, 1);
+
+        // JS-only: PHP has no symbol key; replacing the items must not lose what keys() leaves out.
+        expect(collection.all()).toStrictEqual({ 0: "a", [marker]: "s" });
+    });
 });
 
 describe("prepend", () => {
@@ -767,6 +797,16 @@ describe("prepend", () => {
         });
     });
 
+    it("keeps an item under a symbol key beside a given key", () => {
+        // JS-only: PHP has no symbol key; replacing the items must not lose what keys() leaves out.
+        expect(symbolBesideOrder().prepend("z", 5).all()).toStrictEqual({
+            0: "a",
+            2: "c",
+            5: "z",
+            [marker]: "s",
+        });
+    });
+
     it("keeps a renumbered key after a string key", () => {
         // JS-only: the object holds this order until -1 becomes 1, which it would list first.
         expect(
@@ -784,6 +824,18 @@ describe("prepend", () => {
             values: [1, 2],
         });
     });
+
+    it("changes nothing through a proxy that makes a write throw", () => {
+        const collection = numbersOutOfOrder();
+        const readOnly = new Proxy(collection, { set: () => false });
+
+        // JS-only: strict mode throws when a proxy refuses a write, and the order must not change then either.
+        expect(() => readOnly.prepend(3)).toThrow(TypeError);
+        expect(order(collection)).toStrictEqual({
+            keys: [7, 5],
+            values: [1, 2],
+        });
+    });
 });
 
 describe("unshift", () => {
@@ -792,6 +844,18 @@ describe("unshift", () => {
         expect(
             order(collect({ x: "a", "-1": "b" }).unshift("z")),
         ).toStrictEqual({ keys: [0, "x", 1], values: ["z", "a", "b"] });
+    });
+});
+
+describe("concat", () => {
+    it("keeps an item under a symbol key", () => {
+        // JS-only: PHP has no symbol key; copying the items must not lose what keys() leaves out.
+        expect(symbolBesideOrder().concat(["z"]).all()).toStrictEqual({
+            0: "a",
+            2: "c",
+            3: "z",
+            [marker]: "s",
+        });
     });
 });
 
@@ -2448,11 +2512,11 @@ describe("every method that sorts", () => {
     });
 });
 
-type Letters = Collection<string, number, CollectionShape>;
+type Edited<TValue> = Collection<TValue, number, CollectionShape>;
 
 /** Every kind of sort that runs a callback, with one that leaves the items in the order the sort read them. */
 const callbackSorts: Array<
-    [string, (items: Letters, edit: () => 0) => Letters]
+    [string, <TValue>(items: Edited<TValue>, edit: () => 0) => Edited<TValue>]
 > = [
     // docs/php-parity/Collection/integer-key-order.json, "sort-while-putting-back", "sort-while-putting-a-key"
     ["sort", (items, edit) => items.sort(edit)],
@@ -2499,17 +2563,17 @@ describe("every callback that edits the collection it sorts", () => {
     it.each(callbackSorts)(
         "leaves %s a list when it puts a string key",
         (_, sort) => {
-            const items = collect(["c", "a", "b"]);
+            const items = collect([3, 1, 2]);
             const sorted = sort(items, () => {
-                items.put("x", "z");
+                items.put("x", 9);
 
                 return 0;
             });
 
-            expect(sorted.all()).toStrictEqual(["c", "a", "b"]);
+            expect(sorted.all()).toStrictEqual([3, 1, 2]);
             expect(order(items)).toStrictEqual({
                 keys: [0, 1, 2, "x"],
-                values: ["c", "a", "b", "z"],
+                values: [3, 1, 2, 9],
             });
         },
     );

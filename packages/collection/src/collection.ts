@@ -3711,7 +3711,7 @@ export class Collection<
         this.setOrderedItems(
             [
                 [ownKey, item],
-                ...this.entriesInOrder().filter(
+                ...(ordered ?? this.entriesInOrder()).filter(
                     ([existing]) => String(existing) !== String(ownKey),
                 ),
             ],
@@ -7931,17 +7931,19 @@ export class Collection<
     ): void {
         const { items, keyOrder } = this;
 
-        this.items = this.adoptEntries(
-            withSymbolItems(
-                renumber ? renumberIntegerKeys(ordered) : new Map(ordered),
-                items,
-            ),
-        );
-
-        // A read-only proxy, such as Vue's, refuses the new items, so the old ones get their order back: a copy, as
-        // the proxy wraps the set it hands out.
-        if (this.items === items) {
-            this.setKeyOrder(keyOrder && new Set(keyOrder));
+        try {
+            this.items = this.adoptEntries(
+                withSymbolItems(
+                    renumber ? renumberIntegerKeys(ordered) : new Map(ordered),
+                    items,
+                ),
+            );
+        } finally {
+            // A read-only proxy, such as Vue's, refuses the new items, some with an error, so the old ones get their
+            // order back: a copy, as the proxy wraps the set it hands out.
+            if (this.items === items) {
+                this.setKeyOrder(keyOrder && new Set(keyOrder));
+            }
         }
     }
 
@@ -8149,8 +8151,7 @@ export class Collection<
     protected detachedCopy(): this {
         const ordered = this.orderedEntries();
 
-        // A Map is the only input the constructor adopts an order from, so an ordered
-        // backing has to be handed back as one or the copy loses the order on the way in.
+        // A record cannot hold this order, so the constructor takes it from a Map.
         if (ordered) {
             return this.sameInstance(
                 handOver(withSymbolItems(new Map(ordered), this.items)),
@@ -8264,27 +8265,6 @@ export class Collection<
             ],
             true,
         );
-    }
-
-    /**
-     * The key PHP's `$array[] =` writes next: one past the highest integer key an
-     * object backing holds, negative ones included, or 0 when it holds none.
-     *
-     * @returns The next free integer key
-     */
-    protected nextAppendKey(): number {
-        let highest: number | null = null;
-
-        // Ascending key order stops above 2**32-2, so the largest integer key may not be last.
-        for (const key of Object.keys(this.items)) {
-            const phpKey = phpArrayKey(key);
-
-            if (isNumber(phpKey) && (isNull(highest) || phpKey > highest)) {
-                highest = phpKey;
-            }
-        }
-
-        return isNull(highest) ? 0 : highest + 1;
     }
 
     /**
@@ -8412,14 +8392,18 @@ export class Collection<
             return;
         }
 
+        const keys = Object.keys(this.items).map(
+            (own) => phpArrayKey(own) as TKey,
+        );
+
         if (this.keyOrder) {
             // A key written through all() is missing from the stored order; a key already in it keeps its place.
-            for (const own of Object.keys(this.items)) {
-                this.keyOrder.add(phpArrayKey(own) as TKey);
+            for (const own of keys) {
+                this.keyOrder.add(own);
             }
         }
 
-        let key = this.nextAppendKey();
+        let key = nextIntegerKey(keys);
 
         for (const value of values) {
             this.writeItem(key++, value);
@@ -8571,7 +8555,8 @@ export class Collection<
     /**
      * An operand's entries in the order PHP's array holds them, each key cast as PHP casts an array key.
      *
-     * @param items - The operand, read once, the way getRawItems reads it
+     * @param items - The operand, read once: a collection past its `all()`, so with every item it holds, and anything
+     * else the way getRawItems reads it
      * @returns A collection's or a Map's entries in their insertion order, otherwise the operand's own entries
      */
     protected operandEntries(items: unknown): Array<[PropertyKey, unknown]> {
@@ -9007,7 +8992,7 @@ function mergeRecursively(
     target: Map<PropertyKey, unknown>,
     source: Array<[PropertyKey, unknown]>,
 ): Map<PropertyKey, unknown> {
-    let next = nextIntegerKey(target);
+    let next = nextIntegerKey(target.keys());
 
     for (const [key, value] of source) {
         if (isNumber(key)) {
@@ -9048,13 +9033,13 @@ function phpArrayEntries(value: unknown): Array<[PropertyKey, unknown]> {
 /**
  * The key PHP's `$array[] =` writes next: one past the highest integer key, negative ones included, or 0 when none.
  *
- * @param entries - The entries of the array written to
+ * @param keys - The keys of the array written to, each as PHP stores it
  * @returns The next free integer key
  */
-function nextIntegerKey(entries: Map<PropertyKey, unknown>): number {
+function nextIntegerKey(keys: Iterable<PropertyKey>): number {
     let highest: number | null = null;
 
-    for (const key of entries.keys()) {
+    for (const key of keys) {
         if (isNumber(key) && (isNull(highest) || key > highest)) {
             highest = key;
         }
@@ -9315,13 +9300,15 @@ function topLevelKeys(json: string): string[] {
  */
 function readJsonable(items: unknown): unknown {
     // A plain object models a PHP array, whose members are data; toArray() and an iterator come before toJson().
-    // Few values have a toJson(), so that is tested early; the cast keeps TypeScript from ruling every object out.
+    // Few values have a toJson, so `in` asks for one first, which runs no getter; the member itself is read last.
+    // The cast keeps TypeScript from ruling every object out.
     if (
         isObject(items) &&
-        isFunction(items["toJson"]) &&
+        "toJson" in items &&
         !isPlainObject(items as unknown) &&
         !toArrayable(items) &&
-        !isIterable(items)
+        !isIterable(items) &&
+        isFunction(items["toJson"])
     ) {
         return decodeJsonItems(String(items["toJson"]()));
     }

@@ -14603,12 +14603,12 @@ describe("Collection", () => {
             expect(sorted.values().all()).toEqual(["b", "e", "z"]);
         });
 
-        // Generic correctness check, not PHP-parity-sensitive (no probe row
-        // covers this): a lexical comparator sorts "10" before "9"; only
-        // values() (Object.keys() is forced ascending regardless) can show it.
+        // Generic correctness check, not PHP-parity-sensitive (no probe row covers this): a lexical comparator sorts
+        // "10" before "9", which all() cannot show, as an object lists integer keys ascending either way.
         it("orders integer keys numerically, not lexically", () => {
             const sorted = new Collection({ 9: "a", 10: "b" }).sortKeysDesc();
             expect(sorted.values().all()).toEqual(["b", "a"]);
+            expect(sorted.keys().all()).toEqual([10, 9]);
         });
 
         // docs/php-parity/Php/krsort.json, "krsort on a packed list":
