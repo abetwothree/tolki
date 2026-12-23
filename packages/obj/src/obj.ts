@@ -273,12 +273,11 @@ type KeyByResult<V, K> = [Extract<K, symbol>] extends [never]
       : Record<MapArrayKey<Exclude<K, symbol>>, V> & {
             [S in Extract<K, symbol>]?: V;
         };
-// A widened path may reach any value, or none (null), so its key is any string or number, or a symbol it can reach.
+// A path typed `string` may reach any value, or none (null): any string or number, or a symbol it can reach.
+// PluckValue types no list path, so one is keyed by any string or number too.
 type KeyByPath<V, P> = string extends P
     ? string | number | Extract<ObjectPathValue<V>, symbol>
-    : P extends readonly PathKey[]
-      ? string | number | Extract<ObjectPathValue<V>, symbol>
-      : PluckValue<V, P>;
+    : PluckValue<V, P>;
 // prepend casts its key as PHP casts an array key: a float truncates toward zero, so 1.5 replaces key 1.
 // A float between -1 and 0 truncates to "-0", which names no literal type, so it stays on the wide-number row.
 type PrependKey<K extends string | number> = K extends number

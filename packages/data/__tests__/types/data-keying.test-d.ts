@@ -69,6 +69,17 @@ describe("data keying type tests", () => {
             >();
         });
 
+        it("keeps plain keys for an array path over a record with an any field", () => {
+            const rows = {} as Record<
+                string,
+                { user: { id: number }; meta: any }
+            >;
+
+            expectTypeOf(Data.dataKeyBy(rows, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, (typeof rows)[string]>
+            >();
+        });
+
         it("keys a list and a record by an array path", () => {
             expectTypeOf(Data.dataKeyBy(rowList, ["id"])).toEqualTypeOf<
                 Record<string | number, Row>

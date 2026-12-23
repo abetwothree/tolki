@@ -51,6 +51,17 @@ describe("obj keying type tests", () => {
             >();
         });
 
+        it("keeps plain keys for an array path over a row with an any field", () => {
+            const rows = {} as Record<
+                string,
+                { user: { id: number }; meta: any }
+            >;
+
+            expectTypeOf(Obj.keyBy(rows, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, (typeof rows)[string]>
+            >();
+        });
+
         it("keys rows by a callback's answer as PHP stores that key", () => {
             expectTypeOf(Obj.keyBy(rowsById, (row) => row.id)).toEqualTypeOf<
                 Record<number, Row>
