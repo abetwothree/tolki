@@ -750,6 +750,18 @@ describe("Path Item Functions", () => {
             expect(Path.readItemPath({ a: null }, "a", "def")).toBeNull();
         });
 
+        it.each([
+            // docs/php-parity/Helpers/item-keys.json, "get-true-segment"
+            [true, { 1: "one", true: "text" }, "one"],
+            // docs/php-parity/Helpers/item-keys.json, "get-false-segment"
+            [false, { 0: "zero", false: "text", "": "blank" }, "zero"],
+        ])(
+            "casts %s in a list path as PHP casts an array key",
+            (segment, item, value) => {
+                expect(Path.readItemPath(item, [segment])).toBe(value);
+            },
+        );
+
         it("reads the item itself for a null path", () => {
             // docs/php-parity/Helpers/item-keys.json, "get-null-path"
             const item = { a: 1 };
@@ -796,13 +808,12 @@ describe("Path Item Functions", () => {
 
         it.each([
             // docs/php-parity/Helpers/item-keys.json, "get-true-segment"
-            [true, { 1: "one", true: "text" }, "one"],
+            [true, { 1: "one", true: "text" }],
             // docs/php-parity/Helpers/item-keys.json, "get-false-segment"
-            [false, { 0: "zero", false: "text", "": "blank" }, "zero"],
+            [false, { 0: "zero", false: "text", "": "blank" }],
         ])(
-            "casts %s in a list path as PHP casts an array key",
-            (segment, item, value) => {
-                expect(Path.readItemPath(item, [segment])).toBe(value);
+            "finds %s in a list path as PHP casts an array key",
+            (segment, item) => {
                 expect(Path.itemHasPath(item, [segment])).toBe(true);
             },
         );
