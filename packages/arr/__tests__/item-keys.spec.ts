@@ -426,3 +426,23 @@ describe("containsStrict", () => {
         expect(apply(Arr.containsStrict, [{ a: 1 }], readA, 1)).toBe(false);
     });
 });
+
+describe("exists", () => {
+    /** A class that spells an index. */
+    class Panel {
+        static toString(): string {
+            return "0";
+        }
+    }
+
+    // docs/php-parity/Arr/item-keys.json, "exists-array-key", "exists-object-key", "exists-closure-key"
+    // JS-only: PHP throws a TypeError for each; the port answers false.
+    it.each([
+        ["an array", ["0"]],
+        ["an object", { toString: () => "0" }],
+        ["a class", Panel],
+        ["a function", Object.assign(() => 0, { toString: () => "0" })],
+    ])("is false for %s key, even one that spells an index", (_name, key) => {
+        expect(apply(Arr.exists, ["x"], key)).toBe(false);
+    });
+});

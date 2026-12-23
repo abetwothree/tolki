@@ -72,6 +72,7 @@ import {
     isClassConstructor,
     isFalsy,
     isFunction,
+    isIllegalOffset,
     isInteger,
     isIntegerLikeKey,
     isIterable,
@@ -1204,6 +1205,11 @@ export function exceptValues<TValue>(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function exists<TValue>(data: readonly TValue[], key: PathKey): boolean {
+    // PHP throws for a key no array can hold; cast to text, it would match an index that spells it.
+    if (isIllegalOffset(key)) {
+        return false;
+    }
+
     // Arr::exists casts a null or float key to string; a list holds only canonical integer keys, so "01" misses.
     const index = phpArrayKey(toPhpKeyString(key));
 

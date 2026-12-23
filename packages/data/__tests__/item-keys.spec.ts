@@ -141,3 +141,12 @@ describe("dataKeyBy", () => {
         }
     });
 });
+
+describe("dataExists", () => {
+    it("is false for an array key over a list, as over an object", () => {
+        // docs/php-parity/Arr/item-keys.json, "exists-array-key"
+        // JS-only: PHP throws a TypeError; the port answers false.
+        expect(apply(Data.dataExists, ["x"], ["0"])).toBe(false);
+        expect(apply(Data.dataExists, { 0: "x" }, ["0"])).toBe(false);
+    });
+});
