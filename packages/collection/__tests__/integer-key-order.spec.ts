@@ -261,6 +261,13 @@ class Serializable implements JsonSerializable {
     }
 }
 
+/** A class with only toArray(), which gives what a collection's jsonSerialize() gives. */
+class Report {
+    toArray() {
+        return outOfOrder().jsonSerialize();
+    }
+}
+
 /** What each method that takes an operand gives for one, in the order it reads it. */
 const operandReaders: Array<[string, (operand: object) => unknown]> = [
     ["collect", (operand) => order(collect<unknown>(operand))],
@@ -472,6 +479,44 @@ describe("constructor", () => {
         expect(order(collect<unknown>(operand))).toStrictEqual({
             keys: [2, 0, 1],
             values: ["c", "a", "b"],
+        });
+    });
+
+    it("reads an object with toArray() in the order it lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "arrayable-operand"
+        expect(order(collect<unknown>(new Report()))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: ["c", "a", "b"],
+        });
+    });
+
+    it("reads an object whose jsonSerialize() gives its toArray() in that order", () => {
+        class SerializableReport extends Report {
+            jsonSerialize() {
+                return this.toArray();
+            }
+        }
+
+        // docs/php-parity/Collection/integer-key-order.json, "arrayable-operand"
+        expect(order(collect<unknown>(new SerializableReport()))).toStrictEqual(
+            {
+                keys: [2, 0, 1],
+                values: ["c", "a", "b"],
+            },
+        );
+    });
+
+    it("reads a Map that has a toArray() through its entries", () => {
+        class ArrayableMap extends Map<number, string> {
+            toArray() {
+                return ["toArray"];
+            }
+        }
+
+        // JS-only: a Map stands for a PHP array, which has no methods to ask.
+        expect(order(collect(new ArrayableMap([[5, "b"]])))).toStrictEqual({
+            keys: [5],
+            values: ["b"],
         });
     });
 
@@ -800,6 +845,22 @@ describe("put", () => {
             ]);
         },
     );
+});
+
+describe("every method that takes an object with toArray()", () => {
+    it.each(operandReaders)("calls toArray() once with %s()", (_, read) => {
+        class Letters {
+            toArray() {
+                return ["a", "b"];
+            }
+        }
+        const operand = new Letters();
+        const toArray = vi.spyOn(operand, "toArray");
+        read(operand);
+
+        // JS-only: the port reads an operand in more than one helper, where Laravel has getArrayableItems() alone.
+        expect(toArray).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe("push", () => {
@@ -2064,6 +2125,13 @@ describe("eachSpread", () => {
 });
 
 describe("union", () => {
+    it("adds the keys of an object with toArray() in the order it lists them", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "arrayable-union"
+        expect(
+            order(collect<unknown>({ 9: "z" }).union(new Report())),
+        ).toStrictEqual({ keys: [9, 2, 0, 1], values: ["z", "c", "a", "b"] });
+    });
+
     it("puts the keys the items had before those of an operand that pushes to them", () => {
         const items = collect<Record<string | number, string>>({
             x: "a",
@@ -2208,6 +2276,13 @@ describe("combine", () => {
         expect(
             order(collect(["x", "y", "z"]).combine(outOfOrder())),
         ).toStrictEqual({ keys: ["x", "y", "z"], values: ["c", "a", "b"] });
+    });
+
+    it("pairs the values in the order an object's toArray() lists them", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "arrayable-combine"
+        expect(
+            order(collect(["x", "y", "w"]).combine(new Report())),
+        ).toStrictEqual({ keys: ["x", "y", "w"], values: ["c", "a", "b"] });
     });
 
     it("leaves out what the operand's all() hides", () => {

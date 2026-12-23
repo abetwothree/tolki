@@ -8504,10 +8504,6 @@ export class Collection<
             return this.castToItems(items);
         }
 
-        if (toArrayable(items)) {
-            return this.castToItems(items.toArray());
-        }
-
         // A JS iterator yields no keys, so it gives a list.
         if (isIterable(items)) {
             return Array.from(items) as TValue[];
@@ -9281,7 +9277,8 @@ function topLevelKeys(json: string): string[] {
 
 /**
  * Read a value whose items come from a method, in the order the method lists them: another copy's collection through
- * all(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(), each as Arr::from() does.
+ * all(), an Arrayable through toArray(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(),
+ * each as Arr::from() does.
  *
  * @param items - The value a collection is given
  * @returns What the method gives, or a Map when a plain object lists its keys in another order; any other value as is
@@ -9292,6 +9289,7 @@ function readInOrder(items: unknown): unknown {
     if (
         !isObject(items) ||
         !(
+            "toArray" in items ||
             "toJson" in items ||
             "jsonSerialize" in items ||
             "orderedEntries" in items
@@ -9311,8 +9309,13 @@ function readInOrder(items: unknown): unknown {
         return enumerableItems(items);
     }
 
-    // PHP asks for these two before toJson() and jsonSerialize().
-    if (toArrayable(items) || isIterable(items)) {
+    // A Map stands for a PHP array, so a toArray() of its own is not asked.
+    if (toArrayable(items) && !isMap(items)) {
+        return castInOrder(items.toArray());
+    }
+
+    // PHP asks Traversable before Jsonable and JsonSerializable.
+    if (isIterable(items)) {
         return items;
     }
 
@@ -9326,9 +9329,10 @@ function readInOrder(items: unknown): unknown {
 }
 
 /**
- * Cast what jsonSerialize() gave as PHP's `(array)` does, keeping the order in which a record lists its keys.
+ * Cast what toArray() or jsonSerialize() gave as PHP's `(array)` does, keeping the order in which a record lists its
+ * keys.
  *
- * @param value - What jsonSerialize() gave
+ * @param value - What the method gave
  * @returns An instance's own fields, or a Map when a plain object lists a record's keys in another order; any other
  * value as it is
  */

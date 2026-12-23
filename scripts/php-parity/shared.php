@@ -1144,6 +1144,19 @@ class Gh209JsonSerializable implements JsonSerializable
     }
 }
 
+/** An Arrayable whose toArray() gives what the collection it holds gives from jsonSerialize(). */
+class Gh209Arrayable implements Arrayable
+{
+    /** Hold the collection to read. */
+    public function __construct(private Collection $held) {}
+
+    /** Give the collection's JSON value. */
+    public function toArray(): array
+    {
+        return $this->held->jsonSerialize();
+    }
+}
+
 /** A Collection whose all() hides the key 0. */
 class Gh209Hiding extends Collection
 {

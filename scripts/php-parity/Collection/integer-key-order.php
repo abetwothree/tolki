@@ -950,6 +950,21 @@ probe(
     fn () => d8Views((new Collection([9 => 'z']))->union(new Gh209JsonSerializable(d8Base()))),
 );
 probe(
+    'arrayable-operand',
+    "new Collection(new Gh209Arrayable({$base}))",
+    fn () => d8Views(new Collection(new Gh209Arrayable($c()))),
+);
+probe(
+    'arrayable-union',
+    "new Collection([9 => 'z'])->union(new Gh209Arrayable({$base}))",
+    fn () => d8Views((new Collection([9 => 'z']))->union(new Gh209Arrayable($c()))),
+);
+probe(
+    'arrayable-combine',
+    "new Collection(['x', 'y', 'w'])->combine(new Gh209Arrayable({$base}))",
+    fn () => d8Views((new Collection(['x', 'y', 'w']))->combine(new Gh209Arrayable($c()))),
+);
+probe(
     'json-serializable-instance',
     "new Collection(new Gh209JsonSerializable(new Gh209JsonSerializable('x')))",
     fn () => d8Views(new Collection(new Gh209JsonSerializable(new Gh209JsonSerializable('x')))),

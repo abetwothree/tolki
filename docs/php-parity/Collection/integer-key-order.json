@@ -5714,6 +5714,72 @@
             }
         },
         {
+            "label": "arrayable-operand",
+            "php": "new Collection(new Gh209Arrayable(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])))",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "arrayable-union",
+            "php": "new Collection([9 => 'z'])->union(new Gh209Arrayable(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])))",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    9,
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "arrayable-combine",
+            "php": "new Collection(['x', 'y', 'w'])->combine(new Gh209Arrayable(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])))",
+            "value": {
+                "all": {
+                    "x": "c",
+                    "y": "a",
+                    "w": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    "x",
+                    "y",
+                    "w"
+                ]
+            }
+        },
+        {
             "label": "json-serializable-instance",
             "php": "new Collection(new Gh209JsonSerializable(new Gh209JsonSerializable('x')))",
             "value": {
