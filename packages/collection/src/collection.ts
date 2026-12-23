@@ -119,6 +119,7 @@ import {
     isPhpNumeric,
     isPlainObject,
     isPrimitive,
+    isSafeInteger,
     isString,
     isSymbol,
     isTruthyObject,
@@ -8368,16 +8369,13 @@ export class Collection<
         let key = nextIntegerKey(keys);
 
         for (const value of values) {
-            // A listener that heard the last write may have appended under this key; `key++` alone stops past 2^53.
-            let phpKey = phpArrayKey(key);
-
-            if (Object.hasOwn(this.items, phpKey)) {
+            // A listener that heard the last write may have appended under this key. Past 2^53 no key is free, so a
+            // search there would walk every key again for each value.
+            if (isSafeInteger(key) && Object.hasOwn(this.items, key)) {
                 key = nextIntegerKey(ownKeys());
-                phpKey = phpArrayKey(key);
             }
 
-            key++;
-            this.writeItem(phpKey, value);
+            this.writeItem(phpArrayKey(key++), value);
         }
     }
 

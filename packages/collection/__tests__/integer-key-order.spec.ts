@@ -962,6 +962,19 @@ describe("push", () => {
         expect(collection.values().all()).toHaveLength(collection.count());
     });
 
+    it("lists the keys once for many values past the highest safe integer key", () => {
+        const collection = Collection.fromJson(
+            '{"9007199254740991":"a","b":1}',
+        );
+        const keys = vi.spyOn(Object, "keys");
+        collection.push(...Array.from({ length: 100 }, (_, index) => index));
+        const scans = keys.mock.calls.length;
+        keys.mockRestore();
+
+        // JS-only: a number cannot hold the next key, and a search for one per value would take quadratic time.
+        expect(scans).toBeLessThan(10);
+    });
+
     it.each(backings)("appends through an assignment on %s", (_, make) => {
         const before = order(make());
         const next = before.keys.includes(7) ? 8 : 0;
