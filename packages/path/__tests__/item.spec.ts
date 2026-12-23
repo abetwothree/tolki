@@ -23,6 +23,21 @@ class IteratedTarget {
 }
 
 /**
+ * An iterable ArrayAccess over a list of rows, with a field that is not one of them.
+ */
+class IterableAccessTarget extends AccessTarget {
+    own = "own";
+
+    constructor(private readonly rows: readonly unknown[]) {
+        super({ ...rows });
+    }
+
+    [Symbol.iterator](): Iterator<unknown> {
+        return this.rows[Symbol.iterator]();
+    }
+}
+
+/**
  * An object whose `toArray()` keys differ from its own field.
  */
 class ArrayableTarget {
@@ -360,6 +375,27 @@ describe("Path Item Functions", () => {
                 ],
             ])("reads %s", (_title, item, path, value) => {
                 expect(Path.itemPathReader(path)(item)).toEqual(value);
+            });
+
+            it.each(["{first}", "{last}"])(
+                "lists what an iterable yields for %s, not its fields",
+                (path) => {
+                    // docs/php-parity/Helpers/item-keys.json, "get-first-iterator", "get-last-iterator"
+                    expect(
+                        Path.itemPathReader(path)(new IteratedTarget()),
+                    ).toBeNull();
+                },
+            );
+
+            it.each([
+                // docs/php-parity/Helpers/item-keys.json, "get-first-iterable-access"
+                ["{first}.a", 1],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-iterable-access"
+                ["{last}.a", 2],
+            ])("reads %s of an iterable ArrayAccess", (path, value) => {
+                const target = new IterableAccessTarget([{ a: 1 }, { a: 2 }]);
+
+                expect(Path.itemPathReader(path)(target)).toBe(value);
             });
 
             it("reads all() when an Enumerable's keys() and values() give no Enumerable", () => {

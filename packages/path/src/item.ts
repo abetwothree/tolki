@@ -348,6 +348,16 @@ function storedKeys(target: unknown): string[] {
         return keyedEntries(target).map(([key]) => key);
     }
 
+    // Arr::from() lists what an iterable yields, not its fields. A JS iterator carries no keys, so these are indexes.
+    if (
+        !isArray(target) &&
+        !isPlainObject(target) &&
+        isObject(target) &&
+        isIterable(target)
+    ) {
+        return Array.from(target, (_, index) => String(index));
+    }
+
     if (isArray(target) || isObject(target) || isFunction(target)) {
         return Object.keys(target);
     }
