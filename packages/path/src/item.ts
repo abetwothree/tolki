@@ -360,10 +360,11 @@ export function enumerableItems(value: unknown): unknown {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function isNestedArray(items: unknown, item: unknown): items is object {
+    // The comparison comes before isMap(), as it spares flatten() a call for each plain value.
     return (
         isArray(items) ||
         isPlainObject(items) ||
-        (isMap(items) && items !== item)
+        (items !== item && isMap(items))
     );
 }
 
