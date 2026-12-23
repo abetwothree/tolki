@@ -1799,7 +1799,7 @@ collect([]).join(", ", " and ");
 
 Get the items in a form that `JSON.stringify` can encode.
 
-A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. Nested collections are converted too. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order) for how a keyed collection holds integer keys, and for why a copy of the result can list them in another order.
+A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. Nested collections are converted too. `structuredClone()` and `postMessage()` can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3087,7 +3087,7 @@ It returns a new collection. The same operation on plain arrays and objects is i
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "reverse-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3468,7 +3468,7 @@ It returns a new collection and leaves the original as it was. To use your own o
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3498,7 +3498,7 @@ A key may be a [dot-notation](https://tolki.abe.dev/arrays-objects/dot-notation.
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortBy-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3562,7 +3562,7 @@ It takes the same first argument as [sortBy](#sortby) and sorts in the opposite 
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortByDesc-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3593,7 +3593,7 @@ It is the opposite of [sort](#sort). Unlike `sort`, it takes no callback. To use
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortDesc-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3615,7 +3615,7 @@ Pass `true` to sort in descending order. See [sortKeysDesc](#sortkeysdesc) and [
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortKeys-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3651,7 +3651,7 @@ It has the same signature as [sortKeys](#sortkeys) and sorts in the opposite ord
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3673,7 +3673,7 @@ The callback takes two keys and returns a number below, equal to or above zero.
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -5092,7 +5092,7 @@ c.all().a;
   // => '["a","b"]'
   ```
 
-- A keyed collection keeps its keys in the order they were added, as Laravel does. The sort methods and `reverse()` change that order and keep every key. `all()` and `toArray()` give a plain object, and JavaScript lists the integer keys of an object first, in ascending order. When the order matters, loop over the collection, or use `keys()`, `values()`, `toJson()` or `JSON.stringify(collection)`. <!-- docs/php-parity/Collection/integer-key-order.json, "toJson-order", "sort-then-get", "sort-integer-keys", "reverse-integer-keys" -->
+- A keyed collection keeps its keys in the order they were added, as Laravel does. The sort methods and `reverse()` change that order and keep every key. `all()` and `toArray()` give a plain object, and JavaScript lists the integer keys of an object first, in ascending order, even after a sort. When the order matters, loop over the collection, or use `keys()`, `values()`, `toJson()` or `JSON.stringify(collection)`. <!-- docs/php-parity/Collection/integer-key-order.json, "toJson-order", "sort-then-get", "sort-integer-keys", "reverse-integer-keys" -->
 
   ```js
   import { collect } from "@tolki/collection";
@@ -5112,8 +5112,8 @@ c.all().a;
   // => ["3", "7"]
   ```
 
-  `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When an integer key comes after a larger one or after a string key, their result is not an ordinary object:
-  - `structuredClone()` and `postMessage()` throw on it, and on the result of a collection that holds such a collection as an item. Pass them `JSON.parse(collection.toJson())` instead. `toArray()` works too, but it leaves a collection inside a plain object as it is.
+  `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When an integer key of 0 or more comes after a larger one, or after a negative or string key, their result is not an ordinary object:
+  - `structuredClone()` and `postMessage()` throw on it, and on the result of a collection that holds such a collection as an item. Pass them `JSON.parse(collection.toJson())` instead. `toArray()` works too, but it leaves a collection inside a plain array or object as it is.
   - A copy of it, such as `{ ...collection.toJSON() }`, is a plain object again, with its integer keys in ascending order.
 
 - A plain object lists its integer keys in ascending order, whatever order you write them in. This applies to an object you pass to `collect()`, an object held as an item, and an object nested in the text that `fromJson()` reads. `fromJson()` keeps the text's order at the top level only, where PHP keeps it in nested objects too. A `Map` passed to `collect()` and a collection held as an item keep their order. <!-- docs/php-parity/Collection/integer-key-order.json, "fromJson-order", "fromJson-nested-object" -->

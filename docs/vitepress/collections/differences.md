@@ -77,7 +77,7 @@ c.all().a;
   // => '["a","b"]'
   ```
 
-- A keyed collection keeps its keys in the order they were added, as Laravel does. The sort methods and `reverse()` change that order and keep every key. `all()` and `toArray()` give a plain object, and JavaScript lists the integer keys of an object first, in ascending order. When the order matters, loop over the collection, or use `keys()`, `values()`, `toJson()` or `JSON.stringify(collection)`. <!-- docs/php-parity/Collection/integer-key-order.json, "toJson-order", "sort-then-get", "sort-integer-keys", "reverse-integer-keys" -->
+- A keyed collection keeps its keys in the order they were added, as Laravel does. The sort methods and `reverse()` change that order and keep every key. `all()` and `toArray()` give a plain object, and JavaScript lists the integer keys of an object first, in ascending order, even after a sort. When the order matters, loop over the collection, or use `keys()`, `values()`, `toJson()` or `JSON.stringify(collection)`. <!-- docs/php-parity/Collection/integer-key-order.json, "toJson-order", "sort-then-get", "sort-integer-keys", "reverse-integer-keys" -->
 
   ```js
   import { collect } from "@tolki/collection";
@@ -97,8 +97,8 @@ c.all().a;
   // => ["3", "7"]
   ```
 
-  `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When an integer key comes after a larger one or after a string key, their result is not an ordinary object:
-  - `structuredClone()` and `postMessage()` throw on it, and on the result of a collection that holds such a collection as an item. Pass them `JSON.parse(collection.toJson())` instead. `toArray()` works too, but it leaves a collection inside a plain object as it is.
+  `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When an integer key of 0 or more comes after a larger one, or after a negative or string key, their result is not an ordinary object:
+  - `structuredClone()` and `postMessage()` throw on it, and on the result of a collection that holds such a collection as an item. Pass them `JSON.parse(collection.toJson())` instead. `toArray()` works too, but it leaves a collection inside a plain array or object as it is.
   - A copy of it, such as `{ ...collection.toJSON() }`, is a plain object again, with its integer keys in ascending order.
 
 - A plain object lists its integer keys in ascending order, whatever order you write them in. This applies to an object you pass to `collect()`, an object held as an item, and an object nested in the text that `fromJson()` reads. `fromJson()` keeps the text's order at the top level only, where PHP keeps it in nested objects too. A `Map` passed to `collect()` and a collection held as an item keep their order. <!-- docs/php-parity/Collection/integer-key-order.json, "fromJson-order", "fromJson-nested-object" -->
