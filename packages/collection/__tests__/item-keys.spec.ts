@@ -505,6 +505,28 @@ describe("value", () => {
         expect(collect(rows).value("a", "def")).toBeNull();
     });
 
+    it.each<[path: string, items: unknown[]]>([
+        // docs/php-parity/Collection/item-keys.json, "value-leading-first"
+        ["{first}", [{ a: 1 }]],
+        // docs/php-parity/Collection/item-keys.json, "value-leading-last"
+        ["{last}", [{ a: 1 }]],
+        // docs/php-parity/Collection/item-keys.json, "value-leading-first-nested"
+        ["{first}.a", [{ a: 1 }]],
+        // docs/php-parity/Collection/item-keys.json, "value-leading-first-empty"
+        ["{first}", []],
+    ])("throws for %s when no item holds the key, over %j", (path, items) => {
+        expect(() => call(collect(items), "value", path, "def")).toThrow(
+            new InvalidArgumentException(
+                "Items cannot be represented by a scalar value.",
+            ),
+        );
+    });
+
+    it("answers null for an empty array path, whatever the default", () => {
+        // docs/php-parity/Collection/item-keys.json, "value-empty-array-path"
+        expect(call(collect([{ a: 1 }]), "value", [], "def")).toBeNull();
+    });
+
     it("finds no item by {first}, which it looks for as a plain name", () => {
         // docs/php-parity/Collection/item-keys.json, "value-first", "value-first-default"
         for (const items of backings(firstRows)) {

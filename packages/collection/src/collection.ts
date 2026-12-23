@@ -6149,12 +6149,8 @@ export class Collection<
 
         const item = this.first((target) => itemHasPath(target, key));
 
-        // An item that holds the key is never null, as data_has finds no key in null.
-        if (isNull(item)) {
-            return resolveDefault(defaultValue);
-        }
-
-        // data_has() accepts some keys data_get() reads as missing, such as a property that holds null.
+        // Without a match this reads null, as Laravel does, so a leading {first} or {last} throws. data_has() also accepts
+        // some keys data_get() reads as missing, such as a property that holds null.
         const missing = Symbol("missing");
         const found = readItemPath(item, key, missing);
 
