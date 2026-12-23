@@ -1,16 +1,14 @@
 import { enumerableItems, isNestedArray } from "@tolki/path";
 import { describe, expect, it } from "vitest";
 
-import { ItemsTarget, OrderedItemsTarget } from "./item-rows.js";
-
-/** A collection that holds its integer keys out of ascending order. */
-function outOfOrder(): OrderedItemsTarget {
-    return new OrderedItemsTarget([
-        [2, "c"],
-        [0, "a"],
-        [1, "b"],
-    ]);
-}
+import {
+    EnumerableMap,
+    ItemsTarget,
+    mapItem,
+    MapItemsTarget,
+    OrderedItemsTarget,
+    outOfOrder,
+} from "./item-rows.js";
 
 /** A subclass whose `all()` hides the key 0. */
 class HidingTarget extends OrderedItemsTarget {
@@ -86,13 +84,15 @@ describe("isNestedArray", () => {
         ["a collection of a list", new ItemsTarget(["a"])],
         ["a collection of a record", new ItemsTarget({ x: 1 })],
         ["a collection with an order of its own", outOfOrder()],
+        ["a collection that gives a Map", new MapItemsTarget()],
+        ["a Map whose all() gives a list", new EnumerableMap()],
     ])("walks %s", (_, item) => {
         // JS-only: a plain object models a PHP array, and a Map from enumerableItems() holds a collection's items.
         expect(asked(item)).toBe(true);
     });
 
     it.each([
-        ["a Map", new Map([["a", 1]])],
+        ["a Map", mapItem],
         ["a Set", new Set(["a"])],
         ["a Date", new Date(0)],
         ["a string", "a"],

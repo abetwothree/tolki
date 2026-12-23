@@ -2,37 +2,15 @@ import * as Obj from "@tolki/obj";
 import { describe, expect, it } from "vitest";
 
 import {
+    EnumerableMap,
     ItemsTarget,
-    OrderedItemsTarget,
+    mapItem,
+    MapItemsTarget,
+    outOfOrder,
+    searchOutOfOrder,
 } from "../../path/__tests__/item-rows.js";
 
-/** A collection that holds its integer keys out of ascending order. */
-const collection = new OrderedItemsTarget([
-    [2, "c"],
-    [0, "a"],
-    [1, "b"],
-]);
-
-/** An item that is itself a Map, which is neither merged nor flattened. */
-const map = new Map([["a", 1]]);
-
-/** Search the collection for a value, and list the keys the callback saw. The types reject the stand-in. */
-const search = (
-    method: typeof Obj.first | typeof Obj.last,
-    wanted: string,
-): { keys: unknown[]; answer: unknown } => {
-    const keys: unknown[] = [];
-    const answer: unknown = Reflect.apply(method, undefined, [
-        collection,
-        (value: unknown, key: unknown) => {
-            keys.push(key);
-
-            return value === wanted;
-        },
-    ]);
-
-    return { keys, answer };
-};
+const collection = outOfOrder();
 
 describe("collapse", () => {
     it("merges a collection's items in stored order", () => {
@@ -56,7 +34,24 @@ describe("collapse", () => {
 
     it("still skips an item that is itself a Map", () => {
         // JS-only: PHP has no Map; only one that holds a collection's items is merged.
-        expect(Obj.collapse({ g: map, h: { x: 1 } })).toStrictEqual({ x: 1 });
+        expect(Obj.collapse({ g: mapItem, h: { x: 1 } })).toStrictEqual({
+            x: 1,
+        });
+    });
+
+    it("merges the Map another class's all() gives", () => {
+        // JS-only: PHP has no Map; one that holds a collection's items stands for a keyed array.
+        expect(Obj.collapse({ g: new MapItemsTarget() })).toStrictEqual({
+            0: "c",
+            1: "a",
+        });
+    });
+
+    it("reads a Map with an all() method through that", () => {
+        // JS-only: PHP has no Map; an all() method makes one a collection, whose items it gives.
+        expect(
+            Obj.collapse({ g: new EnumerableMap([["x", "z"]]) }),
+        ).toStrictEqual({ 0: "c", 1: "a" });
     });
 });
 
@@ -73,7 +68,7 @@ describe("first", () => {
     ])(
         "hands the keys to a callback in stored order, up to %s",
         (wanted, keys) => {
-            expect(search(Obj.first, wanted)).toStrictEqual({
+            expect(searchOutOfOrder(Obj.first, wanted)).toStrictEqual({
                 keys,
                 answer: wanted,
             });
@@ -89,7 +84,7 @@ describe("last", () => {
 
     it("hands the keys to a callback from the last one stored", () => {
         // docs/php-parity/Arr/nested-collection-order.json, "last-callback"
-        expect(search(Obj.last, "a")).toStrictEqual({
+        expect(searchOutOfOrder(Obj.last, "a")).toStrictEqual({
             keys: [1, 0],
             answer: "a",
         });
@@ -120,10 +115,25 @@ describe("flatten", () => {
 
     it("keeps an item that is itself a Map as one value", () => {
         // JS-only: PHP has no Map; only one that holds a collection's items is flattened.
-        const flattened = Obj.flatten({ g: map });
+        const flattened = Obj.flatten({ g: mapItem });
 
         expect(flattened).toHaveLength(1);
-        expect(flattened[0]).toBe(map);
+        expect(flattened[0]).toBe(mapItem);
+    });
+
+    it("flattens the Map another class's all() gives", () => {
+        // JS-only: PHP has no Map; one that holds a collection's items stands for a keyed array.
+        expect(Obj.flatten({ g: new MapItemsTarget() })).toStrictEqual([
+            "c",
+            "a",
+        ]);
+    });
+
+    it("reads a Map with an all() method through that", () => {
+        // JS-only: PHP has no Map; an all() method makes one a collection, whose items it gives.
+        expect(
+            Obj.flatten({ g: new EnumerableMap([["x", "z"]]) }),
+        ).toStrictEqual(["c", "a"]);
     });
 });
 

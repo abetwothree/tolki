@@ -3,36 +3,12 @@ import { describe, expect, it } from "vitest";
 
 import {
     ItemsTarget,
-    OrderedItemsTarget,
+    mapItem,
+    outOfOrder,
+    searchOutOfOrder,
 } from "../../path/__tests__/item-rows.js";
 
-/** A collection that holds its integer keys out of ascending order. */
-const collection = new OrderedItemsTarget([
-    [2, "c"],
-    [0, "a"],
-    [1, "b"],
-]);
-
-/** An item that is itself a Map, which is neither merged nor flattened. */
-const map = new Map([["a", 1]]);
-
-/** Search the collection for a value, and list the keys the callback saw. The types reject the stand-in. */
-const search = (
-    method: typeof Data.dataFirst | typeof Data.dataLast,
-    wanted: string,
-): { keys: unknown[]; answer: unknown } => {
-    const keys: unknown[] = [];
-    const answer: unknown = Reflect.apply(method, undefined, [
-        collection,
-        (value: unknown, key: unknown) => {
-            keys.push(key);
-
-            return value === wanted;
-        },
-    ]);
-
-    return { keys, answer };
-};
+const collection = outOfOrder();
 
 describe("dataCollapse", () => {
     it.each([
@@ -62,8 +38,8 @@ describe("dataCollapse", () => {
     });
 
     it.each([
-        ["a list", [map, { x: 1 }]],
-        ["an object", { g: map, h: { x: 1 } }],
+        ["a list", [mapItem, { x: 1 }]],
+        ["an object", { g: mapItem, h: { x: 1 } }],
     ])("still skips an item of %s that is itself a Map", (_, data) => {
         // JS-only: PHP has no Map; only one that holds a collection's items is merged.
         expect(Data.dataCollapse(data)).toStrictEqual({ x: 1 });
@@ -97,14 +73,14 @@ describe("dataFlatten", () => {
     });
 
     it.each([
-        ["a list", [map]],
-        ["an object", { g: map }],
+        ["a list", [mapItem]],
+        ["an object", { g: mapItem }],
     ])("keeps an item of %s that is itself a Map as one value", (_, data) => {
         // JS-only: PHP has no Map; only one that holds a collection's items is flattened.
         const flattened: unknown[] = Data.dataFlatten(data);
 
         expect(flattened).toHaveLength(1);
-        expect(flattened[0]).toBe(map);
+        expect(flattened[0]).toBe(mapItem);
     });
 });
 
@@ -139,7 +115,7 @@ describe("dataFirst", () => {
     ])(
         "hands the keys to a callback in stored order, up to %s",
         (wanted, keys) => {
-            expect(search(Data.dataFirst, wanted)).toStrictEqual({
+            expect(searchOutOfOrder(Data.dataFirst, wanted)).toStrictEqual({
                 keys,
                 answer: wanted,
             });
@@ -155,7 +131,7 @@ describe("dataLast", () => {
 
     it("hands the keys to a callback from the last one stored", () => {
         // docs/php-parity/Arr/nested-collection-order.json, "last-callback"
-        expect(search(Data.dataLast, "a")).toStrictEqual({
+        expect(searchOutOfOrder(Data.dataLast, "a")).toStrictEqual({
             keys: [1, 0],
             answer: "a",
         });
