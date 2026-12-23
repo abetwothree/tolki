@@ -1,7 +1,7 @@
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import { dataCollapse, dataFlatten } from "@tolki/data";
 import type { Jsonable } from "@tolki/types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 /** The PHP array `[2 => 'c', 0 => 'a', 1 => 'b']`, which only a Map expresses in JS. */
 const outOfOrder = () =>
@@ -1944,6 +1944,45 @@ describe("dot", () => {
             values: ["y", "f", "z"],
         });
     });
+
+    it("keeps the integer keys an object lists as strings in their place", () => {
+        const items = collect(
+            new Map<string | number, unknown>([
+                [5, "c"],
+                [-1, "n"],
+                ["01", "z"],
+                [4294967295, "b"],
+                [3, { x: "d" }],
+                [0, "a"],
+            ]),
+        );
+
+        // docs/php-parity/Collection/integer-key-order.json, "dot-special-keys"
+        expect(order(items.dot())).toStrictEqual({
+            keys: [5, -1, "01", 4294967295, "3.x", 0],
+            values: ["c", "n", "z", "b", "d", "a"],
+        });
+    });
+
+    it.each([-1, "01", 4294967295])(
+        "keeps nested keys between a list's integer keys before the key %j",
+        (key) => {
+            const items = collect(
+                new Map<string | number, unknown>([
+                    [0, "x"],
+                    [1, { z: 1 }],
+                    [2, "y"],
+                    [key, "k"],
+                ]),
+            );
+
+            // docs/php-parity/Collection/integer-key-order.json, "dot-special-key-last"
+            expect(order(items.dot())).toStrictEqual({
+                keys: [0, "1.z", 2, key],
+                values: ["x", 1, "y", "k"],
+            });
+        },
+    );
 });
 
 describe("undot", () => {
@@ -1963,6 +2002,25 @@ describe("undot", () => {
             values: [{ b: 1, a: 3 }, 2, { x: 4 }],
         });
     });
+
+    it("keeps the integer keys an object lists as strings in their place", () => {
+        const items = collect(
+            new Map<string | number, number>([
+                ["5.b", 1],
+                ["-1.x", 2],
+                ["01.y", 3],
+                [4294967295, 4],
+                [3, 5],
+                ["5.a", 6],
+            ]),
+        );
+
+        // docs/php-parity/Collection/integer-key-order.json, "undot-special-keys"
+        expect(order(items.undot())).toStrictEqual({
+            keys: [5, -1, "01", 4294967295, 3],
+            values: [{ b: 1, a: 6 }, { x: 2 }, { y: 3 }, 4, 5],
+        });
+    });
 });
 
 describe("collapse", () => {
@@ -1979,6 +2037,24 @@ describe("collapse", () => {
         expect(order(collect([nested]).collapse())).toStrictEqual({
             keys: [0, "x", 1],
             values: ["e", 1, "d"],
+        });
+    });
+
+    it("renumbers every integer key, but not one with a leading zero", () => {
+        const nested = collect(
+            new Map<string | number, string>([
+                [2, "c"],
+                [-1, "n"],
+                ["01", "z"],
+                [4294967295, "b"],
+                [0, "a"],
+            ]),
+        );
+
+        // docs/php-parity/Collection/integer-key-order.json, "collapse-special-keys"
+        expect(order(collect([nested]).collapse())).toStrictEqual({
+            keys: [0, 1, "01", 2, 3],
+            values: ["c", "n", "z", "b", "a"],
         });
     });
 
@@ -2035,6 +2111,44 @@ describe("collapse", () => {
         expect(
             order(collect([{ x: 1 }, hidingOutOfOrder()]).collapse()),
         ).toStrictEqual({ keys: ["x", 0, 1], values: [1, "c", "b"] });
+    });
+
+    it("reads another class's all() once beside mixed keys", () => {
+        const all = vi.fn(() => ({ 7: "l", y: 2 }));
+        const lazyLike = new (class {
+            all = all;
+        })();
+        collect([integerAfterString(), lazyLike]).collapse();
+
+        // JS-only: the port merges mixed keys a second time, where Laravel calls array_merge() once.
+        expect(all).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads a subclass's all() once beside mixed keys", () => {
+        const hiding = hidingOutOfOrder();
+        const all = vi.spyOn(hiding, "all");
+        const collapsed = collect([{ x: 1 }, hiding]).collapse();
+
+        // JS-only: the port merges mixed keys a second time, where Laravel calls array_merge() once.
+        expect(all).toHaveBeenCalledTimes(1);
+        expect(collapsed.keys().all()).toStrictEqual(["x", 0, 1]);
+    });
+
+    it("gives a record for another class whose all() gives a Map", () => {
+        const mapped = new (class {
+            all() {
+                return new Map([
+                    [7, "l"],
+                    [5, "k"],
+                ]);
+            }
+        })();
+
+        // JS-only: PHP has no Map, nor two forms for an array; the keys renumber in the order the Map holds them.
+        expect(collect([mapped]).collapse().all()).toStrictEqual({
+            0: "l",
+            1: "k",
+        });
     });
 
     it("keeps objects with integer keys a record", () => {

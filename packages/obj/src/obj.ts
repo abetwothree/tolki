@@ -7,6 +7,7 @@ import {
     hasMixed,
     isArrayAccess,
     isEnumerable,
+    isNestedArray,
     itemPathReader,
     itemReader,
     readItemKey,
@@ -1058,8 +1059,7 @@ export function collapse<
         // object models a PHP array, so an `all` member on one is data.
         const item = enumerableItems(group);
 
-        // An item that is itself a Map is skipped; any other Map here holds a collection's items.
-        if (!isPhpAccessible(item) || (isMap(item) && item === group)) {
+        if (!isNestedArray(item, group)) {
             continue;
         }
 
@@ -1971,8 +1971,7 @@ export function flatten<TValue>(
             // object models a PHP array, so an `all` member on one is data.
             const item = enumerableItems(value);
 
-            // An item that is itself a Map stays one value; any other Map here holds a collection's items.
-            if (!isPhpAccessible(item) || (isMap(item) && item === value)) {
+            if (!isNestedArray(item, value)) {
                 result.push(item);
 
                 continue;

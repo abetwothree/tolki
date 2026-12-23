@@ -19,6 +19,7 @@ import {
     getRaw,
     hasMixed,
     isCanonicalUndotIndex,
+    isNestedArray,
     itemPathReader,
     itemReader,
     MAX_UNDOT_INDEX,
@@ -82,7 +83,6 @@ import {
     isNull,
     isNumber,
     isObject,
-    isPhpAccessible,
     isPhpArrayKey,
     isPhpFalsy,
     isPhpNumeric,
@@ -769,11 +769,10 @@ export function collapse<TValue extends ArrayItems<unknown>>(
     const items = data.map((item) => enumerableItems(item));
 
     // A plain object among the items is a PHP map, making array_merge's result one; obj.collapse runs that merge.
-    // So is a Map that holds a collection's items, while an item that is itself a Map is skipped.
+    // So is a Map that holds a collection's items.
     if (
         items.some(
-            (item, index) =>
-                isPlainObject(item) || (isMap(item) && item !== data[index]),
+            (item, index) => !isArray(item) && isNestedArray(item, data[index]),
         )
     ) {
         return objCollapse({ ...data } as Record<
@@ -1596,8 +1595,7 @@ export function flatten<TValue>(
         // object models a PHP array, so an `all` member on one is data.
         const item = enumerableItems(entry);
 
-        // An item that is itself a Map stays one value; any other Map here holds a collection's items.
-        if (!isPhpAccessible(item) || (isMap(item) && item === entry)) {
+        if (!isNestedArray(item, entry)) {
             result.push(item as TValue);
 
             continue;

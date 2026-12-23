@@ -57,6 +57,7 @@ import {
 import type { SortDirection } from "@tolki/enum";
 import {
     enumerableItems,
+    isNestedArray,
     itemHasPath,
     itemPathReader,
     itemReader,
@@ -1199,13 +1200,35 @@ export class Collection<
         CollapseShape<TValue>
     >;
     collapse(): unknown {
+        const nested: object[] = [];
+        const parts: object[] = [];
+
         // Arr::collapse merges the items alone, so the receiver's own keys never shape the result.
-        const items = this.orderedValues();
-        const collapsed = dataCollapse(
-            items.map((item) =>
-                item instanceof Collection ? item.renumberedItems() : item,
-            ),
-        );
+        for (const item of this.orderedValues()) {
+            // Read once for both merges below, as an item's all() may run its class's own code.
+            const held = enumerableItems(item);
+
+            if (!isNestedArray(held, item)) {
+                continue;
+            }
+
+            nested.push(held);
+
+            if (item instanceof Collection) {
+                parts.push(this.renumberedItems(held));
+            } else {
+                // dataCollapse() would skip this Map, as it skips any item that is itself one.
+                parts.push(
+                    isMap(held)
+                        ? Object.fromEntries(
+                              renumberPhpIntegerKeys(keyedEntries(held)),
+                          )
+                        : held,
+                );
+            }
+        }
+
+        const collapsed = dataCollapse(parts);
 
         // With integer keys alone, the record already lists them in the order they were numbered.
         if (
@@ -1217,14 +1240,7 @@ export class Collection<
         }
 
         // The record lost the place of its integer keys, so the entries are merged once more, into a Map.
-        const entries = items.flatMap((item) => {
-            const held = enumerableItems(item);
-
-            // As in dataCollapse(), an item that is itself a Map is skipped; any other Map holds a collection's items.
-            return isPhpAccessible(held) && !(isMap(held) && held === item)
-                ? this.operandEntries(held)
-                : [];
-        });
+        const entries = nested.flatMap((held) => this.operandEntries(held));
 
         return this.newInstance(handOver(renumberIntegerKeys(entries)));
     }
@@ -8093,26 +8109,26 @@ export class Collection<
     }
 
     /**
-     * The items as array_merge() appends them: integer keys renumbered from 0, in the order this collection holds them.
+     * A collection's items as array_merge() appends them: integer keys renumbered from 0, in the order it holds them.
      *
+     * @param held - What enumerableItems() gave for the collection
      * @returns The values when every key is an integer, otherwise a record keeping the string keys
      */
-    protected renumberedItems(): TValue[] | Record<string, TValue> {
-        // Arr::collapse reads an item through all(), and a subclass's may leave some of its items out.
-        const held = enumerableItems(this) as object;
-
+    protected renumberedItems(
+        held: object,
+    ): unknown[] | Record<string, unknown> {
         if (isArray(held)) {
-            return Object.values(held) as TValue[];
+            return Object.values(held);
         }
 
-        const entries = renumberPhpIntegerKeys(keyedEntries<TValue>(held));
+        const entries = renumberPhpIntegerKeys(keyedEntries(held));
 
         // all() cannot express integer keys out of ascending order, so a list is handed over as its values.
         if (isListOrder(entries.map(([key]) => phpArrayKey(key)))) {
             return entries.map(([, value]) => value);
         }
 
-        const items: Record<string, TValue> = {};
+        const items: Record<string, unknown> = {};
 
         for (const [key, value] of entries) {
             defineKey(items, key, value);

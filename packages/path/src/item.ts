@@ -348,6 +348,26 @@ export function enumerableItems(value: unknown): unknown {
 }
 
 /**
+ * Determine whether an item inside other data stands for a PHP array, which `Arr::flatten` and `Arr::collapse` walk.
+ *
+ * @param items - What enumerableItems() gave for the item, so that its `all()` runs once
+ * @param item - The item itself
+ * @returns True for an array, a plain object or a collection's Map; an item that is itself a Map is an object
+ *
+ * @example
+ * isNestedArray({ x: 1 }, { x: 1 }); -> true
+ * isNestedArray(new Date(), new Date()); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isNestedArray(items: unknown, item: unknown): items is object {
+    return (
+        isArray(items) ||
+        isPlainObject(items) ||
+        (isMap(items) && items !== item)
+    );
+}
+
+/**
  * Get an Enumerable's entries in their stored order, which a plain object from `all()` loses for integer keys.
  *
  * @param target - The Enumerable

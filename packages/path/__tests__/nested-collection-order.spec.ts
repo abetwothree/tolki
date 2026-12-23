@@ -1,4 +1,4 @@
-import { enumerableItems } from "@tolki/path";
+import { enumerableItems, isNestedArray } from "@tolki/path";
 import { describe, expect, it } from "vitest";
 
 import { ItemsTarget, OrderedItemsTarget } from "./item-rows.js";
@@ -72,5 +72,34 @@ describe("enumerableItems", () => {
             ["2", "c"],
             ["1", "b"],
         ]);
+    });
+});
+
+describe("isNestedArray", () => {
+    /** Ask about an item the way flatten() and collapse() do, with the items it gave. */
+    const asked = (item: unknown) => isNestedArray(enumerableItems(item), item);
+
+    it.each([
+        ["a list", ["a"]],
+        ["a plain object", { x: 1 }],
+        ["a plain object with an all() method", { all: () => 1 }],
+        ["a collection of a list", new ItemsTarget(["a"])],
+        ["a collection of a record", new ItemsTarget({ x: 1 })],
+        ["a collection with an order of its own", outOfOrder()],
+    ])("walks %s", (_, item) => {
+        // JS-only: a plain object models a PHP array, and a Map from enumerableItems() holds a collection's items.
+        expect(asked(item)).toBe(true);
+    });
+
+    it.each([
+        ["a Map", new Map([["a", 1]])],
+        ["a Set", new Set(["a"])],
+        ["a Date", new Date(0)],
+        ["a string", "a"],
+        ["null", null],
+        ["undefined", undefined],
+    ])("keeps %s whole", (_, item) => {
+        // JS-only: PHP has no Map; an item that is itself one stays an object, as a Date does.
+        expect(asked(item)).toBe(false);
     });
 });
