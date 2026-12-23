@@ -300,13 +300,27 @@ export type GetFieldType<
             : TDefault
         : TDefault;
 
+/** Whether a path still holds a `*` segment. */
+type HasWildcard<TPath> = TPath extends
+    | "*"
+    | `*.${string}`
+    | `${string}.*`
+    | `${string}.*.${string}`
+    ? true
+    : false;
+
+/** One level of `Arr::collapse()` over what a `*` read, which drops a result that is not a list. */
+type CollapsedPluck<T> = unknown extends T
+    ? unknown
+    : (T extends readonly (infer TElement)[] ? TElement : never)[];
+
 /**
  * Resolves the value type produced by plucking `TPath` out of each element of
- * an array. A `*` segment produces an array of the values found at that level.
- * Non-literal paths resolve to `unknown`.
+ * an array. A `*` segment produces an array of the values found at that level,
+ * collapsed one level when another `*` follows. Non-literal paths resolve to `unknown`.
  *
  * The terminal (non-wildcard) arm maps `undefined` to `null`: at runtime,
- * `itemPathReader` (arr.ts) substitutes `null` for any segment that
+ * `itemPathReader` substitutes `null` for any segment that
  * resolves to `undefined` — including an absent optional property — so an
  * optional property's type must be `T | null`, never `T | undefined`, to
  * match what `pluck` actually returns.
@@ -320,6 +334,7 @@ export type GetFieldType<
  * PluckValue<{ name: string }, "name">                    // string
  * PluckValue<{ user: { name: string } }, "user.name">     // string
  * PluckValue<{ users: { first: string }[] }, "users.*.first"> // string[]
+ * PluckValue<{ a: { b: { c: string }[] }[] }, "a.*.b.*.c"> // string[]
  * PluckValue<{ name: string }, string>                    // unknown
  * PluckValue<{ name?: string }, "name">                   // string | null
  * PluckValue<{ user?: { name: string } }, "user.name">    // string | null
@@ -328,7 +343,9 @@ export type PluckValue<TItem, TPath> =
     TPath extends `${infer Head}.${infer Rest}`
         ? Head extends "*"
             ? TItem extends readonly (infer TElement)[]
-                ? PluckValue<TElement, Rest>[]
+                ? HasWildcard<Rest> extends true
+                    ? CollapsedPluck<PluckValue<TElement, Rest>>
+                    : PluckValue<TElement, Rest>[]
                 : unknown
             : Head extends keyof TItem
               ? null extends TItem[Head]

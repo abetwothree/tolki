@@ -1304,3 +1304,25 @@ test("PathKeys takes a read-only key tuple as well as a mutable one", () => {
     expectTypeOf<["a", "b"]>().toExtend<PathKeys>();
     expectTypeOf<readonly (string | number)[]>().toExtend<PathKeys>();
 });
+
+// -------------------------------------------------
+// PluckValue collapses nested wildcards
+// -------------------------------------------------
+
+import type { PluckValue } from "../src/path-resolve.js";
+
+type TaggedRow = { items: { tags: { id: number }[] }[] };
+
+test("PluckValue collapses a second wildcard before a field", () => {
+    type Ids = PluckValue<TaggedRow, "items.*.tags.*.id">;
+
+    expectTypeOf<Ids>().toEqualTypeOf<number[]>();
+    expectTypeOf<number[][]>().not.toExtend<Ids>();
+});
+
+test("PluckValue collapses a trailing second wildcard", () => {
+    type Tags = PluckValue<TaggedRow, "items.*.tags.*">;
+
+    expectTypeOf<Tags>().toEqualTypeOf<{ id: number }[]>();
+    expectTypeOf<{ id: number }[][]>().not.toExtend<Tags>();
+});

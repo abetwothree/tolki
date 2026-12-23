@@ -1500,6 +1500,25 @@ describe("collection mapping, keying and grouping type tests", () => {
             >();
         });
 
+        it("collapses a second wildcard, before a field or trailing", () => {
+            const tagged = collect([{ items: [{ tags: [{ id: 1 }] }] }]);
+            const ids = tagged.pluck("items.*.tags.*.id");
+            const tags = tagged.pluck("items.*.tags.*");
+
+            expectTypeOf(ids).toEqualTypeOf<
+                Collection<number[], number, "list">
+            >();
+            expectTypeOf(tags).toEqualTypeOf<
+                Collection<{ id: number }[], number, "list">
+            >();
+            expectTypeOf<Collection<number[][], number, "list">>().not.toExtend<
+                typeof ids
+            >();
+            expectTypeOf<
+                Collection<{ id: number }[][], number, "list">
+            >().not.toExtend<typeof tags>();
+        });
+
         it("keys what it reads by a key path or a key callback", () => {
             expectTypeOf(people.pluck("name", "id")).toEqualTypeOf<
                 Collection<string, number, "keyed">

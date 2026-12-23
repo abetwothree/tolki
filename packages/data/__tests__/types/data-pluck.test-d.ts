@@ -59,6 +59,24 @@ describe("data pluck type tests", () => {
         });
     });
 
+    describe("dataPluck, nested wildcards", () => {
+        const rows: { items: { tags: { id: number }[] }[] }[] = [];
+
+        it("collapses a second wildcard before a field", () => {
+            const result = Data.dataPluck(rows, "items.*.tags.*.id");
+
+            expectTypeOf(result).toEqualTypeOf<number[][]>();
+            expectTypeOf<number[][][]>().not.toExtend<typeof result>();
+        });
+
+        it("collapses a trailing second wildcard", () => {
+            const result = Data.dataPluck(rows, "items.*.tags.*");
+
+            expectTypeOf(result).toEqualTypeOf<{ id: number }[][]>();
+            expectTypeOf<{ id: number }[][][]>().not.toExtend<typeof result>();
+        });
+    });
+
     describe("dataPluck, the two-argument key/value form", () => {
         it("matches arr.pluck for a list", () => {
             expectTypeOf(Data.dataPluck(rowList, "name", "id")).toEqualTypeOf(

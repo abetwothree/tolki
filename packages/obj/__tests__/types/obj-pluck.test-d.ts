@@ -52,6 +52,30 @@ describe("obj pluck type tests", () => {
                     Obj.pluck(accounts, "users.*.first"),
                 ).toEqualTypeOf<string[][]>();
             });
+
+            it("collapses a second wildcard before a field", () => {
+                const data: Record<
+                    "a",
+                    { items: { tags: { id: number }[] }[] }
+                > = { a: { items: [] } };
+                const result = Obj.pluck(data, "items.*.tags.*.id");
+
+                expectTypeOf(result).toEqualTypeOf<number[][]>();
+                expectTypeOf<number[][][]>().not.toExtend<typeof result>();
+            });
+
+            it("collapses a trailing second wildcard", () => {
+                const data: Record<
+                    "a",
+                    { items: { tags: { id: number }[] }[] }
+                > = { a: { items: [] } };
+                const result = Obj.pluck(data, "items.*.tags.*");
+
+                expectTypeOf(result).toEqualTypeOf<{ id: number }[][]>();
+                expectTypeOf<{ id: number }[][][]>().not.toExtend<
+                    typeof result
+                >();
+            });
         });
 
         describe("closure values", () => {
