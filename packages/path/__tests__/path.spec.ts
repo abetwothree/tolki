@@ -1576,6 +1576,19 @@ describe("Path Functions", () => {
         });
     });
 
+    describe("rejectIllegalKey", () => {
+        it("throws an array's error for a Map, which stands for a PHP array", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-array-key" and "push-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const error = new TypeError(
+                "Cannot access offset of type array on array",
+            );
+
+            expect(() => Path.rejectIllegalKey(new Map())).toThrow(error);
+            expect(() => Path.rejectIllegalKey(["a"])).toThrow(error);
+        });
+    });
+
     describe("setMixed", () => {
         it("refuses an array key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/item-keys.json, "set-array-key"

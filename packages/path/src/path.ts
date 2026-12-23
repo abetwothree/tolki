@@ -1577,9 +1577,10 @@ function isWritableContainer(value: unknown): boolean {
 export function rejectIllegalKey(key: unknown): void {
     // Arr::set and Arr::push read an object with __toString() as its text.
     if (isIllegalOffset(key) && !hasOwnToString(key)) {
-        throw new TypeError(
-            `Cannot access offset of type ${phpDebugType(key)} on array`,
-        );
+        // A Map stands for a PHP array, though phpDebugType() names it by its class.
+        const type = isMap(key) ? "array" : phpDebugType(key);
+
+        throw new TypeError(`Cannot access offset of type ${type} on array`);
     }
 }
 

@@ -267,6 +267,16 @@ describe("keyBy", () => {
         );
     });
 
+    it("throws an array's error for a Map key, which stands for a PHP array", () => {
+        // docs/php-parity/Arr/item-keys.json, "keyBy-array-value" and "keyBy-callback-array"
+        expect(() => Obj.keyBy({ x: { k: new Map() } }, "k")).toThrow(
+            arrayKeyError,
+        );
+        expect(() =>
+            apply(Obj.keyBy, { x: { k: "x" } }, () => new Map()),
+        ).toThrow(arrayKeyError);
+    });
+
     it("keeps a symbol key", () => {
         // JS-only: PHP has no symbols.
         const symbol = Symbol("k");

@@ -299,6 +299,13 @@ describe("Utils", () => {
             );
         });
 
+        it("throws an array's error for a Map, which stands for a PHP array", () => {
+            // docs/php-parity/Arr/item-keys.json, "keyBy-array-value"
+            expect(() => Utils.phpItemKey(new Map([["a", 1]]))).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
+
         it("throws for an object that cannot be a string", () => {
             class Point {}
 
