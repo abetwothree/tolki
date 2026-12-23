@@ -441,8 +441,8 @@ describe("constructor", () => {
         const copy = await loadAnotherCopy();
         const item = outOfOrder();
 
-        // JS-only: two copies of the package have two Collection classes. Laravel reads the items through all() too,
-        // where toArray() would convert this one.
+        // JS-only: two copies of the package have two Collection classes. Laravel reads the items through all() too
+        // (Arr.php::from), where toArray() would convert this one.
         expect(collect(copy.collect([item])).first()).toBe(item);
     });
 
