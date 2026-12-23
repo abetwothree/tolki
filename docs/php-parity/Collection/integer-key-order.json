@@ -196,7 +196,7 @@
         },
         {
             "label": "table-chunk",
-            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->chunk(3)",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->chunk(3), the views of each part",
             "value": {
                 "keys": [
                     0
@@ -308,7 +308,7 @@
         },
         {
             "label": "table-groupBy",
-            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->groupBy(fn () => 'g', true)",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->groupBy(fn () => 'g', true), the views of each part",
             "value": {
                 "keys": [
                     "g"
@@ -420,7 +420,7 @@
         },
         {
             "label": "table-partition",
-            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->partition(fn () => true)",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->partition(fn () => true), the views of each part",
             "value": {
                 "keys": [
                     0,

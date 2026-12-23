@@ -15,6 +15,15 @@
             ]
         },
         {
+            "label": "flatten-direct",
+            "php": "Arr::flatten(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
             "label": "flatten-keyed",
             "php": "Arr::flatten(['g' => new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
             "value": [
@@ -45,6 +54,15 @@
         {
             "label": "collapse-list",
             "php": "Arr::collapse([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "collapse-direct",
+            "php": "Arr::collapse(new Collection([2 => ['c'], 0 => ['a'], 1 => ['b']]))",
             "value": [
                 "c",
                 "a",
