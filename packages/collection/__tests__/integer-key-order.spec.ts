@@ -1749,7 +1749,7 @@ describe("union", () => {
             yield "r";
         };
 
-        // The keys only: the port's union() keeps the pushed value, on develop too.
+        // The keys only: under key 0 the port's union() gives the pushed "p", where Laravel gives the operand's "q".
         // docs/php-parity/Collection/integer-key-order.json, "union-while-pushing"
         expect(items.union(operand()).keys().all()).toStrictEqual([
             "x",
@@ -2555,6 +2555,14 @@ describe("chunkWhile", () => {
         // docs/php-parity/Collection/integer-key-order.json, "chunkWhile-writing-to-the-last-chunk"
         expect(orders(chunks)).toStrictEqual([
             { keys: [5, 2, 9, 0], values: ["a", "a", "b", "b"] },
+        ]);
+        expect(kept[0]?.keys().all()).toStrictEqual([5, 2, 9, 0, 7]);
+        expect(kept[0]?.values().all()).toStrictEqual([
+            "a",
+            "a",
+            "b",
+            "b",
+            "z",
         ]);
     });
 
@@ -3605,6 +3613,7 @@ describe("toJSON", () => {
     it("lists a key that was defined on it as non-enumerable", () => {
         const items = Object.defineProperty(given(), "hidden", { value: 1 });
 
+        // JS-only: a proxy whose list of own keys leaves out a non-configurable one throws a TypeError.
         expect(Object.getOwnPropertyNames(items)).toStrictEqual([
             "2",
             "0",

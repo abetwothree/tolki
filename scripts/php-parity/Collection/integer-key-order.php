@@ -768,8 +768,6 @@ probe(
 
             return true;
         });
-        // The chunks are lazy until counted, so the write comes after the last one is yielded.
-        count($parts);
         $kept[0]->put(7, 'z');
 
         return ['result' => gh209Parts($parts), 'kept' => d8Views($kept[0])];
