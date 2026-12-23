@@ -1,0 +1,443 @@
+<?php
+
+/**
+ * Ground truth for the order of integer keys through the Collection methods.
+ */
+
+declare(strict_types=1);
+
+require __DIR__ . '/../bootstrap.php';
+
+use Illuminate\Support\Collection;
+
+$base = "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])";
+$c = fn () => new Collection(d8Base());
+
+// Each argument keeps every item, so only the order and the keys can change.
+$table = [
+    'flip' => ['->flip()', fn () => d8Views($c()->flip())],
+    'keyBy' => ['->keyBy(fn ($v, $k) => $k)', fn () => d8Views($c()->keyBy(fn ($v, $k) => $k))],
+    'merge' => ['->merge([])', fn () => d8Views($c()->merge([]))],
+    'replace' => ['->replace([])', fn () => d8Views($c()->replace([]))],
+    'skip' => ['->skip(0)', fn () => d8Views($c()->skip(0))],
+    'slice' => ['->slice(0)', fn () => d8Views($c()->slice(0))],
+    'sortBy' => ['->sortBy(fn () => 0)', fn () => d8Views($c()->sortBy(fn () => 0))],
+    'take' => ['->take(3)', fn () => d8Views($c()->take(3))],
+    'union' => ['->union([])', fn () => d8Views($c()->union([]))],
+    'chunk' => ['->chunk(3)', fn () => gh209Parts($c()->chunk(3))],
+    'diff' => ['->diff([])', fn () => d8Views($c()->diff([]))],
+    'diffKeys' => ['->diffKeys([])', fn () => d8Views($c()->diffKeys([]))],
+    'except' => ['->except([])', fn () => d8Views($c()->except([]))],
+    'filter' => ['->filter(fn () => true)', fn () => d8Views($c()->filter(fn () => true))],
+    'groupBy' => ["->groupBy(fn () => 'g', true)", fn () => gh209Parts($c()->groupBy(fn () => 'g', true))],
+    'intersect' => ["->intersect(['a', 'b', 'c'])", fn () => d8Views($c()->intersect(['a', 'b', 'c']))],
+    'intersectByKeys' => ['->intersectByKeys([0 => 1, 1 => 1, 2 => 1])', fn () => d8Views(
+        $c()->intersectByKeys([0 => 1, 1 => 1, 2 => 1]),
+    )],
+    'map' => ['->map(fn ($v) => $v)', fn () => d8Views($c()->map(fn ($v) => $v))],
+    'only' => ['->only([0, 1, 2])', fn () => d8Views($c()->only([0, 1, 2]))],
+    'partition' => ['->partition(fn () => true)', fn () => gh209Parts($c()->partition(fn () => true))],
+    'reject' => ['->reject(fn () => false)', fn () => d8Views($c()->reject(fn () => false))],
+    'reverse' => ['->reverse()', fn () => d8Views($c()->reverse())],
+    'takeWhile' => ['->takeWhile(fn () => true)', fn () => d8Views($c()->takeWhile(fn () => true))],
+    'unique' => ['->unique()', fn () => d8Views($c()->unique())],
+    'whereNotNull' => ['->whereNotNull()', fn () => d8Views($c()->whereNotNull())],
+];
+
+foreach ($table as $method => [$call, $run]) {
+    probe("table-{$method}", $base . $call, $run);
+}
+
+// pluck needs rows, so its ids repeat the order of the base keys.
+probe(
+    'table-pluck',
+    "new Collection([['id' => 2, 'v' => 'c'], ['id' => 0, 'v' => 'a'], ['id' => 1, 'v' => 'b']])->pluck('v', 'id')",
+    fn () => d8Views((new Collection([
+        ['id' => 2, 'v' => 'c'], ['id' => 0, 'v' => 'a'], ['id' => 1, 'v' => 'b'],
+    ]))->pluck('v', 'id')),
+);
+
+// Items that are empty in PHP.
+$empty = "new Collection([2 => null, 0 => false, 1 => 0])";
+$e = fn () => new Collection([2 => null, 0 => false, 1 => 0]);
+
+probe('map-empty-values', "{$empty}->map(fn (\$v) => \$v)", fn () => d8Views($e()->map(fn ($v) => $v)));
+probe('values-empty-values', "{$empty}->values()", fn () => d8Views($e()->values()));
+probe('toJson-empty-values', "{$empty}->toJson()", fn () => $e()->toJson());
+
+// Sorting keys that no sort by value puts in ascending order.
+$sorted = "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])";
+$s = fn () => new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4]);
+
+probe('sort-integer-keys', "{$sorted}->sort()", fn () => d8Views($s()->sort()));
+probe('sort-callback', "{$sorted}->sort(fn (\$a, \$b) => \$a <=> \$b)", fn () => d8Views(
+    $s()->sort(fn ($a, $b) => $a <=> $b),
+));
+probe('sortDesc-integer-keys', "{$sorted}->sortDesc()", fn () => d8Views($s()->sortDesc()));
+probe('sortBy-integer-keys', "{$sorted}->sortBy(fn (\$v) => \$v)", fn () => d8Views($s()->sortBy(fn ($v) => $v)));
+probe(
+    'sortBy-list',
+    "new Collection([5 => ['n' => 3], 7 => ['n' => 1], 3 => ['n' => 2], 9 => ['n' => 4]])->sortBy([['n', 'desc']])",
+    fn () => d8Views((new Collection([5 => ['n' => 3], 7 => ['n' => 1], 3 => ['n' => 2], 9 => ['n' => 4]]))
+        ->sortBy([['n', 'desc']])),
+);
+probe('sortByDesc-integer-keys', "{$sorted}->sortByDesc(fn (\$v) => \$v)", fn () => d8Views(
+    $s()->sortByDesc(fn ($v) => $v),
+));
+probe('sortKeys-integer-keys', "{$sorted}->sortKeys()", fn () => d8Views($s()->sortKeys()));
+probe('sortKeysDesc-integer-keys', "{$sorted}->sortKeysDesc()", fn () => d8Views($s()->sortKeysDesc()));
+probe('sortKeysUsing-integer-keys', "{$sorted}->sortKeysUsing(fn (\$a, \$b) => (\$a % 7) <=> (\$b % 7))", fn () => d8Views(
+    $s()->sortKeysUsing(fn ($a, $b) => ($a % 7) <=> ($b % 7)),
+));
+probe('reverse-integer-keys', "{$sorted}->reverse()", fn () => d8Views($s()->reverse()));
+
+// What a sort callback receives.
+probe(
+    'sort-callback-arguments',
+    'new Collection([5 => 3, 7 => 1, 3 => 2])->sort(fn (...$args) => $args[0] <=> $args[1]), the arguments of each call',
+    function () {
+        $calls = [];
+        (new Collection([5 => 3, 7 => 1, 3 => 2]))->sort(function (...$args) use (&$calls) {
+            $calls[] = gh209Arguments($args);
+
+            return $args[0] <=> $args[1];
+        });
+
+        return $calls;
+    },
+);
+probe(
+    'sortBy-callback-arguments',
+    'new Collection([5 => 3, 7 => 1, 3 => 2])->sortBy(fn (...$args) => $args[0]), the arguments of each call',
+    function () {
+        $calls = [];
+        (new Collection([5 => 3, 7 => 1, 3 => 2]))->sortBy(function (...$args) use (&$calls) {
+            $calls[] = gh209Arguments($args);
+
+            return $args[0];
+        });
+
+        return $calls;
+    },
+);
+probe(
+    'sortKeysUsing-callback-arguments',
+    "new Collection([5 => 'a', '01' => 'b', 3 => 'c'])->sortKeysUsing(fn (...\$args) => 0), the arguments of each call",
+    function () {
+        $calls = [];
+        (new Collection([5 => 'a', '01' => 'b', 3 => 'c']))->sortKeysUsing(function (...$args) use (&$calls) {
+            $calls[] = gh209Arguments($args);
+
+            return 0;
+        });
+
+        return $calls;
+    },
+);
+
+// Sorting other keys.
+$mixed = "new Collection([5 => 'c', 'x' => 'a', 2 => 'b'])";
+$m = fn () => new Collection([5 => 'c', 'x' => 'a', 2 => 'b']);
+$zero = "new Collection(['01' => 'a', 1 => 'b', 0 => 'c'])";
+$z = fn () => new Collection(['01' => 'a', 1 => 'b', 0 => 'c']);
+
+probe('sort-mixed-keys', "{$mixed}->sort()", fn () => d8Views($m()->sort()));
+probe('sort-ties', 'new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sort()', fn () => d8Views(
+    (new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1]))->sort(),
+));
+probe('reverse-mixed-keys', "{$mixed}->reverse()", fn () => d8Views($m()->reverse()));
+probe('sortKeys-mixed-keys', "{$mixed}->sortKeys()", fn () => d8Views($m()->sortKeys()));
+probe('sortKeys-leading-zero', "{$zero}->sortKeys()", fn () => d8Views($z()->sortKeys()));
+probe('sortKeysDesc-leading-zero', "{$zero}->sortKeysDesc()", fn () => d8Views($z()->sortKeysDesc()));
+probe('sort-list', 'new Collection([3, 1, 2])->sort()', fn () => d8Views((new Collection([3, 1, 2]))->sort()));
+
+// Reading and writing after a sort.
+probe('sort-then-get', "{$sorted}->sort()->get(7)", fn () => $s()->sort()->get(7));
+probe('sort-then-first', "{$sorted}->sort()->first()", fn () => $s()->sort()->first());
+probe('sort-then-toJson', "{$sorted}->sort()->toJson()", fn () => $s()->sort()->toJson());
+probe('sort-then-values-toJson', "{$sorted}->sort()->values()->toJson()", fn () => $s()->sort()->values()->toJson());
+probe('sort-then-put', "{$sorted}->sort()->put(1, 0)", fn () => d8Views($s()->sort()->put(1, 0)));
+probe('sort-then-forget-put', "{$sorted}->sort()->forget(7)->put(7, 1)", fn () => d8Views(
+    $s()->sort()->forget(7)->put(7, 1),
+));
+probe(
+    'keyBy-sortBy-get',
+    "new Collection([['id' => 3, 'name' => 'Bob'], ['id' => 7, 'name' => 'Alice']])->keyBy('id')->sortBy('name')->get(7)",
+    fn () => (new Collection([['id' => 3, 'name' => 'Bob'], ['id' => 7, 'name' => 'Alice']]))
+        ->keyBy('id')->sortBy('name')->get(7),
+);
+
+// Operands whose keys are out of order.
+$rows = "new Collection([['v' => 2], ['v' => 5], ['v' => 9]])";
+$r = fn () => new Collection([['v' => 2], ['v' => 5], ['v' => 9]]);
+$bounds = 'new Collection([1 => 4, 0 => 8])';
+
+probe('whereBetween-bounds', "{$rows}->whereBetween('v', {$bounds})", fn () => d8Views(
+    $r()->whereBetween('v', new Collection([1 => 4, 0 => 8])),
+));
+probe('whereNotBetween-bounds', "{$rows}->whereNotBetween('v', {$bounds})", fn () => d8Views(
+    $r()->whereNotBetween('v', new Collection([1 => 4, 0 => 8])),
+));
+probe('combine-values', "new Collection(['x', 'y', 'z'])->combine({$base})", fn () => d8Views(
+    (new Collection(['x', 'y', 'z']))->combine($c()),
+));
+probe('zip-operand', "new Collection([1, 2, 3])->zip({$base}), the views of each part", fn () => gh209Parts(
+    (new Collection([1, 2, 3]))->zip($c()),
+));
+probe('crossJoin-operand', "new Collection(['x'])->crossJoin({$base})", fn () => d8Views(
+    (new Collection(['x']))->crossJoin($c()),
+));
+probe('union-operand', "new Collection([9 => 'z'])->union({$base})", fn () => d8Views(
+    (new Collection([9 => 'z']))->union($c()),
+));
+probe('merge-operand', "new Collection(['x' => 'z'])->merge({$base})", fn () => d8Views(
+    (new Collection(['x' => 'z']))->merge($c()),
+));
+probe('replace-operand', "new Collection([9 => 'z'])->replace({$base})", fn () => d8Views(
+    (new Collection([9 => 'z']))->replace($c()),
+));
+
+// Walks.
+probe('each-order', "{$base}->each(), each [key, value] seen", function () use ($c) {
+    $seen = [];
+    $c()->each(function ($v, $k) use (&$seen) {
+        $seen[] = [$k, $v];
+    });
+
+    return $seen;
+});
+probe('every-order', "{$base}->every(), each [key, value] seen", function () use ($c) {
+    $seen = [];
+    $c()->every(function ($v, $k) use (&$seen) {
+        $seen[] = [$k, $v];
+
+        return true;
+    });
+
+    return $seen;
+});
+probe('foreach-order', "foreach ({$base} as \$k => \$v), each [key, value] seen", function () use ($c) {
+    $seen = [];
+    foreach ($c() as $k => $v) {
+        $seen[] = [$k, $v];
+    }
+
+    return $seen;
+});
+probe(
+    'each-while-forgetting',
+    "\$c = {$base}; \$c->each() that calls \$c->forget(1) on each item; the [key, value]s seen, then \$c",
+    function () use ($c) {
+        $items = $c();
+        $seen = [];
+        $items->each(function ($v, $k) use ($items, &$seen) {
+            $seen[] = [$k, $v];
+            $items->forget(1);
+        });
+
+        return ['seen' => $seen, 'after' => d8Views($items)];
+    },
+);
+probe(
+    'each-while-putting',
+    "\$c = {$base}; \$c->each() that calls \$c->put(5, 'z') on each item; the [key, value]s seen, then \$c",
+    function () use ($c) {
+        $items = $c();
+        $seen = [];
+        $items->each(function ($v, $k) use ($items, &$seen) {
+            $seen[] = [$k, $v];
+            $items->put(5, 'z');
+        });
+
+        return ['seen' => $seen, 'after' => d8Views($items)];
+    },
+);
+probe('multiply-order', "{$base}->multiply(2)", fn () => d8Views($c()->multiply(2)));
+
+// Building a new collection.
+probe('dot-list', "new Collection(['x', ['z' => 1], 'y'])->dot()", fn () => d8Views(
+    (new Collection(['x', ['z' => 1], 'y']))->dot(),
+));
+probe('dot-keyed', "new Collection([2 => 'c', 0 => ['z' => 'a'], 1 => 'b'])->dot()", fn () => d8Views(
+    (new Collection([2 => 'c', 0 => ['z' => 'a'], 1 => 'b']))->dot(),
+));
+probe('dot-depth', "new Collection([2 => ['x' => ['y' => 'c']], 0 => 'a'])->dot(1)", fn () => d8Views(
+    (new Collection([2 => ['x' => ['y' => 'c']], 0 => 'a']))->dot(1),
+));
+probe('undot-keys', "new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4])->undot()", fn () => d8Views(
+    (new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4]))->undot(),
+));
+probe('pad-right', "{$base}->pad(5, 'z')", fn () => d8Views($c()->pad(5, 'z')));
+probe('pad-left', "{$base}->pad(-5, 'z')", fn () => d8Views($c()->pad(-5, 'z')));
+probe('collapse-mixed-keys', "new Collection([[5 => 'e', 'x' => 1, 3 => 'd']])->collapse()", fn () => d8Views(
+    (new Collection([[5 => 'e', 'x' => 1, 3 => 'd']]))->collapse(),
+));
+probe(
+    'collapse-collections',
+    "new Collection([{$base}, new Collection([9 => 'z', 8 => 'y'])])->collapse()",
+    fn () => d8Views((new Collection([$c(), new Collection([9 => 'z', 8 => 'y'])]))->collapse()),
+);
+probe(
+    'flatMap-mixed-keys',
+    "new Collection([1, 2])->flatMap(fn (\$v) => \$v === 1 ? [5 => 'e', 'x' => 1] : [3 => 'd', 'y' => 2])",
+    fn () => d8Views((new Collection([1, 2]))
+        ->flatMap(fn ($v) => $v === 1 ? [5 => 'e', 'x' => 1] : [3 => 'd', 'y' => 2])),
+);
+probe('duplicates-keys', "new Collection([5 => 'a', 7 => 'b', 3 => 'a', 9 => 'b', 1 => 'a'])->duplicates()", fn () => d8Views(
+    (new Collection([5 => 'a', 7 => 'b', 3 => 'a', 9 => 'b', 1 => 'a']))->duplicates(),
+));
+
+$four = "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])";
+$f = fn () => new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b']);
+
+probe('chunk-keeps-keys', "{$four}->chunk(2), the views of each part", fn () => gh209Parts($f()->chunk(2)));
+probe('chunk-without-keys', "{$four}->chunk(2, false), the views of each part", fn () => gh209Parts(
+    $f()->chunk(2, false),
+));
+probe('chunkBy-keys', "{$four}->chunkBy(fn (\$v) => \$v), the views of each part", fn () => gh209Parts(
+    $f()->chunkBy(fn ($v) => $v),
+));
+probe(
+    'chunkWhile-keys',
+    "{$four}->chunkWhile(fn (\$v, \$k, \$chunk) => \$v === \$chunk->last()), the views of each part",
+    fn () => gh209Parts($f()->chunkWhile(fn ($v, $k, $chunk) => $v === $chunk->last())),
+);
+probe(
+    'chunkWhile-third-argument',
+    "{$four}->chunkWhile(fn (\$v, \$k, \$chunk) => \$v === \$chunk->last()), the views of \$chunk on each call",
+    function () use ($f) {
+        $chunks = [];
+        $f()->chunkWhile(function ($v, $k, $chunk) use (&$chunks) {
+            $chunks[] = d8Views($chunk);
+
+            return $v === $chunk->last();
+        })->all();
+
+        return $chunks;
+    },
+);
+probe('splitIn-keys', "{$four}->splitIn(2), the views of each part", fn () => gh209Parts($f()->splitIn(2)));
+probe('random-all-with-keys', "{$base}->random(3, true)", fn () => d8Views($c()->random(3, true)));
+probe('flatten-collection', "new Collection([{$base}])->flatten()", fn () => d8Views(
+    (new Collection([$c()]))->flatten(),
+));
+probe(
+    'mapSpread-collection',
+    "new Collection([{$base}])->mapSpread(fn (...\$args) => \$args)",
+    fn () => d8Views((new Collection([$c()]))->mapSpread(fn (...$args) => $args)),
+);
+probe(
+    'eachSpread-collection',
+    "new Collection([{$base}])->eachSpread(), the arguments of each call",
+    function () use ($c) {
+        $calls = [];
+        (new Collection([$c()]))->eachSpread(function (...$args) use (&$calls) {
+            $calls[] = $args;
+        });
+
+        return $calls;
+    },
+);
+
+// Edits, then a read.
+probe('put-new', "{$base}->put(5, 'z')", fn () => d8Views($c()->put(5, 'z')));
+probe('put-existing', "{$base}->put(0, 'A')", fn () => d8Views($c()->put(0, 'A')));
+probe('put-integer-after-string', "new Collection(['x' => 'a'])->put(0, 'b')", fn () => d8Views(
+    (new Collection(['x' => 'a']))->put(0, 'b'),
+));
+probe('push-after-string', "new Collection(['x' => 'a'])->push('b')", fn () => d8Views(
+    (new Collection(['x' => 'a']))->push('b'),
+));
+probe('forget-then-put', "{$base}->forget(0)->put(0, 'a')", fn () => d8Views($c()->forget(0)->put(0, 'a')));
+probe('pull-keys', "\$c = {$base}; \$c->pull(0); the pulled value, then \$c", function () use ($c) {
+    $items = $c();
+    $pulled = $items->pull(0);
+
+    return ['pulled' => $pulled, 'after' => d8Views($items)];
+});
+probe('pop-keys', "\$c = {$base}; \$c->pop(); the popped value, then \$c", function () use ($c) {
+    $items = $c();
+    $popped = $items->pop();
+
+    return ['popped' => $popped, 'after' => d8Views($items)];
+});
+probe('shift-keys', "\$c = {$base}; \$c->shift(); the shifted value, then \$c", function () use ($c) {
+    $items = $c();
+    $shifted = $items->shift();
+
+    return ['shifted' => $shifted, 'after' => d8Views($items)];
+});
+probe('splice-keys', "\$c = {$base}; \$c->splice(1, 1); the removed items, then \$c", function () use ($c) {
+    $items = $c();
+    $removed = $items->splice(1, 1);
+
+    return ['removed' => d8Views($removed), 'after' => d8Views($items)];
+});
+probe('prepend-keys', "{$base}->prepend('z')", fn () => d8Views($c()->prepend('z')));
+probe('prepend-with-key', "{$base}->prepend('z', 5)", fn () => d8Views($c()->prepend('z', 5)));
+probe('transform-keys', "{$base}->transform(fn (\$v) => strtoupper(\$v))", fn () => d8Views(
+    $c()->transform(fn ($v) => strtoupper($v)),
+));
+
+// JSON.
+probe('toJson-order', "{$base}->toJson()", fn () => $c()->toJson());
+probe('toPrettyJson-order', "{$base}->toPrettyJson()", fn () => $c()->toPrettyJson());
+probe('string-cast-order', "(string) {$base}", fn () => (string) $c());
+probe('toJson-mixed-keys', "new Collection([5 => 'a', 'x' => 'b', 2 => 'c'])->toJson()", fn () => (
+    new Collection([5 => 'a', 'x' => 'b', 2 => 'c'])
+)->toJson());
+probe('toJson-nested-collection', "new Collection([5 => {$base}, 1 => 'n'])->toJson()", fn () => (
+    new Collection([5 => $c(), 1 => 'n'])
+)->toJson());
+probe('toJson-collection-in-array', "json_encode(['a' => {$base}])", fn () => json_encode(['a' => $c()]));
+probe('toJson-empty', 'new Collection([])->toJson()', fn () => (new Collection([]))->toJson());
+probe('toJson-one-item', "new Collection([3 => 'a'])->toJson()", fn () => (new Collection([3 => 'a']))->toJson());
+
+$fromJson = [
+    'fromJson-order' => '{"2":"c","0":"a","1":"b"}',
+    'fromJson-repeated-key' => '{"2":"first","0":"a","2":"last"}',
+    'fromJson-escaped-key' => '{"2":"c","\u0030":"a","q\"k":"b"}',
+    'fromJson-string-values' => '{"2":"{\"9\":1}","0":"x:y","1":"\"7\":"}',
+];
+
+foreach ($fromJson as $label => $json) {
+    probe($label, "Collection::fromJson('{$json}')", fn () => d8Views(Collection::fromJson($json)));
+}
+
+probe(
+    'fromJson-nested-object',
+    "\$c = Collection::fromJson('{\"5\":{\"2\":\"c\",\"0\":\"a\"},\"1\":\"b\"}'); \$c and array_keys(\$c->get(5))",
+    function () {
+        $items = Collection::fromJson('{"5":{"2":"c","0":"a"},"1":"b"}');
+
+        return d8Views($items) + ['innerKeys' => array_keys($items->get(5))];
+    },
+);
+probe('jsonable-items', 'new Collection([new Gh209Jsonable])->toJson()', fn () => (
+    new Collection([new Gh209Jsonable])
+)->toJson());
+probe('jsonable-operand', 'new Collection(new Gh209Jsonable)', fn () => d8Views(new Collection(new Gh209Jsonable)));
+
+// Keys a JavaScript object treats differently from a PHP array.
+probe('keys-negative', "new Collection([2 => 'c', -1 => 'n', 0 => 'a'])", fn () => d8Views(
+    new Collection([2 => 'c', -1 => 'n', 0 => 'a']),
+));
+probe(
+    'keys-past-index-limit',
+    "new Collection([\$key => 'big', 0 => 'a']) for \$key of 4294967294, 4294967295 and 4294967296",
+    fn () => array_map(
+        fn ($key) => d8Views(new Collection([$key => 'big', 0 => 'a'])),
+        [4294967294, 4294967295, 4294967296],
+    ),
+);
+probe('keys-leading-zero', "new Collection([2 => 'c', '01' => 'a', 0 => 'b'])", fn () => d8Views(
+    new Collection([2 => 'c', '01' => 'a', 0 => 'b']),
+));
+probe('keys-minus-zero', "new Collection([1 => 'a', '-0' => 'b', 0 => 'c'])", fn () => d8Views(
+    new Collection([1 => 'a', '-0' => 'b', 0 => 'c']),
+));
+probe('keys-integer-after-string', "new Collection(['x' => 'a', 5 => 'b', 0 => 'c'])", fn () => d8Views(
+    new Collection(['x' => 'a', 5 => 'b', 0 => 'c']),
+));
+
+emit();

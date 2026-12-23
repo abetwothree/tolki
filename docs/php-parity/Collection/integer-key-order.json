@@ -1,0 +1,2734 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "table-flip",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->flip()",
+            "value": {
+                "all": {
+                    "c": 2,
+                    "a": 0,
+                    "b": 1
+                },
+                "values": [
+                    2,
+                    0,
+                    1
+                ],
+                "keys": [
+                    "c",
+                    "a",
+                    "b"
+                ]
+            }
+        },
+        {
+            "label": "table-keyBy",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->keyBy(fn ($v, $k) => $k)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-merge",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->merge([])",
+            "value": {
+                "all": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "table-replace",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->replace([])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-skip",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->skip(0)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-slice",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->slice(0)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-sortBy",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->sortBy(fn () => 0)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-take",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->take(3)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-union",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->union([])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-chunk",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->chunk(3)",
+            "value": {
+                "keys": [
+                    0
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "2": "c",
+                            "0": "a",
+                            "1": "b"
+                        },
+                        "values": [
+                            "c",
+                            "a",
+                            "b"
+                        ],
+                        "keys": [
+                            2,
+                            0,
+                            1
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "table-diff",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->diff([])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-diffKeys",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->diffKeys([])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-except",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->except([])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-filter",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->filter(fn () => true)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-groupBy",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->groupBy(fn () => 'g', true)",
+            "value": {
+                "keys": [
+                    "g"
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "2": "c",
+                            "0": "a",
+                            "1": "b"
+                        },
+                        "values": [
+                            "c",
+                            "a",
+                            "b"
+                        ],
+                        "keys": [
+                            2,
+                            0,
+                            1
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "table-intersect",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->intersect(['a', 'b', 'c'])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-intersectByKeys",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->intersectByKeys([0 => 1, 1 => 1, 2 => 1])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-map",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->map(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-only",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->only([0, 1, 2])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-partition",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->partition(fn () => true)",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "2": "c",
+                            "0": "a",
+                            "1": "b"
+                        },
+                        "values": [
+                            "c",
+                            "a",
+                            "b"
+                        ],
+                        "keys": [
+                            2,
+                            0,
+                            1
+                        ]
+                    },
+                    {
+                        "all": [],
+                        "values": [],
+                        "keys": []
+                    }
+                ]
+            }
+        },
+        {
+            "label": "table-reject",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->reject(fn () => false)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-reverse",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->reverse()",
+            "value": {
+                "all": {
+                    "1": "b",
+                    "0": "a",
+                    "2": "c"
+                },
+                "values": [
+                    "b",
+                    "a",
+                    "c"
+                ],
+                "keys": [
+                    1,
+                    0,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "table-takeWhile",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->takeWhile(fn () => true)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-unique",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->unique()",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-whereNotNull",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->whereNotNull()",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "table-pluck",
+            "php": "new Collection([['id' => 2, 'v' => 'c'], ['id' => 0, 'v' => 'a'], ['id' => 1, 'v' => 'b']])->pluck('v', 'id')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "map-empty-values",
+            "php": "new Collection([2 => null, 0 => false, 1 => 0])->map(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "2": null,
+                    "0": false,
+                    "1": 0
+                },
+                "values": [
+                    null,
+                    false,
+                    0
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "values-empty-values",
+            "php": "new Collection([2 => null, 0 => false, 1 => 0])->values()",
+            "value": {
+                "all": [
+                    null,
+                    false,
+                    0
+                ],
+                "values": [
+                    null,
+                    false,
+                    0
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "toJson-empty-values",
+            "php": "new Collection([2 => null, 0 => false, 1 => 0])->toJson()",
+            "value": "{\"2\":null,\"0\":false,\"1\":0}"
+        },
+        {
+            "label": "sort-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()",
+            "value": {
+                "all": {
+                    "7": 1,
+                    "3": 2,
+                    "5": 3,
+                    "9": 4
+                },
+                "values": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "keys": [
+                    7,
+                    3,
+                    5,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "sort-callback",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort(fn ($a, $b) => $a <=> $b)",
+            "value": {
+                "all": {
+                    "7": 1,
+                    "3": 2,
+                    "5": 3,
+                    "9": 4
+                },
+                "values": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "keys": [
+                    7,
+                    3,
+                    5,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "sortDesc-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sortDesc()",
+            "value": {
+                "all": {
+                    "9": 4,
+                    "5": 3,
+                    "3": 2,
+                    "7": 1
+                },
+                "values": [
+                    4,
+                    3,
+                    2,
+                    1
+                ],
+                "keys": [
+                    9,
+                    5,
+                    3,
+                    7
+                ]
+            }
+        },
+        {
+            "label": "sortBy-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sortBy(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "7": 1,
+                    "3": 2,
+                    "5": 3,
+                    "9": 4
+                },
+                "values": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "keys": [
+                    7,
+                    3,
+                    5,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "sortBy-list",
+            "php": "new Collection([5 => ['n' => 3], 7 => ['n' => 1], 3 => ['n' => 2], 9 => ['n' => 4]])->sortBy([['n', 'desc']])",
+            "value": {
+                "all": {
+                    "9": {
+                        "n": 4
+                    },
+                    "5": {
+                        "n": 3
+                    },
+                    "3": {
+                        "n": 2
+                    },
+                    "7": {
+                        "n": 1
+                    }
+                },
+                "values": [
+                    {
+                        "n": 4
+                    },
+                    {
+                        "n": 3
+                    },
+                    {
+                        "n": 2
+                    },
+                    {
+                        "n": 1
+                    }
+                ],
+                "keys": [
+                    9,
+                    5,
+                    3,
+                    7
+                ]
+            }
+        },
+        {
+            "label": "sortByDesc-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sortByDesc(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "9": 4,
+                    "5": 3,
+                    "3": 2,
+                    "7": 1
+                },
+                "values": [
+                    4,
+                    3,
+                    2,
+                    1
+                ],
+                "keys": [
+                    9,
+                    5,
+                    3,
+                    7
+                ]
+            }
+        },
+        {
+            "label": "sortKeys-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sortKeys()",
+            "value": {
+                "all": {
+                    "3": 2,
+                    "5": 3,
+                    "7": 1,
+                    "9": 4
+                },
+                "values": [
+                    2,
+                    3,
+                    1,
+                    4
+                ],
+                "keys": [
+                    3,
+                    5,
+                    7,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "sortKeysDesc-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sortKeysDesc()",
+            "value": {
+                "all": {
+                    "9": 4,
+                    "7": 1,
+                    "5": 3,
+                    "3": 2
+                },
+                "values": [
+                    4,
+                    1,
+                    3,
+                    2
+                ],
+                "keys": [
+                    9,
+                    7,
+                    5,
+                    3
+                ]
+            }
+        },
+        {
+            "label": "sortKeysUsing-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sortKeysUsing(fn ($a, $b) => ($a % 7) <=> ($b % 7))",
+            "value": {
+                "all": {
+                    "7": 1,
+                    "9": 4,
+                    "3": 2,
+                    "5": 3
+                },
+                "values": [
+                    1,
+                    4,
+                    2,
+                    3
+                ],
+                "keys": [
+                    7,
+                    9,
+                    3,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "reverse-integer-keys",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->reverse()",
+            "value": {
+                "all": {
+                    "9": 4,
+                    "3": 2,
+                    "7": 1,
+                    "5": 3
+                },
+                "values": [
+                    4,
+                    2,
+                    1,
+                    3
+                ],
+                "keys": [
+                    9,
+                    3,
+                    7,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sort-callback-arguments",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2])->sort(fn (...$args) => $args[0] <=> $args[1]), the arguments of each call",
+            "value": [
+                [
+                    {
+                        "value": 3,
+                        "type": "integer"
+                    },
+                    {
+                        "value": 1,
+                        "type": "integer"
+                    }
+                ],
+                [
+                    {
+                        "value": 2,
+                        "type": "integer"
+                    },
+                    {
+                        "value": 1,
+                        "type": "integer"
+                    }
+                ],
+                [
+                    {
+                        "value": 3,
+                        "type": "integer"
+                    },
+                    {
+                        "value": 2,
+                        "type": "integer"
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "sortBy-callback-arguments",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2])->sortBy(fn (...$args) => $args[0]), the arguments of each call",
+            "value": [
+                [
+                    {
+                        "value": 3,
+                        "type": "integer"
+                    },
+                    {
+                        "value": 5,
+                        "type": "integer"
+                    }
+                ],
+                [
+                    {
+                        "value": 1,
+                        "type": "integer"
+                    },
+                    {
+                        "value": 7,
+                        "type": "integer"
+                    }
+                ],
+                [
+                    {
+                        "value": 2,
+                        "type": "integer"
+                    },
+                    {
+                        "value": 3,
+                        "type": "integer"
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "sortKeysUsing-callback-arguments",
+            "php": "new Collection([5 => 'a', '01' => 'b', 3 => 'c'])->sortKeysUsing(fn (...$args) => 0), the arguments of each call",
+            "value": [
+                [
+                    {
+                        "value": 5,
+                        "type": "integer"
+                    },
+                    {
+                        "value": "01",
+                        "type": "string"
+                    }
+                ],
+                [
+                    {
+                        "value": "01",
+                        "type": "string"
+                    },
+                    {
+                        "value": 3,
+                        "type": "integer"
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "sort-mixed-keys",
+            "php": "new Collection([5 => 'c', 'x' => 'a', 2 => 'b'])->sort()",
+            "value": {
+                "all": {
+                    "x": "a",
+                    "2": "b",
+                    "5": "c"
+                },
+                "values": [
+                    "a",
+                    "b",
+                    "c"
+                ],
+                "keys": [
+                    "x",
+                    2,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sort-ties",
+            "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sort()",
+            "value": {
+                "all": {
+                    "3": 1,
+                    "1": 1,
+                    "5": 2,
+                    "9": 2
+                },
+                "values": [
+                    1,
+                    1,
+                    2,
+                    2
+                ],
+                "keys": [
+                    3,
+                    1,
+                    5,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "reverse-mixed-keys",
+            "php": "new Collection([5 => 'c', 'x' => 'a', 2 => 'b'])->reverse()",
+            "value": {
+                "all": {
+                    "2": "b",
+                    "x": "a",
+                    "5": "c"
+                },
+                "values": [
+                    "b",
+                    "a",
+                    "c"
+                ],
+                "keys": [
+                    2,
+                    "x",
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sortKeys-mixed-keys",
+            "php": "new Collection([5 => 'c', 'x' => 'a', 2 => 'b'])->sortKeys()",
+            "value": {
+                "all": {
+                    "2": "b",
+                    "5": "c",
+                    "x": "a"
+                },
+                "values": [
+                    "b",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    2,
+                    5,
+                    "x"
+                ]
+            }
+        },
+        {
+            "label": "sortKeys-leading-zero",
+            "php": "new Collection(['01' => 'a', 1 => 'b', 0 => 'c'])->sortKeys()",
+            "value": {
+                "all": {
+                    "0": "c",
+                    "01": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    0,
+                    "01",
+                    1
+                ]
+            }
+        },
+        {
+            "label": "sortKeysDesc-leading-zero",
+            "php": "new Collection(['01' => 'a', 1 => 'b', 0 => 'c'])->sortKeysDesc()",
+            "value": {
+                "all": {
+                    "01": "a",
+                    "1": "b",
+                    "0": "c"
+                },
+                "values": [
+                    "a",
+                    "b",
+                    "c"
+                ],
+                "keys": [
+                    "01",
+                    1,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "sort-list",
+            "php": "new Collection([3, 1, 2])->sort()",
+            "value": {
+                "all": {
+                    "1": 1,
+                    "2": 2,
+                    "0": 3
+                },
+                "values": [
+                    1,
+                    2,
+                    3
+                ],
+                "keys": [
+                    1,
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "sort-then-get",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()->get(7)",
+            "value": 1
+        },
+        {
+            "label": "sort-then-first",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()->first()",
+            "value": 1
+        },
+        {
+            "label": "sort-then-toJson",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()->toJson()",
+            "value": "{\"7\":1,\"3\":2,\"5\":3,\"9\":4}"
+        },
+        {
+            "label": "sort-then-values-toJson",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()->values()->toJson()",
+            "value": "[1,2,3,4]"
+        },
+        {
+            "label": "sort-then-put",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()->put(1, 0)",
+            "value": {
+                "all": {
+                    "7": 1,
+                    "3": 2,
+                    "5": 3,
+                    "9": 4,
+                    "1": 0
+                },
+                "values": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    0
+                ],
+                "keys": [
+                    7,
+                    3,
+                    5,
+                    9,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "sort-then-forget-put",
+            "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()->forget(7)->put(7, 1)",
+            "value": {
+                "all": {
+                    "3": 2,
+                    "5": 3,
+                    "9": 4,
+                    "7": 1
+                },
+                "values": [
+                    2,
+                    3,
+                    4,
+                    1
+                ],
+                "keys": [
+                    3,
+                    5,
+                    9,
+                    7
+                ]
+            }
+        },
+        {
+            "label": "keyBy-sortBy-get",
+            "php": "new Collection([['id' => 3, 'name' => 'Bob'], ['id' => 7, 'name' => 'Alice']])->keyBy('id')->sortBy('name')->get(7)",
+            "value": {
+                "id": 7,
+                "name": "Alice"
+            }
+        },
+        {
+            "label": "whereBetween-bounds",
+            "php": "new Collection([['v' => 2], ['v' => 5], ['v' => 9]])->whereBetween('v', new Collection([1 => 4, 0 => 8]))",
+            "value": {
+                "all": {
+                    "1": {
+                        "v": 5
+                    }
+                },
+                "values": [
+                    {
+                        "v": 5
+                    }
+                ],
+                "keys": [
+                    1
+                ]
+            }
+        },
+        {
+            "label": "whereNotBetween-bounds",
+            "php": "new Collection([['v' => 2], ['v' => 5], ['v' => 9]])->whereNotBetween('v', new Collection([1 => 4, 0 => 8]))",
+            "value": {
+                "all": {
+                    "0": {
+                        "v": 2
+                    },
+                    "2": {
+                        "v": 9
+                    }
+                },
+                "values": [
+                    {
+                        "v": 2
+                    },
+                    {
+                        "v": 9
+                    }
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "combine-values",
+            "php": "new Collection(['x', 'y', 'z'])->combine(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "x": "c",
+                    "y": "a",
+                    "z": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    "x",
+                    "y",
+                    "z"
+                ]
+            }
+        },
+        {
+            "label": "zip-operand",
+            "php": "new Collection([1, 2, 3])->zip(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1,
+                    2
+                ],
+                "parts": [
+                    {
+                        "all": [
+                            1,
+                            "c"
+                        ],
+                        "values": [
+                            1,
+                            "c"
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    },
+                    {
+                        "all": [
+                            2,
+                            "a"
+                        ],
+                        "values": [
+                            2,
+                            "a"
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    },
+                    {
+                        "all": [
+                            3,
+                            "b"
+                        ],
+                        "values": [
+                            3,
+                            "b"
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "crossJoin-operand",
+            "php": "new Collection(['x'])->crossJoin(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": [
+                    [
+                        "x",
+                        "c"
+                    ],
+                    [
+                        "x",
+                        "a"
+                    ],
+                    [
+                        "x",
+                        "b"
+                    ]
+                ],
+                "values": [
+                    [
+                        "x",
+                        "c"
+                    ],
+                    [
+                        "x",
+                        "a"
+                    ],
+                    [
+                        "x",
+                        "b"
+                    ]
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "union-operand",
+            "php": "new Collection([9 => 'z'])->union(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    9,
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "merge-operand",
+            "php": "new Collection(['x' => 'z'])->merge(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "x": "z",
+                    "0": "c",
+                    "1": "a",
+                    "2": "b"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    "x",
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "replace-operand",
+            "php": "new Collection([9 => 'z'])->replace(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    9,
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "each-order",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->each(), each [key, value] seen",
+            "value": [
+                [
+                    2,
+                    "c"
+                ],
+                [
+                    0,
+                    "a"
+                ],
+                [
+                    1,
+                    "b"
+                ]
+            ]
+        },
+        {
+            "label": "every-order",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->every(), each [key, value] seen",
+            "value": [
+                [
+                    2,
+                    "c"
+                ],
+                [
+                    0,
+                    "a"
+                ],
+                [
+                    1,
+                    "b"
+                ]
+            ]
+        },
+        {
+            "label": "foreach-order",
+            "php": "foreach (new Collection([2 => 'c', 0 => 'a', 1 => 'b']) as $k => $v), each [key, value] seen",
+            "value": [
+                [
+                    2,
+                    "c"
+                ],
+                [
+                    0,
+                    "a"
+                ],
+                [
+                    1,
+                    "b"
+                ]
+            ]
+        },
+        {
+            "label": "each-while-forgetting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->each() that calls $c->forget(1) on each item; the [key, value]s seen, then $c",
+            "value": {
+                "seen": [
+                    [
+                        2,
+                        "c"
+                    ],
+                    [
+                        0,
+                        "a"
+                    ],
+                    [
+                        1,
+                        "b"
+                    ]
+                ],
+                "after": {
+                    "all": {
+                        "2": "c",
+                        "0": "a"
+                    },
+                    "values": [
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        2,
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "each-while-putting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->each() that calls $c->put(5, 'z') on each item; the [key, value]s seen, then $c",
+            "value": {
+                "seen": [
+                    [
+                        2,
+                        "c"
+                    ],
+                    [
+                        0,
+                        "a"
+                    ],
+                    [
+                        1,
+                        "b"
+                    ]
+                ],
+                "after": {
+                    "all": {
+                        "2": "c",
+                        "0": "a",
+                        "1": "b",
+                        "5": "z"
+                    },
+                    "values": [
+                        "c",
+                        "a",
+                        "b",
+                        "z"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        1,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "multiply-order",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->multiply(2)",
+            "value": {
+                "all": [
+                    "c",
+                    "a",
+                    "b",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "values": [
+                    "c",
+                    "a",
+                    "b",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "dot-list",
+            "php": "new Collection(['x', ['z' => 1], 'y'])->dot()",
+            "value": {
+                "all": {
+                    "0": "x",
+                    "1.z": 1,
+                    "2": "y"
+                },
+                "values": [
+                    "x",
+                    1,
+                    "y"
+                ],
+                "keys": [
+                    0,
+                    "1.z",
+                    2
+                ]
+            }
+        },
+        {
+            "label": "dot-keyed",
+            "php": "new Collection([2 => 'c', 0 => ['z' => 'a'], 1 => 'b'])->dot()",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0.z": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    "0.z",
+                    1
+                ]
+            }
+        },
+        {
+            "label": "dot-depth",
+            "php": "new Collection([2 => ['x' => ['y' => 'c']], 0 => 'a'])->dot(1)",
+            "value": {
+                "all": {
+                    "2.x": {
+                        "y": "c"
+                    },
+                    "0": "a"
+                },
+                "values": [
+                    {
+                        "y": "c"
+                    },
+                    "a"
+                ],
+                "keys": [
+                    "2.x",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "undot-keys",
+            "php": "new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4])->undot()",
+            "value": {
+                "all": {
+                    "5": {
+                        "b": 1,
+                        "a": 3
+                    },
+                    "3": 2,
+                    "1": {
+                        "x": 4
+                    }
+                },
+                "values": [
+                    {
+                        "b": 1,
+                        "a": 3
+                    },
+                    2,
+                    {
+                        "x": 4
+                    }
+                ],
+                "keys": [
+                    5,
+                    3,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "pad-right",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->pad(5, 'z')",
+            "value": {
+                "all": [
+                    "c",
+                    "a",
+                    "b",
+                    "z",
+                    "z"
+                ],
+                "values": [
+                    "c",
+                    "a",
+                    "b",
+                    "z",
+                    "z"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "pad-left",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->pad(-5, 'z')",
+            "value": {
+                "all": [
+                    "z",
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "values": [
+                    "z",
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "collapse-mixed-keys",
+            "php": "new Collection([[5 => 'e', 'x' => 1, 3 => 'd']])->collapse()",
+            "value": {
+                "all": {
+                    "0": "e",
+                    "x": 1,
+                    "1": "d"
+                },
+                "values": [
+                    "e",
+                    1,
+                    "d"
+                ],
+                "keys": [
+                    0,
+                    "x",
+                    1
+                ]
+            }
+        },
+        {
+            "label": "collapse-collections",
+            "php": "new Collection([new Collection([2 => 'c', 0 => 'a', 1 => 'b']), new Collection([9 => 'z', 8 => 'y'])])->collapse()",
+            "value": {
+                "all": [
+                    "c",
+                    "a",
+                    "b",
+                    "z",
+                    "y"
+                ],
+                "values": [
+                    "c",
+                    "a",
+                    "b",
+                    "z",
+                    "y"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "flatMap-mixed-keys",
+            "php": "new Collection([1, 2])->flatMap(fn ($v) => $v === 1 ? [5 => 'e', 'x' => 1] : [3 => 'd', 'y' => 2])",
+            "value": {
+                "all": {
+                    "0": "e",
+                    "x": 1,
+                    "1": "d",
+                    "y": 2
+                },
+                "values": [
+                    "e",
+                    1,
+                    "d",
+                    2
+                ],
+                "keys": [
+                    0,
+                    "x",
+                    1,
+                    "y"
+                ]
+            }
+        },
+        {
+            "label": "duplicates-keys",
+            "php": "new Collection([5 => 'a', 7 => 'b', 3 => 'a', 9 => 'b', 1 => 'a'])->duplicates()",
+            "value": {
+                "all": {
+                    "3": "a",
+                    "9": "b",
+                    "1": "a"
+                },
+                "values": [
+                    "a",
+                    "b",
+                    "a"
+                ],
+                "keys": [
+                    3,
+                    9,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "chunk-keeps-keys",
+            "php": "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->chunk(2), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "5": "a",
+                            "2": "a"
+                        },
+                        "values": [
+                            "a",
+                            "a"
+                        ],
+                        "keys": [
+                            5,
+                            2
+                        ]
+                    },
+                    {
+                        "all": {
+                            "9": "b",
+                            "0": "b"
+                        },
+                        "values": [
+                            "b",
+                            "b"
+                        ],
+                        "keys": [
+                            9,
+                            0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "chunk-without-keys",
+            "php": "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->chunk(2, false), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": [
+                            "a",
+                            "a"
+                        ],
+                        "values": [
+                            "a",
+                            "a"
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    },
+                    {
+                        "all": [
+                            "b",
+                            "b"
+                        ],
+                        "values": [
+                            "b",
+                            "b"
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "chunkBy-keys",
+            "php": "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->chunkBy(fn ($v) => $v), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "5": "a",
+                            "2": "a"
+                        },
+                        "values": [
+                            "a",
+                            "a"
+                        ],
+                        "keys": [
+                            5,
+                            2
+                        ]
+                    },
+                    {
+                        "all": {
+                            "9": "b",
+                            "0": "b"
+                        },
+                        "values": [
+                            "b",
+                            "b"
+                        ],
+                        "keys": [
+                            9,
+                            0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "chunkWhile-keys",
+            "php": "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->chunkWhile(fn ($v, $k, $chunk) => $v === $chunk->last()), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "5": "a",
+                            "2": "a"
+                        },
+                        "values": [
+                            "a",
+                            "a"
+                        ],
+                        "keys": [
+                            5,
+                            2
+                        ]
+                    },
+                    {
+                        "all": {
+                            "9": "b",
+                            "0": "b"
+                        },
+                        "values": [
+                            "b",
+                            "b"
+                        ],
+                        "keys": [
+                            9,
+                            0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "chunkWhile-third-argument",
+            "php": "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->chunkWhile(fn ($v, $k, $chunk) => $v === $chunk->last()), the views of $chunk on each call",
+            "value": [
+                {
+                    "all": {
+                        "5": "a"
+                    },
+                    "values": [
+                        "a"
+                    ],
+                    "keys": [
+                        5
+                    ]
+                },
+                {
+                    "all": {
+                        "5": "a",
+                        "2": "a"
+                    },
+                    "values": [
+                        "a",
+                        "a"
+                    ],
+                    "keys": [
+                        5,
+                        2
+                    ]
+                },
+                {
+                    "all": {
+                        "9": "b"
+                    },
+                    "values": [
+                        "b"
+                    ],
+                    "keys": [
+                        9
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "splitIn-keys",
+            "php": "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->splitIn(2), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "5": "a",
+                            "2": "a"
+                        },
+                        "values": [
+                            "a",
+                            "a"
+                        ],
+                        "keys": [
+                            5,
+                            2
+                        ]
+                    },
+                    {
+                        "all": {
+                            "9": "b",
+                            "0": "b"
+                        },
+                        "values": [
+                            "b",
+                            "b"
+                        ],
+                        "keys": [
+                            9,
+                            0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "random-all-with-keys",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->random(3, true)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "flatten-collection",
+            "php": "new Collection([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])->flatten()",
+            "value": {
+                "all": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "mapSpread-collection",
+            "php": "new Collection([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])->mapSpread(fn (...$args) => $args)",
+            "value": {
+                "all": [
+                    [
+                        "c",
+                        "a",
+                        "b",
+                        0
+                    ]
+                ],
+                "values": [
+                    [
+                        "c",
+                        "a",
+                        "b",
+                        0
+                    ]
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "eachSpread-collection",
+            "php": "new Collection([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])->eachSpread(), the arguments of each call",
+            "value": [
+                [
+                    "c",
+                    "a",
+                    "b",
+                    0
+                ]
+            ]
+        },
+        {
+            "label": "put-new",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->put(5, 'z')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b",
+                    "5": "z"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b",
+                    "z"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "put-existing",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->put(0, 'A')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "A",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "A",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "put-integer-after-string",
+            "php": "new Collection(['x' => 'a'])->put(0, 'b')",
+            "value": {
+                "all": {
+                    "x": "a",
+                    "0": "b"
+                },
+                "values": [
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    "x",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "push-after-string",
+            "php": "new Collection(['x' => 'a'])->push('b')",
+            "value": {
+                "all": {
+                    "x": "a",
+                    "0": "b"
+                },
+                "values": [
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    "x",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "forget-then-put",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->forget(0)->put(0, 'a')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "1": "b",
+                    "0": "a"
+                },
+                "values": [
+                    "c",
+                    "b",
+                    "a"
+                ],
+                "keys": [
+                    2,
+                    1,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "pull-keys",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->pull(0); the pulled value, then $c",
+            "value": {
+                "pulled": "a",
+                "after": {
+                    "all": {
+                        "2": "c",
+                        "1": "b"
+                    },
+                    "values": [
+                        "c",
+                        "b"
+                    ],
+                    "keys": [
+                        2,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "label": "pop-keys",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->pop(); the popped value, then $c",
+            "value": {
+                "popped": "b",
+                "after": {
+                    "all": {
+                        "2": "c",
+                        "0": "a"
+                    },
+                    "values": [
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        2,
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "shift-keys",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->shift(); the shifted value, then $c",
+            "value": {
+                "shifted": "c",
+                "after": {
+                    "all": [
+                        "a",
+                        "b"
+                    ],
+                    "values": [
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "label": "splice-keys",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->splice(1, 1); the removed items, then $c",
+            "value": {
+                "removed": {
+                    "all": [
+                        "a"
+                    ],
+                    "values": [
+                        "a"
+                    ],
+                    "keys": [
+                        0
+                    ]
+                },
+                "after": {
+                    "all": [
+                        "c",
+                        "b"
+                    ],
+                    "values": [
+                        "c",
+                        "b"
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "label": "prepend-keys",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->prepend('z')",
+            "value": {
+                "all": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "values": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2,
+                    3
+                ]
+            }
+        },
+        {
+            "label": "prepend-with-key",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->prepend('z', 5)",
+            "value": {
+                "all": {
+                    "5": "z",
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    5,
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "transform-keys",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->transform(fn ($v) => strtoupper($v))",
+            "value": {
+                "all": {
+                    "2": "C",
+                    "0": "A",
+                    "1": "B"
+                },
+                "values": [
+                    "C",
+                    "A",
+                    "B"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "toJson-order",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->toJson()",
+            "value": "{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}"
+        },
+        {
+            "label": "toPrettyJson-order",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->toPrettyJson()",
+            "value": "{\n    \"2\": \"c\",\n    \"0\": \"a\",\n    \"1\": \"b\"\n}"
+        },
+        {
+            "label": "string-cast-order",
+            "php": "(string) new Collection([2 => 'c', 0 => 'a', 1 => 'b'])",
+            "value": "{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}"
+        },
+        {
+            "label": "toJson-mixed-keys",
+            "php": "new Collection([5 => 'a', 'x' => 'b', 2 => 'c'])->toJson()",
+            "value": "{\"5\":\"a\",\"x\":\"b\",\"2\":\"c\"}"
+        },
+        {
+            "label": "toJson-nested-collection",
+            "php": "new Collection([5 => new Collection([2 => 'c', 0 => 'a', 1 => 'b']), 1 => 'n'])->toJson()",
+            "value": "{\"5\":{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"},\"1\":\"n\"}"
+        },
+        {
+            "label": "toJson-collection-in-array",
+            "php": "json_encode(['a' => new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
+            "value": "{\"a\":{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}}"
+        },
+        {
+            "label": "toJson-empty",
+            "php": "new Collection([])->toJson()",
+            "value": "[]"
+        },
+        {
+            "label": "toJson-one-item",
+            "php": "new Collection([3 => 'a'])->toJson()",
+            "value": "{\"3\":\"a\"}"
+        },
+        {
+            "label": "fromJson-order",
+            "php": "Collection::fromJson('{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "fromJson-repeated-key",
+            "php": "Collection::fromJson('{\"2\":\"first\",\"0\":\"a\",\"2\":\"last\"}')",
+            "value": {
+                "all": {
+                    "2": "last",
+                    "0": "a"
+                },
+                "values": [
+                    "last",
+                    "a"
+                ],
+                "keys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "fromJson-escaped-key",
+            "php": "Collection::fromJson('{\"2\":\"c\",\"\\u0030\":\"a\",\"q\\\"k\":\"b\"}')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "q\"k": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    "q\"k"
+                ]
+            }
+        },
+        {
+            "label": "fromJson-string-values",
+            "php": "Collection::fromJson('{\"2\":\"{\\\"9\\\":1}\",\"0\":\"x:y\",\"1\":\"\\\"7\\\":\"}')",
+            "value": {
+                "all": {
+                    "2": "{\"9\":1}",
+                    "0": "x:y",
+                    "1": "\"7\":"
+                },
+                "values": [
+                    "{\"9\":1}",
+                    "x:y",
+                    "\"7\":"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "fromJson-nested-object",
+            "php": "$c = Collection::fromJson('{\"5\":{\"2\":\"c\",\"0\":\"a\"},\"1\":\"b\"}'); $c and array_keys($c->get(5))",
+            "value": {
+                "all": {
+                    "5": {
+                        "2": "c",
+                        "0": "a"
+                    },
+                    "1": "b"
+                },
+                "values": [
+                    {
+                        "2": "c",
+                        "0": "a"
+                    },
+                    "b"
+                ],
+                "keys": [
+                    5,
+                    1
+                ],
+                "innerKeys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "jsonable-items",
+            "php": "new Collection([new Gh209Jsonable])->toJson()",
+            "value": "[{\"2\":\"c\",\"0\":\"a\"}]"
+        },
+        {
+            "label": "jsonable-operand",
+            "php": "new Collection(new Gh209Jsonable)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a"
+                },
+                "values": [
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "keys-negative",
+            "php": "new Collection([2 => 'c', -1 => 'n', 0 => 'a'])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "-1": "n",
+                    "0": "a"
+                },
+                "values": [
+                    "c",
+                    "n",
+                    "a"
+                ],
+                "keys": [
+                    2,
+                    -1,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "keys-past-index-limit",
+            "php": "new Collection([$key => 'big', 0 => 'a']) for $key of 4294967294, 4294967295 and 4294967296",
+            "value": [
+                {
+                    "all": {
+                        "4294967294": "big",
+                        "0": "a"
+                    },
+                    "values": [
+                        "big",
+                        "a"
+                    ],
+                    "keys": [
+                        4294967294,
+                        0
+                    ]
+                },
+                {
+                    "all": {
+                        "4294967295": "big",
+                        "0": "a"
+                    },
+                    "values": [
+                        "big",
+                        "a"
+                    ],
+                    "keys": [
+                        4294967295,
+                        0
+                    ]
+                },
+                {
+                    "all": {
+                        "4294967296": "big",
+                        "0": "a"
+                    },
+                    "values": [
+                        "big",
+                        "a"
+                    ],
+                    "keys": [
+                        4294967296,
+                        0
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "keys-leading-zero",
+            "php": "new Collection([2 => 'c', '01' => 'a', 0 => 'b'])",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "01": "a",
+                    "0": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    "01",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "keys-minus-zero",
+            "php": "new Collection([1 => 'a', '-0' => 'b', 0 => 'c'])",
+            "value": {
+                "all": {
+                    "1": "a",
+                    "-0": "b",
+                    "0": "c"
+                },
+                "values": [
+                    "a",
+                    "b",
+                    "c"
+                ],
+                "keys": [
+                    1,
+                    "-0",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "keys-integer-after-string",
+            "php": "new Collection(['x' => 'a', 5 => 'b', 0 => 'c'])",
+            "value": {
+                "all": {
+                    "x": "a",
+                    "5": "b",
+                    "0": "c"
+                },
+                "values": [
+                    "a",
+                    "b",
+                    "c"
+                ],
+                "keys": [
+                    "x",
+                    5,
+                    0
+                ]
+            }
+        }
+    ]
+}

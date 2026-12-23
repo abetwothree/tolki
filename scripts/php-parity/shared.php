@@ -1098,3 +1098,30 @@ function gh203WithNotices(callable $run): array
 
     return ['result' => $result, 'notices' => $notices];
 }
+
+// GH-209
+
+/** A Jsonable whose JSON object lists its integer keys out of ascending order. */
+class Gh209Jsonable implements Jsonable
+{
+    /** Get the object as JSON. */
+    public function toJson($options = 0)
+    {
+        return '{"2":"c","0":"a"}';
+    }
+}
+
+/** The outer keys of a collection of collections, and the views of each part in order. */
+function gh209Parts(Collection $parts): array
+{
+    return [
+        'keys' => $parts->keys()->all(),
+        'parts' => array_values(array_map(d8Views(...), $parts->all())),
+    ];
+}
+
+/** Each argument of one callback call with its PHP type. */
+function gh209Arguments(array $arguments): array
+{
+    return array_map(fn (mixed $argument) => ['value' => $argument, 'type' => gettype($argument)], $arguments);
+}
