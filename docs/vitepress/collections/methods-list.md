@@ -4376,8 +4376,19 @@ collect({ id: 22345, first: "John", last: "Doe" }).sortKeys().all();
 collect({ id: 22345, first: "John", last: "Doe" }).sortKeys(true).all();
 // => { last: "Doe", id: 22345, first: "John" }
 
-collect({ 5: "e", 2: "b", 9: "z" }).sortKeys().all();
-// => { 2: "b", 5: "e", 9: "z" }
+const letters = collect(
+  new Map([
+    [5, "e"],
+    [2, "b"],
+    [9, "z"],
+  ]),
+);
+
+letters.keys().all();
+// => [5, 2, 9]
+
+letters.sortKeys().keys().all();
+// => [2, 5, 9]
 ```
 
 <FnTry label="collect(items).sortKeys(descending)" :fn="(items, descending) => collect(items).sortKeys(descending).all()" :args="[
@@ -4944,7 +4955,7 @@ collect({ a: 1 }).toJson(null, 2);
 
 Give `JSON.stringify()` the items to encode.
 
-`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and [toJson](#tojson) is the method to call yourself when you want the string. A copy of the result can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order). See also [JavaScript-only additions](./differences.md#javascript-only-additions).
+`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and [toJson](#tojson) is the method to call yourself when you want the string. `structuredClone()` and `postMessage()` can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order). See also [JavaScript-only additions](./differences.md#javascript-only-additions).
 
 ```js
 import { collect } from "@tolki/collection";
