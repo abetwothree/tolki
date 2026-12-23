@@ -375,6 +375,13 @@ describe("pluck over a Collection subclass with its own all()", () => {
             [30000000000, 10000000000, 20000000000],
             ["b", "a", ["b", "c", "a"]],
         ],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted-decimal" and its siblings
+        [
+            "key-sorted-decimal",
+            KeySorted,
+            ["1.5", "0.5", "2.5"],
+            ["b", "c", ["b", "a", "c"]],
+        ],
         // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted-past-index-limit" and its siblings
         [
             "key-sorted-past-index-limit",

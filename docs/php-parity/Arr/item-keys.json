@@ -1201,6 +1201,14 @@
             "php": "$array = ['a' => 1]; withoutCallSite(fn () => Arr::push($array, fn () => 'a', 2))",
             "threw": "TypeError",
             "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, Closure given"
+        },
+        {
+            "label": "sortDesc-disjoint-arrays",
+            "php": "array_keys(Arr::sortDesc([['k' => ['a' => 1]], ['k' => ['b' => 1]]], 'k'))",
+            "value": [
+                0,
+                1
+            ]
         }
     ]
 }

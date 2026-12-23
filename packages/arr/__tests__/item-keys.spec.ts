@@ -191,6 +191,13 @@ describe("sortDesc", () => {
         },
     );
 
+    it("swaps the operands, so rows that neither order keep their places", () => {
+        // docs/php-parity/Arr/item-keys.json, "sortDesc-disjoint-arrays"
+        const rows = [{ k: { a: 1 } }, { k: { b: 1 } }];
+
+        expect(apply(Arr.sortDesc, rows, "k")).toStrictEqual(at(rows, [0, 1]));
+    });
+
     it("reads an empty key instead of sorting whole items", () => {
         // docs/php-parity/Arr/item-keys.json, "sortDesc-scalars-empty-key"
         expect(Arr.sortDesc(scalars, "")).toStrictEqual(scalars);

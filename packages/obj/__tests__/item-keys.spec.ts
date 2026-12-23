@@ -141,6 +141,17 @@ describe("sortDesc", () => {
         },
     );
 
+    it("swaps the operands, so rows that neither order keep their places", () => {
+        // docs/php-parity/Arr/item-keys.json, "sortDesc-disjoint-arrays"
+        const rows = [{ k: { a: 1 } }, { k: { b: 1 } }];
+
+        for (const data of backings(rows)) {
+            expect(sortedRows(Obj.sortDesc, data, "k")).toStrictEqual(
+                at(rows, [0, 1]),
+            );
+        }
+    });
+
     it("orders an undefined item as null", () => {
         // JS-only: PHP has no undefined, so it sorts as null does, as in arr and Collection.
         expect(

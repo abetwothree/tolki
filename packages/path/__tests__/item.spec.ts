@@ -977,6 +977,27 @@ describe("Path Item Functions", () => {
             },
         );
 
+        it.each<[backing: string, item: unknown]>([
+            ["list", ["zero", "one"]],
+            [
+                "Map",
+                new Map([
+                    [0, "zero"],
+                    [1, "one"],
+                ]),
+            ],
+        ])(
+            "casts a boolean segment over a %s as PHP does",
+            (_backing, item) => {
+                // docs/php-parity/Helpers/item-keys.json, "get-true-segment", "get-false-segment"
+                expect(
+                    [false, true].map((segment) =>
+                        Path.readItemPath(item, [segment]),
+                    ),
+                ).toEqual(["zero", "one"]);
+            },
+        );
+
         it("reads the item itself for a null path", () => {
             // docs/php-parity/Helpers/item-keys.json, "get-null-path"
             const item = { a: 1 };
@@ -1001,6 +1022,13 @@ describe("Path Item Functions", () => {
             ["a null segment", { a: 1 }, [null], false],
             // docs/php-parity/Helpers/item-keys.json, "has-null-segment"
             ["a null segment over an empty key", { "": 1 }, [null], true],
+            // docs/php-parity/Helpers/item-keys.json, "has-null-segment"
+            [
+                "a null segment over a Map's empty key",
+                new Map([["", 1]]),
+                [null],
+                true,
+            ],
             // docs/php-parity/Helpers/item-keys.json, "has-null-segment-mid-path"
             [
                 "a null segment mid-path",

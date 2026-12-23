@@ -124,5 +124,6 @@ probe('push-closure-key', '$array = [\'a\' => 1]; withoutCallSite(fn () => Arr::
 
     return withoutCallSite(fn () => Arr::push($array, fn () => 'a', 2));
 });
+probe('sortDesc-disjoint-arrays', 'array_keys(Arr::sortDesc([[\'k\' => [\'a\' => 1]], [\'k\' => [\'b\' => 1]]], \'k\'))', fn () => array_keys(Arr::sortDesc([['k' => ['a' => 1]], ['k' => ['b' => 1]]], 'k')));
 
 emit();

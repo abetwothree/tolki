@@ -6118,7 +6118,7 @@ export class Collection<
     /**
      * Get a single key's value from the first matching item in the collection.
      *
-     * @param key - The key or dot path to read in each item; a null one or an empty array answers null, not the default
+     * @param key - The key or dot path to read in each item; a null one answers null, not the default
      * @param defaultValue - The default, or a closure that returns it, for when no item holds the key, or the first
      * that does has undefined there or is a class instance whose field is null
      * @returns The value at the key in the first item that holds it, or the default
