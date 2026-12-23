@@ -5168,23 +5168,16 @@ export class Collection<
     transform(callback: (value: TValue, key: TKey) => unknown): unknown {
         const ordered = this.orderedEntries();
 
-        if (ordered) {
-            this.items = this.adoptEntries(
-                new Map(
-                    ordered.map(([key, value]) => [
-                        key,
-                        callback(value, key) as TValue,
-                    ]),
-                ),
-            );
-
-            return this;
-        }
-
-        const items = this.map(callback).all() as DataItems<TValue, TKey>;
-        // The callback may have written to this collection, whose items these replace along with their order.
-        this.setKeyOrder(undefined);
-        this.items = items;
+        this.replaceItems(
+            ordered
+                ? new Map(
+                      ordered.map(([key, value]) => [
+                          key,
+                          callback(value, key) as TValue,
+                      ]),
+                  )
+                : (this.map(callback).all() as DataItems<TValue, TKey>),
+        );
 
         return this;
     }
@@ -7909,19 +7902,37 @@ export class Collection<
         ordered: Array<[PropertyKey, TValue]>,
         renumber: boolean,
     ): void {
-        const { items, keyOrder } = this;
+        this.replaceItems(
+            withSymbolItems(
+                renumber ? renumberIntegerKeys(ordered) : new Map(ordered),
+                this.items,
+            ),
+        );
+    }
+
+    /**
+     * Replace the items along with their order, or keep both when the write is refused.
+     *
+     * Run every callback before this, as one may edit the collection, and a refused write keeps those edits.
+     *
+     * @param items - The new items, or a Map of them in the order PHP keeps them, each key as PHP stores it
+     */
+    protected replaceItems(
+        items: DataItems<TValue, TKey> | Map<PropertyKey, TValue>,
+    ): void {
+        const { items: held, keyOrder } = this;
 
         try {
-            this.items = this.adoptEntries(
-                withSymbolItems(
-                    renumber ? renumberIntegerKeys(ordered) : new Map(ordered),
-                    items,
-                ),
-            );
+            if (isMap<PropertyKey, TValue>(items)) {
+                this.items = this.adoptEntries(items);
+            } else {
+                this.setKeyOrder(undefined);
+                this.items = items;
+            }
         } finally {
             // A read-only proxy, such as Vue's, refuses the new items, some with an error, so the old ones get their
             // order back: a copy, as the proxy wraps the set it hands out.
-            if (this.items === items) {
+            if (this.items === held) {
                 this.setKeyOrder(keyOrder && new Set(keyOrder));
             }
         }
@@ -8357,7 +8368,7 @@ export class Collection<
         let key = nextIntegerKey(keys);
 
         for (const value of values) {
-            this.writeItem(key++, value);
+            this.writeItem(phpArrayKey(key++), value);
         }
     }
 
@@ -8387,8 +8398,13 @@ export class Collection<
             this.keyOrder?.delete(key as TKey);
         }
 
-        // A reactive proxy, such as Vue's, hears an assignment; only this key's would reach a setter instead.
-        if (key === "__proto__") {
+        // Assigning a new key would run an inherited setter, as for "__proto__", and throw for a name that a frozen
+        // Object.prototype holds. Every other write is an assignment, as Vue's proxies hear and refuse nothing else.
+        const inherited = added
+            ? Object.getOwnPropertyDescriptor(Object.prototype, key)
+            : undefined;
+
+        if (inherited && !inherited.writable) {
             defineKey(items, key, item);
         } else {
             items[key] = item;
@@ -9191,37 +9207,33 @@ function isEnumDefinition(value: unknown): value is EnumDefinition<never> {
 }
 
 /**
- * Decode JSON the way PHP's `json_decode($json, true)` does, where invalid JSON decodes to null.
+ * Decode JSON the way PHP's `json_decode($json, true)` does, keeping the order in which an object's text lists its keys.
  *
  * @param json - The JSON text to decode
- * @returns The decoded value, or null when the text is not JSON
+ * @returns The decoded value, or a Map in the text's order when a plain object lists the keys in another one; null when
+ * the text is not JSON
  */
-function decodeJson(json: string): unknown {
+function decodeJsonItems(json: string): unknown {
+    let text: string;
+    let decoded: unknown;
+
     try {
-        return JSON.parse(json);
+        // A caller may pass an object that casts to JSON text, such as a Node Buffer, and two casts may differ.
+        text = String(json);
+        decoded = JSON.parse(text);
     } catch {
         return null;
     }
-}
-
-/**
- * Decode JSON as decodeJson() does, keeping the order in which an object's text lists its keys, as json_decode() does.
- *
- * @param json - The JSON text to decode
- * @returns The decoded value, or a Map in the text's order when a plain object lists the keys in another one
- */
-function decodeJsonItems(json: string): unknown {
-    const decoded = decodeJson(json);
 
     // A plain object only moves an array index, and then lists it first.
     if (!isObject(decoded) || !listsIndexFirst(decoded)) {
         return decoded;
     }
 
-    // JSON.parse() casts what it is given, such as a Node Buffer, to a string.
-    const entries = topLevelKeys(String(json)).map(
-        (key): [PropertyKey, unknown] => [phpArrayKey(key), decoded[key]],
-    );
+    const entries = topLevelKeys(text).map((key): [PropertyKey, unknown] => [
+        phpArrayKey(key),
+        decoded[key],
+    ]);
 
     return reordersKeys(entries.map(([key]) => key))
         ? new Map(entries)

@@ -107,6 +107,57 @@ const ordersHeard = (
     return heard;
 };
 
+/** Call back while two names on Object.prototype refuse an assignment to an object that lacks them. */
+const withReadOnlyPrototype = <TResult>(callback: () => TResult): TResult => {
+    const setWritable = (writable: boolean) => {
+        for (const name of ["constructor", "toString"]) {
+            Object.defineProperty(Object.prototype, name, { writable });
+        }
+    };
+    setWritable(false);
+
+    try {
+        return callback();
+    } finally {
+        setWritable(true);
+    }
+};
+
+/** A new item under a name of Object.prototype, written by each method that writes one item at a time. */
+const inheritedNames: Array<[string, () => unknown, unknown]> = [
+    [
+        "put",
+        () => order(collect({ a: 1 }).put("constructor", 9)),
+        { keys: ["a", "constructor"], values: [1, 9] },
+    ],
+    [
+        "getOrPut",
+        () => {
+            const collection = collect({ a: 1 });
+            collection.getOrPut("toString", 4);
+
+            return order(collection);
+        },
+        { keys: ["a", "toString"], values: [1, 4] },
+    ],
+    [
+        "chunkWhile",
+        () => orders(collect({ a: 1, constructor: 2 }).chunkWhile(() => true)),
+        [{ keys: ["a", "constructor"], values: [1, 2] }],
+    ],
+];
+
+/** A start, the key a callback forgets and puts back, and the items that its edits leave. */
+const puttingBack: Array<[string, () => Numbers, number, unknown]> = [
+    ["a stored order", numbersOutOfOrder, 7, { keys: [5, 7], values: [2, 1] }],
+    [
+        "no stored order",
+        () => collect<Record<string | number, number>>({ 5: 2, 7: 1 }),
+        5,
+        { keys: [7, 5], values: [1, 2] },
+    ],
+];
+
 type Rows = Collection<{ id: number; n: string }, number, "keyed">;
 
 /** Rows under the keys 2, 0 and 1, the last of which repeats the first row's id. */
@@ -494,6 +545,32 @@ describe("put", () => {
         expect("polluted" in {}).toBe(false);
     });
 
+    it("writes over an item under the key __proto__ through an assignment", () => {
+        const collection = collect<Record<string | number, number>>({ a: 1 });
+        collection.put("__proto__", 2);
+        const heard = ordersHeard(collection, (watched) =>
+            watched.put("__proto__", 3),
+        );
+
+        // JS-only: an item of its own hides the setter that objects inherit under this name, so assigning it is safe.
+        expect(heard).toStrictEqual([
+            { keys: ["a", "__proto__"], values: [1, 3] },
+        ]);
+        expect(Object.getPrototypeOf(collection.all())).toBe(Object.prototype);
+    });
+
+    it("writes a new item under a name of Object.prototype through an assignment", () => {
+        const collection = collect<Record<string | number, number>>({ a: 1 });
+        const heard = ordersHeard(collection, (watched) =>
+            watched.put("constructor", 2),
+        );
+
+        // JS-only: defining the key would pass by a proxy: a reactive one misses it, and a read-only one lets it in.
+        expect(heard).toStrictEqual([
+            { keys: ["a", "constructor"], values: [1, 2] },
+        ]);
+    });
+
     // JS-only: a reactive proxy, such as Vue's, hears an assignment but not Object.defineProperty().
     it.each(backings)(
         "writes a new item through an assignment on %s",
@@ -587,6 +664,17 @@ describe("push", () => {
         expect(collection.pop()).toBe(4);
     });
 
+    it("counts one item for each value past the highest safe integer key", () => {
+        const collection = Collection.fromJson(
+            '{"9007199254740991":"a","1":"b"}',
+        );
+        collection.push("c");
+        collection.push("d");
+
+        // JS-only: PHP holds the next key as an int, where a number is no longer exact and a string takes over.
+        expect(collection.values().all()).toHaveLength(collection.count());
+    });
+
     it.each(backings)("appends through an assignment on %s", (_, make) => {
         const before = order(make());
         const next = before.keys.includes(7) ? 8 : 0;
@@ -615,6 +703,16 @@ describe("offsetSet", () => {
         expect(heard).toContainEqual(after);
         expect([before, after]).toEqual(expect.arrayContaining(heard));
     });
+});
+
+describe("every method that writes one item at a time", () => {
+    it.each(inheritedNames)(
+        "stores a name that Object.prototype holds as read-only with %s()",
+        (_, write, expected) => {
+            // JS-only: PHP has no prototype. A frozen Object.prototype makes each of its names read-only like this.
+            expect(withReadOnlyPrototype(write)).toStrictEqual(expected);
+        },
+    );
 });
 
 describe("all", () => {
@@ -975,6 +1073,57 @@ describe("transform", () => {
 
         // JS-only: a list with a stored order would turn into a record on the first pop().
         expect(collection.all()).toStrictEqual(["A"]);
+    });
+
+    it.each(puttingBack)(
+        "keeps only its callback's edits through a read-only proxy on %s",
+        (_, make, forgotten, expected) => {
+            const collection = make();
+            new Proxy(collection, { set: () => true }).transform(
+                (value, key) => {
+                    if (key === forgotten) {
+                        collection.forget(key).put(key, value);
+                    }
+
+                    return value * 10;
+                },
+            );
+
+            // JS-only: a read-only proxy, such as Vue's, refuses the new items, so their order must not stay behind.
+            expect(order(collection)).toStrictEqual(expected);
+        },
+    );
+
+    it.each(puttingBack)(
+        "keeps only its callback's edits through a proxy that makes a write throw on %s",
+        (_, make, forgotten, expected) => {
+            const collection = make();
+            const readOnly = new Proxy(collection, { set: () => false });
+
+            // JS-only: strict mode throws when a proxy refuses a write, and the order must not change then either.
+            expect(() =>
+                readOnly.transform((value, key) => {
+                    if (key === forgotten) {
+                        collection.forget(key).put(key, value);
+                    }
+
+                    return value * 10;
+                }),
+            ).toThrow(TypeError);
+            expect(order(collection)).toStrictEqual(expected);
+        },
+    );
+
+    it.each<[string, () => Marked, Record<number, string>]>([
+        ["a stored order", symbolBesideOrder, { 0: "a", 2: "c" }],
+        ["no stored order", symbolBesideObject, { 0: "a" }],
+    ])("leaves out an item under a symbol key with %s", (_, make, expected) => {
+        // JS-only: PHP has no symbol key; map() leaves such an item out as well.
+        expect(
+            make()
+                .transform((value) => value)
+                .all(),
+        ).toStrictEqual(expected);
     });
 });
 
@@ -3356,6 +3505,30 @@ describe("fromJson", () => {
             keys: [2, 0],
             values: ["c", "a"],
         });
+    });
+
+    it("casts an object to JSON text once", () => {
+        const toString = vi.fn(() => '{"2":"c","0":"a"}');
+        Reflect.apply(Collection.fromJson, Collection, [{ toString }]);
+
+        // JS-only: PHP takes a string; a second cast could give other text than the one that was decoded
+        expect(toString).toHaveBeenCalledTimes(1);
+    });
+
+    it("gives no items for an object that cannot be cast to a string", () => {
+        const refusing = {
+            toString: () => {
+                throw new Error("no text");
+            },
+        };
+        const collection: Collection<unknown, PropertyKey> = Reflect.apply(
+            Collection.fromJson,
+            Collection,
+            [refusing],
+        );
+
+        // JS-only: PHP takes a string; what is no JSON text gives an empty collection, whatever the reason
+        expect(collection.all()).toStrictEqual([]);
     });
 
     it("hands a subclass's constructor a plain object that holds the order itself", () => {
