@@ -1799,7 +1799,7 @@ collect([]).join(", ", " and ");
 
 Get the items in a form that `JSON.stringify` can encode.
 
-A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. Nested collections are converted too. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order) for how a keyed collection holds integer keys.
+A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. Nested collections are converted too. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order) for how a keyed collection holds integer keys, and for why a copy of the result can list them in another order.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3085,9 +3085,9 @@ Laravel: [`reverse()`](https://laravel.com/docs/collections#method-reverse)
 
 It returns a new collection. The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#reverse).
 
-<!-- docs/php-parity/Collection/reverse.json, "reverse over the same fixture" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "reverse-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3466,9 +3466,9 @@ Laravel: [`sort()`](https://laravel.com/docs/collections#method-sort)
 
 It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#sort).
 
-<!-- docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3496,9 +3496,9 @@ Laravel: [`sortBy()`](https://laravel.com/docs/collections#method-sortby)
 
 A key may be a [dot-notation](https://tolki.abe.dev/arrays-objects/dot-notation.html) path. Pass `true` as the second argument to sort in descending order. To sort by several fields, pass a list of `[key, direction]` pairs, where the direction is `"asc"` or `"desc"`, or a list of callbacks that compare two items. PHP's sort flags are not supported (see [Not portable](https://tolki.abe.dev/collections/differences.html#not-portable)).
 
-<!-- docs/php-parity/Collection/sortBy.json, "sortBy-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortBy-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3560,9 +3560,9 @@ Laravel: [`sortByDesc()`](https://laravel.com/docs/collections#method-sortbydesc
 
 It takes the same first argument as [sortBy](#sortby) and sorts in the opposite order. When that argument is a list of `[key, direction]` pairs or callbacks, each one sorts descending.
 
-<!-- docs/php-parity/Collection/sortByDesc.json, "sortByDesc-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortByDesc-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3591,9 +3591,9 @@ Laravel: [`sortDesc()`](https://laravel.com/docs/collections#method-sortdesc)
 
 It is the opposite of [sort](#sort). Unlike `sort`, it takes no callback. To use your own order, call `sort` and invert the comparison. The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#sortdesc).
 
-<!-- docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortDesc-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3613,9 +3613,9 @@ Laravel: [`sortKeys()`](https://laravel.com/docs/collections#method-sortkeys)
 
 Pass `true` to sort in descending order. See [sortKeysDesc](#sortkeysdesc) and [sortKeysUsing](#sortkeysusing).
 
-<!-- docs/php-parity/Collection/sortKeys.json, "sortKeys-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortKeys-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3626,8 +3626,19 @@ collect({ id: 22345, first: "John", last: "Doe" }).sortKeys().all();
 collect({ id: 22345, first: "John", last: "Doe" }).sortKeys(true).all();
 // => { last: "Doe", id: 22345, first: "John" }
 
-collect({ 5: "e", 2: "b", 9: "z" }).sortKeys().all();
-// => { 0: "b", 1: "e", 2: "z" }
+const letters = collect(
+  new Map([
+    [5, "e"],
+    [2, "b"],
+    [9, "z"],
+  ]),
+);
+
+letters.keys().all();
+// => [5, 2, 9]
+
+letters.sortKeys().keys().all();
+// => [2, 5, 9]
 ```
 
 #### sortKeysDesc
@@ -3638,9 +3649,9 @@ Laravel: [`sortKeysDesc()`](https://laravel.com/docs/collections#method-sortkeys
 
 It has the same signature as [sortKeys](#sortkeys) and sorts in the opposite order.
 
-<!-- docs/php-parity/Collection/sortKeysDesc.json, "sortKeysDesc-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3648,8 +3659,8 @@ import { collect } from "@tolki/collection";
 collect({ id: 22345, first: "John", last: "Doe" }).sortKeysDesc().all();
 // => { last: "Doe", id: 22345, first: "John" }
 
-collect({ 5: "e", 2: "b", 9: "z" }).sortKeysDesc().all();
-// => { 0: "z", 1: "e", 2: "b" }
+collect({ 5: "e", 2: "b", 9: "z" }).sortKeysDesc().keys().all();
+// => [9, 5, 2]
 ```
 
 #### sortKeysUsing
@@ -3660,9 +3671,9 @@ Laravel: [`sortKeysUsing()`](https://laravel.com/docs/collections#method-sortkey
 
 The callback takes two keys and returns a number below, equal to or above zero.
 
-<!-- docs/php-parity/Collection/sortKeysUsing.json, "sortKeysUsing-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-integer-keys" -->
 
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -4099,7 +4110,7 @@ collect({ a: 1 }).toJson(null, 2);
 
 Give `JSON.stringify()` the items to encode.
 
-`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and [toJson](#tojson) is the method to call yourself when you want the string. See [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
+`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and [toJson](#tojson) is the method to call yourself when you want the string. `structuredClone()` and `postMessage()` can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order). See also [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -5027,7 +5038,7 @@ c.all().a;
 
 ### Keys and order
 
-- A list stays a list, since a JavaScript array cannot hold sparse keys: where PHP would leave a gap in a list's integer keys, the collection renumbers them, so `collect([1, 2, 3]).filter((v) => v !== 2).all()` is `[1, 3]`, where PHP keeps the keys `0` and `2`. A keyed write such as `put(5, 'x')` keeps PHP's keys, and the list becomes keyed. <!-- docs/php-parity/Collection/filter.json, "filter-list-gap-keys"; docs/php-parity/Collection/put.json, "C32-B-put-gap-int-key-on-list" -->
+- A list stays a list, since a JavaScript array cannot hold sparse keys: where PHP would leave a gap in a list's integer keys, the collection renumbers them, so `collect([1, 2, 3]).filter((v) => v !== 2).all()` is `[1, 3]`, where PHP keeps the keys `0` and `2`. The sort methods and `reverse()` also number a list again from 0: `collect([3, 1, 2]).sort().toJson()` is `[1,2,3]`, where PHP keeps the keys `1`, `2` and `0` and writes `{"1":1,"2":2,"0":3}`. A keyed write such as `put(5, 'x')` keeps PHP's keys, and the list becomes keyed. <!-- docs/php-parity/Collection/filter.json, "filter-list-gap-keys"; docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order"; docs/php-parity/Collection/sortBy.json, "sortBy-keeps-every-key"; docs/php-parity/Collection/sortByDesc.json, "sortByDesc-keeps-every-key"; docs/php-parity/Collection/put.json, "C32-B-put-gap-int-key-on-list" -->
 
   ```js
   import { collect } from "@tolki/collection";
@@ -5037,12 +5048,15 @@ c.all().a;
     .all();
   // => [1, 3]
 
+  collect([3, 1, 2]).sort().toJson();
+  // => '[1,2,3]'
+
   collect([1, 2]).put(5, "x").all();
   // => { 0: 1, 1: 2, 5: "x" }
   ```
 
 - `duplicates()` and `chunk()` keep PHP's positional keys, because the keys are the answer, and so do `groupBy(key, true)` and `random(n, true)`, which ask for them. <!-- docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-list-first-key"; docs/php-parity/Collection/chunk.json, "collection-chunk-last-chunk-keys"; docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-preserve-keys-list-backing"; docs/php-parity/Collection/random.json, "C32-C-random-preserved-string-keys" -->
-- `chunkBy()` and `chunkWhile()` do not follow `chunk()`: the chunks of a list are lists, so each one counts from 0 again, where PHP's later chunks keep the keys their items had. A keyed collection keeps its string keys in each chunk. <!-- docs/php-parity/Collection/chunkBy.json, "chunkBy with a callback"; docs/php-parity/Collection/chunkWhile.json, "chunkWhile on equal adjacent elements" -->
+- `chunkBy()` and `chunkWhile()` do not follow `chunk()`: the chunks of a list are lists, so each one counts from 0 again, where PHP's later chunks keep the keys their items had. A keyed collection keeps its keys in each chunk. <!-- docs/php-parity/Collection/chunkBy.json, "chunkBy with a callback"; docs/php-parity/Collection/chunkWhile.json, "chunkWhile on equal adjacent elements"; docs/php-parity/Collection/integer-key-order.json, "chunkBy-keys", "chunkWhile-keys" -->
 
   ```js
   import { collect } from "@tolki/collection";
@@ -5078,36 +5092,36 @@ c.all().a;
   // => '["a","b"]'
   ```
 
-- A keyed collection lists its integer keys in ascending order, as a plain object does. Where PHP keeps integer keys out of sequence (`[2 => 'c', 0 => 'a']`), the methods that walk or rebuild such a collection can answer differently from Laravel. In this port, keys built from a `Map`, and items appended after a string key, keep their insertion order wherever the class already tracks it. <!-- docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"; docs/php-parity/Collection/keyed-results.json, "C32-E-keyed-results-out-of-order-receiver" -->
-- The sort family (`sort()`, `sortDesc()`, `sortBy()`, `sortByDesc()`, `sortKeys()`, `sortKeysDesc()`, `sortKeysUsing()`) and `reverse()` renumber integer keys from 0 in the new order and keep string keys, where PHP keeps every key: `collect([3, 1, 2]).sort()` has the keys `0, 1, 2` and writes `[1,2,3]`, where PHP's has `1, 2, 0` and writes `{"1":1,"2":2,"0":3}`. <!-- docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order", "C32-G-sort-comparator-assoc"; docs/php-parity/Collection/sortBy.json, "sortBy-keeps-every-key"; docs/php-parity/Collection/sortByDesc.json, "sortByDesc-keeps-every-key"; docs/php-parity/Collection/sortKeys.json, "sortKeys-keeps-every-key"; docs/php-parity/Collection/sortKeysDesc.json, "sortKeysDesc-keeps-every-key"; docs/php-parity/Collection/sortKeysUsing.json, "sortKeysUsing-keeps-every-key"; docs/php-parity/Collection/toJson.json, "C32-A-toJson-integer-keys-out-of-order" -->
+- A keyed collection keeps its keys in the order they were added, as Laravel does. The sort methods and `reverse()` change that order and keep every key. `all()` and `toArray()` give a plain object, and JavaScript lists the integer keys of an object first, in ascending order. When the order matters, loop over the collection, or use `keys()`, `values()`, `toJson()` or `JSON.stringify(collection)`. <!-- docs/php-parity/Collection/integer-key-order.json, "toJson-order", "sort-then-get", "sort-integer-keys", "reverse-integer-keys" -->
 
   ```js
   import { collect } from "@tolki/collection";
 
-  collect([3, 1, 2]).sort().keys().all();
-  // => [0, 1, 2]
+  const users = collect([
+    { id: 7, name: "Bo" },
+    { id: 3, name: "Al" },
+  ]).keyBy("id");
 
-  collect([3, 1, 2]).sort().toJson();
-  // => '[1,2,3]'
+  users.keys().all();
+  // => [7, 3]
+
+  users.toJson();
+  // => '{"7":{"id":7,"name":"Bo"},"3":{"id":3,"name":"Al"}}'
+
+  Object.keys(users.all());
+  // => ["3", "7"]
   ```
 
-- On a collection mixing integer and string keys, the sort family and `reverse()` list the integer keys first, as a plain object does, so a new order that puts a string key before an integer one is lost: `collect({ 0: 1, x: 2 }).reverse()` keeps the values `[1, 2]` and `collect({ 0: 3, x: 1 }).sort()` the values `[3, 1]`, where PHP's have the keys `['x', 0]` and the values `[2, 1]` and `[1, 3]`. <!-- docs/php-parity/Collection/reverse.json, "reverse-mixed-int-key-first"; docs/php-parity/Collection/sort.json, "sort-mixed-int-key-first" -->
+  `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When an integer key comes after a larger one or after a string key, their result is not an ordinary object:
+  - `structuredClone()` and `postMessage()` throw on it, and on the result of a collection that holds such a collection as an item. Pass them `JSON.parse(collection.toJson())` instead. `toArray()` works too, but it leaves a collection inside a plain object as it is.
+  - A copy of it, such as `{ ...collection.toJSON() }`, is a plain object again, with its integer keys in ascending order.
 
-  ```js
-  import { collect } from "@tolki/collection";
-
-  collect({ 0: 1, x: 2 }).reverse().values().all();
-  // => [1, 2]
-
-  collect({ 0: 3, x: 1 }).sort().values().all();
-  // => [3, 1]
-  ```
-
+- A plain object lists its integer keys in ascending order, whatever order you write them in. This applies to an object you pass to `collect()`, an object held as an item, and an object nested in the text that `fromJson()` reads. `fromJson()` keeps the text's order at the top level only, where PHP keeps it in nested objects too. A `Map` passed to `collect()` and a collection held as an item keep their order. <!-- docs/php-parity/Collection/integer-key-order.json, "fromJson-order", "fromJson-nested-object" -->
 - PHP remembers the highest integer key a collection has held, so after `forget()` removes that key the next append still counts on from it: `collect([5 => 'a', 6 => 'b'])->forget(6)->push('x')` stores `'x'` under `7`, where this port uses `6`. <!-- docs/php-parity/Collection/forget.json, "C32-B-forget-max-int-key-then-push" -->
 
 ### Values
 
-- `all()` hands back the collection's own items, not a copy, so writing to them writes to the collection, where PHP's `all()` returns a copy of its array. `toArray()` and `collect()` return copies. <!-- docs/php-parity/Collection/all.json, "C32-A-all-returns-a-copy" -->
+- `all()` hands back the collection's own items, not a copy, so writing to them writes to the collection, where PHP's `all()` returns a copy of its array. `toArray()` and `collect()` return copies. A new key that you add through `all()` can end up after a key that `put()` adds later, so add keys with `put()`. <!-- docs/php-parity/Collection/all.json, "C32-A-all-returns-a-copy" -->
 - Truthiness is PHP's, not JavaScript's: see [Truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). So `reject(false)` rejects `null` and `{}` too but keeps `'0.0'`, a callback answering `NaN` counts as true, and an ArrayAccess-style item whose `offsetExists()` answers `'0'` or `[]` reads as absent. <!-- docs/php-parity/Collection/callback-truthiness.json, "C32-C-collection-callback-php-truthiness"; docs/php-parity/Collection/reject.json, "C32-D-reject-none-php-falsy", "C32-D-reject-none-empty-objects"; docs/php-parity/Php/truthiness.json, "truthiness-NAN"; docs/php-parity/Collection/where.json, "where-arrayaccess-item-offsetexists-answers" -->
 - `unique()` and `duplicates()` keep the first of each loosely equal run in one walk (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Where `==` is not transitive across mixed types, PHP's answer can differ: `collect(['abc', '0', false, '']).unique()` keeps `''`, which PHP drops. <!-- docs/php-parity/Collection/unique.json, "C32-D-unique-non-transitive-loose"; docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-non-transitive-loose" -->
 
@@ -5173,7 +5187,7 @@ c.all().a;
 - `avg()` and `average()` hand their callback the key as well.
 - `keyBy()`, `groupBy()` and `countBy()` read an `@tolki/enum` case as its value, as PHP's `enum_value()` does. <!-- docs/php-parity/Collection/keyBy.json, "C32-E-keyBy-enum-keys"; docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-backed-enum-key"; docs/php-parity/Collection/countBy.json, "C32-E-countBy-key-backed-enum" -->
 - `eachSpread()` and `mapSpread()` hand the callback a scalar row whole, where PHP throws. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-scalar-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-scalar-row" -->
-- `eachSpread()` and `mapSpread()` spread a string-keyed row (a plain object, a `Map` or a collection) by its values, where PHP throws `Cannot use positional argument after named argument during unpacking`. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-string-keyed-row", "C32-E-eachSpread-string-keyed-collection-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-string-keyed-row", "C32-E-mapSpread-string-keyed-collection-row" -->
+- `eachSpread()` and `mapSpread()` spread a string-keyed row (a plain object, a `Map` or a collection) by its values, where PHP throws `Cannot use positional argument after named argument during unpacking`. Both read a nested collection through its `all()`, where PHP walks its items, so an item that a subclass's `all()` hides reaches the callback in PHP and not here. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-string-keyed-row", "C32-E-eachSpread-string-keyed-collection-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-string-keyed-row", "C32-E-mapSpread-string-keyed-collection-row"; docs/php-parity/Collection/integer-key-order.json, "mapSpread-subclass-hiding", "eachSpread-subclass-hiding" -->
 - `ensure()` also takes JavaScript's `typeof` names (`'number'`, `'object'`, …) beside PHP's `get_debug_type()` names and classes.
 - A `Map` is accepted wherever PHP takes an array. `undefined` reads as `null` through a path, in the loose comparisons of `contains()`, `search()` and `where()`, and in truthiness (`whereNull('a')` matches `{ a: undefined }`), but an `undefined` item compared strictly, or by the string cast of `diff()` and `intersect()`, is not `null`: keyless `whereNull()` and `containsStrict(null)` skip it, and `diff([null])` keeps it.
 
