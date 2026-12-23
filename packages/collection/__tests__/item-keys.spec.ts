@@ -294,6 +294,89 @@ describe("pluck over a Collection subclass", () => {
     });
 });
 
+describe("pluck over a Collection subclass with its own all()", () => {
+    type Row = { n: string; live?: boolean };
+
+    /** The rows that `all()` of the base collection gives, under their keys. */
+    const rowsOf = (items: Collection<Row, string | number>) =>
+        Object.entries(
+            Reflect.apply(Collection.prototype.all, items, []) as object,
+        ) as [string, Row][];
+
+    /** Hides the rows that are not live. */
+    class Published extends Collection<Row, string | number> {
+        override all() {
+            return Object.fromEntries(
+                rowsOf(this).filter(([, row]) => row.live),
+            );
+        }
+    }
+
+    /** Upper-cases each row's `n`. */
+    class UpperCased extends Collection<Row, string | number> {
+        override all() {
+            return Object.fromEntries(
+                rowsOf(this).map(([key, row]) => [
+                    key,
+                    { n: row.n.toUpperCase() },
+                ]),
+            );
+        }
+    }
+
+    /** Sorts its rows by key. */
+    class KeySorted extends Collection<Row, string | number> {
+        override all() {
+            return Object.fromEntries(
+                rowsOf(this).sort(([a], [b]) => a.localeCompare(b)),
+            );
+        }
+    }
+
+    /** Lists one row more than it stores. */
+    class Extended extends Collection<Row, string | number> {
+        override all() {
+            return Object.fromEntries([["1", { n: "added" }], ...rowsOf(this)]);
+        }
+    }
+
+    /** Rows under the given keys, the first of them not live, in the order given. */
+    const rows = (keys: readonly (string | number)[]) =>
+        new Map(
+            keys.map((key, index) => [
+                key,
+                { n: "abc".charAt(index), live: index > 0 },
+            ]),
+        );
+
+    it.each([
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-published" and its "last" and "wildcard" rows
+        ["published", Published, ["x", "y", "z"], ["b", "c", ["b", "c"]]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-published-unordered" and its siblings
+        ["published-unordered", Published, [9, 7, 3], ["b", "c", ["b", "c"]]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-upper-cased" and its siblings
+        ["upper-cased", UpperCased, [9, 7, 3], ["a", "c", ["A", "B", "C"]]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted" and its siblings
+        ["key-sorted", KeySorted, ["z", "x", "y"], ["b", "a", ["b", "c", "a"]]],
+    ] as const)("reads %s rows", (_title, Subclass, keys, expected) => {
+        const items = collect([{ g: new Subclass(rows(keys)) }]);
+        const paths = ["g.{first}.n", "g.{last}.n", "g.*.n"];
+
+        expect(
+            paths.map((path) => itemsOf(call(items, "pluck", path))),
+        ).toStrictEqual(expected.map((value) => [value]));
+    });
+
+    it("puts a key that all() adds after the stored ones", () => {
+        // JS-only: PHP keeps the order of all(), which a plain object loses for integer keys.
+        const items = collect([{ g: new Extended(rows([9, 3])) }]);
+
+        expect(itemsOf(call(items, "pluck", "g.*.n"))).toStrictEqual([
+            ["a", "b", "added"],
+        ]);
+    });
+});
+
 describe("sortBy", () => {
     // docs/php-parity/Collection/item-keys.json, "sortBy-wildcard" and its siblings. An array key is a sort list here.
     it.each(kinds.filter(({ slug }) => slug !== "array-path"))(
@@ -367,6 +450,15 @@ describe("value", () => {
         expect(call(items, "value", key, "def")).toBe(expected);
     });
 
+    it("calls a default given as a function when the first match reads as missing", () => {
+        // docs/php-parity/Collection/item-keys.json, "value-null-property"
+        // docs/php-parity/Collection/value.json, "C32-C-value-default"
+        const items = collect([new Item(null as never, 1)]);
+
+        expect(items.value("a", () => "lazy")).toBe("lazy");
+        expect(items.value("a")).toBeNull();
+    });
+
     it("keeps a null that a plain object from another realm holds", () => {
         // docs/php-parity/Collection/item-keys.json, "value-null-item"
         // JS-only: each realm has its own Object.prototype.
@@ -375,6 +467,22 @@ describe("value", () => {
         }[];
 
         expect(collect(rows).value("a", "def")).toBeNull();
+    });
+
+    it("finds no item by {first}, which it looks for as a plain name", () => {
+        // docs/php-parity/Collection/item-keys.json, "value-first", "value-first-default"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "value", firstKey)).toBeNull();
+            expect(call(items, "value", firstKey, "none")).toBe("none");
+        }
+    });
+
+    it("finds an item by a key named *, then reads it with data_get()", () => {
+        // docs/php-parity/Collection/item-keys.json, "value-escaped-wildcard", "value-real-wildcard-key"
+        for (const items of backings([{ id: 0 }, { "*": 5 }])) {
+            expect(call(items, "value", "\\*", "none")).toBe("none");
+            expect(call(items, "value", "*", "none")).toStrictEqual([5]);
+        }
     });
 });
 
@@ -541,24 +649,6 @@ describe("every", () => {
 
         for (const items of backings(rows)) {
             expect(call(items, "every", "a.{first}.b")).toBe(false);
-        }
-    });
-});
-
-describe("value", () => {
-    it("finds no item by {first}, which it looks for as a plain name", () => {
-        // docs/php-parity/Collection/item-keys.json, "value-first", "value-first-default"
-        for (const items of backings(firstRows)) {
-            expect(call(items, "value", firstKey)).toBeNull();
-            expect(call(items, "value", firstKey, "none")).toBe("none");
-        }
-    });
-
-    it("finds an item by a key named *, then reads it with data_get()", () => {
-        // docs/php-parity/Collection/item-keys.json, "value-escaped-wildcard", "value-real-wildcard-key"
-        for (const items of backings([{ id: 0 }, { "*": 5 }])) {
-            expect(call(items, "value", "\\*", "none")).toBe("none");
-            expect(call(items, "value", "*", "none")).toStrictEqual([5]);
         }
     });
 });

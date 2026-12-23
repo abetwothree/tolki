@@ -5,6 +5,7 @@ import {
     isBoolean,
     isFunction,
     isIllegalOffset,
+    isIntegerLikeKey,
     isIterable,
     isMap,
     isNull,
@@ -321,24 +322,39 @@ function expandedValues(target: unknown): unknown[] | null {
 }
 
 /**
- * Get an Enumerable's entries in their stored order, which a plain object from `all()` loses.
+ * Get an Enumerable's entries in their stored order, which a plain object from `all()` loses for integer keys.
  *
  * @param target - The Enumerable
  * @param items - What its `all()` gave
- * @returns The `[key, value]` pairs, or null when `items` holds its own order or there is no `entriesInOrder()`
+ * @returns The `[key, value]` pairs of `items`, or null when it holds its own order or there is no `entriesInOrder()`
  */
 function storedEntries(
     target: object,
     items: unknown,
-): [key: unknown, value: unknown][] | null {
-    if (!isDataObject(items)) {
+): [key: string, value: unknown][] | null {
+    // A JavaScript object moves only integer-like keys, so any other keys are already in order.
+    if (
+        !isDataObject(items) ||
+        !Object.keys(items).some(isIntegerLikeKey) ||
+        !("entriesInOrder" in target) ||
+        !isFunction(target.entriesInOrder)
+    ) {
         return null;
     }
 
     // keys() and values() build a new instance, so a subclass's constructor would run again on what they list.
-    return "entriesInOrder" in target && isFunction(target.entriesInOrder)
-        ? (target.entriesInOrder() as [unknown, unknown][])
-        : null;
+    const stored = target.entriesInOrder() as [unknown, unknown][];
+    const held = items as Record<string, unknown>;
+
+    // Only the order comes from the stored entries: a subclass's all() may hide, change or add items.
+    const keys = new Set([
+        ...stored.map(([key]) => String(key)),
+        ...Object.keys(held),
+    ]);
+
+    return Array.from(keys)
+        .filter((key) => Object.hasOwn(held, key))
+        .map((key) => [key, held[key]]);
 }
 
 /**
@@ -397,7 +413,7 @@ function storedKeys(target: unknown): string[] {
         const items = target.all();
         const entries = storedEntries(target, items);
 
-        return entries?.map(([key]) => String(key)) ?? storedKeys(items);
+        return entries?.map(([key]) => key) ?? storedKeys(items);
     }
 
     // A plain object would list integer keys in ascending order; PHP keeps the order they were stored in.
