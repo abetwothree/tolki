@@ -2493,7 +2493,7 @@
         },
         {
             "label": "takeWhile-while-forgetting",
-            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->takeWhile() that calls $c->forget($k) on each item; the result, then $c",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->takeWhile(function ($v, $k) use ($c) { $c->forget($k); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2521,7 +2521,7 @@
         },
         {
             "label": "takeWhile-while-putting-back",
-            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->takeWhile() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->takeWhile(function ($v) use ($c) { $c->forget(5)->put(5, 'a'); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2561,7 +2561,7 @@
         },
         {
             "label": "skipUntil-while-forgetting",
-            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->skipUntil() that calls $c->forget($k) on each item; the result, then $c",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->skipUntil(function ($v, $k) use ($c) { $c->forget($k); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2598,7 +2598,7 @@
         },
         {
             "label": "skipUntil-while-putting-back",
-            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->skipUntil() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->skipUntil(function ($v) use ($c) { $c->forget(5)->put(5, 'a'); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2638,7 +2638,7 @@
         },
         {
             "label": "partition-while-forgetting",
-            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->partition() that calls $c->forget($k) on each item; the result, then $c",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->partition(function ($v, $k) use ($c) { $c->forget($k); return $v; }); the views of each part of the result, then $c",
             "value": {
                 "result": {
                     "keys": [
@@ -2679,7 +2679,7 @@
         },
         {
             "label": "partition-while-putting-back",
-            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->partition() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->partition(function ($v) use ($c) { $c->forget(5)->put(5, 'a'); return $v; }); the views of each part of the result, then $c",
             "value": {
                 "result": {
                     "keys": [
@@ -2732,7 +2732,7 @@
         },
         {
             "label": "unique-while-forgetting",
-            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->unique() that calls $c->forget($k) on each item; the result, then $c",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->unique(function ($v, $k) use ($c) { $c->forget($k); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2760,7 +2760,7 @@
         },
         {
             "label": "unique-while-putting-back",
-            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->unique() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->unique(function ($v) use ($c) { $c->forget(5)->put(5, 'a'); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2800,7 +2800,7 @@
         },
         {
             "label": "filter-while-forgetting",
-            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->filter() that calls $c->forget($k) on each item; the result, then $c",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->filter(function ($v, $k) use ($c) { $c->forget($k); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2828,7 +2828,7 @@
         },
         {
             "label": "filter-while-putting-back",
-            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->filter() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->filter(function ($v) use ($c) { $c->forget(5)->put(5, 'a'); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2868,7 +2868,7 @@
         },
         {
             "label": "map-while-forgetting",
-            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->map() that calls $c->forget($k) on each item; the result, then $c",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->map(function ($v, $k) use ($c) { $c->forget($k); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2896,7 +2896,7 @@
         },
         {
             "label": "map-while-putting-back",
-            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->map() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->map(function ($v) use ($c) { $c->forget(5)->put(5, 'a'); return $v; }); the result, then $c",
             "value": {
                 "result": {
                     "all": {
@@ -2930,6 +2930,258 @@
                         7,
                         9,
                         5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "skipWhile-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->skipWhile(function () use ($c) { $c->forget(5)->put(5, 'a'); return false; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "takeUntil-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->takeUntil(function () use ($c) { $c->forget(5)->put(5, 'a'); return false; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "diffUsing-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->diffUsing(['z'], function ($a, $b) use ($c) { $c->forget(5)->put(5, 'a'); return $a <=> $b; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "mapSpread-while-putting-back",
+            "php": "$c = new Collection([5 => ['a'], 7 => ['b'], 9 => ['c']]); $c->mapSpread(function ($v) use ($c) { $c->forget(5)->put(5, ['a']); return $v; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": [
+                            "b"
+                        ],
+                        "9": [
+                            "c"
+                        ],
+                        "5": [
+                            "a"
+                        ]
+                    },
+                    "values": [
+                        [
+                            "b"
+                        ],
+                        [
+                            "c"
+                        ],
+                        [
+                            "a"
+                        ]
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "replace-while-pushing",
+            "php": "$c = new Collection(['x' => 'a', 'y' => 'b']); $c->replace((function () use ($c) { $c->push('p'); yield 'q'; yield 'r'; })()); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "x": "a",
+                        "y": "b",
+                        "0": "q",
+                        "1": "r"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "q",
+                        "r"
+                    ],
+                    "keys": [
+                        "x",
+                        "y",
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "x": "a",
+                        "y": "b",
+                        "0": "p"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "p"
+                    ],
+                    "keys": [
+                        "x",
+                        "y",
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "replace-while-pushing-empty",
+            "php": "$c = new Collection(['x' => 'a', 'y' => 'b']); $c->replace((function () use ($c) { $c->push('p'); yield from []; })()); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "x": "a",
+                        "y": "b"
+                    },
+                    "values": [
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        "x",
+                        "y"
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "x": "a",
+                        "y": "b",
+                        "0": "p"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "p"
+                    ],
+                    "keys": [
+                        "x",
+                        "y",
+                        0
                     ]
                 }
             }

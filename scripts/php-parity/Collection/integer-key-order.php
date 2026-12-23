@@ -382,10 +382,11 @@ $ascending = "new Collection([5 => 'a', 7 => 'b', 9 => 'c'])";
 
 foreach (['takeWhile', 'skipUntil', 'partition', 'unique', 'filter', 'map'] as $method) {
     $views = $method === 'partition' ? gh209Parts(...) : d8Views(...);
+    $shown = $method === 'partition' ? 'the views of each part of the result' : 'the result';
 
     probe(
         "{$method}-while-forgetting",
-        "\$c = {$base}; \$c->{$method}() that calls \$c->forget(\$k) on each item; the result, then \$c",
+        "\$c = {$base}; \$c->{$method}(function (\$v, \$k) use (\$c) { \$c->forget(\$k); return \$v; }); {$shown}, then \$c",
         function () use ($c, $method, $views) {
             $items = $c();
             $result = $items->{$method}(function ($v, $k) use ($items) {
@@ -399,7 +400,7 @@ foreach (['takeWhile', 'skipUntil', 'partition', 'unique', 'filter', 'map'] as $
     );
     probe(
         "{$method}-while-putting-back",
-        "\$c = {$ascending}; \$c->{$method}() that calls \$c->forget(5)->put(5, 'a') on each item; the result, then \$c",
+        "\$c = {$ascending}; \$c->{$method}(function (\$v) use (\$c) { \$c->forget(5)->put(5, 'a'); return \$v; }); {$shown}, then \$c",
         function () use ($method, $views) {
             $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
             $result = $items->{$method}(function ($v) use ($items) {
@@ -412,6 +413,86 @@ foreach (['takeWhile', 'skipUntil', 'partition', 'unique', 'filter', 'map'] as $
         },
     );
 }
+
+// These two keep every item when the callback answers false.
+foreach (['skipWhile', 'takeUntil'] as $method) {
+    probe(
+        "{$method}-while-putting-back",
+        "\$c = {$ascending}; \$c->{$method}(function () use (\$c) { \$c->forget(5)->put(5, 'a'); return false; }); the result, then \$c",
+        function () use ($method) {
+            $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
+            $result = $items->{$method}(function () use ($items) {
+                $items->forget(5)->put(5, 'a');
+
+                return false;
+            });
+
+            return ['result' => d8Views($result), 'after' => d8Views($items)];
+        },
+    );
+}
+
+probe(
+    'diffUsing-while-putting-back',
+    "\$c = {$ascending}; \$c->diffUsing(['z'], function (\$a, \$b) use (\$c) { \$c->forget(5)->put(5, 'a'); return \$a <=> \$b; }); "
+        . 'the result, then $c',
+    function () {
+        $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
+        $result = $items->diffUsing(['z'], function ($a, $b) use ($items) {
+            $items->forget(5)->put(5, 'a');
+
+            return $a <=> $b;
+        });
+
+        return ['result' => d8Views($result), 'after' => d8Views($items)];
+    },
+);
+probe(
+    'mapSpread-while-putting-back',
+    "\$c = new Collection([5 => ['a'], 7 => ['b'], 9 => ['c']]); "
+        . "\$c->mapSpread(function (\$v) use (\$c) { \$c->forget(5)->put(5, ['a']); return \$v; }); the result, then \$c",
+    function () {
+        $items = new Collection([5 => ['a'], 7 => ['b'], 9 => ['c']]);
+        $result = $items->mapSpread(function ($v) use ($items) {
+            $items->forget(5)->put(5, ['a']);
+
+            return $v;
+        });
+
+        return ['result' => d8Views($result), 'after' => d8Views($items)];
+    },
+);
+
+// An operand that edits the receiver while it is read.
+$keyed = "new Collection(['x' => 'a', 'y' => 'b'])";
+
+probe(
+    'replace-while-pushing',
+    "\$c = {$keyed}; \$c->replace((function () use (\$c) { \$c->push('p'); yield 'q'; yield 'r'; })()); the result, then \$c",
+    function () {
+        $items = new Collection(['x' => 'a', 'y' => 'b']);
+        $result = $items->replace((function () use ($items) {
+            $items->push('p');
+            yield 'q';
+            yield 'r';
+        })());
+
+        return ['result' => d8Views($result), 'after' => d8Views($items)];
+    },
+);
+probe(
+    'replace-while-pushing-empty',
+    "\$c = {$keyed}; \$c->replace((function () use (\$c) { \$c->push('p'); yield from []; })()); the result, then \$c",
+    function () {
+        $items = new Collection(['x' => 'a', 'y' => 'b']);
+        $result = $items->replace((function () use ($items) {
+            $items->push('p');
+            yield from [];
+        })());
+
+        return ['result' => d8Views($result), 'after' => d8Views($items)];
+    },
+);
 
 // Edits, then a read.
 probe('put-new', "{$base}->put(5, 'z')", fn () => d8Views($c()->put(5, 'z')));
