@@ -158,5 +158,11 @@ probe('value-null-property', 'collect([new Gh203Item(null, 1)])->value(\'a\', \'
 probe('value-null-item', 'collect([[\'a\' => null]])->value(\'a\', \'def\')', fn () => collect([['a' => null]])->value('a', 'def'));
 probe('value-missing-key', 'collect([[\'b\' => 1]])->value(\'a\', \'def\')', fn () => collect([['b' => 1]])->value('a', 'def'));
 probe('value-first-reads-missing', 'collect([[\'p\' => (object) [\'x\' => null, \'{first}\' => \'spelled\']]])->value(\'p.{first}\', \'def\')', fn () => collect([['p' => (object) ['x' => null, '{first}' => 'spelled']]])->value('p.{first}', 'def'));
+probe('pluck-first-keyed-rows', 'collect([[\'g\' => new Gh203KeyedRows([[\'id\' => 9, \'n\' => \'a\'], [\'id\' => 3, \'n\' => \'b\']])]])->pluck(\'g.{first}.n\')->all()', fn () => collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.{first}.n')->all());
+probe('pluck-last-keyed-rows', 'collect([[\'g\' => new Gh203KeyedRows([[\'id\' => 9, \'n\' => \'a\'], [\'id\' => 3, \'n\' => \'b\']])]])->pluck(\'g.{last}.n\')->all()', fn () => collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.{last}.n')->all());
+probe('pluck-wildcard-keyed-rows', 'collect([[\'g\' => new Gh203KeyedRows([[\'id\' => 9, \'n\' => \'a\'], [\'id\' => 3, \'n\' => \'b\']])]])->pluck(\'g.*.n\')->all()', fn () => collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.*.n')->all());
+probe('pluck-first-models', 'collect([[\'g\' => new Gh203Models([9 => [\'n\' => \'a\'], 3 => [\'n\' => \'b\']])]])->pluck(\'g.{first}.n\')->all()', fn () => collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{first}.n')->all());
+probe('pluck-last-models', 'collect([[\'g\' => new Gh203Models([9 => [\'n\' => \'a\'], 3 => [\'n\' => \'b\']])]])->pluck(\'g.{last}.n\')->all()', fn () => collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{last}.n')->all());
+probe('pluck-wildcard-models', 'collect([[\'g\' => new Gh203Models([9 => [\'n\' => \'a\'], 3 => [\'n\' => \'b\']])]])->pluck(\'g.*.n\')->all()', fn () => collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.*.n')->all());
 
 emit();

@@ -115,6 +115,41 @@ class Gh196UpperCasingCollection extends Collection
     }
 }
 
+/** A Collection whose constructor keys its rows by id, so keys() and values() key their lists again. */
+class Gh203KeyedRows extends Collection
+{
+    /** Key the items by id. */
+    public function __construct($items = [])
+    {
+        parent::__construct(collect($this->getArrayableItems($items))->keyBy('id')->all());
+    }
+}
+
+/** A model made from one row's attributes, or from whatever else it is handed. */
+class Gh203Model
+{
+    public $n;
+
+    /** Read the row's `n`, or hold the value itself. */
+    public function __construct($attributes)
+    {
+        $this->n = is_array($attributes) ? $attributes['n'] : $attributes;
+    }
+}
+
+/** A Collection whose constructor casts each item to a model, so keys() hands back models of its keys. */
+class Gh203Models extends Collection
+{
+    /** Cast each item, keeping its key. */
+    public function __construct($items = [])
+    {
+        parent::__construct(array_map(
+            fn ($item) => $item instanceof Gh203Model ? $item : new Gh203Model($item),
+            $this->getArrayableItems($items),
+        ));
+    }
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {

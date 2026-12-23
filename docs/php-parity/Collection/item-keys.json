@@ -1811,6 +1811,54 @@
             "label": "value-first-reads-missing",
             "php": "collect([['p' => (object) ['x' => null, '{first}' => 'spelled']]])->value('p.{first}', 'def')",
             "value": "def"
+        },
+        {
+            "label": "pluck-first-keyed-rows",
+            "php": "collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-keyed-rows",
+            "php": "collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-keyed-rows",
+            "php": "collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "a",
+                    "b"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-models",
+            "php": "collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-models",
+            "php": "collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-models",
+            "php": "collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "a",
+                    "b"
+                ]
+            ]
         }
     ]
 }
