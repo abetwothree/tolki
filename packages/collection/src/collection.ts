@@ -57,6 +57,7 @@ import {
 import type { SortDirection } from "@tolki/enum";
 import {
     enumerableItems,
+    isEnumerable,
     isNestedArray,
     itemHasPath,
     itemPathReader,
@@ -8452,7 +8453,7 @@ export class Collection<
         const handedOver = isTruthyObject(items) && owned.delete(items);
 
         if (!handedOver) {
-            items = readJsonable(items);
+            items = readInOrder(items);
         }
 
         if (isMap<PropertyKey, TValue>(items)) {
@@ -8482,7 +8483,7 @@ export class Collection<
      * @returns The items preserving their original structure
      */
     protected getRawItems(items: unknown): DataItems<TValue, TKey> {
-        items = readJsonable(items);
+        items = readInOrder(items);
 
         if (items instanceof Collection) {
             return this.castToItems(items.all());
@@ -8508,13 +8509,9 @@ export class Collection<
             return this.castToItems(items.toArray());
         }
 
-        // PHP's Traversable wins over JsonSerializable; a JS iterator yields no keys, so it gives a list.
+        // A JS iterator yields no keys, so it gives a list.
         if (isIterable(items)) {
             return Array.from(items) as TValue[];
-        }
-
-        if (toJsonSerializable(items)) {
-            return this.castToItems(items.jsonSerialize());
         }
 
         return this.castToItems(items);
@@ -8528,7 +8525,7 @@ export class Collection<
      * @returns A collection's or a Map's entries in their insertion order, otherwise the operand's own entries
      */
     protected operandEntries(items: unknown): Array<[PropertyKey, unknown]> {
-        items = readJsonable(items);
+        items = readInOrder(items);
 
         if (items instanceof Collection) {
             return items.entriesInOrder();
@@ -8556,7 +8553,7 @@ export class Collection<
         const held =
             items instanceof Collection
                 ? enumerableItems(items)
-                : readJsonable(items);
+                : readInOrder(items);
 
         return isMap(held)
             ? this.operandEntries(held).map(([, value]) => value)
@@ -9284,27 +9281,69 @@ function topLevelKeys(json: string): string[] {
 }
 
 /**
- * Decode a value whose items PHP reads from its toJson(), as Arr::from() does.
+ * Read a value whose items come from a method, in the order the method lists them: another copy's collection through
+ * all(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(), each as Arr::from() does.
  *
  * @param items - The value a collection is given
- * @returns The decoded JSON, a Map when only that holds the order of its keys; any other value as it is
+ * @returns What the method gives, or a Map when a plain object lists its keys in another order; any other value as is
  */
-function readJsonable(items: unknown): unknown {
-    // A plain object models a PHP array, whose members are data; toArray() and an iterator come before toJson().
-    // Few values have a toJson, so `in` asks for one first, which runs no getter; the member itself is read last.
-    // The cast keeps TypeScript from ruling every object out.
+function readInOrder(items: unknown): unknown {
+    // Few values have one of these members, so `in` looks for them first, which runs no getter. On a plain object,
+    // which models a PHP array, they are data. The cast keeps TypeScript from ruling every object out.
     if (
-        isObject(items) &&
-        "toJson" in items &&
-        !isPlainObject(items as unknown) &&
-        !toArrayable(items) &&
-        !isIterable(items) &&
-        isFunction(items["toJson"])
+        !isObject(items) ||
+        !(
+            "toJson" in items ||
+            "jsonSerialize" in items ||
+            "orderedEntries" in items
+        ) ||
+        isPlainObject(items as unknown) ||
+        items instanceof Collection
     ) {
+        return items;
+    }
+
+    // The Collection class of another copy of the package fails instanceof.
+    if ("orderedEntries" in items && isEnumerable(items)) {
+        return enumerableItems(items);
+    }
+
+    // PHP asks for these two before toJson() and jsonSerialize().
+    if (toArrayable(items) || isIterable(items)) {
+        return items;
+    }
+
+    if (isFunction(items["toJson"])) {
         return decodeJsonItems(String(items["toJson"]()));
     }
 
-    return items;
+    return toJsonSerializable(items)
+        ? castInOrder(items.jsonSerialize())
+        : items;
+}
+
+/**
+ * Cast what jsonSerialize() gave as PHP's `(array)` does, keeping the order in which a record lists its keys.
+ *
+ * @param value - What jsonSerialize() gave
+ * @returns An instance's own fields, or a Map when a plain object lists a record's keys in another order; any other
+ * value as it is
+ */
+function castInOrder(value: unknown): unknown {
+    if (!isObject(value)) {
+        return value;
+    }
+
+    // PHP casts an instance to its fields, whatever methods it has, so no later read may find its toArray().
+    if (!isPlainObject(value)) {
+        return { ...(value as object) };
+    }
+
+    const keys = Object.keys(value).map((key) => phpArrayKey(key));
+
+    return reordersKeys(keys)
+        ? withSymbolItems(valuesInOrder(value, keys), value)
+        : value;
 }
 
 /**

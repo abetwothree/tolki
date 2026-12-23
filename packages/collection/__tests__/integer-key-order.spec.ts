@@ -1,6 +1,6 @@
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import { dataCollapse, dataFlatten } from "@tolki/data";
-import type { Jsonable } from "@tolki/types";
+import type { Jsonable, JsonSerializable } from "@tolki/types";
 import { describe, expect, it, vi } from "vitest";
 
 /** The PHP array `[2 => 'c', 0 => 'a', 1 => 'b']`, which only a Map expresses in JS. */
@@ -252,6 +252,66 @@ class CountingJsonable extends JsonableOutOfOrder {
     }
 }
 
+/** An object that serializes as whatever it was given, which it also holds in a field. */
+class Serializable implements JsonSerializable {
+    constructor(readonly serialized: unknown) {}
+
+    jsonSerialize() {
+        return this.serialized;
+    }
+}
+
+/** What each method that takes an operand gives for one, in the order it reads it. */
+const operandReaders: Array<[string, (operand: object) => unknown]> = [
+    ["collect", (operand) => order(collect<unknown>(operand))],
+    ["combine", (operand) => order(collect(["x", "y"]).combine(operand))],
+    ["concat", (operand) => order(collect(["z"]).concat(operand))],
+    ["union", (operand) => order(collect({ 9: "z" }).union(operand))],
+    ["merge", (operand) => order(collect({ x: "z" }).merge(operand))],
+    [
+        "mergeRecursive",
+        (operand) => order(collect({ x: "z" }).mergeRecursive(operand)),
+    ],
+    ["replace", (operand) => order(collect({ 9: "z" }).replace(operand))],
+    [
+        "replaceRecursive",
+        (operand) => order(collect({ 9: "z" }).replaceRecursive(operand)),
+    ],
+    [
+        "whereBetween",
+        (operand) => lettered().whereBetween("v", operand).values().all(),
+    ],
+    [
+        "whereNotBetween",
+        (operand) => lettered().whereNotBetween("v", operand).values().all(),
+    ],
+    [
+        "zip",
+        (operand) =>
+            collect([1, 2])
+                .zip(operand)
+                .map((row) => row.all())
+                .all(),
+    ],
+    ["crossJoin", (operand) => collect(["x"]).crossJoin(operand).all()],
+    [
+        "splice",
+        (operand) => {
+            const collection = collect<unknown[]>(["x", "y"]);
+            collection.splice(1, 0, operand);
+
+            return collection.all();
+        },
+    ],
+];
+
+/** Load a second copy of the package, whose Collection is another class. */
+const loadAnotherCopy = async () => {
+    vi.resetModules();
+
+    return await import("@tolki/collection");
+};
+
 describe("constructor", () => {
     it("keeps a negative key where the Map holds it", () => {
         const collection = collect(
@@ -363,6 +423,76 @@ describe("constructor", () => {
         });
     });
 
+    it("reads a Jsonable that has a jsonSerialize() through its JSON", () => {
+        class SerializableJsonable extends JsonableOutOfOrder {
+            jsonSerialize() {
+                return { from: "jsonSerialize" };
+            }
+        }
+
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-json-serializable-operand"
+        expect(order(collect(new SerializableJsonable()))).toStrictEqual({
+            keys: [2, 0],
+            values: ["c", "a"],
+        });
+    });
+
+    it("keeps an arrayable item of a collection from another copy of the package", async () => {
+        const copy = await loadAnotherCopy();
+        const item = outOfOrder();
+
+        // JS-only: two copies of the package have two Collection classes. Laravel reads the items through all() too,
+        // where toArray() would convert this one.
+        expect(collect(copy.collect([item])).first()).toBe(item);
+    });
+
+    it("reads a JsonSerializable in the order jsonSerialize() lists the keys", () => {
+        const operand = new Serializable(outOfOrder().jsonSerialize());
+
+        // docs/php-parity/Collection/integer-key-order.json, "json-serializable-operand"
+        expect(order(collect<unknown>(operand))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: ["c", "a", "b"],
+        });
+    });
+
+    it("keeps an item under a symbol key beside the order jsonSerialize() lists", () => {
+        const record = outOfOrder().jsonSerialize();
+        Reflect.set(record, marker, "s");
+        const collection = collect<unknown>(new Serializable(record));
+
+        // JS-only: PHP has no symbol key; reading the items must not lose what keys() leaves out.
+        expect(collection.all()).toStrictEqual({
+            0: "a",
+            1: "b",
+            2: "c",
+            [marker]: "s",
+        });
+    });
+
+    it("reads the fields of an instance that jsonSerialize() gives", () => {
+        const operand = new Serializable(new Serializable("x"));
+
+        // docs/php-parity/Collection/integer-key-order.json, "json-serializable-instance"
+        expect(order(collect<unknown>(operand))).toStrictEqual({
+            keys: ["serialized"],
+            values: ["x"],
+        });
+    });
+
+    it("reads the fields of an instance whose toJson and jsonSerialize are no methods", () => {
+        class Flags {
+            toJson = true;
+            jsonSerialize = false;
+        }
+
+        // JS-only: PHP asks whether the class implements an interface, where the port looks for a method by its name.
+        expect(order(collect(new Flags()))).toStrictEqual({
+            keys: ["toJson", "jsonSerialize"],
+            values: [true, false],
+        });
+    });
+
     it("keeps integer keys behind a string key", () => {
         const collection = collect(
             new Map<string | number, string>([
@@ -462,6 +592,34 @@ describe("constructor", () => {
         // JS-only: the port decodes an operand in more than one helper, where Laravel has getArrayableItems() alone
         expect(operand.calls).toBe(1);
     });
+});
+
+describe("every method that takes an operand", () => {
+    it.each(operandReaders)(
+        "reads a collection from another copy of the package in its order with %s()",
+        async (_, read) => {
+            const copy = await loadAnotherCopy();
+            const items = { 3: "b", 7: "a" };
+
+            // JS-only: two copies of the package have two Collection classes, so instanceof fails between them.
+            expect(copy.Collection).not.toBe(Collection);
+            expect(read(copy.collect(items).sort())).toStrictEqual(
+                read(collect(items).sort()),
+            );
+        },
+    );
+
+    it.each(operandReaders)(
+        "calls jsonSerialize() once with %s()",
+        (_, read) => {
+            const operand = new Serializable(["a", "b"]);
+            const jsonSerialize = vi.spyOn(operand, "jsonSerialize");
+            read(operand);
+
+            // JS-only: the port reads an operand in more than one helper, where Laravel has getArrayableItems() alone.
+            expect(jsonSerialize).toHaveBeenCalledTimes(1);
+        },
+    );
 });
 
 describe("put", () => {
@@ -1921,6 +2079,16 @@ describe("union", () => {
         expect(
             order(collect({ 9: "z" }).union(new JsonableOutOfOrder())),
         ).toStrictEqual({ keys: [9, 2, 0], values: ["z", "c", "a"] });
+    });
+
+    it("reads a JsonSerializable in the order jsonSerialize() lists the keys", () => {
+        const operand = new Serializable(outOfOrder().jsonSerialize());
+
+        // docs/php-parity/Collection/integer-key-order.json, "json-serializable-union"
+        expect(order(collect({ 9: "z" }).union(operand))).toStrictEqual({
+            keys: [9, 2, 0, 1],
+            values: ["z", "c", "a", "b"],
+        });
     });
 
     it("reads a Jsonable's JSON once", () => {

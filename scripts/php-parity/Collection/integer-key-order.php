@@ -936,6 +936,24 @@ probe('jsonable-arrayable-operand', 'new Collection(new C32AArrayableAndJsonable
 probe('jsonable-iterable-operand', "new Collection(new Gh209IterableJsonable(['iterated']))", fn () => d8Views(
     new Collection(new Gh209IterableJsonable(['iterated'])),
 ));
+probe('jsonable-json-serializable-operand', 'new Collection(new Gh209SerializableJsonable)', fn () => d8Views(
+    new Collection(new Gh209SerializableJsonable),
+));
+probe(
+    'json-serializable-operand',
+    "new Collection(new Gh209JsonSerializable([2 => 'c', 0 => 'a', 1 => 'b']))",
+    fn () => d8Views(new Collection(new Gh209JsonSerializable(d8Base()))),
+);
+probe(
+    'json-serializable-union',
+    "new Collection([9 => 'z'])->union(new Gh209JsonSerializable([2 => 'c', 0 => 'a', 1 => 'b']))",
+    fn () => d8Views((new Collection([9 => 'z']))->union(new Gh209JsonSerializable(d8Base()))),
+);
+probe(
+    'json-serializable-instance',
+    "new Collection(new Gh209JsonSerializable(new Gh209JsonSerializable('x')))",
+    fn () => d8Views(new Collection(new Gh209JsonSerializable(new Gh209JsonSerializable('x')))),
+);
 probe('toJson-then-fromJson', "Collection::fromJson({$base}->toJson())", fn () => d8Views(
     Collection::fromJson($c()->toJson()),
 ));

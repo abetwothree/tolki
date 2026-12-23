@@ -1121,6 +1121,29 @@ class Gh209IterableJsonable extends ArrayObject implements Jsonable
     }
 }
 
+/** A Jsonable that also serializes as items its JSON does not list. */
+class Gh209SerializableJsonable extends Gh209Jsonable implements JsonSerializable
+{
+    /** Name the method that gave the items. */
+    public function jsonSerialize(): mixed
+    {
+        return ['from' => 'jsonSerialize'];
+    }
+}
+
+/** A JsonSerializable that serializes as whatever it was given, which it also holds in a public property. */
+class Gh209JsonSerializable implements JsonSerializable
+{
+    /** Hold the value to serialize as. */
+    public function __construct(public mixed $serialized) {}
+
+    /** Give the value it was given. */
+    public function jsonSerialize(): mixed
+    {
+        return $this->serialized;
+    }
+}
+
 /** A Collection whose all() hides the key 0. */
 class Gh209Hiding extends Collection
 {

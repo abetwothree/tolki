@@ -5651,6 +5651,84 @@
             }
         },
         {
+            "label": "jsonable-json-serializable-operand",
+            "php": "new Collection(new Gh209SerializableJsonable)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a"
+                },
+                "values": [
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "json-serializable-operand",
+            "php": "new Collection(new Gh209JsonSerializable([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "json-serializable-union",
+            "php": "new Collection([9 => 'z'])->union(new Gh209JsonSerializable([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    9,
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "json-serializable-instance",
+            "php": "new Collection(new Gh209JsonSerializable(new Gh209JsonSerializable('x')))",
+            "value": {
+                "all": {
+                    "serialized": "x"
+                },
+                "values": [
+                    "x"
+                ],
+                "keys": [
+                    "serialized"
+                ]
+            }
+        },
+        {
             "label": "toJson-then-fromJson",
             "php": "Collection::fromJson(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->toJson())",
             "value": {
