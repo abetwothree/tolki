@@ -190,6 +190,17 @@ class JsonableOutOfOrder implements Jsonable {
     }
 }
 
+/** The object above, which also counts how often its JSON is read. */
+class CountingJsonable extends JsonableOutOfOrder {
+    calls = 0;
+
+    override toJson() {
+        this.calls++;
+
+        return super.toJson();
+    }
+}
+
 describe("constructor", () => {
     it("keeps a negative key where the Map holds it", () => {
         const collection = collect(
@@ -376,6 +387,14 @@ describe("constructor", () => {
 
         // JS-only: a list with a stored order would turn into a record on the first pop().
         expect(Array.isArray(collection.all())).toBe(true);
+    });
+
+    it("reads a Jsonable's JSON once", () => {
+        const operand = new CountingJsonable();
+        collect(operand);
+
+        // JS-only: the port decodes an operand in more than one helper, where Laravel has getArrayableItems() alone
+        expect(operand.calls).toBe(1);
     });
 });
 
@@ -1178,6 +1197,14 @@ describe("diff", () => {
             values: [undefined, null],
         });
     });
+
+    it("reads a Jsonable's JSON once", () => {
+        const operand = new CountingJsonable();
+        collect(["a", "b"]).diff(operand);
+
+        // JS-only: the port decodes an operand in more than one helper, where Laravel has getArrayableItems() alone
+        expect(operand.calls).toBe(1);
+    });
 });
 
 describe("filter", () => {
@@ -1529,6 +1556,14 @@ describe("union", () => {
             order(collect({ 9: "z" }).union(new JsonableOutOfOrder())),
         ).toStrictEqual({ keys: [9, 2, 0], values: ["z", "c", "a"] });
     });
+
+    it("reads a Jsonable's JSON once", () => {
+        const operand = new CountingJsonable();
+        collect({ 9: "z" }).union(operand);
+
+        // JS-only: the port decodes an operand in more than one helper, where Laravel has getArrayableItems() alone
+        expect(operand.calls).toBe(1);
+    });
 });
 
 describe("merge", () => {
@@ -1687,6 +1722,14 @@ describe("zip", () => {
             [1, "c"],
             [2, "a"],
         ]);
+    });
+
+    it("reads a Jsonable's JSON once", () => {
+        const operand = new CountingJsonable();
+        collect([1, 2]).zip(operand);
+
+        // JS-only: the port decodes an operand in more than one helper, where Laravel has getArrayableItems() alone
+        expect(operand.calls).toBe(1);
     });
 });
 
@@ -2885,6 +2928,23 @@ describe("fromJson", () => {
 
         // JS-only: PHP has one array type, where a Map in place of a plain object could surprise a constructor
         expect(received).toStrictEqual([{ 0: "a", 2: "c" }]);
+    });
+
+    it("keeps later writes out of an argument that a subclass's constructor kept", () => {
+        const received: unknown[] = [];
+
+        class Keeping extends Collection<unknown, PropertyKey> {
+            constructor(items?: Record<PropertyKey, unknown>) {
+                super(items);
+                received.push(items);
+            }
+        }
+
+        const collection = Keeping.fromJson('{"a":1}').put("b", 2);
+
+        // JS-only: PHP copies an array that is written to, so only a shared JavaScript object could show the write
+        expect(received[0]).toStrictEqual({ a: 1 });
+        expect(collection.all()).toStrictEqual({ a: 1, b: 2 });
     });
 });
 

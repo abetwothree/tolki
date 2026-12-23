@@ -6011,13 +6011,11 @@ export class Collection<
         _flags: number = 0,
         ...args: unknown[]
     ): Collection<TJsonValue, TJsonKey, CollectionShape> {
-        const items = decodeJsonItems(json);
-
         return new (this as CollectionClass<
             TJsonValue,
             TJsonKey,
             CollectionShape
-        >)(isObject(items) ? handOver(items) : items, ...args);
+        >)(decodeJsonItems(json), ...args);
     }
 
     /**
@@ -8836,9 +8834,17 @@ function isArrayIndex(key: PropertyKey): key is number {
  * @returns True when the first key the record lists is an array index
  */
 function listsIndexFirst(record: object): boolean {
-    const [first] = Object.keys(record);
+    // Quicker than Object.keys() for a small record, though it goes on to inherited keys after the record's own.
+    for (const first in record) {
+        return (
+            first >= "0" &&
+            first < ":" &&
+            Object.hasOwn(record, first) &&
+            isArrayIndex(phpArrayKey(first))
+        );
+    }
 
-    return !isUndefined(first) && isArrayIndex(phpArrayKey(first));
+    return false;
 }
 
 /**
@@ -9229,7 +9235,7 @@ function decodeJsonItems(json: string): unknown {
     const decoded = decodeJson(json);
 
     // A plain object only moves an array index, and then lists it first.
-    if (!isPlainObject(decoded) || !listsIndexFirst(decoded)) {
+    if (!isObject(decoded) || !listsIndexFirst(decoded)) {
         return decoded;
     }
 
@@ -9293,12 +9299,13 @@ function topLevelKeys(json: string): string[] {
  */
 function readJsonable(items: unknown): unknown {
     // A plain object models a PHP array, whose members are data; toArray() and an iterator come before toJson().
+    // Few values have a toJson(), so that is tested early; the cast keeps TypeScript from ruling every object out.
     if (
-        !isPlainObject(items) &&
         isObject(items) &&
+        isFunction(items["toJson"]) &&
+        !isPlainObject(items as unknown) &&
         !toArrayable(items) &&
-        !isIterable(items) &&
-        isFunction(items["toJson"])
+        !isIterable(items)
     ) {
         return decodeJsonItems(String(items["toJson"]()));
     }
