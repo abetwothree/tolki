@@ -59,6 +59,22 @@ describe("obj keying type tests", () => {
             ).toEqualTypeOf<Record<number | "", Row>>();
         });
 
+        it("takes a callback that returns a Stringable or a boolean", () => {
+            expectTypeOf(
+                Obj.keyBy(rowsById, (row) => ({ toString: () => row.name })),
+            ).toEqualTypeOf<Record<string | number, Row>>();
+            expectTypeOf(
+                Obj.keyBy(rowsById, (row) => row.id > 1),
+            ).toEqualTypeOf<Record<0 | 1, Row>>();
+            // The control: a number stays a numeric key.
+            expectTypeOf(Obj.keyBy(rowsById, (row) => row.id)).toEqualTypeOf<
+                Record<number, Row>
+            >();
+            expectTypeOf(
+                Obj.keyBy(rowsById, (row) => row.id),
+            ).not.toEqualTypeOf<Record<string | number, Row>>();
+        });
+
         it("types the callback's row and key", () => {
             Obj.keyBy(rowsById, (row, key) => {
                 expectTypeOf(row).toEqualTypeOf<Row>();

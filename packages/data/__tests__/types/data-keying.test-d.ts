@@ -90,6 +90,35 @@ describe("data keying type tests", () => {
         });
     });
 
+    describe("dataKeyBy with a Stringable or boolean callback", () => {
+        it("takes it over a list and a record", () => {
+            const label = (row: Row) => ({ toString: () => row.name });
+            const flag = (row: Row) => row.id > 1;
+
+            expectTypeOf(Data.dataKeyBy(rowList, label)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            expectTypeOf(Data.dataKeyBy(rowsById, label)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            expectTypeOf(Data.dataKeyBy(rowList, flag)).toEqualTypeOf<
+                Record<0 | 1, Row>
+            >();
+            expectTypeOf(Data.dataKeyBy(rowsById, flag)).toEqualTypeOf<
+                Record<0 | 1, Row>
+            >();
+        });
+
+        it("keeps a numeric key for a callback that returns a number", () => {
+            expectTypeOf(
+                Data.dataKeyBy(rowList, (row) => row.id),
+            ).toEqualTypeOf<Record<number, Row>>();
+            expectTypeOf(
+                Data.dataKeyBy(rowList, (row) => row.id),
+            ).not.toEqualTypeOf<Record<string | number, Row>>();
+        });
+    });
+
     describe("dataPrependKeysWith", () => {
         it("matches arr.prependKeysWith for a list", () => {
             expectTypeOf(

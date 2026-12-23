@@ -2845,7 +2845,7 @@ export function join(
 export function keyBy<
     TValue,
     TKey,
-    R extends PropertyKey | boolean | null | undefined,
+    R extends PropertyKey | boolean | object | null | undefined,
 >(
     data: ReadonlyMap<TKey, TValue>,
     keyBy: (item: TValue, key: MapArrayKey<TKey>) => R,
@@ -2853,19 +2853,22 @@ export function keyBy<
 export function keyBy<
     TValue,
     TKey,
-    R extends PropertyKey | boolean | null | undefined = never,
+    R extends PropertyKey | boolean | object | null | undefined = never,
     P extends PathKey | readonly PathKey[] = never,
 >(
     data: ReadonlyMap<TKey, TValue>,
     keyBy: P | ((item: TValue, key: MapArrayKey<TKey>) => R),
 ): KeyByResult<TValue, R | KeyByPath<TValue, P>>;
-export function keyBy<TMap, R extends PropertyKey | boolean | null | undefined>(
+export function keyBy<
+    TMap,
+    R extends PropertyKey | boolean | object | null | undefined,
+>(
     data: MapData<TMap>,
     keyBy: (item: MapEntryValue<TMap>, key: MapEntryKey<TMap>) => R,
 ): KeyByResult<MapEntryValue<TMap>, R>;
 export function keyBy<
     TMap,
-    R extends PropertyKey | boolean | null | undefined = never,
+    R extends PropertyKey | boolean | object | null | undefined = never,
     P extends PathKey | readonly PathKey[] = never,
 >(
     data: MapData<TMap>,
@@ -2879,7 +2882,7 @@ export function keyBy(
         | ((
               item: unknown,
               key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+          ) => PropertyKey | boolean | object | null | undefined),
 ): Record<string, never>;
 export function keyBy(
     data: NonObjectItems,
@@ -2889,20 +2892,20 @@ export function keyBy(
         | ((
               item: unknown,
               key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+          ) => PropertyKey | boolean | object | null | undefined),
 ): Record<string, unknown>;
 // The runtime keeps a symbol the callback returns, or a path reaches, as a key, and casts a bool or float key the
 // way PHP does.
 export function keyBy<
     T extends object,
-    R extends PropertyKey | boolean | null | undefined,
+    R extends PropertyKey | boolean | object | null | undefined,
 >(
     data: T,
     keyBy: (item: BareObjectValue<T>, key: BareObjectKey<T>) => R,
 ): KeyByResult<BareObjectValue<T>, R>;
 export function keyBy<
     T extends object,
-    R extends PropertyKey | boolean | null | undefined = never,
+    R extends PropertyKey | boolean | object | null | undefined = never,
     P extends PathKey | readonly PathKey[] = never,
 >(
     data: T,
@@ -2916,7 +2919,7 @@ export function keyBy(
         | ((
               item: unknown,
               key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+          ) => PropertyKey | boolean | object | null | undefined),
 ): Record<string, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
 export function keyBy<TValue extends Record<PropertyKey, unknown>>(
@@ -2927,7 +2930,7 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
         | ((
               item: TValue,
               key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+          ) => PropertyKey | boolean | object | null | undefined),
 ): Record<PropertyKey, TValue> {
     if (!accessible(data)) {
         return {};

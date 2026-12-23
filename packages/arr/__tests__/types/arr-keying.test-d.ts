@@ -53,6 +53,24 @@ describe("arr keying type tests", () => {
             >();
         });
 
+        it("takes a callback that returns a Stringable or a boolean", () => {
+            expectTypeOf(
+                Arr.keyBy(users, (item) => ({ toString: () => item.name })),
+            ).toEqualTypeOf<
+                Record<string | number, { id: number; name: string }>
+            >();
+            expectTypeOf(Arr.keyBy(users, (item) => item.id > 1)).toEqualTypeOf<
+                Record<0 | 1, { id: number; name: string }>
+            >();
+            // The control: a number stays a numeric key.
+            expectTypeOf(Arr.keyBy(users, (item) => item.id)).toEqualTypeOf<
+                Record<number, { id: number; name: string }>
+            >();
+            expectTypeOf(Arr.keyBy(users, (item) => item.id)).not.toEqualTypeOf<
+                Record<string | number, { id: number; name: string }>
+            >();
+        });
+
         it("takes a field or a callback held in one value", () => {
             const keyer = "id" as "id" | ((item: { id: number }) => string);
 

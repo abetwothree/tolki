@@ -2269,14 +2269,14 @@ export function join<TValue>(
 // falls back to the whole `string`.
 export function keyBy<
     TValue extends object,
-    R extends string | number | null | undefined,
+    R extends string | number | boolean | object | null | undefined,
 >(
     data: ArrayItems<TValue>,
     keyBy: (item: TValue, key: number) => R,
 ): Record<MapArrayKey<R>, TValue>;
 export function keyBy<
     TValue extends object,
-    R extends string | number | null | undefined = never,
+    R extends string | number | boolean | object | null | undefined = never,
     P extends string = never,
 >(
     data: ArrayItems<TValue>,
@@ -2293,7 +2293,10 @@ export function keyBy<TValue extends object>(
     keyBy:
         | string
         | readonly PathKey[]
-        | ((item: TValue, key: number) => string | number | null | undefined),
+        | ((
+              item: TValue,
+              key: number,
+          ) => string | number | boolean | object | null | undefined),
 ): Record<string, unknown>;
 // Implementation
 /* @__NO_SIDE_EFFECTS__ */
@@ -2302,7 +2305,10 @@ export function keyBy<TValue extends object>(
     keyBy:
         | string
         | readonly PathKey[]
-        | ((item: TValue, key: number) => string | number | null | undefined),
+        | ((
+              item: TValue,
+              key: number,
+          ) => string | number | boolean | object | null | undefined),
 ): Record<string, TValue> {
     if (!accessible(data)) {
         return {};
