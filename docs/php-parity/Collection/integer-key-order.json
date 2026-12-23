@@ -5008,6 +5008,384 @@
             }
         },
         {
+            "label": "toJson-collection-in-list",
+            "php": "json_encode([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
+            "value": "[{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}]"
+        },
+        {
+            "label": "toJson-collection-in-item",
+            "php": "new Collection([['a' => new Collection([2 => 'c', 0 => 'a', 1 => 'b'])]])->toJson()",
+            "value": "[{\"a\":{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}}]"
+        },
+        {
+            "label": "toJson-special-keys",
+            "php": "new Collection([4294967295 => 'b', -1 => 'n', '01' => 'z', 2 => 'c', '-0' => 'm', '' => 'e', '__proto__' => 'p', 0 => 'a'])->toJson()",
+            "value": "{\"4294967295\":\"b\",\"-1\":\"n\",\"01\":\"z\",\"2\":\"c\",\"-0\":\"m\",\"\":\"e\",\"__proto__\":\"p\",\"0\":\"a\"}"
+        },
+        {
+            "label": "fromJson-special-keys",
+            "php": "Collection::fromJson('{\"4294967295\":\"b\",\"-1\":\"n\",\"01\":\"z\",\"2\":\"c\",\"-0\":\"m\",\"\":\"e\",\"__proto__\":\"p\",\"0\":\"a\"}')",
+            "value": {
+                "all": {
+                    "4294967295": "b",
+                    "-1": "n",
+                    "01": "z",
+                    "2": "c",
+                    "-0": "m",
+                    "": "e",
+                    "__proto__": "p",
+                    "0": "a"
+                },
+                "values": [
+                    "b",
+                    "n",
+                    "z",
+                    "c",
+                    "m",
+                    "e",
+                    "p",
+                    "a"
+                ],
+                "keys": [
+                    4294967295,
+                    -1,
+                    "01",
+                    2,
+                    "-0",
+                    "",
+                    "__proto__",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "fromJson-punctuation-keys",
+            "php": "Collection::fromJson('{\"2\":\"c\",\"{\":\"d\",\"}\":\"e\",\"x]\":\"f\",\"y:z\":\"g\",\"p,q\":\"h\",\"0\":\"a\"}')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "{": "d",
+                    "}": "e",
+                    "x]": "f",
+                    "y:z": "g",
+                    "p,q": "h",
+                    "0": "a"
+                },
+                "values": [
+                    "c",
+                    "d",
+                    "e",
+                    "f",
+                    "g",
+                    "h",
+                    "a"
+                ],
+                "keys": [
+                    2,
+                    "{",
+                    "}",
+                    "x]",
+                    "y:z",
+                    "p,q",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "fromJson-backslashes",
+            "php": "Collection::fromJson('{\"2\":\"c\\\\\\\\\",\"k\\\\\\\\\":\"\\\\\"\",\"0\":\"\\\\\\\\\\\\\"\\\\\\\\\"}')",
+            "value": {
+                "all": {
+                    "2": "c\\",
+                    "k\\": "\"",
+                    "0": "\\\"\\"
+                },
+                "values": [
+                    "c\\",
+                    "\"",
+                    "\\\"\\"
+                ],
+                "keys": [
+                    2,
+                    "k\\",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "fromJson-spaces",
+            "php": "Collection::fromJson('\n{ \"2\" : \"c\" ,\r\n\t\"0\"\t:\n\"a : b\" }\n')",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a : b"
+                },
+                "values": [
+                    "c",
+                    "a : b"
+                ],
+                "keys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "fromJson-nested-keys",
+            "php": "Collection::fromJson('{\"2\":[{\"7\":\"x\"},\"8\"],\"0\":{\"9\":{\"6\":\"y\"}},\"1\":[]}')",
+            "value": {
+                "all": {
+                    "2": [
+                        {
+                            "7": "x"
+                        },
+                        "8"
+                    ],
+                    "0": {
+                        "9": {
+                            "6": "y"
+                        }
+                    },
+                    "1": []
+                },
+                "values": [
+                    [
+                        {
+                            "7": "x"
+                        },
+                        "8"
+                    ],
+                    {
+                        "9": {
+                            "6": "y"
+                        }
+                    },
+                    []
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "fromJson-ascending-keys",
+            "php": "Collection::fromJson('{\"0\":\"a\",\"2\":\"c\",\"x\":\"d\"}')",
+            "value": {
+                "all": {
+                    "0": "a",
+                    "2": "c",
+                    "x": "d"
+                },
+                "values": [
+                    "a",
+                    "c",
+                    "d"
+                ],
+                "keys": [
+                    0,
+                    2,
+                    "x"
+                ]
+            }
+        },
+        {
+            "label": "jsonable-combine",
+            "php": "new Collection(['x', 'y'])->combine(new Gh209Jsonable)",
+            "value": {
+                "all": {
+                    "x": "c",
+                    "y": "a"
+                },
+                "values": [
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    "x",
+                    "y"
+                ]
+            }
+        },
+        {
+            "label": "jsonable-zip",
+            "php": "new Collection([1, 2])->zip(new Gh209Jsonable)->toArray()",
+            "value": [
+                [
+                    1,
+                    "c"
+                ],
+                [
+                    2,
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "jsonable-crossJoin",
+            "php": "new Collection(['x'])->crossJoin(new Gh209Jsonable)->all()",
+            "value": [
+                [
+                    "x",
+                    "c"
+                ],
+                [
+                    "x",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "jsonable-whereBetween",
+            "php": "new Collection([['v' => 'a'], ['v' => 'b'], ['v' => 'c']])->whereBetween('v', new Gh209Jsonable)->values()->all()",
+            "value": []
+        },
+        {
+            "label": "jsonable-whereNotBetween",
+            "php": "new Collection([['v' => 'a'], ['v' => 'b'], ['v' => 'c']])->whereNotBetween('v', new Gh209Jsonable)->values()->all()",
+            "value": [
+                {
+                    "v": "a"
+                },
+                {
+                    "v": "b"
+                },
+                {
+                    "v": "c"
+                }
+            ]
+        },
+        {
+            "label": "jsonable-union",
+            "php": "new Collection([9 => 'z'])->union(new Gh209Jsonable)",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "2": "c",
+                    "0": "a"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    9,
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "jsonable-merge",
+            "php": "new Collection(['x' => 'z'])->merge(new Gh209Jsonable)",
+            "value": {
+                "all": {
+                    "x": "z",
+                    "0": "c",
+                    "1": "a"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    "x",
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "jsonable-mergeRecursive",
+            "php": "new Collection(['x' => 'z'])->mergeRecursive(new Gh209Jsonable)",
+            "value": {
+                "all": {
+                    "x": "z",
+                    "0": "c",
+                    "1": "a"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    "x",
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "jsonable-replace",
+            "php": "new Collection([9 => 'z'])->replace(new Gh209Jsonable)",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "2": "c",
+                    "0": "a"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    9,
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "jsonable-replaceRecursive",
+            "php": "new Collection([9 => 'z'])->replaceRecursive(new Gh209Jsonable)",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "2": "c",
+                    "0": "a"
+                },
+                "values": [
+                    "z",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    9,
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "jsonable-splice",
+            "php": "$c = new Collection(['x', 'y']); $c->splice(1, 0, new Gh209Jsonable); $c",
+            "value": {
+                "all": [
+                    "x",
+                    "c",
+                    "a",
+                    "y"
+                ],
+                "values": [
+                    "x",
+                    "c",
+                    "a",
+                    "y"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2,
+                    3
+                ]
+            }
+        },
+        {
             "label": "keys-negative",
             "php": "new Collection([2 => 'c', -1 => 'n', 0 => 'a'])",
             "value": {

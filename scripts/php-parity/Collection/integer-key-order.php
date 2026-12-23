@@ -771,6 +771,84 @@ probe('jsonable-items', 'new Collection([new Gh209Jsonable])->toJson()', fn () =
 )->toJson());
 probe('jsonable-operand', 'new Collection(new Gh209Jsonable)', fn () => d8Views(new Collection(new Gh209Jsonable)));
 
+// A collection keeps its order wherever json_encode() meets it.
+probe('toJson-collection-in-list', "json_encode([{$base}])", fn () => json_encode([$c()]));
+probe('toJson-collection-in-item', "new Collection([['a' => {$base}]])->toJson()", fn () => (
+    new Collection([['a' => $c()]])
+)->toJson());
+
+// Keys a JavaScript object treats differently from a PHP array, in JSON.
+$odd = "[4294967295 => 'b', -1 => 'n', '01' => 'z', 2 => 'c', '-0' => 'm', '' => 'e', '__proto__' => 'p', 0 => 'a']";
+probe('toJson-special-keys', "new Collection({$odd})->toJson()", fn () => (new Collection([
+    4294967295 => 'b', -1 => 'n', '01' => 'z', 2 => 'c', '-0' => 'm', '' => 'e', '__proto__' => 'p', 0 => 'a',
+]))->toJson());
+
+// JSON text whose strings, spaces and nested values could be taken for keys.
+$texts = [
+    'fromJson-special-keys' => '{"4294967295":"b","-1":"n","01":"z","2":"c","-0":"m","":"e","__proto__":"p","0":"a"}',
+    'fromJson-punctuation-keys' => '{"2":"c","{":"d","}":"e","x]":"f","y:z":"g","p,q":"h","0":"a"}',
+    'fromJson-backslashes' => '{"2":"c\\\\","k\\\\":"\"","0":"\\\\\"\\\\"}',
+    'fromJson-spaces' => "\n{ \"2\" : \"c\" ,\r\n\t\"0\"\t:\n\"a : b\" }\n",
+    'fromJson-nested-keys' => '{"2":[{"7":"x"},"8"],"0":{"9":{"6":"y"}},"1":[]}',
+    'fromJson-ascending-keys' => '{"0":"a","2":"c","x":"d"}',
+];
+
+foreach ($texts as $label => $json) {
+    $quoted = var_export($json, true);
+    probe($label, "Collection::fromJson({$quoted})", fn () => d8Views(Collection::fromJson($json)));
+}
+
+// Every method that reads its argument through getArrayableItems(), given a Jsonable that lists "c" before "a".
+$letters = "new Collection([['v' => 'a'], ['v' => 'b'], ['v' => 'c']])";
+$l = fn () => new Collection([['v' => 'a'], ['v' => 'b'], ['v' => 'c']]);
+$jsonable = [
+    'combine' => ["new Collection(['x', 'y'])->combine(new Gh209Jsonable)", fn () => d8Views(
+        (new Collection(['x', 'y']))->combine(new Gh209Jsonable),
+    )],
+    'zip' => ['new Collection([1, 2])->zip(new Gh209Jsonable)->toArray()', fn () => (
+        new Collection([1, 2])
+    )->zip(new Gh209Jsonable)->toArray()],
+    'crossJoin' => ["new Collection(['x'])->crossJoin(new Gh209Jsonable)->all()", fn () => (
+        new Collection(['x'])
+    )->crossJoin(new Gh209Jsonable)->all()],
+    'whereBetween' => [
+        "{$letters}->whereBetween('v', new Gh209Jsonable)->values()->all()",
+        fn () => $l()->whereBetween('v', new Gh209Jsonable)->values()->all(),
+    ],
+    'whereNotBetween' => [
+        "{$letters}->whereNotBetween('v', new Gh209Jsonable)->values()->all()",
+        fn () => $l()->whereNotBetween('v', new Gh209Jsonable)->values()->all(),
+    ],
+    'union' => ["new Collection([9 => 'z'])->union(new Gh209Jsonable)", fn () => d8Views(
+        (new Collection([9 => 'z']))->union(new Gh209Jsonable),
+    )],
+    'merge' => ["new Collection(['x' => 'z'])->merge(new Gh209Jsonable)", fn () => d8Views(
+        (new Collection(['x' => 'z']))->merge(new Gh209Jsonable),
+    )],
+    'mergeRecursive' => ["new Collection(['x' => 'z'])->mergeRecursive(new Gh209Jsonable)", fn () => d8Views(
+        (new Collection(['x' => 'z']))->mergeRecursive(new Gh209Jsonable),
+    )],
+    'replace' => ["new Collection([9 => 'z'])->replace(new Gh209Jsonable)", fn () => d8Views(
+        (new Collection([9 => 'z']))->replace(new Gh209Jsonable),
+    )],
+    'replaceRecursive' => ["new Collection([9 => 'z'])->replaceRecursive(new Gh209Jsonable)", fn () => d8Views(
+        (new Collection([9 => 'z']))->replaceRecursive(new Gh209Jsonable),
+    )],
+    'splice' => [
+        "\$c = new Collection(['x', 'y']); \$c->splice(1, 0, new Gh209Jsonable); \$c",
+        function () {
+            $items = new Collection(['x', 'y']);
+            $items->splice(1, 0, new Gh209Jsonable);
+
+            return d8Views($items);
+        },
+    ],
+];
+
+foreach ($jsonable as $method => [$expression, $run]) {
+    probe("jsonable-{$method}", $expression, $run);
+}
+
 // Keys a JavaScript object treats differently from a PHP array.
 probe('keys-negative', "new Collection([2 => 'c', -1 => 'n', 0 => 'a'])", fn () => d8Views(
     new Collection([2 => 'c', -1 => 'n', 0 => 'a']),
