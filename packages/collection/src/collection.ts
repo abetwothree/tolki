@@ -7349,6 +7349,8 @@ export class Collection<
      *
      * @param args - The key, then the operator or the value, then the value
      * @returns A callback that checks if an item matches them
+     * @throws InvalidArgumentException from the returned callback, when `{first}` or `{last}` meets a scalar, or a null
+     * that is no instance's field
      */
     protected operatorForWhereArgs(
         args: readonly unknown[],
@@ -7446,6 +7448,7 @@ export class Collection<
      * @param args - A lone filter, or the key, then the operator or the value, then the value
      * @returns The items that pass the filter, or this collection itself when the filter equals null
      * @throws TypeError for a filter that is neither callable nor equal to null, as filter()'s `?callable` rejects it
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     protected filterUnlessNull(
         args: readonly unknown[],
