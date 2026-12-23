@@ -518,6 +518,7 @@ export function dataCollapse(data: unknown): unknown {
 
 - Path helpers for working with paths in objects and arrays
 - Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)`; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
+- Read the items of a collection held inside other data with `enumerableItems(value)`, which keeps their stored order; `all()` loses it for integer keys
 - use `@tolki/types` for type definitions
 
 ### @tolki/str

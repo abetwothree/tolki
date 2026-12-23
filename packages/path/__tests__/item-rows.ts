@@ -23,6 +23,19 @@ export class ItemsTarget {
 }
 
 /**
+ * An ItemsTarget that keeps the order of its entries, as a Collection does when `all()` cannot.
+ */
+export class OrderedItemsTarget extends ItemsTarget {
+    constructor(private readonly entries: [number | string, unknown][]) {
+        super(Object.fromEntries(entries));
+    }
+
+    entriesInOrder(): [number | string, unknown][] {
+        return this.entries;
+    }
+}
+
+/**
  * An ArrayAccess that is not Enumerable, whose `offsetExists` is PHP's isset.
  */
 export class AccessTarget {

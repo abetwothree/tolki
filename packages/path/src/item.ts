@@ -309,10 +309,7 @@ function readEach(
  */
 function expandedValues(target: unknown): unknown[] | null {
     if (isEnumerable(target)) {
-        const items = target.all();
-        const entries = storedEntries(target, items);
-
-        return entries?.map(([, value]) => value) ?? expandedValues(items);
+        return expandedValues(enumerableItems(target));
     }
 
     // A Map stands in for a PHP array, so it gives one value for each key PHP would store.
@@ -325,6 +322,29 @@ function expandedValues(target: unknown): unknown[] | null {
     }
 
     return isIterable(target) ? Array.from(target) : null;
+}
+
+/**
+ * Get the items of a collection held inside other data, in their stored order.
+ *
+ * @param value - The value to read; anything but an Enumerable is its own items
+ * @returns What `all()` gives, or a Map in stored order when `all()` gives a plain object with an array index for a key
+ *
+ * @example
+ * enumerableItems(collect(["a"])); -> ["a"]
+ * enumerableItems(collect(new Map([[1, "b"], [0, "a"]]))); -> Map { "1" => "b", "0" => "a" }
+ * enumerableItems({ x: 1 }); -> { x: 1 }
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function enumerableItems(value: unknown): unknown {
+    if (!isEnumerable(value)) {
+        return value;
+    }
+
+    const items = value.all();
+    const entries = storedEntries(value, items);
+
+    return isNull(entries) ? items : new Map(entries);
 }
 
 /**
@@ -439,10 +459,7 @@ function segmentKey(target: unknown, segment: unknown): unknown {
  */
 function storedKeys(target: unknown): string[] {
     if (isEnumerable(target)) {
-        const items = target.all();
-        const entries = storedEntries(target, items);
-
-        return entries?.map(([key]) => key) ?? storedKeys(items);
+        return storedKeys(enumerableItems(target));
     }
 
     // A plain object would list integer keys in ascending order; PHP keeps the order they were stored in.
