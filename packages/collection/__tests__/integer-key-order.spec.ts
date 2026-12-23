@@ -926,6 +926,24 @@ describe("push", () => {
         expect(heard).toContainEqual(after);
         expect([before, after]).toEqual(expect.arrayContaining(heard));
     });
+
+    it("keeps an item that a listener appends between two of its writes", () => {
+        const collection = collect<Record<string | number, string>>({ k: "x" });
+        let heard = false;
+        const watched = watch(collection, () => {
+            if (!heard) {
+                heard = true;
+                watched.push("L");
+            }
+        });
+        watched.push("a", "b");
+
+        // JS-only: a reactive proxy runs a listener between the writes, which PHP's array has no way to do.
+        expect(order(collection)).toStrictEqual({
+            keys: ["k", 0, 1, 2],
+            values: ["x", "a", "L", "b"],
+        });
+    });
 });
 
 describe("offsetSet", () => {

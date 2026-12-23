@@ -8354,9 +8354,9 @@ export class Collection<
             return;
         }
 
-        const keys = Object.keys(this.items).map(
-            (own) => phpArrayKey(own) as TKey,
-        );
+        const ownKeys = () =>
+            Object.keys(this.items).map((own) => phpArrayKey(own) as TKey);
+        const keys = ownKeys();
 
         if (this.keyOrder) {
             // A key written through all() is missing from the stored order; a key already in it keeps its place.
@@ -8368,6 +8368,11 @@ export class Collection<
         let key = nextIntegerKey(keys);
 
         for (const value of values) {
+            // A listener that heard the last write may have appended under this key; `key++` alone stops past 2^53.
+            if (Object.hasOwn(this.items, phpArrayKey(key))) {
+                key = nextIntegerKey(ownKeys());
+            }
+
             this.writeItem(phpArrayKey(key++), value);
         }
     }
