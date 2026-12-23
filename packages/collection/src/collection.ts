@@ -1539,10 +1539,10 @@ export class Collection<
         items: TOperand,
     ): Collection<TValue, TKey, Removed<TShape>>;
     diff(items: Operand): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(
-                dataDiff(this.orderedItems(), this.getRawItems(items)),
-            ),
+            this.inKeyOrder(dataDiff(held, this.getRawItems(items)), held),
         );
     }
 
@@ -1571,10 +1571,12 @@ export class Collection<
         items: TOperand,
         callback: (a: TValue, b: OperandValue<TOperand>) => boolean | number,
     ): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
             this.inKeyOrder(
                 dataDiffUsing(
-                    this.orderedItems(),
+                    held,
                     this.getRawItems(items),
                     // The items are a union, so the call lands on obj's widest row, whose
                     // comparator takes `unknown` and rejects a typed callback (contravariance).
@@ -1583,6 +1585,7 @@ export class Collection<
                         b: unknown,
                     ) => boolean,
                 ),
+                held,
             ),
         );
     }
@@ -1610,10 +1613,10 @@ export class Collection<
         items: TOperand,
     ): Collection<TValue, TKey, Removed<TShape>>;
     diffAssoc(items: Operand): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(
-                dataDiffAssoc(this.orderedItems(), this.getRawItems(items)),
-            ),
+            this.inKeyOrder(dataDiffAssoc(held, this.getRawItems(items)), held),
         );
     }
 
@@ -1644,10 +1647,12 @@ export class Collection<
         items: Operand,
         callback: (keyA: TKey, keyB: TKey) => boolean | number,
     ): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
             this.inKeyOrder(
                 dataDiffAssocUsing(
-                    this.orderedItems(),
+                    held,
                     this.getRawItems(items),
                     // The items are a union, so the call lands on obj's widest row, whose
                     // comparator takes a bare key and rejects a typed callback (contravariance).
@@ -1656,6 +1661,7 @@ export class Collection<
                         keyB: string | number,
                     ) => boolean,
                 ),
+                held,
             ),
         );
     }
@@ -1679,10 +1685,10 @@ export class Collection<
         items: TOperand,
     ): Collection<TValue, TKey, Removed<TShape>>;
     diffKeys(items: Operand): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(
-                dataDiffKeys(this.orderedItems(), this.getRawItems(items)),
-            ),
+            this.inKeyOrder(dataDiffKeys(held, this.getRawItems(items)), held),
         );
     }
 
@@ -1712,10 +1718,12 @@ export class Collection<
         items: Operand,
         callback: (keyA: TKey, keyB: TKey) => boolean | number,
     ): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
             this.inKeyOrder(
                 dataDiffKeysUsing(
-                    this.orderedItems(),
+                    held,
                     this.getRawItems(items),
                     // The items are a union, so the call lands on obj's widest row, whose
                     // comparator takes a bare key and rejects a typed callback (contravariance).
@@ -1724,6 +1732,7 @@ export class Collection<
                         keyB: string | number,
                     ) => boolean,
                 ),
+                held,
             ),
         );
     }
@@ -1894,13 +1903,19 @@ export class Collection<
 
         if (isNull(keysToExcept)) {
             return this.sameInstance(
-                this.inKeyOrder(this.castToItems(this.items)),
+                this.inKeyOrder(
+                    this.castToItems(this.items),
+                    this.orderedItems(),
+                ),
             );
         }
 
         return this.sameInstance(
             // A stored order lists no symbol key, so the items themselves are read.
-            this.inKeyOrder(dataExcept(this.items, keysToExcept)),
+            this.inKeyOrder(
+                dataExcept(this.items, keysToExcept),
+                this.orderedItems(),
+            ),
         );
     }
 
@@ -2598,10 +2613,10 @@ export class Collection<
             return this.sameInstance(handOver(isArray(this.items) ? [] : {}));
         }
 
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(
-                dataIntersect(this.orderedItems(), this.getRawItems(items)),
-            ),
+            this.inKeyOrder(dataIntersect(held, this.getRawItems(items)), held),
         );
     }
 
@@ -2634,10 +2649,12 @@ export class Collection<
             return this.sameInstance(handOver(isArray(this.items) ? [] : {}));
         }
 
+        const held = this.orderedItems();
+
         return this.sameInstance(
             this.inKeyOrder(
                 dataIntersectUsing(
-                    this.orderedItems(),
+                    held,
                     this.getRawItems(items),
                     // The items are a union, so the call lands on obj's widest row, whose
                     // comparator takes `unknown` and rejects a typed callback (contravariance).
@@ -2646,6 +2663,7 @@ export class Collection<
                         b: unknown,
                     ) => boolean,
                 ),
+                held,
             ),
         );
     }
@@ -2674,12 +2692,12 @@ export class Collection<
             return this.sameInstance(handOver(isArray(this.items) ? [] : {}));
         }
 
+        const held = this.orderedItems();
+
         return this.sameInstance(
             this.inKeyOrder(
-                dataIntersectAssoc(
-                    this.orderedItems(),
-                    this.getRawItems(items),
-                ),
+                dataIntersectAssoc(held, this.getRawItems(items)),
+                held,
             ),
         );
     }
@@ -2714,10 +2732,12 @@ export class Collection<
             return this.sameInstance(handOver(isArray(this.items) ? [] : {}));
         }
 
+        const held = this.orderedItems();
+
         return this.sameInstance(
             this.inKeyOrder(
                 dataIntersectAssocUsing(
-                    this.orderedItems(),
+                    held,
                     this.getRawItems(items),
                     // The items are a union, so the call lands on obj's widest row, whose
                     // comparator takes a bare key and rejects a typed callback (contravariance).
@@ -2726,6 +2746,7 @@ export class Collection<
                         keyB: string | number,
                     ) => boolean,
                 ),
+                held,
             ),
         );
     }
@@ -2752,12 +2773,13 @@ export class Collection<
         if (isNull(items)) {
             return this.sameInstance(handOver(isArray(this.items) ? [] : {}));
         }
+
+        const held = this.orderedItems();
+
         return this.sameInstance(
             this.inKeyOrder(
-                dataIntersectByKeys(
-                    this.orderedItems(),
-                    this.getRawItems(items),
-                ),
+                dataIntersectByKeys(held, this.getRawItems(items)),
+                held,
             ),
         );
     }
@@ -3376,11 +3398,13 @@ export class Collection<
         KeptKeysShape<TShape, TOperand>
     >;
     union(items: Operand): unknown {
+        const held = this.orderedItems();
         const operand = this.operandEntries(items);
 
         return this.newInstance(
-            this.inKeyOrder(
-                dataUnion(this.orderedItems(), new Map(operand)),
+            this.inMergedOrder(
+                dataUnion(held, new Map(operand)),
+                held,
                 operand,
             ),
         );
@@ -3469,13 +3493,19 @@ export class Collection<
 
         if (isNull(keysToKeep)) {
             return this.sameInstance(
-                this.inKeyOrder(this.castToItems(this.items)),
+                this.inKeyOrder(
+                    this.castToItems(this.items),
+                    this.orderedItems(),
+                ),
             );
         }
 
         return this.sameInstance(
             // A stored order lists no symbol key, so the items themselves are read.
-            this.inKeyOrder(dataOnly(this.items, keysToKeep)),
+            this.inKeyOrder(
+                dataOnly(this.items, keysToKeep),
+                this.orderedItems(),
+            ),
         );
     }
 
@@ -3513,12 +3543,17 @@ export class Collection<
 
         if (isNull(keysToSelect)) {
             return this.sameInstance(
-                this.inKeyOrder(this.castToItems(this.items)),
+                this.inKeyOrder(
+                    this.castToItems(this.items),
+                    this.orderedItems(),
+                ),
             );
         }
 
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(dataSelect(this.orderedItems(), keysToSelect)),
+            this.inKeyOrder(dataSelect(held, keysToSelect), held),
         );
     }
 
@@ -3973,11 +4008,13 @@ export class Collection<
         KeptKeysShape<TShape, TOperand>
     >;
     replace(items: Operand): unknown {
+        const held = this.orderedItems();
         const operand = this.operandEntries(items);
 
         return this.newInstance(
-            this.inKeyOrder(
-                dataReplace(this.orderedItems(), new Map(operand)),
+            this.inMergedOrder(
+                dataReplace(held, new Map(operand)),
+                held,
                 operand,
             ),
         );
@@ -4007,11 +4044,13 @@ export class Collection<
         KeptKeysShape<TShape, TOperand>
     >;
     replaceRecursive(items: Operand): unknown {
+        const held = this.orderedItems();
         const operand = this.operandEntries(items);
 
         return this.newInstance(
-            this.inKeyOrder(
-                dataReplaceRecursive(this.orderedItems(), new Map(operand)),
+            this.inMergedOrder(
+                dataReplaceRecursive(held, new Map(operand)),
+                held,
                 operand,
             ),
         );
@@ -4293,8 +4332,10 @@ export class Collection<
     skipUntil(
         value: TValue | ((value: TValue, key: TKey) => unknown),
     ): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(dataSkipUntil(this.orderedItems(), value)),
+            this.inKeyOrder(dataSkipUntil(held, value), held),
         );
     }
 
@@ -4320,8 +4361,10 @@ export class Collection<
     skipWhile(
         value: TValue | ((value: TValue, key: TKey) => unknown),
     ): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(dataSkipWhile(this.orderedItems(), value)),
+            this.inKeyOrder(dataSkipWhile(held, value), held),
         );
     }
 
@@ -5104,8 +5147,10 @@ export class Collection<
     takeUntil(
         value: TValue | ((value: TValue, key: TKey) => unknown),
     ): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(dataTakeUntil(this.orderedItems(), value)),
+            this.inKeyOrder(dataTakeUntil(held, value), held),
         );
     }
 
@@ -5131,8 +5176,10 @@ export class Collection<
     takeWhile(
         value: TValue | ((value: TValue, key: TKey) => unknown),
     ): unknown {
+        const held = this.orderedItems();
+
         return this.sameInstance(
-            this.inKeyOrder(dataTakeWhile(this.orderedItems(), value)),
+            this.inKeyOrder(dataTakeWhile(held, value), held),
         );
     }
 
@@ -5240,6 +5287,8 @@ export class Collection<
         key: ((value: TValue, key: TKey) => unknown) | PathKey = null,
         strict: boolean = false,
     ): unknown {
+        const held = this.orderedItems();
+
         if (isNull(key) && strict === false) {
             // For non-strict mode without a key, we need to do loose comparison
             // We can't use Set because it uses SameValueZero (strict comparison)
@@ -5247,7 +5296,7 @@ export class Collection<
 
             return this.sameInstance(
                 this.inKeyOrder(
-                    dataFilter(this.orderedItems(), (value) => {
+                    dataFilter(held, (value) => {
                         // Check if we've seen this value using loose comparison
                         for (const seenValue of seen) {
                             if (looseEqual(value, seenValue)) {
@@ -5258,6 +5307,7 @@ export class Collection<
                         seen.push(value);
                         return true;
                     }),
+                    held,
                 ),
             );
         }
@@ -5273,7 +5323,7 @@ export class Collection<
 
             return this.sameInstance(
                 this.inKeyOrder(
-                    dataFilter(this.orderedItems(), (value, key) => {
+                    dataFilter(held, (value, key) => {
                         const result = callback(value as TValue, key as TKey);
 
                         // Check if we've seen this result using strict comparison
@@ -5286,6 +5336,7 @@ export class Collection<
                         seen.push(result);
                         return true;
                     }),
+                    held,
                 ),
             );
         } else {
@@ -5294,7 +5345,7 @@ export class Collection<
 
             return this.sameInstance(
                 this.inKeyOrder(
-                    dataFilter(this.orderedItems(), (value, key) => {
+                    dataFilter(held, (value, key) => {
                         const result = callback(value as TValue, key as TKey);
 
                         // Check if we've seen this result using loose comparison
@@ -5307,6 +5358,7 @@ export class Collection<
                         seen.push(result);
                         return true;
                     }),
+                    held,
                 ),
             );
         }
@@ -6344,10 +6396,13 @@ export class Collection<
         // The row's own items reach the callback, which its declared tuple cannot check here.
         const spread = callback as (...args: unknown[]) => TMapSpreadValue;
 
+        const held = this.orderedItems();
+
         return this.newInstance<TMapSpreadValue, TKey, TShape>(
-            this.inKeyOrder(
-                dataMapSpread(this.orderedItems(), spread),
-            ) as DataItems<TMapSpreadValue, TKey>,
+            this.inKeyOrder(dataMapSpread(held, spread), held) as DataItems<
+                TMapSpreadValue,
+                TKey
+            >,
         );
     }
 
@@ -6573,9 +6628,10 @@ export class Collection<
                   )
                 : this.operatorForWhereArgs(args);
 
-        const [passed, failed] = dataPartition(
-            this.orderedItems(),
-            (item, key) => callback(item as TValue, key as TKey),
+        const held = this.orderedItems();
+
+        const [passed, failed] = dataPartition(held, (item, key) =>
+            callback(item as TValue, key as TKey),
         );
 
         const halves = this.newInstance<
@@ -6585,10 +6641,10 @@ export class Collection<
         >(
             handOver([
                 this.newInstance<TValue, TKey, Removed<TShape>>(
-                    this.inKeyOrder(passed) as DataItems<TValue, TKey>,
+                    this.inKeyOrder(passed, held) as DataItems<TValue, TKey>,
                 ),
                 this.newInstance<TValue, TKey, Removed<TShape>>(
-                    this.inKeyOrder(failed) as DataItems<TValue, TKey>,
+                    this.inKeyOrder(failed, held) as DataItems<TValue, TKey>,
                 ),
             ]),
         );
@@ -7984,6 +8040,8 @@ export class Collection<
     /**
      * The items in the order PHP keeps them, for a function that only reads them.
      *
+     * Read it before a callback runs, which may edit this collection, and hand it to inKeyOrder() with the result.
+     *
      * @returns A new Map when an order is stored, without any symbol key; otherwise the items themselves, not a copy
      */
     protected orderedItems(): DataItems<TValue, TKey> {
@@ -8486,50 +8544,66 @@ export class Collection<
     }
 
     /**
-     * Lay a result out in PHP's key order: the keys this collection holds, in its order, then those an operand adds.
+     * Lay out the items a method kept in the order this collection held them.
      *
-     * @param result - The result's items, which hold each key's value; a key they lack is skipped
-     * @param operand - The operand's entries, in the order PHP's array holds them; none for a result that only keeps
-     * this collection's own items, those under a symbol key too
-     * @returns A list, or a result with no order to restore, as it is; otherwise a Map in PHP's key order
+     * With a stored order, a key that only one of the two holds is left out, and an item under a symbol key, which that
+     * order never lists, comes last.
+     *
+     * @param result - The items the method kept, each under its own key
+     * @param held - What orderedItems() gave before the method ran a callback
+     * @returns The result as it is when no order was stored, otherwise a Map in the stored order
      */
     protected inKeyOrder(
         result: unknown,
-        operand?: Array<[PropertyKey, unknown]>,
+        held: DataItems<TValue, TKey>,
     ): unknown[] | Map<PropertyKey, unknown> {
-        const values = result as Record<PropertyKey, unknown>;
-        // A merge leaves out an item under a symbol key, so a result that still has one is laid out again.
-        const merged =
-            operand &&
-            (operand.length > 0 ||
-                Object.getOwnPropertySymbols(values).length > 0);
-
-        if (isArray(result) || (!merged && !this.keyOrder)) {
+        if (!isMap<PropertyKey, unknown>(held)) {
             return handOver(result as unknown[]);
         }
 
-        const ordered = new Map<PropertyKey, unknown>();
+        const values = result as Record<PropertyKey, unknown>;
 
-        for (const [key] of [...this.entriesInOrder(), ...(operand ?? [])]) {
-            if (Object.hasOwn(values, key)) {
-                ordered.set(key, values[key]);
-            }
+        return handOver(
+            withSymbolItems(valuesInOrder(values, held.keys()), values),
+        );
+    }
+
+    /**
+     * Lay out a merge in PHP's key order: the keys this collection held, in their order, then those the operand adds.
+     *
+     * Left out are an item under a symbol key, a key of either side that the result lacks, such as a "__proto__" the
+     * merge refused, and a key of the result that neither side holds.
+     *
+     * @param result - The merged items
+     * @param held - What orderedItems() gave before the operand was read
+     * @param operand - The operand's entries, in the order PHP's array holds them
+     * @returns A list, or a result already in that order, as it is; otherwise a Map in PHP's key order
+     */
+    protected inMergedOrder(
+        result: unknown,
+        held: DataItems<TValue, TKey>,
+        operand: Array<[PropertyKey, unknown]>,
+    ): unknown[] | Map<PropertyKey, unknown> {
+        const values = result as Record<PropertyKey, unknown>;
+        const stored = isMap<PropertyKey, unknown>(held);
+
+        // An empty operand leaves a plain object's order alone, so only a symbol key is a reason to lay it out again.
+        if (
+            isArray(result) ||
+            (!stored &&
+                operand.length === 0 &&
+                Object.getOwnPropertySymbols(values).length === 0)
+        ) {
+            return handOver(result as unknown[]);
         }
 
-        if (operand) {
-            return handOver(ordered);
-        }
+        const own = stored
+            ? held.keys()
+            : Object.keys(held).map((key) => phpArrayKey(key));
 
-        const kept = Object.entries(values);
-
-        // A callback may have taken keys out of this collection since, which the result still holds.
-        if (kept.length > ordered.size) {
-            for (const [key, value] of kept) {
-                ordered.set(phpArrayKey(key), value);
-            }
-        }
-
-        return handOver(withSymbolItems(ordered, values));
+        return handOver(
+            valuesInOrder(values, [...own, ...operand.map(([key]) => key)]),
+        );
     }
 
     /**
@@ -8646,6 +8720,29 @@ function withSymbolItems<TValue>(
     }
 
     return entries;
+}
+
+/**
+ * Read the values under some keys into a Map, in the order the keys come in.
+ *
+ * @param values - The values, by key
+ * @param keys - The keys, each as PHP stores it; one without a value is skipped, and a repeated one stays at its first
+ * place
+ * @returns The keys with their values
+ */
+function valuesInOrder(
+    values: Record<PropertyKey, unknown>,
+    keys: Iterable<PropertyKey>,
+): Map<PropertyKey, unknown> {
+    const ordered = new Map<PropertyKey, unknown>();
+
+    for (const key of keys) {
+        if (Object.hasOwn(values, key)) {
+            ordered.set(key, values[key]);
+        }
+    }
+
+    return ordered;
 }
 
 /**
