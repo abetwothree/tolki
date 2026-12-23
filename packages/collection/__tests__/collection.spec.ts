@@ -16725,16 +16725,12 @@ describe("Collection", () => {
             expect(Collection.fromJson('["a","b"]').all()).toEqual(["a", "b"]);
         });
 
-        it.fails(
-            "keeps a decoded object's integer keys in their order in the JSON",
-            () => {
-                const collection = Collection.fromJson('{"2":"a","1":"b"}');
+        it("keeps a decoded object's integer keys in their order in the JSON", () => {
+            const collection = Collection.fromJson('{"2":"a","1":"b"}');
 
-                // Ordered-backing gap: PHP's json_decode keeps the keys in document order, 2 before 1
-                // docs/php-parity/Collection/fromJson.json, "C32-A-fromJson-integer-keys-out-of-order"
-                expect(collection.keys().all()).toEqual([2, 1]);
-            },
-        );
+            // docs/php-parity/Collection/fromJson.json, "C32-A-fromJson-integer-keys-out-of-order"
+            expect(collection.keys().all()).toEqual([2, 1]);
+        });
 
         it("builds a list or a record, the shapes its type leaves open", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -21595,7 +21591,7 @@ describe("Collection", () => {
             expect(new Collection(holes).toJson()).toBe('{"1":"b"}');
         });
 
-        it.fails("encodes integer keys in the order PHP keeps them", () => {
+        it("encodes integer keys in the order PHP keeps them", () => {
             const collection = collect(
                 new Map([
                     [2, "a"],
@@ -21603,15 +21599,13 @@ describe("Collection", () => {
                 ]),
             );
 
-            // Ordered-backing gap: PHP writes the keys in insertion order, 2 before 1
             // docs/php-parity/Collection/toJson.json, "C32-A-toJson-integer-keys-out-of-order"
             expect(collection.toJson()).toBe('{"2":"a","1":"b"}');
         });
 
-        it.fails("encodes a key pushed past a string key last", () => {
+        it("encodes a key pushed past a string key last", () => {
             const collection = collect({ a: 1 }).push("z");
 
-            // Ordered-backing gap: PHP writes the pushed key after the string key, a before 0
             // docs/php-parity/Collection/push.json, "C32-B-push-onto-string-keyed-toJson"
             expect(collection.toJson()).toBe('{"a":1,"0":"z"}');
         });

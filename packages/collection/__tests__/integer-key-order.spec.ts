@@ -1,5 +1,6 @@
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import { dataCollapse, dataFlatten } from "@tolki/data";
+import type { Jsonable } from "@tolki/types";
 import { describe, expect, it } from "vitest";
 
 /** The PHP array `[2 => 'c', 0 => 'a', 1 => 'b']`, which only a Map expresses in JS. */
@@ -43,6 +44,9 @@ const runsOutOfOrder = () =>
 
 /** Rows whose `v` is below, between and above the bounds below. */
 const measured = () => collect([{ v: 2 }, { v: 5 }, { v: 9 }]);
+
+/** Rows whose `v` is a letter from "a" to "c". */
+const lettered = () => collect([{ v: "a" }, { v: "b" }, { v: "c" }]);
 
 /** The PHP array `[1 => 4, 0 => 8]`, whose lower bound comes first. */
 const boundsOutOfOrder = () =>
@@ -179,6 +183,13 @@ const hidingBounds = () =>
         ]),
     );
 
+/** An object that gives its items as JSON, whose integer keys are out of ascending order. */
+class JsonableOutOfOrder implements Jsonable {
+    toJson() {
+        return '{"2":"c","0":"a"}';
+    }
+}
+
 describe("constructor", () => {
     it("keeps a negative key where the Map holds it", () => {
         const collection = collect(
@@ -243,6 +254,50 @@ describe("constructor", () => {
         expect(order(collection)).toStrictEqual({
             keys: [1, "-0", 0],
             values: ["a", "b", "c"],
+        });
+    });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-operand"
+        expect(order(collect(new JsonableOutOfOrder()))).toStrictEqual({
+            keys: [2, 0],
+            values: ["c", "a"],
+        });
+    });
+
+    it("reads a Jsonable that has a toArray() through that", () => {
+        class ArrayableJsonable implements Jsonable {
+            toArray() {
+                return { from: "toArray" };
+            }
+
+            toJson() {
+                return '{"from":"toJson"}';
+            }
+        }
+
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-arrayable-operand"
+        expect(order(collect(new ArrayableJsonable()))).toStrictEqual({
+            keys: ["from"],
+            values: ["toArray"],
+        });
+    });
+
+    it("reads a Jsonable that can be iterated through its iterator", () => {
+        class IterableJsonable implements Jsonable {
+            *[Symbol.iterator]() {
+                yield "iterated";
+            }
+
+            toJson() {
+                return '["decoded"]';
+            }
+        }
+
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-iterable-operand"
+        expect(order(collect(new IterableJsonable()))).toStrictEqual({
+            keys: [0],
+            values: ["iterated"],
         });
     });
 
@@ -656,6 +711,14 @@ describe("splice", () => {
             keys: [0, 1],
             values: ["c", "b"],
         });
+    });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        const collection = collect(["x", "y"]);
+        collection.splice(1, 0, new JsonableOutOfOrder());
+
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-splice"
+        expect(collection.all()).toStrictEqual(["x", "c", "a", "y"]);
     });
 });
 
@@ -1346,6 +1409,13 @@ describe("replace", () => {
             ).toStrictEqual([]);
         },
     );
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-replace"
+        expect(
+            order(collect({ 9: "z" }).replace(new JsonableOutOfOrder())),
+        ).toStrictEqual({ keys: [9, 2, 0], values: ["z", "c", "a"] });
+    });
 });
 
 describe("replaceRecursive", () => {
@@ -1368,6 +1438,15 @@ describe("replaceRecursive", () => {
 
         // JS-only: obj's replaceRecursive skips "__proto__", which would otherwise read as the object's prototype here.
         expect(replaced.keys().all()).toStrictEqual(["a"]);
+    });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-replaceRecursive"
+        expect(
+            order(
+                collect({ 9: "z" }).replaceRecursive(new JsonableOutOfOrder()),
+            ),
+        ).toStrictEqual({ keys: [9, 2, 0], values: ["z", "c", "a"] });
     });
 });
 
@@ -1443,6 +1522,13 @@ describe("union", () => {
             values: ["z", "c", "a", "b"],
         });
     });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-union"
+        expect(
+            order(collect({ 9: "z" }).union(new JsonableOutOfOrder())),
+        ).toStrictEqual({ keys: [9, 2, 0], values: ["z", "c", "a"] });
+    });
 });
 
 describe("merge", () => {
@@ -1451,6 +1537,27 @@ describe("merge", () => {
         expect(order(collect({ x: "z" }).merge(outOfOrder()))).toStrictEqual({
             keys: ["x", 0, 1, 2],
             values: ["z", "c", "a", "b"],
+        });
+    });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-merge"
+        expect(
+            order(collect({ x: "z" }).merge(new JsonableOutOfOrder())),
+        ).toStrictEqual({ keys: ["x", 0, 1], values: ["z", "c", "a"] });
+    });
+});
+
+describe("mergeRecursive", () => {
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        const merged = collect({ x: "z" }).mergeRecursive(
+            new JsonableOutOfOrder(),
+        );
+
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-mergeRecursive"
+        expect(order(merged)).toStrictEqual({
+            keys: ["x", 0, 1],
+            values: ["z", "c", "a"],
         });
     });
 });
@@ -1469,6 +1576,16 @@ describe("whereBetween", () => {
             measured().whereBetween("v", hidingBounds()).values().all(),
         ).toStrictEqual([{ v: 5 }]);
     });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-whereBetween"
+        expect(
+            lettered()
+                .whereBetween("v", new JsonableOutOfOrder())
+                .values()
+                .all(),
+        ).toStrictEqual([]);
+    });
 });
 
 describe("whereNotBetween", () => {
@@ -1485,6 +1602,16 @@ describe("whereNotBetween", () => {
             measured().whereNotBetween("v", hidingBounds()).values().all(),
         ).toStrictEqual([{ v: 2 }, { v: 9 }]);
     });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-whereNotBetween"
+        expect(
+            lettered()
+                .whereNotBetween("v", new JsonableOutOfOrder())
+                .values()
+                .all(),
+        ).toStrictEqual([{ v: "a" }, { v: "b" }, { v: "c" }]);
+    });
 });
 
 describe("combine", () => {
@@ -1500,6 +1627,13 @@ describe("combine", () => {
         expect(
             order(collect(["x", "y"]).combine(hidingOutOfOrder())),
         ).toStrictEqual({ keys: ["x", "y"], values: ["c", "b"] });
+    });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-combine"
+        expect(
+            order(collect(["x", "y"]).combine(new JsonableOutOfOrder())),
+        ).toStrictEqual({ keys: ["x", "y"], values: ["c", "a"] });
     });
 });
 
@@ -1544,6 +1678,16 @@ describe("zip", () => {
             ["p", null],
         ]);
     });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        const zipped = collect([1, 2]).zip(new JsonableOutOfOrder());
+
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-zip"
+        expect(zipped.map((row) => row.all()).all()).toStrictEqual([
+            [1, "c"],
+            [2, "a"],
+        ]);
+    });
 });
 
 describe("crossJoin", () => {
@@ -1563,6 +1707,16 @@ describe("crossJoin", () => {
         ).toStrictEqual([
             ["x", "c"],
             ["x", "b"],
+        ]);
+    });
+
+    it("reads a Jsonable in the order its JSON lists the keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "jsonable-crossJoin"
+        expect(
+            collect(["x"]).crossJoin(new JsonableOutOfOrder()).all(),
+        ).toStrictEqual([
+            ["x", "c"],
+            ["x", "a"],
         ]);
     });
 });
@@ -2577,6 +2731,422 @@ describe("reverse", () => {
         expect(order(mixedUnsorted().reverse())).toStrictEqual({
             keys: [2, "x", 5],
             values: ["b", "a", "c"],
+        });
+    });
+});
+
+/** JSON text, and the keys and values a collection built from it holds. */
+const texts: Array<[string, string, Array<string | number>, unknown[]]> = [
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-order"
+    [
+        "integer keys out of ascending order",
+        '{"2":"c","0":"a","1":"b"}',
+        [2, 0, 1],
+        ["c", "a", "b"],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-ascending-keys"
+    [
+        "integer keys in ascending order",
+        '{"0":"a","2":"c","x":"d"}',
+        [0, 2, "x"],
+        ["a", "c", "d"],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-repeated-key"
+    [
+        "a repeated key, in its first place with its last value",
+        '{"2":"first","0":"a","2":"last"}',
+        [2, 0],
+        ["last", "a"],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-escaped-key"
+    [
+        "escaped keys",
+        '{"2":"c","\\u0030":"a","q\\"k":"b"}',
+        [2, 0, 'q"k'],
+        ["c", "a", "b"],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-special-keys"
+    [
+        "keys that only look like an array's indexes",
+        '{"4294967295":"b","-1":"n","01":"z","2":"c","-0":"m","":"e","__proto__":"p","0":"a"}',
+        [4294967295, -1, "01", 2, "-0", "", "__proto__", 0],
+        ["b", "n", "z", "c", "m", "e", "p", "a"],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-string-values"
+    [
+        "values that look like keys",
+        '{"2":"{\\"9\\":1}","0":"x:y","1":"\\"7\\":"}',
+        [2, 0, 1],
+        ['{"9":1}', "x:y", '"7":'],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-punctuation-keys"
+    [
+        "keys that hold JSON's own punctuation",
+        '{"2":"c","{":"d","}":"e","x]":"f","y:z":"g","p,q":"h","0":"a"}',
+        [2, "{", "}", "x]", "y:z", "p,q", 0],
+        ["c", "d", "e", "f", "g", "h", "a"],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-backslashes"
+    [
+        "strings that end in a backslash",
+        '{"2":"c\\\\","k\\\\":"\\"","0":"\\\\\\"\\\\"}',
+        [2, "k\\", 0],
+        ["c\\", '"', '\\"\\'],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-spaces"
+    [
+        "spaces around every part",
+        '\n{ "2" : "c" ,\r\n\t"0"\t:\n"a : b" }\n',
+        [2, 0],
+        ["c", "a : b"],
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "fromJson-nested-keys"
+    [
+        "nested values with integer keys of their own",
+        '{"2":[{"7":"x"},"8"],"0":{"9":{"6":"y"}},"1":[]}',
+        [2, 0, 1],
+        [[{ 7: "x" }, "8"], { 9: { 6: "y" } }, []],
+    ],
+];
+
+describe("fromJson", () => {
+    it.each(texts)("keeps the order of %s", (_, json, keys, values) => {
+        expect(order(Collection.fromJson(json))).toStrictEqual({
+            keys,
+            values,
+        });
+    });
+
+    it("lists the integer keys of a nested object ascending", () => {
+        const collection = Collection.fromJson<object>(
+            '{"5":{"2":"c","0":"a"},"1":"b"}',
+        );
+
+        // docs/php-parity/Collection/integer-key-order.json, "fromJson-nested-object"
+        expect(collection.keys().all()).toStrictEqual([5, 1]);
+        // JS-only: a nested object stays a plain object, which cannot hold PHP's order of 2 before 0
+        expect(Object.keys(collection.get(5) ?? {})).toStrictEqual(["0", "2"]);
+    });
+
+    it('stores an item under the key "__proto__" without changing the prototype', () => {
+        const all = Collection.fromJson(
+            '{"2":"c","__proto__":{"polluted":true},"0":"a"}',
+        ).all();
+
+        // JS-only: PHP objects have no prototype that a key could name
+        expect(Object.getPrototypeOf(all)).toBe(Object.prototype);
+        expect(Object.keys(all)).toStrictEqual(["0", "2", "__proto__"]);
+    });
+
+    it("reads back what toJson() writes", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "toJson-then-fromJson"
+        expect(order(Collection.fromJson(outOfOrder().toJson()))).toStrictEqual(
+            { keys: [2, 0, 1], values: ["c", "a", "b"] },
+        );
+    });
+
+    it("reads a string with millions of escaped characters", () => {
+        const lines = "\n".repeat(5_000_000);
+        const collection = Collection.fromJson(
+            `{"2":${JSON.stringify(lines)},"0":"a"}`,
+        );
+
+        // JS-only: a regular expression that repeats over each escape runs out of stack at about four million
+        expect(collection.keys().all()).toStrictEqual([2, 0]);
+        expect(collection.first() === lines).toBe(true);
+    });
+
+    it("reads an object that casts to JSON text", () => {
+        const buffer = { toString: () => '{"2":"c","0":"a"}' };
+        const collection: Collection<unknown, PropertyKey> = Reflect.apply(
+            Collection.fromJson,
+            Collection,
+            [buffer],
+        );
+
+        // JS-only: JSON.parse() casts its argument, so a caller may pass a Node Buffer
+        expect(order(collection)).toStrictEqual({
+            keys: [2, 0],
+            values: ["c", "a"],
+        });
+    });
+
+    it("hands a subclass's constructor a plain object that holds the order itself", () => {
+        const received: unknown[] = [];
+
+        class Receiving extends Collection<unknown, PropertyKey> {
+            constructor(items?: Record<PropertyKey, unknown>) {
+                super(items);
+                received.push(items);
+            }
+        }
+
+        Receiving.fromJson('{"0":"a","2":"c"}');
+
+        // JS-only: PHP has one array type, where a Map in place of a plain object could surprise a constructor
+        expect(received).toStrictEqual([{ 0: "a", 2: "c" }]);
+    });
+});
+
+/** A collection's JSON, written in each way there is. */
+const written = <
+    TValue,
+    TKey extends PropertyKey,
+    TShape extends CollectionShape,
+>(
+    collection: Collection<TValue, TKey, TShape>,
+) => ({
+    toJson: collection.toJson(),
+    string: `${collection}`,
+    toJSON: JSON.stringify(collection.toJSON()),
+    stringify: JSON.stringify(collection),
+    inObject: JSON.stringify({ a: collection }),
+    inArray: JSON.stringify([collection]),
+    inItem: collect([{ a: collection }]).toJson(),
+});
+
+/** What `written()` gives when each way writes the same JSON. */
+const everywhere = (json: string): ReturnType<typeof written> => ({
+    toJson: json,
+    string: json,
+    toJSON: json,
+    stringify: json,
+    inObject: `{"a":${json}}`,
+    inArray: `[${json}]`,
+    inItem: `[{"a":${json}}]`,
+});
+
+/** The PHP array `[5 => $c, 1 => 'n']`, where `$c` is the collection above. */
+const nested = () =>
+    collect(
+        new Map<number, unknown>([
+            [5, outOfOrder()],
+            [1, "n"],
+        ]),
+    );
+
+/** Keys that a plain object keeps in place, around the two array indexes it would list first. */
+const specialKeys = () =>
+    collect(
+        new Map<string | number, string>([
+            [4294967295, "b"],
+            [-1, "n"],
+            ["01", "z"],
+            [2, "c"],
+            ["-0", "m"],
+            ["", "e"],
+            ["__proto__", "p"],
+            [0, "a"],
+        ]),
+    );
+
+/** Collections written in each way, and their JSON. */
+const encoded: Array<[string, () => ReturnType<typeof written>, string]> = [
+    // docs/php-parity/Collection/integer-key-order.json, "toJson-order", "string-cast-order",
+    // "toJson-collection-in-array", "toJson-collection-in-list" and "toJson-collection-in-item"
+    [
+        "integer keys out of ascending order",
+        () => written(outOfOrder()),
+        '{"2":"c","0":"a","1":"b"}',
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "toJson-mixed-keys"
+    [
+        "a string key between integer keys",
+        () =>
+            written(
+                collect(
+                    new Map<string | number, string>([
+                        [5, "a"],
+                        ["x", "b"],
+                        [2, "c"],
+                    ]),
+                ),
+            ),
+        '{"5":"a","x":"b","2":"c"}',
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "toJson-special-keys"
+    [
+        "keys that only look like an array's indexes",
+        () => written(specialKeys()),
+        '{"4294967295":"b","-1":"n","01":"z","2":"c","-0":"m","":"e","__proto__":"p","0":"a"}',
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "toJson-empty-values"
+    [
+        "values that are empty in PHP",
+        () =>
+            written(
+                collect(
+                    new Map<number, unknown>([
+                        [2, null],
+                        [0, false],
+                        [1, 0],
+                    ]),
+                ),
+            ),
+        '{"2":null,"0":false,"1":0}',
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "toJson-nested-collection"
+    [
+        "a collection inside a collection",
+        () => written(nested()),
+        '{"5":{"2":"c","0":"a","1":"b"},"1":"n"}',
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "jsonable-items"
+    [
+        "a Jsonable item",
+        () => written(collect([new JsonableOutOfOrder()])),
+        '[{"2":"c","0":"a"}]',
+    ],
+    // docs/php-parity/Collection/integer-key-order.json, "sort-then-toJson"
+    [
+        "sorted items",
+        () => written(unsorted().sort()),
+        '{"7":1,"3":2,"5":3,"9":4}',
+    ],
+];
+
+describe("every way to write JSON", () => {
+    it.each(encoded)("keeps the order of %s", (_, write, json) => {
+        expect(write()).toStrictEqual(everywhere(json));
+    });
+});
+
+describe("toJson", () => {
+    it("answers for no item and for one", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "toJson-empty"
+        expect(collect([]).toJson()).toBe("[]");
+        // docs/php-parity/Collection/integer-key-order.json, "toJson-one-item"
+        expect(collect(new Map([[3, "a"]])).toJson()).toBe('{"3":"a"}');
+    });
+
+    it("writes only the keys that a list names", () => {
+        // JS-only: PHP takes flags here, and JSON.stringify() writes the keys in the order the list names them
+        expect(outOfOrder().toJson(["0", "2"])).toBe('{"0":"a","2":"c"}');
+        expect(outOfOrder().toJson(["2", "0"])).toBe('{"2":"c","0":"a"}');
+    });
+
+    it("hands a replacer each item in the order they are held", () => {
+        const seen: string[] = [];
+        const json = outOfOrder().toJson((key, value) => {
+            seen.push(key);
+
+            return key === "0" ? undefined : value;
+        });
+
+        // JS-only: PHP takes flags here, and calls no replacer
+        expect(json).toBe('{"2":"c","1":"b"}');
+        expect(seen).toStrictEqual(["", "2", "0", "1"]);
+    });
+
+    it("writes what a subclass's jsonSerialize() adds and removes", () => {
+        class Editing extends Collection<string, number, "keyed"> {
+            override jsonSerialize() {
+                const items = super.jsonSerialize() as Record<number, unknown>;
+                delete items[0];
+                items[7] = "z";
+
+                return items;
+            }
+        }
+
+        const collection = new Editing(
+            new Map([
+                [2, "c"],
+                [0, "a"],
+                [1, "b"],
+            ]),
+        );
+
+        // JS-only: PHP's jsonSerialize() gives an array, and here an object that orders its own keys must take edits
+        expect(collection.toJson()).toBe('{"2":"c","1":"b","7":"z"}');
+    });
+
+    it("keeps the order of an item whose toJSON() gives a collection", () => {
+        class Wrapper {
+            toJSON() {
+                return outOfOrder().toJSON();
+            }
+        }
+
+        // JS-only: toJSON is JavaScript's own serialization hook, which PHP has no counterpart for
+        expect(collect([new Wrapper()]).toJson()).toBe(
+            '[{"2":"c","0":"a","1":"b"}]',
+        );
+    });
+});
+
+describe("toPrettyJson", () => {
+    it("writes the keys in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "toPrettyJson-order"
+        expect(outOfOrder().toPrettyJson()).toBe(
+            '{\n    "2": "c",\n    "0": "a",\n    "1": "b"\n}',
+        );
+    });
+});
+
+// JS-only: PHP gives an array, which holds any order itself; a JavaScript object needs a Proxy around it to do so.
+describe("toJSON", () => {
+    /** The object that JSON.stringify() is given, whose keys are out of ascending order. */
+    const given = () => outOfOrder().toJSON() as Record<string, unknown>;
+
+    it("can be copied into a plain object", () => {
+        expect({ ...given() }).toStrictEqual({ 0: "a", 1: "b", 2: "c" });
+        expect(structuredClone({ ...given() })).toStrictEqual({
+            0: "a",
+            1: "b",
+            2: "c",
+        });
+    });
+
+    it("lists its keys in the order they are held", () => {
+        expect(Object.entries(given())).toStrictEqual([
+            ["2", "c"],
+            ["0", "a"],
+            ["1", "b"],
+        ]);
+    });
+
+    it("writes a key that was added to it", () => {
+        const items = given();
+        items["7"] = "z";
+
+        expect(JSON.stringify(items)).toBe('{"2":"c","0":"a","1":"b","7":"z"}');
+    });
+
+    it("leaves out a key that was deleted from it", () => {
+        const items = given();
+        delete items["0"];
+
+        expect(JSON.stringify(items)).toBe('{"2":"c","1":"b"}');
+    });
+
+    it("can be frozen and then encoded", () => {
+        const items = Object.freeze(given());
+
+        expect(Object.isFrozen(items)).toBe(true);
+        expect(JSON.stringify(items)).toBe('{"2":"c","0":"a","1":"b"}');
+    });
+
+    it("cannot be cloned, unlike its decoded JSON", () => {
+        const decoded: unknown = JSON.parse(outOfOrder().toJson());
+
+        expect(() => structuredClone(given())).toThrow(
+            expect.objectContaining({ name: "DataCloneError" }),
+        );
+        expect(structuredClone(decoded)).toStrictEqual({
+            0: "a",
+            1: "b",
+            2: "c",
+        });
+    });
+
+    it("can be cloned when a plain object holds the order itself", () => {
+        const items = collect({ 3: "c", 5: "e", x: "f" }).toJSON();
+
+        expect(structuredClone(items)).toStrictEqual({
+            3: "c",
+            5: "e",
+            x: "f",
         });
     });
 });

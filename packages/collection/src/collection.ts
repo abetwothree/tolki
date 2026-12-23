@@ -6011,11 +6011,13 @@ export class Collection<
         _flags: number = 0,
         ...args: unknown[]
     ): Collection<TJsonValue, TJsonKey, CollectionShape> {
+        const items = decodeJsonItems(json);
+
         return new (this as CollectionClass<
             TJsonValue,
             TJsonKey,
             CollectionShape
-        >)(decodeJson(json), ...args);
+        >)(isObject(items) ? handOver(items) : items, ...args);
     }
 
     /**
@@ -7366,7 +7368,7 @@ export class Collection<
      * Convert the object into something JSON serializable.
      *
      * @returns The items, each converted to a JSON-serializable form: a list when the keys are 0..n-1 in order or
-     * there are none, else a record
+     * there are none, else a record that lists its keys in this collection's order
      *
      * @example
      *
@@ -7378,13 +7380,14 @@ export class Collection<
         const entries = this.entriesInOrder().map(
             ([key, value]): [TKey, unknown] => [key, jsonSerializeItem(value)],
         );
+        const keys = entries.map(([key]) => key);
 
         // json_encode writes a list only for keys 0..n-1 in order, whichever backing holds them.
-        if (isListOrder(entries.map(([key]) => key))) {
+        if (isListOrder(keys)) {
             return entries.map(([, value]) => value);
         }
 
-        return Object.fromEntries(entries);
+        return listInOrder(Object.fromEntries(entries), keys);
     }
 
     /**
@@ -8482,6 +8485,10 @@ export class Collection<
         // A builder's fresh items need no copy; anything a caller can still reach is copied, as PHP copies an array.
         const handedOver = isTruthyObject(items) && owned.delete(items);
 
+        if (!handedOver) {
+            items = readJsonable(items);
+        }
+
         if (isMap<PropertyKey, TValue>(items)) {
             return this.adoptEntries(
                 handedOver ? items : new Map(this.mapEntries(items)),
@@ -8509,6 +8516,8 @@ export class Collection<
      * @returns The items preserving their original structure
      */
     protected getRawItems(items: unknown): DataItems<TValue, TKey> {
+        items = readJsonable(items);
+
         if (items instanceof Collection) {
             return this.castToItems(items.all());
         }
@@ -8538,10 +8547,6 @@ export class Collection<
             return Array.from(items) as TValue[];
         }
 
-        if (isFunction(items["toJson"])) {
-            return this.castToItems(decodeJson(String(items["toJson"]())));
-        }
-
         if (toJsonSerializable(items)) {
             return this.castToItems(items.jsonSerialize());
         }
@@ -8556,6 +8561,8 @@ export class Collection<
      * @returns A collection's or a Map's entries in their insertion order, otherwise the operand's own entries
      */
     protected operandEntries(items: unknown): Array<[PropertyKey, unknown]> {
+        items = readJsonable(items);
+
         if (items instanceof Collection) {
             return items.entriesInOrder();
         }
@@ -8580,7 +8587,9 @@ export class Collection<
     protected operandValues(items: unknown): unknown[] {
         // PHP reads a collection through all(), which a subclass may override; its entriesInOrder() would not follow.
         const held =
-            items instanceof Collection ? enumerableItems(items) : items;
+            items instanceof Collection
+                ? enumerableItems(items)
+                : readJsonable(items);
 
         return isMap(held)
             ? this.operandEntries(held).map(([, value]) => value)
@@ -8892,6 +8901,32 @@ function inPhpOrder<TValue>(
 }
 
 /**
+ * Make a record list its keys in PHP's order, which a plain object cannot do for every order.
+ *
+ * @param record - The record, which a Proxy may keep
+ * @param keys - The record's keys in PHP's order, each as PHP stores it
+ * @returns The record itself when it lists them in that order already, otherwise a Proxy around it
+ */
+function listInOrder(
+    record: Record<PropertyKey, unknown>,
+    keys: PropertyKey[],
+): Record<PropertyKey, unknown> {
+    if (!reordersKeys(keys)) {
+        return record;
+    }
+
+    const ordered = keys.map((key) => String(key));
+
+    return new Proxy(record, {
+        // The keys the record holds now: a list fixed above would lose an added key and make Object.freeze() throw.
+        ownKeys: (target) =>
+            [...new Set([...ordered, ...Reflect.ownKeys(target)])].filter(
+                (key) => Object.hasOwn(target, key),
+            ),
+    });
+}
+
+/**
  * Renumber entries' integer keys from 0 in the order they come, as array_merge() and array_slice() do.
  *
  * @param entries - The entries, in the order PHP's array holds them
@@ -9185,6 +9220,107 @@ function decodeJson(json: string): unknown {
 }
 
 /**
+ * Decode JSON as decodeJson() does, keeping the order in which an object's text lists its keys, as json_decode() does.
+ *
+ * @param json - The JSON text to decode
+ * @returns The decoded value, or a Map in the text's order when a plain object lists the keys in another one
+ */
+function decodeJsonItems(json: string): unknown {
+    const decoded = decodeJson(json);
+
+    // A plain object only moves an array index, and then lists it first.
+    if (!isPlainObject(decoded) || !listsIndexFirst(decoded)) {
+        return decoded;
+    }
+
+    // JSON.parse() casts what it is given, such as a Node Buffer, to a string.
+    const entries = topLevelKeys(String(json)).map(
+        (key): [PropertyKey, unknown] => [phpArrayKey(key), decoded[key]],
+    );
+
+    return reordersKeys(entries.map(([key]) => key))
+        ? new Map(entries)
+        : decoded;
+}
+
+/**
+ * Read the keys of a JSON object from its text, without those of the values it holds.
+ *
+ * @param json - Valid JSON text of an object
+ * @returns The keys in the order the text lists them, a repeated one each time
+ */
+function topLevelKeys(json: string): string[] {
+    const keys: string[] = [];
+    let depth = 0;
+    let isInString = false;
+    let start = 0;
+    let end = 0;
+
+    // Not a regular expression: one that repeats over a string's escapes runs out of stack at a few million of them.
+    for (let index = 0; index < json.length; index++) {
+        const character = json[index];
+
+        if (character === "\\") {
+            // Only a string holds a backslash, and the character it escapes never ends that string.
+            index++;
+        } else if (character === '"') {
+            if (isInString) {
+                end = index + 1;
+            } else {
+                start = index;
+            }
+
+            isInString = !isInString;
+        } else if (isInString) {
+            continue;
+        } else if (character === "{" || character === "[") {
+            depth++;
+        } else if (character === "}" || character === "]") {
+            depth--;
+        } else if (character === ":" && depth === 1) {
+            keys.push(JSON.parse(json.slice(start, end)) as string);
+        }
+    }
+
+    return keys;
+}
+
+/**
+ * Decode a value whose items PHP reads from its toJson(), as Arr::from() does.
+ *
+ * @param items - The value a collection is given
+ * @returns The decoded JSON, a Map when only that holds the order of its keys; any other value as it is
+ */
+function readJsonable(items: unknown): unknown {
+    // A plain object models a PHP array, whose members are data; toArray() and an iterator come before toJson().
+    if (
+        !isPlainObject(items) &&
+        isObject(items) &&
+        !toArrayable(items) &&
+        !isIterable(items) &&
+        isFunction(items["toJson"])
+    ) {
+        return decodeJsonItems(String(items["toJson"]()));
+    }
+
+    return items;
+}
+
+/**
+ * Decode an item's own JSON for `jsonSerialize()`, keeping the order of its keys.
+ *
+ * @param json - The JSON text to decode
+ * @returns The decoded value, an object listing its keys in the text's order
+ */
+function decodeJsonItem(json: string): unknown {
+    const decoded = decodeJsonItems(json);
+
+    return isMap<PropertyKey, unknown>(decoded)
+        ? listInOrder(Object.fromEntries(decoded), [...decoded.keys()])
+        : decoded;
+}
+
+/**
  * Convert one item as `jsonSerialize()` does: JsonSerializable first, then Jsonable, then Arrayable.
  *
  * @param value - The item to convert
@@ -9204,7 +9340,7 @@ function jsonSerializeItem(value: unknown): unknown {
         const json = value["toJson"]();
 
         // PHP's toJson() must answer a string; any other answer is taken as already decoded.
-        return isString(json) ? decodeJson(json) : json;
+        return isString(json) ? decodeJsonItem(json) : json;
     }
 
     if (toArrayable(value)) {
@@ -9213,7 +9349,7 @@ function jsonSerializeItem(value: unknown): unknown {
 
     // JavaScript's own toJSON hook comes last, so it never overrides one of PHP's interfaces.
     if (isFunction(value["toJSON"])) {
-        return decodeJson(JSON.stringify(value));
+        return decodeJsonItem(JSON.stringify(value));
     }
 
     return value;
