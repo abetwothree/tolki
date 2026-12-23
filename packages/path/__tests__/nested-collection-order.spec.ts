@@ -20,6 +20,24 @@ class HidingTarget extends OrderedItemsTarget {
     }
 }
 
+/** A collection whose items hold their order themselves, so its `orderedEntries()` gives nothing. */
+class SelfOrderedTarget extends ItemsTarget {
+    orderedEntries(): undefined {
+        return undefined;
+    }
+
+    entriesInOrder(): [string, unknown][] {
+        return Object.entries(this.all());
+    }
+}
+
+/** A class whose member of that name gives something other than entries. */
+class OtherAnswerTarget extends ItemsTarget {
+    orderedEntries(): string {
+        return "a to z";
+    }
+}
+
 describe("enumerableItems", () => {
     it("gives a collection's items in stored order", () => {
         // JS-only: a plain object lists integer keys ascending, so the order comes back in a Map.
@@ -35,7 +53,15 @@ describe("enumerableItems", () => {
     it.each([
         ["a list", new ItemsTarget(["a"])],
         ["a string-keyed collection", new ItemsTarget({ x: 1 })],
-        ["a collection without entriesInOrder()", new ItemsTarget({ 2: "c" })],
+        ["a collection without orderedEntries()", new ItemsTarget({ 2: "c" })],
+        [
+            "a collection that holds its own order",
+            new SelfOrderedTarget({ 2: "c" }),
+        ],
+        [
+            "a collection whose orderedEntries() gives no list",
+            new OtherAnswerTarget({ 2: "c" }),
+        ],
         [
             "a string-keyed collection that keeps its order",
             new OrderedItemsTarget([["x", 1]]),

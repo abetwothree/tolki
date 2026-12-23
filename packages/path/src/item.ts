@@ -373,7 +373,7 @@ export function isNestedArray(items: unknown, item: unknown): items is object {
  *
  * @param target - The Enumerable
  * @param items - What its `all()` gave
- * @returns The `[key, value]` pairs of `items`, or null when it holds its own order or there is no `entriesInOrder()`
+ * @returns The `[key, value]` pairs of `items`, or null when it holds its own order or `orderedEntries()` lists none
  */
 function storedEntries(
     target: object,
@@ -385,20 +385,26 @@ function storedEntries(
         !Object.keys(items).some(
             (key) => isIntegerLikeKey(key) && Number(key) < arrayIndexLimit,
         ) ||
-        !("entriesInOrder" in target) ||
-        !isFunction(target.entriesInOrder)
+        !("orderedEntries" in target) ||
+        !isFunction(target.orderedEntries)
     ) {
         return null;
     }
 
     // keys() and values() build a new instance, so a subclass's constructor would run again on what they list.
-    const stored = target.entriesInOrder() as [unknown, unknown][];
+    const stored: unknown = target.orderedEntries();
+
+    // A Collection gives undefined when its items hold the order, and a class of another kind may give anything.
+    if (!isArray(stored)) {
+        return null;
+    }
+
     const held = items as Record<string, unknown>;
 
     // Only the order comes from the stored entries: a subclass's all() may hide, change or add items. An order all()
     // gives to array indexes is lost, as a plain object lists them ascending either way.
     const keys = new Set([
-        ...stored.map(([key]) => String(key)),
+        ...(stored as [unknown, unknown][]).map(([key]) => String(key)),
         ...Object.keys(held),
     ]);
 

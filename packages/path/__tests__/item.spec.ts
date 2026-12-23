@@ -502,7 +502,7 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader(path)(target)).toBe(value);
             });
 
-            it("reads all() when an Enumerable has no entriesInOrder()", () => {
+            it("reads all() when an Enumerable has no orderedEntries()", () => {
                 // JS-only: PHP's order is in the array all() gives, where a plain object sorts integer keys.
                 const target = new ItemsTarget({ 9: "a", 3: "b" });
 
@@ -511,12 +511,12 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader("*")(target)).toEqual(["b", "a"]);
             });
 
-            it("reads all() when entriesInOrder is not a method", () => {
+            it("reads all() when orderedEntries is not a method", () => {
                 // JS-only: PHP's Enumerable has no such member.
                 const target = Object.assign(
                     new ItemsTarget({ 9: "a", 3: "b" }),
                     {
-                        entriesInOrder: "a field",
+                        orderedEntries: "a field",
                     },
                 );
 

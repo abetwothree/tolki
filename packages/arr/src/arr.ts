@@ -1602,7 +1602,11 @@ export function flatten<TValue>(
         }
 
         // A plain object models a PHP associative array, which flattens to its values.
-        const values: unknown[] = isArray(item) ? item : objValues(item);
+        const values: unknown[] = isArray(item)
+            ? item
+            : isMap(item)
+              ? objValues(item)
+              : Object.values(item);
 
         for (const value of depth === 1 ? values : flatten(values, depth - 1)) {
             result.push(value as TValue);

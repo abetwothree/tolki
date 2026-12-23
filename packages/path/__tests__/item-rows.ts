@@ -30,7 +30,7 @@ export class OrderedItemsTarget extends ItemsTarget {
         super(Object.fromEntries(entries));
     }
 
-    entriesInOrder(): [number | string, unknown][] {
+    orderedEntries(): [number | string, unknown][] {
         return this.entries;
     }
 }

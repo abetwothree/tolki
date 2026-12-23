@@ -2289,7 +2289,7 @@ describe("collapseWithKeys", () => {
                 return { 0: "a", 2: "c" };
             }
 
-            entriesInOrder() {
+            orderedEntries() {
                 return [
                     [2, "c"],
                     [0, "a"],
