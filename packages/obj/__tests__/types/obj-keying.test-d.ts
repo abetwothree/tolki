@@ -35,6 +35,21 @@ describe("obj keying type tests", () => {
             >();
         });
 
+        it("keys by an array path", () => {
+            const users = { r1: { user: { id: 1 } } };
+            const mapped = new Map([["r1", { user: { id: 1 } }]]);
+
+            expectTypeOf(Obj.keyBy(users, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, { user: { id: number } }>
+            >();
+            expectTypeOf(Obj.keyBy(mapped, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, { user: { id: number } }>
+            >();
+            expectTypeOf<{ user: string }>().not.toExtend<
+                Parameters<typeof Obj.keyBy>[1]
+            >();
+        });
+
         it("keys rows by a callback's answer as PHP stores that key", () => {
             expectTypeOf(Obj.keyBy(rowsById, (row) => row.id)).toEqualTypeOf<
                 Record<number, Row>

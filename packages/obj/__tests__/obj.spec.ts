@@ -9664,13 +9664,11 @@ describe("Obj", () => {
                 expect(Object.keys(result)).toEqual(["user2", "user1"]);
             });
 
-            it("does not re-sort by an empty path after the natural sort", () => {
-                // The branches were if/if/if, so a falsy string ran the natural sort and then the field sort over it.
-                // The "" key sits second, so the natural walk (which reads "z" first) and the field walk disagree.
-                // PHP cannot arbitrate - Collection::sort("") throws TypeError.
+            it("sorts by an empty key, as Arr::sort does", () => {
+                // docs/php-parity/Arr/item-keys.json, "sort-empty-key"
                 const source = { a: { z: 1, "": 9 }, b: { z: 2, "": 8 } };
 
-                expect(Object.keys(Obj.sort(source, ""))).toEqual(["a", "b"]);
+                expect(Object.keys(Obj.sort(source, ""))).toEqual(["b", "a"]);
                 expect(Object.values(Obj.sort(source, ""))).toEqual(
                     Arr.sort(Object.values(source), ""),
                 );
@@ -10189,24 +10187,17 @@ describe("Obj", () => {
                 expect(Object.keys(result)).toEqual(["user1", "user2"]);
             });
 
-            it("treats a falsy callback as no callback, like sort does", () => {
-                // The mirror of sort's own row: "" left the object untouched while
-                // Arr.sortDesc sorted it. PHP can't arbitrate — Collection::sortDesc("")
-                // throws (docs/php-parity/Collection/sortDesc.json), so agreement decides.
+            it("reads a blank key, as Arr::sortDesc does", () => {
+                // docs/php-parity/Arr/item-keys.json, "sortDesc-scalars-empty-key"
                 const source = { a: 3, b: 1, c: 2 };
-                const descending: [string, number][] = [
-                    ["a", 3],
-                    ["c", 2],
-                    ["b", 1],
-                ];
                 const values = Object.values(source);
 
-                for (const falsy of ["", "   "]) {
-                    expect(Object.entries(Obj.sortDesc(source, falsy))).toEqual(
-                        descending,
+                for (const blank of ["", "   "]) {
+                    expect(Object.entries(Obj.sortDesc(source, blank))).toEqual(
+                        Object.entries(source),
                     );
-                    expect(Object.values(Obj.sortDesc(source, falsy))).toEqual(
-                        Arr.sortDesc(values, falsy),
+                    expect(Object.values(Obj.sortDesc(source, blank))).toEqual(
+                        Arr.sortDesc(values, blank),
                     );
                 }
             });
