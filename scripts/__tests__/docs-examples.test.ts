@@ -343,8 +343,13 @@ describe("documented examples", () => {
                 (example) =>
                     [`${example.file}:${example.line}`, example] as const,
             ),
-        )("%s", async (_name, example) => {
-            await runExample(example, (specifier) => import(specifier));
-        });
+        )(
+            "%s",
+            async (_name, example) => {
+                await runExample(example, (specifier) => import(specifier));
+            },
+            // The first import compiles the packages, which takes about five seconds on Windows.
+            30_000,
+        );
     });
 });
