@@ -106,6 +106,18 @@ describe("arr keying type tests", () => {
             >();
         });
 
+        it("takes a boolean callback over an untyped array, or beside a path", () => {
+            const flag = () => true;
+            const keyer = "id" as "id" | typeof flag;
+
+            expectTypeOf(Arr.keyBy(untypedRows, flag)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            expectTypeOf(Arr.keyBy(users, keyer)).toEqualTypeOf<
+                Record<number, { id: number; name: string }>
+            >();
+        });
+
         it("takes a field or a callback held in one value", () => {
             const keyer = "id" as "id" | ((item: { id: number }) => string);
 

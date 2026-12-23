@@ -130,6 +130,23 @@ describe("obj keying type tests", () => {
             >();
         });
 
+        it("takes an array path over a union of Maps, a list, a list or Map, and unknown data", () => {
+            const path = ["user", "id"];
+
+            expectTypeOf(Obj.keyBy(mapUnion, path)).toEqualTypeOf<
+                Record<string | number, string | number>
+            >();
+            expectTypeOf(Obj.keyBy(numberList, path)).toEqualTypeOf<
+                Record<string, never>
+            >();
+            expectTypeOf(Obj.keyBy(mapOrList, path)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            expectTypeOf(Obj.keyBy(unknownObject, path)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+        });
+
         it("types the callback's row and key", () => {
             Obj.keyBy(rowsById, (row, key) => {
                 expectTypeOf(row).toEqualTypeOf<Row>();
