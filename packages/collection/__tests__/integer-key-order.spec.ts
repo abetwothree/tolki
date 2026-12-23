@@ -2021,6 +2021,566 @@ describe("chunkWhile", () => {
     });
 });
 
+type Sortable<TValue> = Collection<TValue, string | number, "keyed">;
+
+/** The PHP array `[5 => 3, 7 => 1, 3 => 2, 9 => 4]`, whose keys no sort of the values leaves ascending. */
+const unsorted = (): Sortable<number> =>
+    collect(
+        new Map<string | number, number>([
+            [5, 3],
+            [7, 1],
+            [3, 2],
+            [9, 4],
+        ]),
+    );
+
+/** The PHP array `[5 => 'c', 'x' => 'a', 2 => 'b']`, whose string key belongs between its integer ones. */
+const mixedUnsorted = (): Sortable<string> =>
+    collect(
+        new Map<string | number, string>([
+            [5, "c"],
+            ["x", "a"],
+            [2, "b"],
+        ]),
+    );
+
+/** The PHP array `['01' => 'a', 1 => 'b', 0 => 'c']`, two of whose keys are equal numbers. */
+const leadingZero = (): Sortable<string> =>
+    collect(
+        new Map<string | number, string>([
+            ["01", "a"],
+            [1, "b"],
+            [0, "c"],
+        ]),
+    );
+
+/** The PHP array `[2 => 'a', -1 => 'b', '1.5' => 'c', -3 => 'd', 0 => 'e']`, whose keys all read as numbers. */
+const numericKeys = (): Sortable<string> =>
+    collect(
+        new Map<string | number, string>([
+            [2, "a"],
+            [-1, "b"],
+            ["1.5", "c"],
+            [-3, "d"],
+            [0, "e"],
+        ]),
+    );
+
+/** The PHP array `['x' => 'a', '10.5' => 'b', '9a' => 'c', '9.5' => 'd', '1.0' => 'e', '01' => 'f']`. */
+const digitStrings = (): Sortable<string> =>
+    collect(
+        new Map<string | number, string>([
+            ["x", "a"],
+            ["10.5", "b"],
+            ["9a", "c"],
+            ["9.5", "d"],
+            ["1.0", "e"],
+            ["01", "f"],
+        ]),
+    );
+
+/** The PHP array `[5 => 2, 3 => 1, 9 => 2, 1 => 1]`, whose equal items only their keys tell apart. */
+const tied = (): Sortable<number> =>
+    collect(
+        new Map<string | number, number>([
+            [5, 2],
+            [3, 1],
+            [9, 2],
+            [1, 1],
+        ]),
+    );
+
+/** Those items as rows. */
+const tiedRows = () => tied().map((n) => ({ n }));
+
+/** Every method that puts the items in another order. */
+const sorts: Array<
+    [string, <TValue>(items: Sortable<TValue>) => Sortable<TValue>]
+> = [
+    ["sort", (items) => items.sort()],
+    ["sortDesc", (items) => items.sortDesc()],
+    ["sortBy", (items) => items.sortBy((value) => value)],
+    ["sortByDesc", (items) => items.sortByDesc((value) => value)],
+    ["sortKeys", (items) => items.sortKeys()],
+    ["sortKeysDesc", (items) => items.sortKeysDesc()],
+    ["sortKeysUsing", (items) => items.sortKeysUsing(() => 0)],
+    ["reverse", (items) => items.reverse()],
+];
+
+describe("every method that sorts", () => {
+    // docs/php-parity/Collection/integer-key-order.json, "sort-one-item", "sortDesc-one-item", "sortBy-one-item",
+    // "sortByDesc-one-item", "sortKeys-one-item", "sortKeysDesc-one-item", "sortKeysUsing-one-item" and
+    // "reverse-one-item"
+    it.each(sorts)("%s() keeps the key of a single item", (_, sort) => {
+        const sorted = sort(
+            collect<Record<string | number, string>>({ 5: "a" }),
+        );
+
+        expect(order(sorted)).toStrictEqual({ keys: [5], values: ["a"] });
+        expect(sorted.all()).toStrictEqual({ 5: "a" });
+    });
+
+    it.each(sorts)("%s() keeps an empty record a record", (_, sort) => {
+        const sorted = sort(collect<Record<string | number, string>>({}));
+
+        // JS-only: PHP has one empty array, while a keyed collection's type declares a record.
+        expect(sorted.all()).toStrictEqual({});
+    });
+
+    it.each(sorts)("%s() leaves out an item under a symbol key", (_, sort) => {
+        // JS-only: PHP has no symbol key, and keys() and values() leave such an item out as well.
+        expect(
+            [symbolBesideOrder(), symbolBesideObject()].map((items) =>
+                Object.getOwnPropertySymbols(sort(items).all()),
+            ),
+        ).toStrictEqual([[], []]);
+    });
+});
+
+type Letters = Collection<string, number, CollectionShape>;
+
+/** Every kind of sort that runs a callback, with one that leaves the items in the order the sort read them. */
+const callbackSorts: Array<
+    [string, (items: Letters, edit: () => 0) => Letters]
+> = [
+    // docs/php-parity/Collection/integer-key-order.json, "sort-while-putting-back", "sort-while-putting-a-key"
+    ["sort", (items, edit) => items.sort(edit)],
+    // docs/php-parity/Collection/integer-key-order.json, "sortBy-while-putting-back", "sortBy-while-putting-a-key"
+    ["sortBy", (items, edit) => items.sortBy(edit)],
+    [
+        "sortBy with a list",
+        // docs/php-parity/Collection/integer-key-order.json, "sortBy-list-while-putting-back" and
+        // "sortBy-list-while-putting-a-key"
+        (items, edit) => items.sortBy([edit]),
+    ],
+    [
+        "sortKeysUsing",
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-while-putting-back" and
+        // "sortKeysUsing-while-putting-a-key"
+        (items, edit) => items.sortKeysUsing(edit),
+    ],
+];
+
+describe("every callback that edits the collection it sorts", () => {
+    it.each(callbackSorts)(
+        "leaves %s the place of an item it forgets and puts back",
+        (_, sort) => {
+            const items = collect(
+                new Map([
+                    [5, "a"],
+                    [7, "b"],
+                    [9, "c"],
+                ]),
+            );
+            const sorted = sort(items, () => {
+                items.forget(5).put(5, "a");
+
+                return 0;
+            });
+
+            expect([order(sorted), order(items)]).toStrictEqual([
+                { keys: [5, 7, 9], values: ["a", "b", "c"] },
+                { keys: [7, 9, 5], values: ["b", "c", "a"] },
+            ]);
+        },
+    );
+
+    it.each(callbackSorts)(
+        "leaves %s a list when it puts a string key",
+        (_, sort) => {
+            const items = collect(["c", "a", "b"]);
+            const sorted = sort(items, () => {
+                items.put("x", "z");
+
+                return 0;
+            });
+
+            expect(sorted.all()).toStrictEqual(["c", "a", "b"]);
+            expect(order(items)).toStrictEqual({
+                keys: [0, 1, 2, "x"],
+                values: ["c", "a", "b", "z"],
+            });
+        },
+    );
+});
+
+describe("sort", () => {
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys"
+        expect(order(unsorted().sort())).toStrictEqual({
+            keys: [7, 3, 5, 9],
+            values: [1, 2, 3, 4],
+        });
+    });
+
+    it("keeps every integer key through a comparator", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-callback"
+        expect(order(unsorted().sort((a, b) => a - b))).toStrictEqual({
+            keys: [7, 3, 5, 9],
+            values: [1, 2, 3, 4],
+        });
+    });
+
+    it("hands its comparator two items and no key", () => {
+        const calls: unknown[][] = [];
+        collect(
+            new Map([
+                [5, 3],
+                [7, 1],
+                [3, 2],
+            ]),
+        ).sort((...items) => {
+            calls.push(items);
+
+            return items[0] - items[1];
+        });
+
+        // docs/php-parity/Collection/integer-key-order.json, "sort-callback-arguments"
+        // JS-only: JavaScript may compare other pairs than PHP, so only what a call receives is checked.
+        expect(new Set(calls.map((items) => items.length))).toStrictEqual(
+            new Set([2]),
+        );
+        expect(new Set(calls.flat())).toStrictEqual(new Set([1, 2, 3]));
+    });
+
+    it("keeps a string key ahead of the integer keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-mixed-keys"
+        expect(order(mixedUnsorted().sort())).toStrictEqual({
+            keys: ["x", 2, 5],
+            values: ["a", "b", "c"],
+        });
+    });
+
+    it("leaves equal items in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-ties"
+        expect(order(tied().sort())).toStrictEqual({
+            keys: [3, 1, 5, 9],
+            values: [1, 1, 2, 2],
+        });
+    });
+
+    it("leaves the items its comparator finds equal in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-callback-ties"
+        expect(order(tied().sort((a, b) => a - b))).toStrictEqual({
+            keys: [3, 1, 5, 9],
+            values: [1, 1, 2, 2],
+        });
+    });
+
+    it("renumbers a list", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-list"
+        // JS-only: a list has no other keys than 0, 1 and 2, where PHP keeps 1, 2 and 0
+        expect(order(collect([3, 1, 2]).sort())).toStrictEqual({
+            keys: [0, 1, 2],
+            values: [1, 2, 3],
+        });
+    });
+
+    it("lets get() find an item under its own key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-then-get"
+        expect(unsorted().sort().get(7)).toBe(1);
+    });
+
+    it("puts the smallest item first", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-then-first"
+        expect(unsorted().sort().first()).toBe(1);
+    });
+
+    it("gives its values as a JSON list", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-then-values-toJson"
+        expect(unsorted().sort().values().toJson()).toBe("[1,2,3,4]");
+    });
+
+    it("keeps the sorted order through later edits", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sort-then-put"
+        expect(order(unsorted().sort().put(1, 0))).toStrictEqual({
+            keys: [7, 3, 5, 9, 1],
+            values: [1, 2, 3, 4, 0],
+        });
+        // docs/php-parity/Collection/integer-key-order.json, "sort-then-forget-put"
+        expect(order(unsorted().sort().forget(7).put(7, 1))).toStrictEqual({
+            keys: [3, 5, 9, 7],
+            values: [2, 3, 4, 1],
+        });
+    });
+});
+
+describe("sortDesc", () => {
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortDesc-integer-keys"
+        expect(order(unsorted().sortDesc())).toStrictEqual({
+            keys: [9, 5, 3, 7],
+            values: [4, 3, 2, 1],
+        });
+    });
+
+    it("leaves equal items in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortDesc-ties"
+        expect(order(tied().sortDesc())).toStrictEqual({
+            keys: [5, 9, 3, 1],
+            values: [2, 2, 1, 1],
+        });
+    });
+});
+
+describe("sortBy", () => {
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortBy-integer-keys"
+        expect(order(unsorted().sortBy((value) => value))).toStrictEqual({
+            keys: [7, 3, 5, 9],
+            values: [1, 2, 3, 4],
+        });
+    });
+
+    it("keeps every integer key through a list of comparisons", () => {
+        const rows = unsorted().map((n) => ({ n }));
+
+        // docs/php-parity/Collection/integer-key-order.json, "sortBy-list"
+        expect(order(rows.sortBy([["n", "desc"]]))).toStrictEqual({
+            keys: [9, 5, 3, 7],
+            values: [{ n: 4 }, { n: 3 }, { n: 2 }, { n: 1 }],
+        });
+    });
+
+    it("leaves every item in its place when its callback finds them equal", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "table-sortBy"
+        expect(order(outOfOrder().sortBy(() => 0))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: ["c", "a", "b"],
+        });
+    });
+
+    it("leaves equal items in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortBy-ties"
+        expect(order(tied().sortBy((value) => value))).toStrictEqual({
+            keys: [3, 1, 5, 9],
+            values: [1, 1, 2, 2],
+        });
+    });
+
+    it("leaves equal rows in the order they are held through a list of comparisons", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortBy-list-ties"
+        expect(order(tiedRows().sortBy([["n", "asc"]]))).toStrictEqual({
+            keys: [3, 1, 5, 9],
+            values: [{ n: 1 }, { n: 1 }, { n: 2 }, { n: 2 }],
+        });
+    });
+
+    it("hands its callback each item and its key, in the order they are held", () => {
+        const calls: unknown[][] = [];
+        collect(
+            new Map([
+                [5, 3],
+                [7, 1],
+                [3, 2],
+            ]),
+        ).sortBy((...item) => {
+            calls.push(item);
+
+            return item[0];
+        });
+
+        // docs/php-parity/Collection/integer-key-order.json, "sortBy-callback-arguments"
+        expect(calls).toStrictEqual([
+            [3, 5],
+            [1, 7],
+            [2, 3],
+        ]);
+    });
+
+    it("lets get() find a row under the key keyBy() gave it", () => {
+        const people = collect([
+            { id: 3, name: "Bob" },
+            { id: 7, name: "Alice" },
+        ]);
+
+        // docs/php-parity/Collection/integer-key-order.json, "keyBy-sortBy-get"
+        expect(people.keyBy("id").sortBy("name").get(7)).toStrictEqual({
+            id: 7,
+            name: "Alice",
+        });
+    });
+});
+
+describe("sortByDesc", () => {
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortByDesc-integer-keys"
+        expect(order(unsorted().sortByDesc((value) => value))).toStrictEqual({
+            keys: [9, 5, 3, 7],
+            values: [4, 3, 2, 1],
+        });
+    });
+
+    it("leaves equal items in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortByDesc-ties"
+        expect(order(tied().sortByDesc((value) => value))).toStrictEqual({
+            keys: [5, 9, 3, 1],
+            values: [2, 2, 1, 1],
+        });
+    });
+
+    it("leaves equal rows in the order they are held through a list of comparisons", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortByDesc-list-ties"
+        expect(order(tiedRows().sortByDesc(["n"]))).toStrictEqual({
+            keys: [5, 9, 3, 1],
+            values: [{ n: 2 }, { n: 2 }, { n: 1 }, { n: 1 }],
+        });
+    });
+});
+
+describe("sortKeys", () => {
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeys-integer-keys"
+        expect(order(unsorted().sortKeys())).toStrictEqual({
+            keys: [3, 5, 7, 9],
+            values: [2, 3, 1, 4],
+        });
+    });
+
+    it("puts the integer keys ahead of a string key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeys-mixed-keys"
+        expect(order(mixedUnsorted().sortKeys())).toStrictEqual({
+            keys: [2, 5, "x"],
+            values: ["b", "c", "a"],
+        });
+    });
+
+    it("leaves two keys that are equal numbers in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeys-leading-zero"
+        expect(order(leadingZero().sortKeys())).toStrictEqual({
+            keys: [0, "01", 1],
+            values: ["c", "a", "b"],
+        });
+    });
+
+    it("compares negative and decimal keys as numbers", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeys-numeric-keys"
+        expect(order(numericKeys().sortKeys())).toStrictEqual({
+            keys: [-3, -1, 0, "1.5", 2],
+            values: ["d", "b", "e", "c", "a"],
+        });
+    });
+
+    it("compares two string keys as numbers when both are numeric, and as text otherwise", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeys-digit-strings"
+        expect(order(digitStrings().sortKeys())).toStrictEqual({
+            keys: ["1.0", "01", "9.5", "10.5", "9a", "x"],
+            values: ["e", "f", "d", "b", "c", "a"],
+        });
+    });
+
+    it("leaves a list as it is", () => {
+        const sorted = collect([3, 1, 2]).sortKeys();
+
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeys-list"
+        expect(sorted.all()).toStrictEqual([3, 1, 2]);
+        expect(sorted.keys().all()).toStrictEqual([0, 1, 2]);
+    });
+});
+
+describe("sortKeysDesc", () => {
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-integer-keys"
+        expect(order(unsorted().sortKeysDesc())).toStrictEqual({
+            keys: [9, 7, 5, 3],
+            values: [4, 1, 3, 2],
+        });
+    });
+
+    it("leaves two keys that are equal numbers in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-leading-zero"
+        expect(order(leadingZero().sortKeysDesc())).toStrictEqual({
+            keys: ["01", 1, 0],
+            values: ["a", "b", "c"],
+        });
+    });
+
+    it("compares negative and decimal keys as numbers", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-numeric-keys"
+        expect(order(numericKeys().sortKeysDesc())).toStrictEqual({
+            keys: [2, "1.5", 0, -1, -3],
+            values: ["a", "c", "e", "b", "d"],
+        });
+    });
+
+    it("compares two string keys as numbers when both are numeric, and as text otherwise", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-digit-strings"
+        expect(order(digitStrings().sortKeysDesc())).toStrictEqual({
+            keys: ["x", "9a", "10.5", "9.5", "1.0", "01"],
+            values: ["a", "c", "b", "d", "e", "f"],
+        });
+    });
+});
+
+describe("sortKeysUsing", () => {
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-integer-keys"
+        expect(
+            order(
+                unsorted().sortKeysUsing(
+                    (a, b) => (Number(a) % 7) - (Number(b) % 7),
+                ),
+            ),
+        ).toStrictEqual({ keys: [7, 9, 3, 5], values: [1, 4, 2, 3] });
+    });
+
+    it("hands its comparator two keys, each as PHP stores it", () => {
+        const calls: unknown[][] = [];
+        collect(
+            new Map<string | number, string>([
+                [5, "a"],
+                ["01", "b"],
+                [3, "c"],
+            ]),
+        ).sortKeysUsing((...keys) => {
+            calls.push(keys);
+
+            return 0;
+        });
+
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-callback-arguments"
+        // JS-only: JavaScript may hand over a pair the other way round, so only what a call receives is checked.
+        expect(new Set(calls.map((keys) => keys.length))).toStrictEqual(
+            new Set([2]),
+        );
+        expect(new Set(calls.flat())).toStrictEqual(new Set([5, "01", 3]));
+    });
+
+    it("leaves the keys its comparator finds equal in the order they are held", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-ties"
+        expect(order(tied().sortKeysUsing(() => 0))).toStrictEqual({
+            keys: [5, 3, 9, 1],
+            values: [2, 1, 2, 1],
+        });
+    });
+});
+
+describe("reverse", () => {
+    it("reverses the order the items are held in", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "table-reverse"
+        expect(order(outOfOrder().reverse())).toStrictEqual({
+            keys: [1, 0, 2],
+            values: ["b", "a", "c"],
+        });
+    });
+
+    it("keeps every integer key", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "reverse-integer-keys"
+        expect(order(unsorted().reverse())).toStrictEqual({
+            keys: [9, 3, 7, 5],
+            values: [4, 2, 1, 3],
+        });
+    });
+
+    it("keeps a string key between the integer keys", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "reverse-mixed-keys"
+        expect(order(mixedUnsorted().reverse())).toStrictEqual({
+            keys: [2, "x", 5],
+            values: ["b", "a", "c"],
+        });
+    });
+});
+
 describe("dataFlatten", () => {
     it("reads a collection in the order it holds its items", () => {
         // docs/php-parity/Arr/nested-collection-order.json, "flatten-direct"

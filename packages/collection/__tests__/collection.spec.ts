@@ -8097,8 +8097,7 @@ describe("Collection", () => {
         });
 
         it("uses the stored order when available", () => {
-            // Only a Map-built collection carries the stored order now; sortBy
-            // renumbers its keys instead, so the object itself holds the order.
+            // Both list their keys in an order that a plain object cannot hold.
             const c = collect(
                 new Map([
                     [2, "c"],
@@ -10729,22 +10728,15 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "reverses a Map-built collection in the order it holds its items",
-            () => {
-                const reversed = outOfOrderKeys().reverse();
+        it("reverses a Map-built collection in the order it holds its items", () => {
+            const reversed = outOfOrderKeys().reverse();
 
-                // Ordered-backing gap: PHP reverses 2 => c, 0 => a, 1 => b into 1 => b, 0 => a, 2 => c
-                // docs/php-parity/Collection/reverse.json, "reverse-out-of-order"
-                expect([
-                    reversed.keys().all(),
-                    reversed.values().all(),
-                ]).toEqual([
-                    [1, 0, 2],
-                    ["b", "a", "c"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/reverse.json, "reverse-out-of-order"
+            expect([reversed.keys().all(), reversed.values().all()]).toEqual([
+                [1, 0, 2],
+                ["b", "a", "c"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, integer keys included, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -13367,7 +13359,7 @@ describe("Collection", () => {
             const list = collect([3, 1, 2]).sort((a, b) => a > b);
 
             expect(list.values().all()).toEqual([1, 2, 3]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 1, 2 and 0
+            // JS-only: a list is renumbered, where PHP keeps 1, 2 and 0
             expect(list.all()).toEqual([1, 2, 3]);
             expect(list.keys().all()).toEqual([0, 1, 2]);
 
@@ -13385,7 +13377,7 @@ describe("Collection", () => {
 
             // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-past-int-range"
             expect(sorted.values().all()).toEqual([3, 2, 1]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 0, 2 and 1
+            // JS-only: a list is renumbered, where PHP keeps 0, 2 and 1
             expect(sorted.keys().all()).toEqual([0, 1, 2]);
         });
 
@@ -13432,7 +13424,7 @@ describe("Collection", () => {
 
             // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-desc"
             expect(sorted.values().all()).toEqual([5, 4, 3, 2, 1]);
-            // JS-only: the sort family renumbers integer keys, so a list stays a list
+            // JS-only: a list is renumbered, so it stays a list
             expect(sorted.all()).toEqual([5, 4, 3, 2, 1]);
             expect(sorted.keys().all()).toEqual([0, 1, 2, 3, 4]);
 
@@ -13489,23 +13481,18 @@ describe("Collection", () => {
 
             // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-out-of-order"
             expect(sorted.pluck("id").all()).toEqual(["r", "p", "q"]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 1, 2 and 0
-            expect(sorted.keys().all()).toEqual([0, 1, 2]);
+            expect(sorted.keys().all()).toEqual([1, 2, 0]);
         });
 
-        it.fails(
-            "keeps a string key ahead of an integer one when the comparator puts it there",
-            () => {
-                const sorted = collect({ 0: 1, x: 2 }).sort((a, b) => b - a);
+        it("keeps a string key ahead of an integer one when the comparator puts it there", () => {
+            const sorted = collect({ 0: 1, x: 2 }).sort((a, b) => b - a);
 
-                // Ordered-backing gap: PHP keeps x => 2 ahead of 0 => 1; a plain object lists its integer key first
-                // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
-                expect([sorted.keys().all(), sorted.values().all()]).toEqual([
-                    ["x", 0],
-                    [2, 1],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
+            expect([sorted.keys().all(), sorted.values().all()]).toEqual([
+                ["x", 0],
+                [2, 1],
+            ]);
+        });
 
         // docs/php-parity/Collection/sort.json, "Collection::sort orders numeric strings
         // numerically", "Collection::sortDesc ...", "Collection::sortBy(null)
@@ -13578,28 +13565,24 @@ describe("Collection", () => {
         });
 
         it("sorts an integer-keyed object instead of silently no-opping", () => {
-            // PHP-verified (docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve
-            // integer keys and their order"): sort_values [1,2,3], sortdesc_values [3,2,1].
-            // PHP keeps the names (sortdesc_all {"0":3,"2":2,"1":1}); JS renumbers instead.
+            // docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order"
             const c = new Collection({ 0: 3, 1: 1, 2: 2 });
             expect(c.sortDesc().values().all()).toEqual([3, 2, 1]);
-            expect(c.sortDesc().all()).toEqual({ 0: 3, 1: 2, 2: 1 });
+            expect(c.sortDesc().keys().all()).toEqual([0, 2, 1]);
+            expect(c.sortDesc().all()).toEqual({ 0: 3, 1: 1, 2: 2 });
             expect(c.sort().values().all()).toEqual([1, 2, 3]);
+            expect(c.sort().keys().all()).toEqual([1, 2, 0]);
         });
 
-        it.fails(
-            "keeps a string key ahead of an integer one when its value is larger",
-            () => {
-                const sorted = collect({ 0: 1, x: 2 }).sortDesc();
+        it("keeps a string key ahead of an integer one when its value is larger", () => {
+            const sorted = collect({ 0: 1, x: 2 }).sortDesc();
 
-                // Ordered-backing gap: PHP keeps x => 2 ahead of 0 => 1; a plain object lists its integer key first
-                // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
-                expect([sorted.keys().all(), sorted.values().all()]).toEqual([
-                    ["x", 0],
-                    [2, 1],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
+            expect([sorted.keys().all(), sorted.values().all()]).toEqual([
+                ["x", 0],
+                [2, 1],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, integer keys included, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -13719,21 +13702,15 @@ describe("Collection", () => {
             ]);
         });
 
-        it.fails(
-            "keeps a string key ahead of an integer one through sortByDesc",
-            () => {
-                const sorted = collect({ 0: 1, x: 2 }).sortByDesc(
-                    (value) => value,
-                );
+        it("keeps a string key ahead of an integer one through sortByDesc", () => {
+            const sorted = collect({ 0: 1, x: 2 }).sortByDesc((value) => value);
 
-                // Ordered-backing gap: PHP keeps x => 2 ahead of 0 => 1; a plain object lists its integer key first
-                // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
-                expect([sorted.keys().all(), sorted.values().all()]).toEqual([
-                    ["x", 0],
-                    [2, 1],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
+            expect([sorted.keys().all(), sorted.values().all()]).toEqual([
+                ["x", 0],
+                [2, 1],
+            ]);
+        });
 
         it("keeps ties in their original relative order through sortByDesc", () => {
             const items = collect([
@@ -13754,40 +13731,35 @@ describe("Collection", () => {
             ).toEqual(["d", "a", "c", "b"]);
         });
 
-        it("keeps all() and values() in agreement over integer keys", () => {
-            // PHP-verified (docs/php-parity/Collection/sortBy.json, "sortBy/sortByDesc: all() and
-            // values() agree on order"): sortby_values and sortbymany_values are
-            // [{v:1},{v:2},{v:3}], sortbydesc_values [{v:3},{v:2},{v:1}].
+        it("keeps integer keys, which keys() and values() list in the sorted order", () => {
+            // docs/php-parity/Collection/sortBy.json, "sortBy/sortByDesc: all() and values() agree on order"
             const c = new Collection({
                 0: { v: 3 },
                 1: { v: 1 },
                 2: { v: 2 },
             });
 
-            expect(Object.values(c.sortBy("v").all())).toEqual(
-                c.sortBy("v").values().all(),
-            );
+            expect(c.sortBy("v").keys().all()).toEqual([1, 2, 0]);
             expect(c.sortBy("v").values().all()).toEqual([
                 { v: 1 },
                 { v: 2 },
                 { v: 3 },
             ]);
 
-            expect(Object.values(c.sortByDesc("v").all())).toEqual(
-                c.sortByDesc("v").values().all(),
-            );
+            expect(c.sortByDesc("v").keys().all()).toEqual([0, 2, 1]);
             expect(c.sortByDesc("v").values().all()).toEqual([
                 { v: 3 },
                 { v: 2 },
                 { v: 1 },
             ]);
 
-            expect(Object.values(c.sortBy([["v"]]).all())).toEqual(
+            // docs/php-parity/Collection/sortBy.json, "sortBy/sortByMany over an integer-keyed backing"
+            expect(
                 c
                     .sortBy([["v"]])
-                    .values()
+                    .keys()
                     .all(),
-            );
+            ).toEqual([1, 2, 0]);
             expect(
                 c
                     .sortBy([["v"]])
@@ -13895,7 +13867,7 @@ describe("Collection", () => {
                 const data2 = collect(["taylor", "dayle"]);
                 const sorted2 = data2.sortBy((x) => x);
 
-                // JS-only: the sort family renumbers integer keys, where PHP keeps [1 => 'dayle', 0 => 'taylor']
+                // JS-only: a list is renumbered, where PHP keeps [1 => 'dayle', 0 => 'taylor']
                 expect(sorted2.all()).toEqual(["dayle", "taylor"]);
 
                 const data3 = collect({ a: { sort: 2 }, b: { sort: 1 } });
@@ -13910,7 +13882,7 @@ describe("Collection", () => {
                 const data4 = collect([{ sort: 2 }, { sort: 1 }]);
                 const sorted4 = data4.sortBy([["sort", "asc"]]);
 
-                // JS-only: the sort family renumbers integer keys, where PHP keeps [1 => ['sort' => 1], 0 => ...]
+                // JS-only: a list is renumbered, where PHP keeps [1 => ['sort' => 1], 0 => ...]
                 expect(sorted4.all()).toEqual([{ sort: 1 }, { sort: 2 }]);
             });
         });
@@ -14280,7 +14252,7 @@ describe("Collection", () => {
                     .all(),
             ).toEqual([5, 10, 20]);
 
-            // Same row, nums_values. JS-only: the sort family renumbers integer keys, where nums_all keeps 1, 2, 0
+            // Same row, nums_values. JS-only: a list is renumbered, where nums_all keeps 1, 2, 0
             expect(
                 collect([3, 1, 2])
                     .sortBy([(a, b) => a - b])
@@ -14478,14 +14450,12 @@ describe("Collection", () => {
                 c: 3,
             });
 
-            // Test with numeric string keys. Integer-like keys are renumbered
-            // from 0 by the integer-key policy (see sortedIntoItems), so "1"/"2"/"3"
-            // become "0"/"1"/"2" even though the order was already correct.
+            // docs/php-parity/Collection/sortKeys.json, "sortKeys-keeps-every-key"
             const data2 = collect({ "3": "three", "1": "one", "2": "two" });
             expect(data2.sortKeys().all()).toEqual({
-                "0": "one",
-                "1": "two",
-                "2": "three",
+                "1": "one",
+                "2": "two",
+                "3": "three",
             });
 
             // Test empty collection
@@ -14550,16 +14520,16 @@ describe("Collection", () => {
             });
         });
 
-        it("sorts integer keys by the callback, renumbering them over the sorted order", () => {
+        it("sorts integer keys by the callback, keeping every key", () => {
             const sorted = collect({ 5: "e", 2: "b", 9: "z" }).sortKeysUsing(
                 (a, b) => Number(b) - Number(a),
             );
 
             // docs/php-parity/Collection/sortKeysUsing.json, "C32-G-sortKeysUsing-int-keys-desc"
             expect(sorted.values().all()).toEqual(["z", "e", "b"]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 9, 5 and 2
-            expect(sorted.keys().all()).toEqual([0, 1, 2]);
-            expect(sorted.all()).toEqual({ 0: "z", 1: "e", 2: "b" });
+            // docs/php-parity/Collection/sortKeysUsing.json, "sortKeysUsing-keeps-every-key"
+            expect(sorted.keys().all()).toEqual([9, 5, 2]);
+            expect(sorted.all()).toEqual({ 9: "z", 5: "e", 2: "b" });
         });
 
         it("keeps array backing", () => {
@@ -14606,17 +14576,17 @@ describe("Collection", () => {
         });
     });
 
-    describe("sortKeys integer-key policy", () => {
+    describe("sortKeys keeps integer keys", () => {
         // docs/php-parity/Php/krsort.json, "krsort on integer keys":
-        // krsort([5=>"e",2=>"b",9=>"z"]) -> {"9":"z","5":"e","2":"b"}; keys get
-        // renumbered here (policy), so order is checked via values(), not names.
+        // krsort([5=>"e",2=>"b",9=>"z"]) -> {"9":"z","5":"e","2":"b"}.
         it("sorts integer keys descending", () => {
             const sorted = new Collection({
                 5: "e",
                 2: "b",
                 9: "z",
             }).sortKeysDesc();
-            expect(sorted.all()).toEqual({ 0: "z", 1: "e", 2: "b" });
+            expect(sorted.all()).toEqual({ 9: "z", 5: "e", 2: "b" });
+            expect(sorted.keys().all()).toEqual([9, 5, 2]);
             expect(sorted.values().all()).toEqual(["z", "e", "b"]);
         });
 
@@ -14628,7 +14598,8 @@ describe("Collection", () => {
                 2: "b",
                 9: "z",
             }).sortKeys();
-            expect(sorted.all()).toEqual({ 0: "b", 1: "e", 2: "z" });
+            expect(sorted.all()).toEqual({ 2: "b", 5: "e", 9: "z" });
+            expect(sorted.keys().all()).toEqual([2, 5, 9]);
             expect(sorted.values().all()).toEqual(["b", "e", "z"]);
         });
 
@@ -14648,24 +14619,23 @@ describe("Collection", () => {
             expect(Array.isArray(sorted.all())).toBe(true);
         });
 
-        // Generic correctness check, not PHP-parity-sensitive (no probe row
-        // covers pure string keys); reindexIntegerKeys passes them through.
+        // Generic correctness check, not PHP-parity-sensitive: no probe row covers pure string keys.
         it("still sorts string keys", () => {
             const sorted = new Collection({ b: 2, a: 1, c: 3 }).sortKeysDesc();
             expect(sorted.all()).toEqual({ c: 3, b: 2, a: 1 });
             expect(sorted.values().all()).toEqual([3, 2, 1]);
         });
 
-        // docs/php-parity/Php/krsort.json, "krsort mixes integer and
-        // string keys": PHP gives {"b":"bee","10":"j","2":"c"}. Documented
-        // limitation: the engine always hoists integer keys first (reindexIntegerKeys).
-        it("cannot preserve krsort's order when integer and string keys mix", () => {
+        // docs/php-parity/Php/krsort.json, "krsort mixes integer and string keys":
+        // PHP gives {"b":"bee","10":"j","2":"c"}.
+        it("preserves krsort's order when integer and string keys mix", () => {
             const sorted = new Collection({
                 10: "j",
                 b: "bee",
                 2: "c",
             }).sortKeysDesc();
-            expect(sorted.values().all()).toEqual(["j", "c", "bee"]);
+            expect(sorted.keys().all()).toEqual(["b", 10, 2]);
+            expect(sorted.values().all()).toEqual(["bee", "j", "c"]);
         });
     });
 
@@ -24189,17 +24159,15 @@ describe("Collection", () => {
         });
 
         it("reverse, either backing", () => {
-            // collect([10,20,30,40])->reverse() iterates 40,30,20,10.
-            agree(
-                new Collection(nums()).reverse().all(),
-                new Collection(numsObj()).reverse().all(),
-                [
-                    ["0", 40],
-                    ["1", 30],
-                    ["2", 20],
-                    ["3", 10],
-                ],
-            );
+            const fromArray = new Collection(nums()).reverse();
+            const fromObject = new Collection(numsObj()).reverse();
+
+            // docs/php-parity/Collection/reverse.json, "reverse over the same fixture"
+            expect(fromArray.values().all()).toEqual([40, 30, 20, 10]);
+            expect(fromObject.values().all()).toEqual([40, 30, 20, 10]);
+            expect(fromObject.keys().all()).toEqual([3, 2, 1, 0]);
+            // JS-only: a list is renumbered, where PHP keeps 3, 2, 1 and 0
+            expect(fromArray.keys().all()).toEqual([0, 1, 2, 3]);
         });
 
         it("random, either backing", () => {
@@ -24403,18 +24371,15 @@ describe("Collection", () => {
                 ],
             );
 
-            // An all-integer-keyed object now reorders too: the keys are renumbered over
-            // the sorted sequence rather than preserved, so the order survives the write.
-            // PHP keeps the names (sort_all {"1":1,"2":2,"0":3}) but the same value order.
-            agree(
-                new Collection([30, 10, 20]).sort().all(),
-                new Collection({ 0: 30, 1: 10, 2: 20 }).sort().all(),
-                [
-                    ["0", 10],
-                    ["1", 20],
-                    ["2", 30],
-                ],
-            );
+            // docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order"
+            const fromArray = new Collection([3, 1, 2]).sort();
+            const fromObject = new Collection({ 0: 3, 1: 1, 2: 2 }).sort();
+
+            expect(fromArray.values().all()).toEqual([1, 2, 3]);
+            expect(fromObject.values().all()).toEqual([1, 2, 3]);
+            expect(fromObject.keys().all()).toEqual([1, 2, 0]);
+            // JS-only: a list is renumbered, where PHP keeps 1, 2 and 0
+            expect(fromArray.keys().all()).toEqual([0, 1, 2]);
         });
 
         it("sortBy with no comparisons leaves the order alone, either backing", () => {

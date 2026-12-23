@@ -105,7 +105,6 @@ import {
     isFunction,
     isIllegalOffset,
     isInteger,
-    isIntegerLikeKey,
     isIterable,
     isMap,
     isNull,
@@ -136,7 +135,6 @@ import {
     phpSortComparator,
     phpStringCast,
     phpTypeName,
-    reindexIntegerKeys,
     renumberPhpIntegerKeys,
     resolveDefault,
     resolvePadLength,
@@ -576,8 +574,8 @@ type PartitionResult<TPart> = {
 } & Collection<TPart, number, "list">;
 
 /**
- * The key an entry is left under where integer keys renumber: array_splice(), array_merge() and split() renumber them,
- * and a reordering must, since a record cannot hold integer keys out of order. A string key is kept.
+ * The key an entry is left under where integer keys renumber, as array_splice(), array_merge() and split() renumber
+ * them. A string key is kept.
  */
 type SplicedKey<TKey extends PropertyKey> = TKey extends number ? number : TKey;
 
@@ -872,16 +870,6 @@ type SplitShape<TKey, TShape extends CollectionShape> = TShape extends "list"
         ? "partial"
         : "list" | "partial";
 
-/**
- * A collection whose key type survives a reordering, so it keeps its own type too: a string key is kept, and a key type
- * naming any integer still names the renumbered ones.
- */
-type StableKeyed<
-    TValue,
-    TKey extends PropertyKey,
-    TShape extends CollectionShape,
-> = Collection<TValue, number extends TKey ? TKey : TKey & string, TShape>;
-
 /** One comparison sortBy() takes; SortSpec lacks PHP's comparator wrapped in a list, which Arr::wrap() reads alike. */
 type SortDescriptor<TValue> =
     | SortSpec<TValue>
@@ -942,26 +930,6 @@ export function collect<TInput>(items: TInput): CollectCollection<TInput>;
 /* @__NO_SIDE_EFFECTS__ */
 export function collect(items?: unknown): unknown {
     return new (Collection as CollectionClass<unknown, PropertyKey>)(items);
-}
-
-/**
- * Build the backing object for an already-ordered list of entries, applying
- * the reorder family's one integer-key policy: integer-like keys are
- * renumbered so the order survives the write, string keys keep theirs.
- *
- * @param entries - The sorted entries, in their intended order
- * @returns A plain object whose iteration order is `entries`' order
- */
-function sortedIntoItems<TValue>(
-    entries: Array<[string, TValue]>,
-): Record<string, TValue> {
-    const items: Record<string, TValue> = {};
-
-    for (const [key, value] of reindexIntegerKeys(entries)) {
-        defineKey(items, key, value);
-    }
-
-    return items;
 }
 
 /**
@@ -1123,11 +1091,10 @@ export class Collection<
     median(key: PathKey | readonly PathKey[] = null): unknown {
         // JS-only: undefined stands for a value PHP does not have, so it is skipped with null, as mode() skips it.
         const absent = (item: unknown) => isNull(item) || isUndefined(item);
-        // As a list, equal values keep the order they are held in through the sort.
         // Each branch keeps its own collection type, since TypeScript calls no overloaded method on a union of two.
         const values: readonly unknown[] = isNull(key)
-            ? this.reject(absent).values().sort().orderedValues()
-            : this.pluck(key).reject(absent).values().sort().orderedValues();
+            ? this.reject(absent).sort().values().orderedValues()
+            : this.pluck(key).reject(absent).sort().values().orderedValues();
 
         const count = values.length;
 
@@ -4091,18 +4058,22 @@ export class Collection<
     /**
      * Reverse the order of the collection items.
      *
-     * @returns A new collection with the items in reverse order, integer keys renumbered over it and string keys kept
+     * @returns A new collection with the items in reverse order, each under its own key, or renumbered in a list
      *
      * @example
      *
      * new Collection([1, 2, 3]).reverse(); -> new Collection([3, 2, 1])
      * new Collection({a: 1, b: 2, c: 3}).reverse(); -> new Collection({c: 3, b: 2, a: 1})
+     * new Collection({5: "e", 9: "z"}).reverse().keys(); -> new Collection([9, 5])
      */
-    reverse(this: Collection<TValue, TKey, "list">): this;
-    reverse(this: StableKeyed<TValue, TKey, TShape>): this;
-    reverse(): Collection<TValue, SplicedKey<TKey>, TShape>;
-    reverse(): unknown {
-        return this.sameInstance(handOver(dataReverse(this.items)));
+    reverse(): this {
+        const { items } = this;
+
+        return this.sameInstance(
+            isArray(items)
+                ? handOver(dataReverse(items))
+                : this.sortedItems(this.entriesInOrder().reverse(), items),
+        );
     }
 
     /**
@@ -4841,100 +4812,80 @@ export class Collection<
     /**
      * Sort through each item with a callback.
      *
-     * PHP's `sort` is key-preserving; integer-like keys can't be preserved and
-     * reordered at once, so they're renumbered over the sorted sequence (same
-     * policy as `sortBy`/`sortDesc`/`reverse`/`pad`/`splice`).
-     *
      * @param callback - A comparator answering below, at or above zero for two items, read as uasort() reads it: cast
      * to an int, and a bool deprecated but still sorting; or null to sort the values themselves
-     * @returns A new collection with the sorted items
+     * @returns A new collection with the sorted items, each under its own key, or renumbered in a list
      *
      * @example
      *
      * new Collection([3, 1, 2]).sort(); -> new Collection([1, 2, 3])
      * new Collection([5, 3, 1, 2, 4]).sort((a, b) => b - a); -> new Collection([5, 4, 3, 2, 1])
      * new Collection({a: 3, b: 1, c: 2}).sort((x, y) => x - y); -> new Collection({b: 1, c: 2, a: 3})
+     * new Collection({5: "b", 9: "a"}).sort().keys(); -> new Collection([9, 5])
      */
     sort(
-        this: Collection<TValue, TKey, "list">,
-        callback?: ((a: TValue, b: TValue) => number | boolean) | null,
-    ): this;
-    sort(
-        this: StableKeyed<TValue, TKey, TShape>,
-        callback?: ((a: TValue, b: TValue) => number | boolean) | null,
-    ): this;
-    sort(
-        callback?: ((a: TValue, b: TValue) => number | boolean) | null,
-    ): Collection<TValue, SplicedKey<TKey>, TShape>;
-    sort(
         callback: ((a: TValue, b: TValue) => number | boolean) | null = null,
-    ): unknown {
-        if (!isFunction(callback)) {
-            return this.sameInstance(
-                handOver(dataSort(this.items as TValue[])),
-            );
+    ): this {
+        const { items } = this;
+
+        if (isArray(items) && !isFunction(callback)) {
+            return this.sameInstance(handOver(dataSort(items)));
         }
 
         const entries = this.entriesInOrder().sort(
-            phpSortComparator(([, a], [, b]) => callback(a, b)),
+            isFunction(callback)
+                ? phpSortComparator(([, a], [, b]) => callback(a, b))
+                : ([, a], [, b]) => compareValues(a, b),
         );
 
-        return this.sameInstance(this.sortedItems(entries));
+        return this.sameInstance(this.sortedItems(entries, items));
     }
 
     /**
      * Sort items in descending order.
      *
-     * @returns A new collection with the sorted items in descending order, integer keys renumbered over it
+     * @returns A new collection with the sorted items in descending order, each under its own key, or renumbered in a
+     * list
      *
      * @example
      *
      * new Collection([1, 2, 3]).sortDesc(); -> new Collection([3, 2, 1])
      * new Collection({a: 1, b: 3, c: 2}).sortDesc(); -> new Collection({b: 3, c: 2, a: 1})
+     * new Collection({5: "a", 9: "b"}).sortDesc().keys(); -> new Collection([9, 5])
      */
-    sortDesc(this: Collection<TValue, TKey, "list">): this;
-    sortDesc(this: StableKeyed<TValue, TKey, TShape>): this;
-    sortDesc(): Collection<TValue, SplicedKey<TKey>, TShape>;
-    sortDesc(): unknown {
-        return this.sameInstance(
-            handOver(dataSortDesc(this.items as TValue[])),
+    sortDesc(): this {
+        const { items } = this;
+
+        if (isArray(items)) {
+            return this.sameInstance(handOver(dataSortDesc(items)));
+        }
+
+        // The operands swap, as arsort() swaps them: PHP answers 1 both ways round for two arrays it cannot compare.
+        const entries = this.entriesInOrder().sort(([, a], [, b]) =>
+            compareValues(b, a),
         );
+
+        return this.sameInstance(this.sortedItems(entries, items));
     }
 
     /**
      * Sort the collection using the given callback.
      *
-     * Integer-like keys are renumbered over the sorted sequence, so `all()`
-     * and `values()` always agree about order; see `sort` above.
-     *
      * @param callback - The callback to determine the sort value, a path key to get values from and compare, or a
      * list of paths, each alone or with its direction, and comparators of two items for multi-level sorting
      * @param descending - Ignored when `callback` is an array, as PHP ignores it; `sortByDesc` sorts those descending
-     * @returns A new collection with the sorted items
+     * @returns A new collection with the sorted items, each under its own key, or renumbered in a list
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
      * new Collection([{id: 1}, {id: 2}, {id: 3}]).sortBy('id'); -> new Collection([{id: 1}, {id: 2}, {id: 3}])
+     * new Collection({5: {id: 2}, 9: {id: 1}}).sortBy('id').keys(); -> new Collection([9, 5])
      */
-    sortBy(
-        this: Collection<TValue, TKey, "list">,
-        callback: SortByCallback<TValue, TKey>,
-        descending?: CaseValue<typeof SortDirection> | boolean,
-    ): this;
-    sortBy(
-        this: StableKeyed<TValue, TKey, TShape>,
-        callback: SortByCallback<TValue, TKey>,
-        descending?: CaseValue<typeof SortDirection> | boolean,
-    ): this;
-    sortBy(
-        callback: SortByCallback<TValue, TKey>,
-        descending?: CaseValue<typeof SortDirection> | boolean,
-    ): Collection<TValue, SplicedKey<TKey>, TShape>;
     sortBy(
         callback: SortByCallback<TValue, TKey>,
         descending: CaseValue<typeof SortDirection> | boolean = false,
-    ): unknown {
+    ): this {
         const isDesc = descending === true || descending === "Descending";
         if (
             isArray<SortDescriptor<TValue>>(callback) &&
@@ -4943,6 +4894,7 @@ export class Collection<
             return this.sortByMany(callback);
         }
 
+        const { items } = this;
         const callbackFn = this.valueRetriever(
             callback as PathKey | ((...args: (TValue | TKey)[]) => unknown),
         );
@@ -4960,7 +4912,10 @@ export class Collection<
         });
 
         return this.sameInstance(
-            this.sortedItems(entries.map(([key, value]) => [key, value])),
+            this.sortedItems(
+                entries.map(([key, value]) => [key, value]),
+                items,
+            ),
         );
     }
 
@@ -4969,7 +4924,8 @@ export class Collection<
      *
      * @param callback - The callback to determine the sort value, a path key to get values from and compare, or a
      * list of paths, each alone or with its direction, and comparators of two items for multi-level sorting
-     * @returns A new collection with the sorted items in descending order, integer keys renumbered over it
+     * @returns A new collection with the sorted items in descending order, each under its own key, or renumbered in a
+     * list
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
@@ -4977,19 +4933,9 @@ export class Collection<
      * new Collection([{id: 1}, {id: 2}, {id: 3}]).sortByDesc('id'); -> new Collection([{id: 3}, {id: 2}, {id: 1}])
      * new Collection([{id: 3}, {id: 1}, {id: 2}]).sortByDesc(item => item.id); -> new Collection([{id: 3}, {id: 2}, {id: 1}])
      * new Collection([{id: 2}, {id: 1}, {id: 3}]).sortByDesc(['id']); -> new Collection([{id: 3}, {id: 2}, {id: 1}])
+     * new Collection({5: {id: 1}, 9: {id: 2}}).sortByDesc('id').keys(); -> new Collection([9, 5])
      */
-    sortByDesc(
-        this: Collection<TValue, TKey, "list">,
-        callback: SortByCallback<TValue, TKey>,
-    ): this;
-    sortByDesc(
-        this: StableKeyed<TValue, TKey, TShape>,
-        callback: SortByCallback<TValue, TKey>,
-    ): this;
-    sortByDesc(
-        callback: SortByCallback<TValue, TKey>,
-    ): Collection<TValue, SplicedKey<TKey>, TShape>;
-    sortByDesc(callback: SortByCallback<TValue, TKey>): unknown {
+    sortByDesc(callback: SortByCallback<TValue, TKey>): this {
         if (
             isArray<SortDescriptor<TValue>>(callback) &&
             !isFunction(callback)
@@ -5005,77 +4951,48 @@ export class Collection<
      * Sort the collection keys.
      *
      * @param descending - Whether to sort in descending order, defaults to false
-     * @returns A new collection with the items sorted by keys, integer keys renumbered over the new order
+     * @returns A new collection with the items sorted by keys, each under its own key, or renumbered in a list
      *
      * @example
      *
      * new Collection({b: 2, a: 1, c: 3}).sortKeys(); -> new Collection({a: 1, b: 2, c: 3})
      * new Collection({b: 2, a: 1, c: 3}).sortKeys(true); -> new Collection({c: 3, b: 2, a: 1})
-     * new Collection({5: "e", 2: "b", 9: "z"}).sortKeys(); -> new Collection({0: "b", 1: "e", 2: "z"})
+     * new Collection({5: "e", 2: "b", 9: "z"}).sortKeys(); -> new Collection({2: "b", 5: "e", 9: "z"})
      */
     sortKeys(
-        this: Collection<TValue, TKey, "list">,
-        descending?: CaseValue<typeof SortDirection> | boolean,
-    ): this;
-    sortKeys(
-        this: StableKeyed<TValue, TKey, TShape>,
-        descending?: CaseValue<typeof SortDirection> | boolean,
-    ): this;
-    sortKeys(
-        descending?: CaseValue<typeof SortDirection> | boolean,
-    ): Collection<TValue, SplicedKey<TKey>, TShape>;
-    sortKeys(
         descending: CaseValue<typeof SortDirection> | boolean = false,
-    ): unknown {
+    ): this {
         const isDesc = descending === true || descending === "Descending";
-        const keys = Object.keys(this.items);
+        const { items } = this;
 
-        keys.sort((a, b) => {
-            // Object.keys() never repeats a key, so a and b always differ:
-            // no third "equal" arm is reachable here, unlike a value comparator.
-            const comparison =
-                isIntegerLikeKey(a) && isIntegerLikeKey(b)
-                    ? Number(a) - Number(b)
-                    : a < b
-                      ? -1
-                      : 1;
+        // A list's keys ascend already.
+        if (isArray(items)) {
+            const values = Object.values(items);
 
-            return isDesc ? -comparison : comparison;
-        });
-
-        const entries = keys.map(
-            (key) =>
-                [key, (this.items as Record<string, TValue>)[key]] as [
-                    string,
-                    TValue,
-                ],
-        );
-
-        // A real array has no engine-imposed key order to fight, so the sorted
-        // values slot straight in; only the object branch needs reindexIntegerKeys.
-        if (isArray(this.items)) {
             return this.sameInstance(
-                handOver(entries.map(([, value]) => value)),
+                handOver(isDesc ? values.reverse() : values),
             );
         }
 
-        return this.sameInstance(handOver(sortedIntoItems(entries)));
+        const entries = this.entriesInOrder().sort(([a], [b]) => {
+            return isDesc ? compareKeys(b, a) : compareKeys(a, b);
+        });
+
+        return this.sameInstance(this.sortedItems(entries, items));
     }
 
     /**
      * Sort the collection keys in descending order.
      *
-     * @returns A new collection with the items sorted by keys in descending order, integer keys renumbered over it
+     * @returns A new collection with the items sorted by keys in descending order, each under its own key, or
+     * renumbered in a list
      *
      * @example
      *
      * new Collection({a: 1, b: 2, c: 3}).sortKeysDesc(); -> new Collection({c: 3, b: 2, a: 1})
-     * new Collection({5: "e", 2: "b", 9: "z"}).sortKeysDesc(); -> new Collection({0: "z", 1: "e", 2: "b"})
+     * new Collection({5: "e", 2: "b", 9: "z"}).sortKeysDesc().keys(); -> new Collection([9, 5, 2])
      */
-    sortKeysDesc(this: Collection<TValue, TKey, "list">): this;
-    sortKeysDesc(this: StableKeyed<TValue, TKey, TShape>): this;
-    sortKeysDesc(): Collection<TValue, SplicedKey<TKey>, TShape>;
-    sortKeysDesc(): unknown {
+    sortKeysDesc(): this {
         return this.sortKeys("Descending");
     }
 
@@ -5084,49 +5001,22 @@ export class Collection<
      *
      * @param callback - A comparator answering below, at or above zero for two keys, read as uksort() reads it: cast to
      * an int, and a bool deprecated but still sorting
-     * @returns A new collection with the items sorted by keys using the callback, integer keys renumbered over the new
-     * order
+     * @returns A new collection with the items sorted by keys using the callback, each under its own key, or renumbered
+     * in a list
      *
      * @example
      *
      * new Collection({b: 2, a: 1, c: 3}).sortKeysUsing((a, b) => a.localeCompare(b)); -> new Collection({a: 1, b: 2, c: 3})
      * new Collection({b: 2, a: 1, c: 3}).sortKeysUsing((a, b) => b.localeCompare(a)); -> new Collection({c: 3, b: 2, a: 1})
+     * new Collection({5: "e", 9: "z"}).sortKeysUsing((a, b) => b - a).keys(); -> new Collection([9, 5])
      */
-    sortKeysUsing(
-        this: Collection<TValue, TKey, "list">,
-        callback: (a: TKey, b: TKey) => number | boolean,
-    ): this;
-    sortKeysUsing(
-        this: StableKeyed<TValue, TKey, TShape>,
-        callback: (a: TKey, b: TKey) => number | boolean,
-    ): this;
-    sortKeysUsing(
-        callback: (a: TKey, b: TKey) => number | boolean,
-    ): Collection<TValue, SplicedKey<TKey>, TShape>;
-    sortKeysUsing(callback: (a: TKey, b: TKey) => number | boolean): unknown {
-        const keys = Object.keys(this.items);
-
-        keys.sort(
-            phpSortComparator((a, b) =>
-                callback(phpArrayKey(a) as TKey, phpArrayKey(b) as TKey),
-            ),
+    sortKeysUsing(callback: (a: TKey, b: TKey) => number | boolean): this {
+        const { items } = this;
+        const entries = this.entriesInOrder().sort(
+            phpSortComparator(([a], [b]) => callback(a, b)),
         );
 
-        const entries = keys.map(
-            (key) =>
-                [key, (this.items as Record<string, TValue>)[key]] as [
-                    string,
-                    TValue,
-                ],
-        );
-
-        if (isArray(this.items)) {
-            return this.sameInstance(
-                handOver(entries.map(([, value]) => value)),
-            );
-        }
-
-        return this.sameInstance(handOver(sortedIntoItems(entries)));
+        return this.sameInstance(this.sortedItems(entries, items));
     }
 
     /**
@@ -7985,31 +7875,30 @@ export class Collection<
             comparisons as readonly SortSpec<TValue>[],
             descending === true || descending === "Descending",
         );
-        const entries = this.entriesInOrder();
+        const { items } = this;
+        const entries = this.entriesInOrder().sort(([, a], [, b]) =>
+            compare(a, b),
+        );
 
-        entries.sort(([, a], [, b]) => compare(a, b));
-
-        return this.sameInstance(this.sortedItems(entries));
+        return this.sameInstance(this.sortedItems(entries, items));
     }
 
     /**
-     * Lay sorted entries out as the sort family hands them back: a list stays a list, and any other backing
-     * renumbers its integer keys over the sorted order, which a plain object cannot hold out of order.
+     * Lay out sorted or reversed entries for the next instance: a list renumbers them, and a keyed collection keeps
+     * every key, as asort() and array_reverse() do.
      *
-     * @param entries - The entries in their sorted order, each key as PHP stores it
-     * @returns The sorted items, ready for the next instance to adopt
+     * @param entries - The entries in their new order, each key as PHP stores it
+     * @param held - The items as they were before a callback ran, which can turn a list into a record
+     * @returns The values for a list, otherwise a Map in the new order
      */
     protected sortedItems(
         entries: Array<[TKey, TValue]>,
-    ): DataItems<TValue, TKey> {
-        if (isArray(this.items)) {
-            return handOver(entries.map(([, value]) => value));
-        }
-
+        held: DataItems<TValue, TKey>,
+    ): TValue[] | Map<TKey, TValue> {
         return handOver(
-            sortedIntoItems(
-                entries.map(([key, value]) => [String(key), value]),
-            ) as DataItems<TValue, TKey>,
+            isArray(held)
+                ? entries.map(([, value]) => value)
+                : new Map(entries),
         );
     }
 
@@ -8843,6 +8732,23 @@ function handOver<TItems extends object>(items: TItems): TItems {
     owned.add(items);
 
     return items;
+}
+
+/**
+ * Order two keys as ksort() does, which is what compareValues() answers for them.
+ *
+ * @param a - The first key, as PHP stores it
+ * @param b - The second key, as PHP stores it
+ * @returns A negative, zero or positive number
+ */
+function compareKeys(a: PropertyKey, b: PropertyKey): number {
+    // The usual pairs skip compareValues(), which is slower: PHP compares two strings as text when one is no number,
+    // as none that starts past "9" is.
+    if (isString(a) && isString(b) && (a >= ":" || b >= ":")) {
+        return a < b ? -1 : 1;
+    }
+
+    return isNumber(a) && isNumber(b) ? a - b : compareValues(a, b);
 }
 
 /**

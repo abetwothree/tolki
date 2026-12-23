@@ -37,15 +37,20 @@ function byId(first: Row, second: Row): number {
     return first.id - second.id;
 }
 
-/** A keyed subclass with state of its own, whose keys are all strings, which the ordering methods never renumber. */
+/** A keyed subclass with state of its own, whose keys are all strings. */
 class Settings extends Collection<number, "a" | "b"> {
     readonly scope = "app";
 }
 
-/** A keyed subclass whose keys are integers, which the ordering methods renumber, so its own type cannot survive. */
+/** A keyed subclass whose keys are two integers. */
 class Ranked extends Collection<string, 5 | 6, "keyed"> {}
 
-/** A keyed subclass with state of its own, whose key type names any integer, so it still fits renumbered keys. */
+/** A keyed subclass with state of its own, whose keys are integers, which every ordering method keeps. */
+class Podium extends Collection<string, 1 | 2 | 3, "keyed"> {
+    readonly event = "final";
+}
+
+/** A keyed subclass with state of its own, whose key type names any string or integer. */
 class Lookup extends Collection<number, string | number, "keyed"> {
     readonly source = "cache";
 }
@@ -257,6 +262,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     const tagged = new Tagged([1, 2, 3], "tag");
     const settings = new Settings({ a: 1, b: 2 });
     const ranked = new Ranked({ 5: "a", 6: "b" });
+    const podium = new Podium({ 1: "a", 2: "b", 3: "c" });
     const lookup = new Lookup({ a: 1, 0: 2 });
     const tally = new Tally({ 5: 1, 2: 2 });
 
@@ -1412,7 +1418,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("sort", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(lookup.sort()).toEqualTypeOf<Lookup>();
             expectTypeOf(tally.sort()).toEqualTypeOf<Tally>();
             expectTypeOf(list.sort()).toEqualTypeOf<
@@ -1431,15 +1437,17 @@ describe("collection slicing, chunking and ordering type tests", () => {
             expectTypeOf(settings.sort()).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.sort()).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(ranked.sort()).toEqualTypeOf<Ranked>();
+            expectTypeOf(podium.sort()).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.sort()).toEqualTypeOf<
+                Collection<string, 5 | 6, "keyed">
+            >();
+            expectTypeOf(numbered.sort()).not.toEqualTypeOf<
                 Collection<string, number, "keyed">
             >();
             expectTypeOf(mixedKeys.sort()).toEqualTypeOf<
-                Collection<string, number | "x", "keyed">
+                Collection<string, 0 | "x", "keyed">
             >();
             expectTypeOf(listOrKeyed.sort()).toEqualTypeOf<
                 Collection<number, number, "list" | "keyed">
@@ -1490,7 +1498,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, number, "list">
             >();
             expectTypeOf(numbered.sort(null)).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
         });
 
@@ -1512,7 +1520,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, "a" | "b" | "c", "keyed">
             >();
             expectTypeOf(ordered(numbered).sorted).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(ordered(record).chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
@@ -1548,7 +1556,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("sortDesc", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(lookup.sortDesc()).toEqualTypeOf<Lookup>();
             expectTypeOf(list.sortDesc()).toEqualTypeOf<
                 Collection<number, number, "list">
@@ -1563,15 +1571,17 @@ describe("collection slicing, chunking and ordering type tests", () => {
             expectTypeOf(settings.sortDesc()).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.sortDesc()).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(ranked.sortDesc()).toEqualTypeOf<Ranked>();
+            expectTypeOf(podium.sortDesc()).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.sortDesc()).toEqualTypeOf<
+                Collection<string, 5 | 6, "keyed">
+            >();
+            expectTypeOf(numbered.sortDesc()).not.toEqualTypeOf<
                 Collection<string, number, "keyed">
             >();
             expectTypeOf(mixedKeys.sortDesc()).toEqualTypeOf<
-                Collection<string, number | "x", "keyed">
+                Collection<string, 0 | "x", "keyed">
             >();
             expectTypeOf(listOrKeyed.sortDesc()).toEqualTypeOf<
                 Collection<number, number, "list" | "keyed">
@@ -1602,7 +1612,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, number, "list">
             >();
             expectTypeOf(orderedDesc(numbered).sorted).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(orderedDesc(record).chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
@@ -1622,7 +1632,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("sortBy", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(
                 lookup.sortBy((value) => value),
             ).toEqualTypeOf<Lookup>();
@@ -1649,15 +1659,21 @@ describe("collection slicing, chunking and ordering type tests", () => {
             ).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.sortBy((value) => value)).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(
+                ranked.sortBy((value) => value),
+            ).toEqualTypeOf<Ranked>();
+            expectTypeOf(
+                podium.sortBy((value) => value),
+            ).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.sortBy((value) => value)).toEqualTypeOf<
+                Collection<string, 5 | 6, "keyed">
+            >();
+            expectTypeOf(numbered.sortBy((value) => value)).not.toEqualTypeOf<
                 Collection<string, number, "keyed">
             >();
             expectTypeOf(mixedKeys.sortBy((value) => value)).toEqualTypeOf<
-                Collection<string, number | "x", "keyed">
+                Collection<string, 0 | "x", "keyed">
             >();
             expectTypeOf(listOrKeyed.sortBy((value) => value)).toEqualTypeOf<
                 Collection<number, number, "list" | "keyed">
@@ -1781,7 +1797,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<Row, number, "list">
             >();
             expectTypeOf(orderedBy(numbered, "x").sorted).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(orderedBy(record, "x").chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
@@ -1814,7 +1830,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("sortByDesc", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(
                 lookup.sortByDesc((value) => value),
             ).toEqualTypeOf<Lookup>();
@@ -1841,15 +1857,21 @@ describe("collection slicing, chunking and ordering type tests", () => {
             ).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.sortByDesc((value) => value)).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(
+                ranked.sortByDesc((value) => value),
+            ).toEqualTypeOf<Ranked>();
+            expectTypeOf(
+                podium.sortByDesc((value) => value),
+            ).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.sortByDesc((value) => value)).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
+            expectTypeOf(
+                numbered.sortByDesc((value) => value),
+            ).not.toEqualTypeOf<Collection<string, number, "keyed">>();
             expectTypeOf(mixedKeys.sortByDesc((value) => value)).toEqualTypeOf<
-                Collection<string, number | "x", "keyed">
+                Collection<string, 0 | "x", "keyed">
             >();
             expectTypeOf(
                 listOrKeyed.sortByDesc((value) => value),
@@ -1940,7 +1962,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, number, "list">
             >();
             expectTypeOf(orderedByDesc(numbered).sorted).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(orderedByDesc(record).chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
@@ -1964,7 +1986,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("sortKeys", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(lookup.sortKeys()).toEqualTypeOf<Lookup>();
             expectTypeOf(list.sortKeys()).toEqualTypeOf<
                 Collection<number, number, "list">
@@ -1988,15 +2010,17 @@ describe("collection slicing, chunking and ordering type tests", () => {
             expectTypeOf(settings.sortKeys()).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.sortKeys()).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(ranked.sortKeys()).toEqualTypeOf<Ranked>();
+            expectTypeOf(podium.sortKeys()).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.sortKeys()).toEqualTypeOf<
+                Collection<string, 5 | 6, "keyed">
+            >();
+            expectTypeOf(numbered.sortKeys()).not.toEqualTypeOf<
                 Collection<string, number, "keyed">
             >();
             expectTypeOf(mixedKeys.sortKeys(true)).toEqualTypeOf<
-                Collection<string, number | "x", "keyed">
+                Collection<string, 0 | "x", "keyed">
             >();
             expectTypeOf(listOrKeyed.sortKeys()).toEqualTypeOf<
                 Collection<number, number, "list" | "keyed">
@@ -2027,7 +2051,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, number, "list">
             >();
             expectTypeOf(keysOrdered(numbered).sorted).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(keysOrdered(record).chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
@@ -2049,7 +2073,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("sortKeysDesc", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(lookup.sortKeysDesc()).toEqualTypeOf<Lookup>();
             expectTypeOf(list.sortKeysDesc()).toEqualTypeOf<
                 Collection<number, number, "list">
@@ -2064,15 +2088,17 @@ describe("collection slicing, chunking and ordering type tests", () => {
             expectTypeOf(settings.sortKeysDesc()).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.sortKeysDesc()).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(ranked.sortKeysDesc()).toEqualTypeOf<Ranked>();
+            expectTypeOf(podium.sortKeysDesc()).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.sortKeysDesc()).toEqualTypeOf<
+                Collection<string, 5 | 6, "keyed">
+            >();
+            expectTypeOf(numbered.sortKeysDesc()).not.toEqualTypeOf<
                 Collection<string, number, "keyed">
             >();
             expectTypeOf(mixedKeys.sortKeysDesc()).toEqualTypeOf<
-                Collection<string, number | "x", "keyed">
+                Collection<string, 0 | "x", "keyed">
             >();
             expectTypeOf(listOrKeyed.sortKeysDesc()).toEqualTypeOf<
                 Collection<number, number, "list" | "keyed">
@@ -2103,7 +2129,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, number, "list">
             >();
             expectTypeOf(keysOrderedDesc(numbered).sorted).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(keysOrderedDesc(record).chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
@@ -2123,7 +2149,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("sortKeysUsing", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(
                 lookup.sortKeysUsing((a, b) =>
                     String(a).localeCompare(String(b)),
@@ -2146,18 +2172,24 @@ describe("collection slicing, chunking and ordering type tests", () => {
             ).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.sortKeysUsing((a, b) => a - b)).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(
+                ranked.sortKeysUsing((a, b) => a - b),
+            ).toEqualTypeOf<Ranked>();
+            expectTypeOf(
+                podium.sortKeysUsing((a, b) => a - b),
+            ).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.sortKeysUsing((a, b) => b - a)).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
+            expectTypeOf(
+                numbered.sortKeysUsing((a, b) => b - a),
+            ).not.toEqualTypeOf<Collection<string, number, "keyed">>();
             expectTypeOf(
                 mixedKeys.sortKeysUsing((a, b) =>
                     String(a).localeCompare(String(b)),
                 ),
-            ).toEqualTypeOf<Collection<string, number | "x", "keyed">>();
+            ).toEqualTypeOf<Collection<string, 0 | "x", "keyed">>();
             expectTypeOf(
                 listOrKeyed.sortKeysUsing((a, b) => a - b),
             ).toEqualTypeOf<Collection<number, number, "list" | "keyed">>();
@@ -2220,7 +2252,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, number, "list">
             >();
             expectTypeOf(keysOrderedUsing(numbered).sorted).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(keysOrderedUsing(record).chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
@@ -2242,7 +2274,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
     });
 
     describe("reverse", () => {
-        it("keeps a list's own type, and a keyed one's whose key type survives renumbering", () => {
+        it("keeps the receiver's own type", () => {
             expectTypeOf(lookup.reverse()).toEqualTypeOf<Lookup>();
             expectTypeOf(list.reverse()).toEqualTypeOf<
                 Collection<number, number, "list">
@@ -2257,15 +2289,17 @@ describe("collection slicing, chunking and ordering type tests", () => {
             expectTypeOf(settings.reverse()).toEqualTypeOf<Settings>();
         });
 
-        it("renumbers a keyed collection's integer keys, keeping its string keys", () => {
-            expectTypeOf(ranked.reverse()).toEqualTypeOf<
-                Collection<string, number, "keyed">
-            >();
+        it("keeps every key of a keyed collection, integer ones included", () => {
+            expectTypeOf(ranked.reverse()).toEqualTypeOf<Ranked>();
+            expectTypeOf(podium.reverse()).toEqualTypeOf<Podium>();
             expectTypeOf(numbered.reverse()).toEqualTypeOf<
+                Collection<string, 5 | 6, "keyed">
+            >();
+            expectTypeOf(numbered.reverse()).not.toEqualTypeOf<
                 Collection<string, number, "keyed">
             >();
             expectTypeOf(mixedKeys.reverse()).toEqualTypeOf<
-                Collection<string, number | "x", "keyed">
+                Collection<string, 0 | "x", "keyed">
             >();
             expectTypeOf(listOrKeyed.reverse()).toEqualTypeOf<
                 Collection<number, number, "list" | "keyed">
@@ -2299,7 +2333,7 @@ describe("collection slicing, chunking and ordering type tests", () => {
                 Collection<number, number, "list">
             >();
             expectTypeOf(reversed(numbered).flipped).toEqualTypeOf<
-                Collection<string, number, "keyed">
+                Collection<string, 5 | 6, "keyed">
             >();
             expectTypeOf(reversed(record).chained).toEqualTypeOf<
                 Collection<number, "a" | "b" | "c", "partial">
