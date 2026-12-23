@@ -2162,6 +2162,779 @@
             ]
         },
         {
+            "label": "partition-halves",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->partition(fn ($v) => $v === 'b'), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "1": "b"
+                        },
+                        "values": [
+                            "b"
+                        ],
+                        "keys": [
+                            1
+                        ]
+                    },
+                    {
+                        "all": {
+                            "2": "c",
+                            "0": "a"
+                        },
+                        "values": [
+                            "c",
+                            "a"
+                        ],
+                        "keys": [
+                            2,
+                            0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "unique-key",
+            "php": "new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']])->unique('id')",
+            "value": {
+                "all": {
+                    "2": {
+                        "id": 1,
+                        "n": "c"
+                    },
+                    "0": {
+                        "id": 2,
+                        "n": "a"
+                    }
+                },
+                "values": [
+                    {
+                        "id": 1,
+                        "n": "c"
+                    },
+                    {
+                        "id": 2,
+                        "n": "a"
+                    }
+                ],
+                "keys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "unique-callback",
+            "php": "new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']])->unique(fn ($row) => $row['id'])",
+            "value": {
+                "all": {
+                    "2": {
+                        "id": 1,
+                        "n": "c"
+                    },
+                    "0": {
+                        "id": 2,
+                        "n": "a"
+                    }
+                },
+                "values": [
+                    {
+                        "id": 1,
+                        "n": "c"
+                    },
+                    {
+                        "id": 2,
+                        "n": "a"
+                    }
+                ],
+                "keys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "uniqueStrict-key",
+            "php": "new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']])->uniqueStrict('id')",
+            "value": {
+                "all": {
+                    "2": {
+                        "id": 1,
+                        "n": "c"
+                    },
+                    "0": {
+                        "id": 2,
+                        "n": "a"
+                    }
+                },
+                "values": [
+                    {
+                        "id": 1,
+                        "n": "c"
+                    },
+                    {
+                        "id": 2,
+                        "n": "a"
+                    }
+                ],
+                "keys": [
+                    2,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "select-rows",
+            "php": "new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']])->select(['n'])",
+            "value": {
+                "all": {
+                    "2": {
+                        "n": "c"
+                    },
+                    "0": {
+                        "n": "a"
+                    },
+                    "1": {
+                        "n": "b"
+                    }
+                },
+                "values": [
+                    {
+                        "n": "c"
+                    },
+                    {
+                        "n": "a"
+                    },
+                    {
+                        "n": "b"
+                    }
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "only-null",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->only(null)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "except-null",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->except(null)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "select-null",
+            "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->select(null)",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "map-subclass-hiding",
+            "php": "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])->map(fn ($v) => $v), iterated",
+            "value": {
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "filter-subclass-hiding",
+            "php": "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])->filter(fn () => true), iterated",
+            "value": {
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "diff-subclass-hiding",
+            "php": "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])->diff([]), iterated",
+            "value": {
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "takeWhile-subclass-hiding",
+            "php": "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])->takeWhile(fn () => true), iterated",
+            "value": {
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "flatten-subclass-hiding",
+            "php": "new Collection([new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])])->flatten()",
+            "value": {
+                "all": [
+                    "c",
+                    "b"
+                ],
+                "values": [
+                    "c",
+                    "b"
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "mapSpread-subclass-hiding",
+            "php": "new Collection([new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])])->mapSpread(fn (...$args) => $args)",
+            "value": {
+                "all": [
+                    [
+                        "c",
+                        "a",
+                        "b",
+                        0
+                    ]
+                ],
+                "values": [
+                    [
+                        "c",
+                        "a",
+                        "b",
+                        0
+                    ]
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "takeWhile-while-forgetting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->takeWhile() that calls $c->forget($k) on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "2": "c",
+                        "0": "a",
+                        "1": "b"
+                    },
+                    "values": [
+                        "c",
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": [],
+                    "values": [],
+                    "keys": []
+                }
+            }
+        },
+        {
+            "label": "takeWhile-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->takeWhile() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "skipUntil-while-forgetting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->skipUntil() that calls $c->forget($k) on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "2": "c",
+                        "0": "a",
+                        "1": "b"
+                    },
+                    "values": [
+                        "c",
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": [
+                        "a",
+                        "b"
+                    ],
+                    "values": [
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "label": "skipUntil-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->skipUntil() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "partition-while-forgetting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->partition() that calls $c->forget($k) on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "keys": [
+                        0,
+                        1
+                    ],
+                    "parts": [
+                        {
+                            "all": {
+                                "2": "c",
+                                "0": "a",
+                                "1": "b"
+                            },
+                            "values": [
+                                "c",
+                                "a",
+                                "b"
+                            ],
+                            "keys": [
+                                2,
+                                0,
+                                1
+                            ]
+                        },
+                        {
+                            "all": [],
+                            "values": [],
+                            "keys": []
+                        }
+                    ]
+                },
+                "after": {
+                    "all": [],
+                    "values": [],
+                    "keys": []
+                }
+            }
+        },
+        {
+            "label": "partition-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->partition() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "keys": [
+                        0,
+                        1
+                    ],
+                    "parts": [
+                        {
+                            "all": {
+                                "5": "a",
+                                "7": "b",
+                                "9": "c"
+                            },
+                            "values": [
+                                "a",
+                                "b",
+                                "c"
+                            ],
+                            "keys": [
+                                5,
+                                7,
+                                9
+                            ]
+                        },
+                        {
+                            "all": [],
+                            "values": [],
+                            "keys": []
+                        }
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "unique-while-forgetting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->unique() that calls $c->forget($k) on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "2": "c",
+                        "0": "a",
+                        "1": "b"
+                    },
+                    "values": [
+                        "c",
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": [],
+                    "values": [],
+                    "keys": []
+                }
+            }
+        },
+        {
+            "label": "unique-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->unique() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "filter-while-forgetting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->filter() that calls $c->forget($k) on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "2": "c",
+                        "0": "a",
+                        "1": "b"
+                    },
+                    "values": [
+                        "c",
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": [],
+                    "values": [],
+                    "keys": []
+                }
+            }
+        },
+        {
+            "label": "filter-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->filter() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "map-while-forgetting",
+            "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->map() that calls $c->forget($k) on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "2": "c",
+                        "0": "a",
+                        "1": "b"
+                    },
+                    "values": [
+                        "c",
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": [],
+                    "values": [],
+                    "keys": []
+                }
+            }
+        },
+        {
+            "label": "map-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->map() that calls $c->forget(5)->put(5, 'a') on each item; the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
             "label": "put-new",
             "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->put(5, 'z')",
             "value": {

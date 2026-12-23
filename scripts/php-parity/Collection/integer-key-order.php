@@ -339,6 +339,80 @@ probe(
     },
 );
 
+// Keeping some of the items, and cutting rows down.
+$repeated = "new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']])";
+$i = fn () => new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']]);
+
+probe('partition-halves', "{$base}->partition(fn (\$v) => \$v === 'b'), the views of each part", fn () => gh209Parts(
+    $c()->partition(fn ($v) => $v === 'b'),
+));
+probe('unique-key', "{$repeated}->unique('id')", fn () => d8Views($i()->unique('id')));
+probe('unique-callback', "{$repeated}->unique(fn (\$row) => \$row['id'])", fn () => d8Views(
+    $i()->unique(fn ($row) => $row['id']),
+));
+probe('uniqueStrict-key', "{$repeated}->uniqueStrict('id')", fn () => d8Views($i()->uniqueStrict('id')));
+probe('select-rows', "{$repeated}->select(['n'])", fn () => d8Views($i()->select(['n'])));
+probe('only-null', "{$base}->only(null)", fn () => d8Views($c()->only(null)));
+probe('except-null', "{$base}->except(null)", fn () => d8Views($c()->except(null)));
+probe('select-null', "{$base}->select(null)", fn () => d8Views($c()->select(null)));
+
+// A subclass whose all() hides the key 0.
+$hiding = "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])";
+$h = fn () => new Gh209Hiding(d8Base());
+
+probe('map-subclass-hiding', "{$hiding}->map(fn (\$v) => \$v), iterated", fn () => gh209Held($h()->map(fn ($v) => $v)));
+probe('filter-subclass-hiding', "{$hiding}->filter(fn () => true), iterated", fn () => gh209Held(
+    $h()->filter(fn () => true),
+));
+probe('diff-subclass-hiding', "{$hiding}->diff([]), iterated", fn () => gh209Held($h()->diff([])));
+probe('takeWhile-subclass-hiding', "{$hiding}->takeWhile(fn () => true), iterated", fn () => gh209Held(
+    $h()->takeWhile(fn () => true),
+));
+probe('flatten-subclass-hiding', "new Collection([{$hiding}])->flatten()", fn () => d8Views(
+    (new Collection([$h()]))->flatten(),
+));
+probe(
+    'mapSpread-subclass-hiding',
+    "new Collection([{$hiding}])->mapSpread(fn (...\$args) => \$args)",
+    fn () => d8Views((new Collection([$h()]))->mapSpread(fn (...$args) => $args)),
+);
+
+// Callbacks that edit the collection they walk. Each returns the value, which is truthy and differs from the others.
+$ascending = "new Collection([5 => 'a', 7 => 'b', 9 => 'c'])";
+
+foreach (['takeWhile', 'skipUntil', 'partition', 'unique', 'filter', 'map'] as $method) {
+    $views = $method === 'partition' ? gh209Parts(...) : d8Views(...);
+
+    probe(
+        "{$method}-while-forgetting",
+        "\$c = {$base}; \$c->{$method}() that calls \$c->forget(\$k) on each item; the result, then \$c",
+        function () use ($c, $method, $views) {
+            $items = $c();
+            $result = $items->{$method}(function ($v, $k) use ($items) {
+                $items->forget($k);
+
+                return $v;
+            });
+
+            return ['result' => $views($result), 'after' => d8Views($items)];
+        },
+    );
+    probe(
+        "{$method}-while-putting-back",
+        "\$c = {$ascending}; \$c->{$method}() that calls \$c->forget(5)->put(5, 'a') on each item; the result, then \$c",
+        function () use ($method, $views) {
+            $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
+            $result = $items->{$method}(function ($v) use ($items) {
+                $items->forget(5)->put(5, 'a');
+
+                return $v;
+            });
+
+            return ['result' => $views($result), 'after' => d8Views($items)];
+        },
+    );
+}
+
 // Edits, then a read.
 probe('put-new', "{$base}->put(5, 'z')", fn () => d8Views($c()->put(5, 'z')));
 probe('put-existing', "{$base}->put(0, 'A')", fn () => d8Views($c()->put(0, 'A')));

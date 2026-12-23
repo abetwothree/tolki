@@ -1111,6 +1111,28 @@ class Gh209Jsonable implements Jsonable
     }
 }
 
+/** A Collection whose all() hides the key 0. */
+class Gh209Hiding extends Collection
+{
+    /** Drop the key 0 from a copy of the items. */
+    public function all()
+    {
+        $items = $this->items;
+        unset($items[0]);
+
+        return $items;
+    }
+}
+
+/** The keys and values a collection holds, iterated, since a subclass's all() can hide some of them. */
+function gh209Held(Collection $collection): array
+{
+    return [
+        'values' => iterator_to_array($collection->values()),
+        'keys' => iterator_to_array($collection->keys()),
+    ];
+}
+
 /** The outer keys of a collection of collections, and the views of each part in order. */
 function gh209Parts(Collection $parts): array
 {
