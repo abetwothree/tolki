@@ -7937,9 +7937,11 @@ export class Collection<
     protected adoptEntries(
         entries: ReadonlyMap<PropertyKey, TValue>,
     ): Record<TKey, TValue> {
+        const reordered = reordersKeys(entries.keys());
+
         // PHP has no symbol key, so a symbol has no place in the order.
         this.setKeyOrder(
-            reordersKeys(entries.keys())
+            reordered
                 ? new Set(
                       [...entries.keys()].filter(
                           (key) => !isSymbol(key),
@@ -7948,7 +7950,22 @@ export class Collection<
                 : undefined,
         );
 
-        return Object.fromEntries(entries) as Record<TKey, TValue>;
+        if (!reordered) {
+            return Object.fromEntries(entries) as Record<TKey, TValue>;
+        }
+
+        const names: Array<[PropertyKey, TValue]> = [];
+        const indexes: Array<[PropertyKey, TValue]> = [];
+
+        for (const entry of entries) {
+            (isArrayIndex(entry[0]) ? indexes : names).push(entry);
+        }
+
+        // V8 is slow at writing an index between other keys, and a record lists its indexes first either way.
+        return Object.fromEntries([...names, ...indexes]) as Record<
+            TKey,
+            TValue
+        >;
     }
 
     /**
@@ -8735,19 +8752,20 @@ function handOver<TItems extends object>(items: TItems): TItems {
 }
 
 /**
- * Order two keys as ksort() does, which is what compareValues() answers for them.
+ * Order two keys as compareValues() does, and so as ksort() does, with a shortcut for each of the usual pairs.
  *
  * @param a - The first key, as PHP stores it
  * @param b - The second key, as PHP stores it
  * @returns A negative, zero or positive number
  */
 function compareKeys(a: PropertyKey, b: PropertyKey): number {
-    // The usual pairs skip compareValues(), which is slower: PHP compares two strings as text when one is no number,
-    // as none that starts past "9" is.
+    // compareValues() reads two strings as text unless both are numeric, and no numeric string starts past "9", which
+    // ":" comes right after.
     if (isString(a) && isString(b) && (a >= ":" || b >= ":")) {
-        return a < b ? -1 : 1;
+        return a < b ? -1 : Number(a > b);
     }
 
+    // It compares two integers by value, and the sign of their difference says the same, even when that is rounded.
     return isNumber(a) && isNumber(b) ? a - b : compareValues(a, b);
 }
 
