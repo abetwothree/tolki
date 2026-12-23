@@ -141,6 +141,24 @@ describe("sort", () => {
         ]);
     });
 
+    it("orders an undefined item as null through a sort list", () => {
+        // JS-only: PHP has no undefined, so it sorts as null does, as in obj and Collection.
+        const rows = [{ a: 2 }, undefined, { a: 1 }];
+
+        expect(apply(Arr.sort, rows, ["a"])).toStrictEqual(at(rows, [1, 2, 0]));
+    });
+
+    it("hands a sort list comparator an undefined item", () => {
+        // JS-only: PHP has no undefined, so the comparator decides its place, as it does a null's.
+        const compare = (a?: number, b?: number) => (a ?? 0) - (b ?? 0);
+
+        expect(apply(Arr.sort, [2, undefined, 1], [compare])).toStrictEqual([
+            undefined,
+            1,
+            2,
+        ]);
+    });
+
     it("hands a callback each item's index", () => {
         // docs/php-parity/Arr/sort.json, "callback-key sort": the callback gets each item's key, an index here.
         expect(
@@ -186,6 +204,24 @@ describe("sortDesc", () => {
             undefined,
             null,
         ]);
+    });
+
+    it("orders an undefined item as null through a sort list", () => {
+        // JS-only: PHP has no undefined, so it sorts as null does, as in obj and Collection.
+        const rows = [{ a: 1 }, undefined, null, { a: 2 }];
+
+        expect(apply(Arr.sortDesc, rows, ["a"])).toStrictEqual(
+            at(rows, [3, 0, 1, 2]),
+        );
+    });
+
+    it("hands a sort list comparator an undefined item", () => {
+        // JS-only: PHP has no undefined, so the comparator decides its place, as it does a null's.
+        const compare = (a?: number, b?: number) => (a ?? 0) - (b ?? 0);
+
+        expect(apply(Arr.sortDesc, [2, undefined, 1], [compare])).toStrictEqual(
+            [undefined, 1, 2],
+        );
     });
 });
 

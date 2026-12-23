@@ -40,6 +40,15 @@ describe("dataSort", () => {
             }
         },
     );
+
+    it("orders an undefined item of a list as null through a sort list", () => {
+        // JS-only: PHP has no undefined, so it sorts as null does, as over an object.
+        const rows = [{ a: 2 }, undefined, { a: 1 }];
+
+        expect(apply(Data.dataSort, rows, ["a"])).toStrictEqual(
+            at(rows, [1, 2, 0]),
+        );
+    });
 });
 
 describe("dataSortDesc", () => {
@@ -54,6 +63,15 @@ describe("dataSortDesc", () => {
             }
         },
     );
+
+    it("orders an undefined item of a list as null through a sort list", () => {
+        // JS-only: PHP has no undefined, so it sorts as null does, as over an object.
+        const rows = [{ a: 2 }, undefined, null, { a: 1 }];
+
+        expect(apply(Data.dataSortDesc, rows, ["a"])).toStrictEqual(
+            at(rows, [0, 3, 1, 2]),
+        );
+    });
 });
 
 describe("dataPluck", () => {

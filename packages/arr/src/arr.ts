@@ -3626,6 +3626,26 @@ export function sole<TValue>(
 }
 
 /**
+ * Sort values by the key read once from each.
+ *
+ * @param values - The values to sort.
+ * @param keyOf - Gets the key of a value from it and its index.
+ * @param compare - Compares two keys.
+ * @returns A new sorted array.
+ */
+function sortByKey<TValue, TSortKey>(
+    values: readonly TValue[],
+    keyOf: (value: TValue, index: number) => TSortKey,
+    compare: (a: TSortKey, b: TSortKey) => number,
+): TValue[] {
+    // Wrapped, because sort() moves a bare undefined to the end without asking the comparator.
+    return values
+        .map((value, index) => ({ value, sortKey: keyOf(value, index) }))
+        .sort((a, b) => compare(a.sortKey, b.sortKey))
+        .map((item) => item.value);
+}
+
+/**
  * Sort the array using the given callback, "dot" notation, or an array of
  * sort descriptors for multi-key sorting.
  *
@@ -3680,18 +3700,17 @@ export function sort<TValue>(
     const values = getAccessibleValues(data) as TValue[];
 
     if (isArray(callback)) {
-        return values
-            .slice()
-            .sort(sortSpecsComparator(callback as readonly SortSpec<TValue>[]));
+        return sortByKey(
+            values,
+            (value) => value,
+            sortSpecsComparator(callback as readonly SortSpec<TValue>[]),
+        );
     }
 
     // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
     const read = itemReader(callback);
 
-    return values
-        .map((value, index) => ({ value, sortKey: read(value, index) }))
-        .sort((a, b) => compareValues(a.sortKey, b.sortKey))
-        .map((item) => item.value);
+    return sortByKey(values, read, compareValues);
 }
 
 /**
@@ -3750,23 +3769,17 @@ export function sortDesc<TValue>(
 
     if (isArray(callback)) {
         // Every path sorts descending, whatever its direction says; a comparator stays as it is.
-        return values
-            .slice()
-            .sort(
-                sortSpecsComparator(
-                    callback as readonly SortSpec<TValue>[],
-                    true,
-                ),
-            );
+        return sortByKey(
+            values,
+            (value) => value,
+            sortSpecsComparator(callback as readonly SortSpec<TValue>[], true),
+        );
     }
 
     // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
     const read = itemReader(callback);
 
-    return values
-        .map((value, index) => ({ value, sortKey: read(value, index) }))
-        .sort((a, b) => compareValues(b.sortKey, a.sortKey))
-        .map((item) => item.value);
+    return sortByKey(values, read, (a, b) => compareValues(b, a));
 }
 
 /**
