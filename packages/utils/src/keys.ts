@@ -192,6 +192,34 @@ export function phpComputedKey(
 }
 
 /**
+ * The key `keyBy` files an item under, cast as `Collection::keyBy` casts it.
+ *
+ * @param value - The key read from, or computed for, an item
+ * @returns The key PHP stores: an enum case's value, a `Stringable`'s string, else as {@linkcode phpArrayKey} casts
+ * it; a symbol is kept
+ * @throws TypeError for an array
+ * @throws Error for any other object or function without its own `toString`
+ *
+ * @example
+ * phpItemKey(1.5); -> 1
+ * phpItemKey(null); -> ""
+ * phpItemKey(["x"]); -> throws TypeError("Cannot access offset of type array on array")
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function phpItemKey(value: unknown): string | number | symbol {
+    // JS-only: PHP has no symbols; arr and obj keyBy keep one as the key.
+    if (isSymbol(value)) {
+        return value;
+    }
+
+    return phpComputedKey(value, {
+        enumCases: true,
+        stringables: true,
+        invalid: unconvertibleKey,
+    });
+}
+
+/**
  * Determine whether a value is a key no PHP array can hold, which PHP throws for wherever it reads or writes one.
  *
  * @param value - The key to test
@@ -238,6 +266,22 @@ export function hasOwnToString(
         !(value instanceof Date) &&
         isFunction(value["toString"]) &&
         value["toString"] !== Object.prototype.toString
+    );
+}
+
+/**
+ * The error keyBy's PHP throws for a key it cannot store: it casts every object with `(string)` first.
+ *
+ * @param type - The type name of the key
+ * @returns A TypeError for an array, else the Error `(string)` throws for an object without `__toString`
+ */
+function unconvertibleKey(type: string): Error {
+    if (type === "array") {
+        return illegalOffset(type);
+    }
+
+    return new Error(
+        `Object of class ${type} could not be converted to string`,
     );
 }
 

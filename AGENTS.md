@@ -253,6 +253,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `normalizeLocale(locale)` - turns a BCP 47 tag into Laravel's spelling (`zh-hant-tw` becomes `zh_Hant_TW`): trims, lower-cases, splits on runs of `-`, `_` and whitespace, upper-cases two-letter subtags after the first and title-cases four-letter ones
 - Where a Laravel method follows a PHP rule, use the `@tolki/utils` helper that ports the rule rather than deriving it again:
   - `phpComputedKey(value, options)` - casts a key a method computed the way Laravel stores it (`true` becomes `1`, a float truncates), reading an `@tolki/enum` case or a `Stringable` object first when the options ask, and throwing PHP's `TypeError` for any other object
+  - `phpItemKey(value)` - casts the key `keyBy` files an item under: `phpComputedKey` reading enum cases and `Stringable` objects, with `keyBy`'s errors, and a symbol kept as it is
   - `arrayKeyExistsError()` - builds the `TypeError` Laravel's `array_key_exists` calls throw for a key `isIllegalOffset` flags
   - `phpIntArgument(value, message)` - reads a number passed where PHP declares an int parameter: drops its fraction, and throws `TypeError(message)` for `NAN`, an infinity or a number outside PHP's int range
   - `phpIntCast(value)` - casts a number as PHP's `(int)` cast does, as PHP also reads a comparator's answer and the operands of `%`: drops its fraction, turns `NAN` and the infinities into `0`, and keeps the low 64 bits past PHP's int range

@@ -130,6 +130,7 @@ import {
     phpDebugType,
     phpIntArgument,
     phpIntCast,
+    phpItemKey,
     phpSortComparator,
     phpStringCast,
     phpTypeName,
@@ -2367,17 +2368,7 @@ export class Collection<
         for (const [key, value] of this.entriesInOrder()) {
             const resolvedKey = keyByValueCallback(value, key);
 
-            results.set(
-                // JS-only: PHP has no symbols; a symbol key is kept as it is, as arr and obj keyBy keep it.
-                isSymbol(resolvedKey)
-                    ? resolvedKey
-                    : phpComputedKey(resolvedKey, {
-                          enumCases: true,
-                          stringables: true,
-                          invalid: unconvertibleKey,
-                      }),
-                value,
-            );
+            results.set(phpItemKey(resolvedKey), value);
         }
 
         return this.newInstance(results);
@@ -8817,22 +8808,6 @@ function jsonSerializeItem(value: unknown): unknown {
     }
 
     return value;
-}
-
-/**
- * The error keyBy's PHP throws for a key it cannot store: it casts every object with `(string)` first.
- *
- * @param type - The type name of the key
- * @returns A TypeError for an array, else the Error `(string)` throws for an object without `__toString`
- */
-function unconvertibleKey(type: string): Error {
-    if (type === "array") {
-        return accessOffset(type);
-    }
-
-    return new Error(
-        `Object of class ${type} could not be converted to string`,
-    );
 }
 
 /**
