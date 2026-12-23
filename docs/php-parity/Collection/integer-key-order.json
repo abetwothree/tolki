@@ -1184,6 +1184,87 @@
             }
         },
         {
+            "label": "sortKeys-digit-strings",
+            "php": "new Collection(['x' => 'a', '10.5' => 'b', '9a' => 'c', '9.5' => 'd', '1.0' => 'e', '01' => 'f'])->sortKeys()",
+            "value": {
+                "all": {
+                    "1.0": "e",
+                    "01": "f",
+                    "9.5": "d",
+                    "10.5": "b",
+                    "9a": "c",
+                    "x": "a"
+                },
+                "values": [
+                    "e",
+                    "f",
+                    "d",
+                    "b",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    "1.0",
+                    "01",
+                    "9.5",
+                    "10.5",
+                    "9a",
+                    "x"
+                ]
+            }
+        },
+        {
+            "label": "sortKeysDesc-digit-strings",
+            "php": "new Collection(['x' => 'a', '10.5' => 'b', '9a' => 'c', '9.5' => 'd', '1.0' => 'e', '01' => 'f'])->sortKeysDesc()",
+            "value": {
+                "all": {
+                    "x": "a",
+                    "9a": "c",
+                    "10.5": "b",
+                    "9.5": "d",
+                    "1.0": "e",
+                    "01": "f"
+                },
+                "values": [
+                    "a",
+                    "c",
+                    "b",
+                    "d",
+                    "e",
+                    "f"
+                ],
+                "keys": [
+                    "x",
+                    "9a",
+                    "10.5",
+                    "9.5",
+                    "1.0",
+                    "01"
+                ]
+            }
+        },
+        {
+            "label": "sortKeys-list",
+            "php": "new Collection([3, 1, 2])->sortKeys()",
+            "value": {
+                "all": [
+                    3,
+                    1,
+                    2
+                ],
+                "values": [
+                    3,
+                    1,
+                    2
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
             "label": "sort-callback-ties",
             "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sort(fn ($a, $b) => $a <=> $b)",
             "value": {

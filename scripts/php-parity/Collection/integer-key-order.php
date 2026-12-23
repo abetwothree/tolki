@@ -158,6 +158,14 @@ $n = fn () => new Collection([2 => 'a', -1 => 'b', '1.5' => 'c', -3 => 'd', 0 =>
 probe('sortKeys-numeric-keys', "{$numeric}->sortKeys()", fn () => d8Views($n()->sortKeys()));
 probe('sortKeysDesc-numeric-keys', "{$numeric}->sortKeysDesc()", fn () => d8Views($n()->sortKeysDesc()));
 
+// Two strings compare as numbers when both are numeric, and as text otherwise.
+$digits = "new Collection(['x' => 'a', '10.5' => 'b', '9a' => 'c', '9.5' => 'd', '1.0' => 'e', '01' => 'f'])";
+$dg = fn () => new Collection(['x' => 'a', '10.5' => 'b', '9a' => 'c', '9.5' => 'd', '1.0' => 'e', '01' => 'f']);
+
+probe('sortKeys-digit-strings', "{$digits}->sortKeys()", fn () => d8Views($dg()->sortKeys()));
+probe('sortKeysDesc-digit-strings', "{$digits}->sortKeysDesc()", fn () => d8Views($dg()->sortKeysDesc()));
+probe('sortKeys-list', 'new Collection([3, 1, 2])->sortKeys()', fn () => d8Views((new Collection([3, 1, 2]))->sortKeys()));
+
 // Equal items, which only their keys tell apart.
 $tied = 'new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])';
 $t = fn () => new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1]);
