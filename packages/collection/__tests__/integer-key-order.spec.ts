@@ -656,6 +656,15 @@ describe("constructor", () => {
         // JS-only: the port decodes an operand in more than one helper, where Laravel has getArrayableItems() alone
         expect(operand.calls).toBe(1);
     });
+
+    it("keeps an item under a symbol key in a copy of a collection", () => {
+        // JS-only: PHP has no symbol key; copying the items must not lose what keys() leaves out.
+        expect(collect(symbolBesideOrder()).all()).toStrictEqual({
+            0: "a",
+            2: "c",
+            [marker]: "s",
+        });
+    });
 });
 
 describe("every method that takes an operand", () => {
@@ -1192,6 +1201,20 @@ describe("prepend", () => {
         });
     });
 
+    it("stores no first order when a read-only proxy refuses the items", () => {
+        const collection = collect<Record<string | number, number>>({
+            3: 1,
+            7: 2,
+        });
+        new Proxy(collection, { set: () => true }).prepend(9, 7);
+
+        // JS-only: a read-only proxy, such as Vue's, refuses the new items, so their order must not stay behind.
+        expect(order(collection)).toStrictEqual({
+            keys: [3, 7],
+            values: [1, 2],
+        });
+    });
+
     it("changes nothing through a proxy that makes a write throw", () => {
         const collection = numbersOutOfOrder();
         const readOnly = new Proxy(collection, { set: () => false });
@@ -1316,6 +1339,25 @@ describe("transform", () => {
             keys: [2, 0, 1],
             values: ["C", "A", "B"],
         });
+    });
+
+    it("lets a listener hear only the new order after its callback moved a key", () => {
+        const collection = collect<Record<string | number, number>>({
+            5: 2,
+            7: 1,
+        });
+        const heard = ordersHeard(collection, (watched) =>
+            watched.transform((value, key) => {
+                if (key === 5) {
+                    collection.forget(5).put(5, value);
+                }
+
+                return value * 10;
+            }),
+        );
+
+        // JS-only: a reactive proxy hears each assignment, so the order must be right by the first one.
+        expect(heard).toStrictEqual([{ keys: [5, 7], values: [20, 10] }]);
     });
 
     it("leaves a list without the order of keys its callback wrote", () => {
