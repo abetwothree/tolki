@@ -796,10 +796,10 @@ describe("Path Item Functions", () => {
             expect(Path.readItemPath({ g }, ["g", 1, "n"])).toBe("a");
         });
 
-        it.each([1, 1.5, true])(
-            "asks an Enumerable's has() for %s as given",
+        it.each([1, 1.5, true, "1"])(
+            "asks an Enumerable's has() for %j as given",
             (segment) => {
-                // docs/php-parity/Helpers/item-keys.json, "get-access-integer-segment" and its siblings
+                // docs/php-parity/Helpers/item-keys.json, "has-receives-segments"
                 const target = new HasTarget(true);
 
                 expect(Path.itemPathReader([segment])(target)).toBe(segment);
@@ -836,13 +836,15 @@ describe("Path Item Functions", () => {
             expect(read({ a: 1, b: 2 })).toBe(1);
         });
 
-        describe("where the port differs from data_get()", () => {
-            it("reads no index of a list by a float segment", () => {
-                // docs/php-parity/Helpers/item-keys.json, "get-float-segment"
-                // JS-only: PHP truncates the float after it finds the key "1.5", which no list holds.
-                expect(Path.itemPathReader([1.5])(["a", "b"])).toBeNull();
-            });
+        it.each<[backing: string, item: unknown]>([
+            ["list", ["a", "b"]],
+            ["Map", new Map([[1, "b"]])],
+        ])("reads no key of a %s by a float segment", (_backing, item) => {
+            // docs/php-parity/Helpers/item-keys.json, "get-float-segment-list"
+            expect(Path.itemPathReader([1.5], "def")(item)).toBe("def");
+        });
 
+        describe("where the port differs from data_get()", () => {
             it("reads a float segment by its text", () => {
                 // docs/php-parity/Helpers/item-keys.json, "get-float-segment"
                 // JS-only: PHP finds the key "1.5", then truncates the float and reads the key 1 instead.
@@ -994,12 +996,20 @@ describe("Path Item Functions", () => {
             expect(Path.itemHasPath(new KeyTypesTarget(), [null])).toBe(true);
         });
 
+        it("asks an Enumerable's has() for a null segment as given", () => {
+            // docs/php-parity/Helpers/item-keys.json, "has-receives-segments"
+            const target = new HasTarget(true);
+
+            expect(Path.itemHasPath(target, [null])).toBe(true);
+            expect(target.asked).toStrictEqual([null]);
+        });
+
         it("reads an undefined segment as a null one", () => {
-            // docs/php-parity/Helpers/item-keys.json, "has-access-null-segment"
             // JS-only: PHP has no undefined.
-            expect(Path.itemHasPath(new KeyTypesTarget(), [undefined])).toBe(
-                true,
-            );
+            const target = new HasTarget(true);
+
+            expect(Path.itemHasPath(target, [undefined])).toBe(true);
+            expect(target.asked).toStrictEqual([null]);
         });
 
         it("finds a key a collection holds, even when it holds null", () => {

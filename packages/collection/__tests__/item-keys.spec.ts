@@ -328,7 +328,10 @@ describe("pluck over a Collection subclass with its own all()", () => {
     class KeySorted extends Collection<Row, string | number> {
         override all() {
             return Object.fromEntries(
-                rowsOf(this).sort(([a], [b]) => a.localeCompare(b)),
+                // Numeric, as ksort() compares integer keys.
+                rowsOf(this).sort(([a], [b]) =>
+                    a.localeCompare(b, "en", { numeric: true }),
+                ),
             );
         }
     }
@@ -372,6 +375,13 @@ describe("pluck over a Collection subclass with its own all()", () => {
             [30000000000, 10000000000, 20000000000],
             ["b", "a", ["b", "c", "a"]],
         ],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted-past-index-limit" and its siblings
+        [
+            "key-sorted-past-index-limit",
+            KeySorted,
+            [10000000000, 4294967295],
+            ["b", "a", ["b", "a"]],
+        ],
     ] as const)("reads %s rows", (_title, Subclass, keys, expected) => {
         const items = collect([{ g: new Subclass(rows(keys)) }]);
         const paths = ["g.{first}.n", "g.{last}.n", "g.*.n"];
@@ -385,6 +395,19 @@ describe("pluck over a Collection subclass with its own all()", () => {
         // JS-only: a plain object lists integer keys ascending, so all()'s order is lost.
         // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted-integers" and its siblings give b, a.
         const items = collect([{ g: new KeySorted(rows([9, 3])) }]);
+        const paths = ["g.{first}.n", "g.{last}.n", "g.*.n"];
+
+        expect(
+            paths.map((path) => itemsOf(call(items, "pluck", path))),
+        ).toStrictEqual([["a"], ["b"], [["a", "b"]]]);
+    });
+
+    it("keeps the stored order when a key is the last array index", () => {
+        // JS-only: a plain object moves that key first, so the order all() gave is lost.
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted-index-limit" and its siblings give b, a.
+        const items = collect([
+            { g: new KeySorted(rows([10000000000, 4294967294])) },
+        ]);
         const paths = ["g.{first}.n", "g.{last}.n", "g.*.n"];
 
         expect(
