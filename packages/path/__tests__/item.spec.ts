@@ -775,6 +775,19 @@ describe("Path Item Functions", () => {
             expect(Path.itemHasPath(item, path)).toBe(held);
         });
 
+        it.each([
+            // docs/php-parity/Helpers/item-keys.json, "get-true-segment"
+            [true, { 1: "one", true: "text" }, "one"],
+            // docs/php-parity/Helpers/item-keys.json, "get-false-segment"
+            [false, { 0: "zero", false: "text", "": "blank" }, "zero"],
+        ])(
+            "casts %s in a list path as PHP casts an array key",
+            (segment, item, value) => {
+                expect(Path.readItemPath(item, [segment])).toBe(value);
+                expect(Path.itemHasPath(item, [segment])).toBe(true);
+            },
+        );
+
         it("finds a key that holds null", () => {
             // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
             expect(Path.itemHasPath({ a: null }, "a")).toBe(true);

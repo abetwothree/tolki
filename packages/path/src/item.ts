@@ -76,7 +76,7 @@ export function itemPathReader(
         return () => missing;
     }
 
-    const names = reached.map(String);
+    const names = reached.map(segmentName);
 
     return (item) => readSegments(item, names, missing);
 }
@@ -125,8 +125,8 @@ export function itemHasPath(item: unknown, path: unknown): boolean {
     let target = item;
 
     for (const segment of segments) {
-        // PHP stores a null key as "", so a null segment does not end the path here.
-        target = readKey(target, String(segment ?? ""));
+        // A null segment does not end the path here: PHP reads it as the key "".
+        target = readKey(target, segmentName(segment));
 
         if (target === absent) {
             return false;
@@ -208,6 +208,17 @@ function pathSegments(path: unknown): readonly unknown[] {
     }
 
     return (isBoolean(path) ? phpStringCast(path) : String(path)).split(".");
+}
+
+/**
+ * Get the plain name a path's segment reads.
+ *
+ * @param segment - The segment
+ * @returns The name: "" for a null one, "1" or "0" for a boolean
+ */
+function segmentName(segment: unknown): string {
+    // PHP casts a boolean array key to an integer, where String() would spell it out.
+    return String(isBoolean(segment) ? phpArrayKey(segment) : (segment ?? ""));
 }
 
 /**
