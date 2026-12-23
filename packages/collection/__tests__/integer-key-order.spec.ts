@@ -1614,14 +1614,11 @@ describe("replaceRecursive", () => {
             yield "r";
         };
 
-        // The keys only: the port's replaceRecursive() keeps the pushed value, on develop too.
         // docs/php-parity/Collection/integer-key-order.json, "replaceRecursive-while-pushing"
-        expect(items.replaceRecursive(operand()).keys().all()).toStrictEqual([
-            "x",
-            "y",
-            0,
-            1,
-        ]);
+        expect(order(items.replaceRecursive(operand()))).toStrictEqual({
+            keys: ["x", "y", 0, 1],
+            values: ["a", "b", "q", "r"],
+        });
     });
 
     it.each(symbolMerges)(
