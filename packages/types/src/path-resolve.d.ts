@@ -311,7 +311,7 @@ type HasWildcard<TPath> = TPath extends
 
 /** One level of `Arr::collapse()` over what a `*` read, which drops a result that is not a list. */
 type CollapsedPluck<T> = unknown extends T
-    ? unknown
+    ? unknown[]
     : (T extends readonly (infer TElement)[] ? TElement : never)[];
 
 /**

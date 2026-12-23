@@ -1326,3 +1326,11 @@ test("PluckValue collapses a trailing second wildcard", () => {
     expectTypeOf<Tags>().toEqualTypeOf<{ id: number }[]>();
     expectTypeOf<{ id: number }[][]>().not.toExtend<Tags>();
 });
+
+test("PluckValue keeps a list where a second wildcard reads a Record", () => {
+    type Row = { items: { tags: Record<string, { id: number }> }[] };
+    type Ids = PluckValue<Row, "items.*.tags.*.id">;
+
+    expectTypeOf<Ids>().toEqualTypeOf<unknown[]>();
+    expectTypeOf<unknown>().not.toExtend<Ids>();
+});

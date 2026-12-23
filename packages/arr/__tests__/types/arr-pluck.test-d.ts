@@ -171,13 +171,30 @@ describe("arr pluck type tests", () => {
         });
 
         it("collapses each member of a union of paths by itself", () => {
-            const path = "items" as "items.*.tags.*.id" | "items";
+            const path = "items.*.tags" as "items.*.tags.*.id" | "items.*.tags";
             const result = Arr.pluck(rows, path);
 
             expectTypeOf(result).toEqualTypeOf<
-                (number[] | { tags: { id: number }[] }[])[]
+                (number[] | { id: number }[][])[]
             >();
             expectTypeOf<number[][][]>().not.toExtend<typeof result>();
+        });
+
+        it("keeps a list where a second wildcard reads a Record", () => {
+            const data: {
+                items: { tags: Record<string, { id: number }> }[];
+            }[] = [];
+            const result = Arr.pluck(data, "items.*.tags.*.id");
+
+            expectTypeOf(result).toEqualTypeOf<unknown[][]>();
+            expectTypeOf<unknown>().not.toExtend<(typeof result)[number]>();
+        });
+
+        it("keeps a list for a missing field between two wildcards", () => {
+            const result = Arr.pluck(rows, "items.*.nope.*");
+
+            expectTypeOf(result).toEqualTypeOf<unknown[][]>();
+            expectTypeOf<unknown>().not.toExtend<(typeof result)[number]>();
         });
 
         it("falls back to unknown[] for a first segment and an escaped wildcard", () => {
