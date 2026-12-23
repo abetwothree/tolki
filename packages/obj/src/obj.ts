@@ -1112,10 +1112,10 @@ export function combine<TKeys, TValues, TCombineValue = TValues>(
     keysObject: Record<PropertyKey, TKeys> | readonly TKeys[] | unknown,
     valuesObject: Record<PropertyKey, TValues> | readonly TValues[] | unknown,
 ): Record<PropertyKey, TCombineValue> {
-    const keys = arrayableValues<TKeys>(keysObject).map((key) =>
-        toPhpKeyString(key),
+    const keys = arrayableValues<TKeys>(enumerableItems(keysObject)).map(
+        (key) => toPhpKeyString(key),
     );
-    const values = arrayableValues<TValues>(valuesObject);
+    const values = arrayableValues<TValues>(enumerableItems(valuesObject));
     const maxLength = keys.length;
 
     if (maxLength !== values.length) {

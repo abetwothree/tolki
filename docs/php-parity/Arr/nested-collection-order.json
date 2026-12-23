@@ -143,6 +143,34 @@
                 ],
                 "answer": "a"
             }
+        },
+        {
+            "label": "first-callback-later",
+            "php": "Arr::first(new Collection([2 => 'c', 0 => 'a', 1 => 'b']), fn ($v) => $v === 'b'), the keys the callback saw and the answer",
+            "value": {
+                "keys": [
+                    2,
+                    0,
+                    1
+                ],
+                "answer": "b"
+            }
+        },
+        {
+            "label": "combine-sorted",
+            "php": "(new Collection(['first', 'second']))->combine((new Collection([3 => 'b', 7 => 'a']))->sort())",
+            "value": {
+                "first": "a",
+                "second": "b"
+            }
+        },
+        {
+            "label": "combine-sorted-keys",
+            "php": "(new Collection([3 => 'b', 7 => 'a']))->sort()->combine(['first', 'second'])",
+            "value": {
+                "a": "first",
+                "b": "second"
+            }
         }
     ]
 }

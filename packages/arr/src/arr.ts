@@ -811,7 +811,7 @@ export function combine<TKey, TValue>(
     keys: ArrayItems<TKey>,
     values: ArrayItems<TValue> | Record<PropertyKey, TValue>,
 ): Record<string, TValue> {
-    const valueList = arrayableValues<TValue>(values);
+    const valueList = arrayableValues<TValue>(enumerableItems(values));
 
     if (keys.length !== valueList.length) {
         throw new Error(

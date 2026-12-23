@@ -56,4 +56,29 @@ foreach (['first', 'last'] as $method) {
     );
 }
 
+probe(
+    'first-callback-later',
+    "Arr::first({$base}, fn (\$v) => \$v === 'b'), the keys the callback saw and the answer",
+    function () use ($c) {
+        $keys = [];
+        $answer = Arr::first($c(), function ($v, $k) use (&$keys) {
+            $keys[] = $k;
+
+            return $v === 'b';
+        });
+
+        return ['keys' => $keys, 'answer' => $answer];
+    },
+);
+probe(
+    'combine-sorted',
+    "(new Collection(['first', 'second']))->combine((new Collection([3 => 'b', 7 => 'a']))->sort())",
+    fn () => (new Collection(['first', 'second']))->combine((new Collection([3 => 'b', 7 => 'a']))->sort()),
+);
+probe(
+    'combine-sorted-keys',
+    "(new Collection([3 => 'b', 7 => 'a']))->sort()->combine(['first', 'second'])",
+    fn () => (new Collection([3 => 'b', 7 => 'a']))->sort()->combine(['first', 'second']),
+);
+
 emit();

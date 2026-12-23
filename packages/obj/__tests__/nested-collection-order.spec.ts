@@ -6,11 +6,18 @@ import {
     ItemsTarget,
     mapItem,
     MapItemsTarget,
+    OrderedItemsTarget,
     outOfOrder,
     searchOutOfOrder,
 } from "../../path/__tests__/item-rows.js";
 
 const collection = outOfOrder();
+
+// What collect({ 3: "b", 7: "a" }).sort() holds, which all() lists as b, a.
+const sorted = new OrderedItemsTarget([
+    [7, "a"],
+    [3, "b"],
+]);
 
 describe("collapse", () => {
     it("merges a collection's items in stored order", () => {
@@ -55,15 +62,38 @@ describe("collapse", () => {
     });
 });
 
+describe("combine", () => {
+    it("pairs the keys with a collection's values in stored order", () => {
+        // docs/php-parity/Arr/nested-collection-order.json, "combine-sorted"
+        expect(
+            Object.entries(Obj.combine({ x: "first", y: "second" }, sorted)),
+        ).toStrictEqual([
+            ["first", "a"],
+            ["second", "b"],
+        ]);
+    });
+
+    it("takes the keys from a collection's values in stored order", () => {
+        // docs/php-parity/Arr/nested-collection-order.json, "combine-sorted-keys"
+        expect(
+            Object.entries(Obj.combine(sorted, ["first", "second"])),
+        ).toStrictEqual([
+            ["a", "first"],
+            ["b", "second"],
+        ]);
+    });
+});
+
 describe("first", () => {
     it("gives the item a collection holds first", () => {
         // docs/php-parity/Arr/nested-collection-order.json, "first-collection"
         expect(Reflect.apply(Obj.first, undefined, [collection])).toBe("c");
     });
 
-    // docs/php-parity/Arr/nested-collection-order.json, "first-callback"; a later match sees every key before it.
     it.each([
+        // docs/php-parity/Arr/nested-collection-order.json, "first-callback"
         ["a", [2, 0]],
+        // docs/php-parity/Arr/nested-collection-order.json, "first-callback-later"
         ["b", [2, 0, 1]],
     ])(
         "hands the keys to a callback in stored order, up to %s",
