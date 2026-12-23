@@ -9,6 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 foreach (gh203Kinds() as $slug => [$rows, $key, $needle]) {
     $kind = "gh203Kinds()['{$slug}']";
@@ -82,6 +83,36 @@ probe('push-array-key', '$array = [\'a\' => 1]; withoutCallSite(fn () => Arr::pu
     $array = ['a' => 1];
 
     return withoutCallSite(fn () => Arr::push($array, ['a'], 2));
+});
+probe('add-stringable-key', 'Arr::add([\'a\' => [\'c\' => 1]], Str::of(\'a.b\'), 2)', fn () => Arr::add(['a' => ['c' => 1]], Str::of('a.b'), 2));
+probe('set-stringable-key', '$array = [\'a\' => [\'c\' => 1]]; Arr::set($array, Str::of(\'a.b\'), 2); $array', function () {
+    $array = ['a' => ['c' => 1]];
+    Arr::set($array, Str::of('a.b'), 2);
+
+    return $array;
+});
+// eval()'d code has no strict_types, as an app file does not; call_user_func_array() keeps this file's.
+probe('push-stringable-key', '$array = [\'a\' => [\'c\' => 1]]; eval(\'\\Illuminate\\Support\\Arr::push($array, \\Illuminate\\Support\\Str::of("a.b"), 2);\'); $array', function () {
+    $array = ['a' => ['c' => 1]];
+    eval('\Illuminate\Support\Arr::push($array, \Illuminate\Support\Str::of("a.b"), 2);');
+
+    return $array;
+});
+probe('push-stringable-key-strict', '$array = [\'a\' => [\'c\' => 1]]; withoutCallSite(fn () => Arr::push($array, Str::of(\'a.b\'), 2))', function () {
+    $array = ['a' => ['c' => 1]];
+
+    return withoutCallSite(fn () => Arr::push($array, Str::of('a.b'), 2));
+});
+probe('add-object-key', 'Arr::add([\'a\' => [\'c\' => 1]], new D4Point(1), 2)', fn () => Arr::add(['a' => ['c' => 1]], new D4Point(1), 2));
+probe('set-object-key', '$array = [\'a\' => [\'c\' => 1]]; Arr::set($array, new D4Point(1), 2)', function () {
+    $array = ['a' => ['c' => 1]];
+
+    return Arr::set($array, new D4Point(1), 2);
+});
+probe('push-object-key', '$array = [\'a\' => [\'c\' => 1]]; withoutCallSite(fn () => Arr::push($array, new D4Point(1), 2))', function () {
+    $array = ['a' => ['c' => 1]];
+
+    return withoutCallSite(fn () => Arr::push($array, new D4Point(1), 2));
 });
 probe('set-closure-key', '$array = [\'a\' => 1]; Arr::set($array, fn () => \'a\', 2)', function () {
     $array = ['a' => 1];

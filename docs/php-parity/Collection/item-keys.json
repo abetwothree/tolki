@@ -1778,6 +1778,15 @@
             }
         },
         {
+            "label": "where-overriding-valueRetriever",
+            "php": "(new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->where('a', 'x')->all()",
+            "value": [
+                {
+                    "a": "x"
+                }
+            ]
+        },
+        {
             "label": "handleError-notice",
             "php": "(new HandleExceptions)->handleError(E_NOTICE, 'Object of class X could not be converted to int')",
             "threw": "ErrorException",

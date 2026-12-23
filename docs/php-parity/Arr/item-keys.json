@@ -1139,6 +1139,58 @@
             "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, array given"
         },
         {
+            "label": "add-stringable-key",
+            "php": "Arr::add(['a' => ['c' => 1]], Str::of('a.b'), 2)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+        },
+        {
+            "label": "set-stringable-key",
+            "php": "$array = ['a' => ['c' => 1]]; Arr::set($array, Str::of('a.b'), 2); $array",
+            "value": {
+                "a": {
+                    "c": 1,
+                    "b": 2
+                }
+            }
+        },
+        {
+            "label": "push-stringable-key",
+            "php": "$array = ['a' => ['c' => 1]]; eval('\\Illuminate\\Support\\Arr::push($array, \\Illuminate\\Support\\Str::of(\"a.b\"), 2);'); $array",
+            "value": {
+                "a": {
+                    "c": 1,
+                    "b": [
+                        2
+                    ]
+                }
+            }
+        },
+        {
+            "label": "push-stringable-key-strict",
+            "php": "$array = ['a' => ['c' => 1]]; withoutCallSite(fn () => Arr::push($array, Str::of('a.b'), 2))",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, Illuminate\\Support\\Stringable given"
+        },
+        {
+            "label": "add-object-key",
+            "php": "Arr::add(['a' => ['c' => 1]], new D4Point(1), 2)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type D4Point on array"
+        },
+        {
+            "label": "set-object-key",
+            "php": "$array = ['a' => ['c' => 1]]; Arr::set($array, new D4Point(1), 2)",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, D4Point given"
+        },
+        {
+            "label": "push-object-key",
+            "php": "$array = ['a' => ['c' => 1]]; withoutCallSite(fn () => Arr::push($array, new D4Point(1), 2))",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, D4Point given"
+        },
+        {
             "label": "set-closure-key",
             "php": "$array = ['a' => 1]; Arr::set($array, fn () => 'a', 2)",
             "threw": "TypeError",

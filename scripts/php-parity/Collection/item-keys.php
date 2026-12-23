@@ -152,6 +152,7 @@ probe('where-number-object', '$rows = [[\'v\' => 1], [\'v\' => (object) [\'n\' =
 
     return gh203WithNotices(fn () => gh203At($rows, collect($rows)->where('v', 1)));
 });
+probe('where-overriding-valueRetriever', '(new Gh196UpperCasingCollection([[\'a\' => \'x\'], [\'a\' => \'X\']]))->where(\'a\', \'x\')->all()', fn () => (new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->where('a', 'x')->all());
 probe('handleError-notice', '(new HandleExceptions)->handleError(E_NOTICE, \'Object of class X could not be converted to int\')', fn () => (new HandleExceptions)->handleError(E_NOTICE, 'Object of class X could not be converted to int'));
 
 emit();
