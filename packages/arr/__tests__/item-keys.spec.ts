@@ -417,4 +417,12 @@ describe("containsStrict", () => {
     it.each(kinds)("reads $slug rows", ({ rows, key, needle, found }) => {
         expect(apply(Arr.containsStrict, rows, key, needle)).toBe(found);
     });
+
+    it("never calls a function given with a value", () => {
+        // docs/php-parity/Collection/class-values.json, "whereIn-closure-key"
+        // JS-only: PHP throws for a closure read as a key path; the port finds nothing.
+        const readA = (row: { a: number }) => row.a;
+
+        expect(apply(Arr.containsStrict, [{ a: 1 }], readA, 1)).toBe(false);
+    });
 });

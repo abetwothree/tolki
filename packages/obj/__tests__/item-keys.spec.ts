@@ -304,6 +304,16 @@ describe("containsStrict", () => {
             expect(apply(Obj.containsStrict, data, key, needle)).toBe(found);
         }
     });
+
+    it("never calls a function given with a value", () => {
+        // docs/php-parity/Collection/class-values.json, "whereIn-closure-key"
+        // JS-only: PHP throws for a closure read as a key path; the port finds nothing.
+        const readA = (row: { a: number }) => row.a;
+
+        expect(apply(Obj.containsStrict, { x: { a: 1 } }, readA, 1)).toBe(
+            false,
+        );
+    });
 });
 
 describe("exists", () => {
