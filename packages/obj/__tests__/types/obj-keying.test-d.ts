@@ -1,3 +1,4 @@
+import { defineEnum } from "@tolki/enum";
 import * as Obj from "@tolki/obj";
 import type { UndotObjectValue } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
@@ -73,6 +74,60 @@ describe("obj keying type tests", () => {
             expectTypeOf(
                 Obj.keyBy(rowsById, (row) => row.id),
             ).not.toEqualTypeOf<Record<string | number, Row>>();
+        });
+
+        it("takes a callback that returns an enum case", () => {
+            const Status = defineEnum({
+                A: 1,
+                B: 2,
+                backed: true,
+                _cases: ["A", "B"],
+            } as const);
+
+            expectTypeOf(
+                Obj.keyBy(rowsById, () => Status.from(2)),
+            ).toEqualTypeOf<Record<string | number, Row>>();
+        });
+
+        it("takes a path or an object-keying callback held in one value", () => {
+            const label = () => ({ toString: () => "a" });
+            const keyer = "id" as "id" | typeof label;
+
+            expectTypeOf(Obj.keyBy(rowsById, keyer)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+        });
+
+        it("takes an object key over a Map, a union of Maps included", () => {
+            const label = () => ({ toString: () => "a" });
+            const keyer = "a" as "a" | typeof label;
+
+            expectTypeOf(Obj.keyBy(numberMap, label)).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            expectTypeOf(Obj.keyBy(numberMap, keyer)).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            expectTypeOf(Obj.keyBy(mapUnion, label)).toEqualTypeOf<
+                Record<string | number, string | number>
+            >();
+            expectTypeOf(Obj.keyBy(mapUnion, keyer)).toEqualTypeOf<
+                Record<string | number, string | number>
+            >();
+        });
+
+        it("takes an object key over a list, a list or Map, and unknown data", () => {
+            const label = () => ({ toString: () => "a" });
+
+            expectTypeOf(Obj.keyBy(numberList, label)).toEqualTypeOf<
+                Record<string, never>
+            >();
+            expectTypeOf(Obj.keyBy(mapOrList, label)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            expectTypeOf(Obj.keyBy(unknownObject, label)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
         });
 
         it("types the callback's row and key", () => {

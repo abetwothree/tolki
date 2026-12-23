@@ -1,4 +1,5 @@
 import * as Arr from "@tolki/arr";
+import { defineEnum } from "@tolki/enum";
 import { describe, expectTypeOf, it } from "vitest";
 
 import {
@@ -68,6 +69,40 @@ describe("arr keying type tests", () => {
             >();
             expectTypeOf(Arr.keyBy(users, (item) => item.id)).not.toEqualTypeOf<
                 Record<string | number, { id: number; name: string }>
+            >();
+        });
+
+        it("takes a callback that returns an enum case", () => {
+            const Status = defineEnum({
+                A: 1,
+                B: 2,
+                backed: true,
+                _cases: ["A", "B"],
+            } as const);
+
+            expectTypeOf(Arr.keyBy(users, () => Status.from(2))).toEqualTypeOf<
+                Record<string | number, { id: number; name: string }>
+            >();
+        });
+
+        it("takes a path or an object-keying callback held in one value", () => {
+            const label = () => ({ toString: () => "a" });
+            const keyer = "id" as "id" | typeof label;
+
+            expectTypeOf(Arr.keyBy(users, keyer)).toEqualTypeOf<
+                Record<string | number, { id: number; name: string }>
+            >();
+        });
+
+        it("takes an object key over an untyped or nullish array", () => {
+            const maybeRows = untypedRows as unknown[] | null | undefined;
+            const label = () => ({ toString: () => "a" });
+
+            expectTypeOf(Arr.keyBy(untypedRows, label)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            expectTypeOf(Arr.keyBy(maybeRows, label)).toEqualTypeOf<
+                Record<string, unknown>
             >();
         });
 

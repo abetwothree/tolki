@@ -1,5 +1,6 @@
 import * as Arr from "@tolki/arr";
 import * as Data from "@tolki/data";
+import { defineEnum } from "@tolki/enum";
 import * as Obj from "@tolki/obj";
 import type { UndotValue } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
@@ -118,6 +119,23 @@ describe("data keying type tests", () => {
             >();
             expectTypeOf(Data.dataKeyBy(rowsById, flag)).toEqualTypeOf<
                 Record<0 | 1, Row>
+            >();
+        });
+
+        it("takes an enum case over a list and a record", () => {
+            const Status = defineEnum({
+                A: 1,
+                B: 2,
+                backed: true,
+                _cases: ["A", "B"],
+            } as const);
+            const status = () => Status.from(2);
+
+            expectTypeOf(Data.dataKeyBy(rowList, status)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            expectTypeOf(Data.dataKeyBy(rowsById, status)).toEqualTypeOf<
+                Record<string | number, Row>
             >();
         });
 
