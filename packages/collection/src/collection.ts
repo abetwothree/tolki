@@ -7859,6 +7859,7 @@ export class Collection<
      *
      * @returns The ordered view's entries, or the backing's own entries with their keys cast
      */
+    // @tolki/path calls this by name to read a collection's stored order, so a rename must change it there too.
     protected entriesInOrder(): Array<[TKey, TValue]> {
         return (
             this.orderedEntries() ??

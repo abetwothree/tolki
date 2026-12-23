@@ -229,6 +229,67 @@ describe("pluck", () => {
     });
 });
 
+describe("pluck over a Collection subclass", () => {
+    /** Keys its rows by id, so a new instance made from its keys or values is keyed again. */
+    class KeyedRows extends Collection<unknown> {
+        constructor(items?: unknown) {
+            super(collect(items as { id: number }[]).keyBy("id"));
+        }
+    }
+
+    /** A model made from one row's attributes, or from whatever else it is handed. */
+    class Model {
+        readonly n: unknown;
+
+        constructor(attributes: unknown) {
+            this.n = (attributes as { n?: unknown }).n ?? attributes;
+        }
+    }
+
+    /** Casts each item to a model, so a new instance made from its keys holds models of them. */
+    class Models extends Collection<unknown> {
+        constructor(items?: unknown) {
+            super(
+                collect(items as Map<number, unknown>).map((item) =>
+                    item instanceof Model ? item : new Model(item),
+                ),
+            );
+        }
+    }
+
+    const keyedRows = () =>
+        new KeyedRows([
+            { id: 9, n: "a" },
+            { id: 3, n: "b" },
+        ]);
+    const models = () =>
+        new Models(
+            new Map([
+                [9, { n: "a" }],
+                [3, { n: "b" }],
+            ]),
+        );
+
+    it.each([
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-keyed-rows"
+        ["keyed rows", "g.{first}.n", keyedRows, ["a"]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-last-keyed-rows"
+        ["keyed rows", "g.{last}.n", keyedRows, ["b"]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-wildcard-keyed-rows"
+        ["keyed rows", "g.*.n", keyedRows, [["a", "b"]]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-models"
+        ["models", "g.{first}.n", models, ["a"]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-last-models"
+        ["models", "g.{last}.n", models, ["b"]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-wildcard-models"
+        ["models", "g.*.n", models, [["a", "b"]]],
+    ])("reads %s through %s", (_title, path, make, values) => {
+        const items = collect([{ g: make() }]);
+
+        expect(itemsOf(call(items, "pluck", path))).toStrictEqual(values);
+    });
+});
+
 describe("sortBy", () => {
     // docs/php-parity/Collection/item-keys.json, "sortBy-wildcard" and its siblings. An array key is a sort list here.
     it.each(kinds.filter(({ slug }) => slug !== "array-path"))(

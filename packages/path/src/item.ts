@@ -303,8 +303,9 @@ function readEach(
 function expandedValues(target: unknown): unknown[] | null {
     if (isEnumerable(target)) {
         const items = target.all();
+        const entries = storedEntries(target, items);
 
-        return orderedList(target, items, "values") ?? expandedValues(items);
+        return entries?.map(([, value]) => value) ?? expandedValues(items);
     }
 
     // A Map stands in for a PHP array, so it gives one value for each key PHP would store.
@@ -320,28 +321,24 @@ function expandedValues(target: unknown): unknown[] | null {
 }
 
 /**
- * Get an Enumerable's keys or values in their stored order, which a plain object from `all()` loses.
+ * Get an Enumerable's entries in their stored order, which a plain object from `all()` loses.
  *
  * @param target - The Enumerable
  * @param items - What its `all()` gave
- * @param method - The method that lists what is wanted
- * @returns The list, or null when `items` holds its own order or the method gives no Enumerable
+ * @returns The `[key, value]` pairs, or null when `items` holds its own order or there is no `entriesInOrder()`
  */
-function orderedList(
+function storedEntries(
     target: object,
     items: unknown,
-    method: "keys" | "values",
-): unknown[] | null {
+): [key: unknown, value: unknown][] | null {
     if (!isDataObject(items)) {
         return null;
     }
 
-    const list: unknown =
-        method in target && isFunction(target[method])
-            ? target[method]()
-            : null;
-
-    return isEnumerable(list) ? (list.all() as unknown[]) : null;
+    // keys() and values() build a new instance, so a subclass's constructor would run again on what they list.
+    return "entriesInOrder" in target && isFunction(target.entriesInOrder)
+        ? (target.entriesInOrder() as [unknown, unknown][])
+        : null;
 }
 
 /**
@@ -389,9 +386,9 @@ function segmentKey(target: unknown, segment: string): string | undefined {
 function storedKeys(target: unknown): string[] {
     if (isEnumerable(target)) {
         const items = target.all();
-        const keys = orderedList(target, items, "keys");
+        const entries = storedEntries(target, items);
 
-        return isNull(keys) ? storedKeys(items) : keys.map(String);
+        return entries?.map(([key]) => String(key)) ?? storedKeys(items);
     }
 
     // A plain object would list integer keys in ascending order; PHP keeps the order they were stored in.

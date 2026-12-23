@@ -431,18 +431,12 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader(path)(target)).toBe(value);
             });
 
-            it("reads all() when an Enumerable's keys() and values() give no Enumerable", () => {
-                // JS-only: an Enumerable other than a Collection may answer these methods with anything.
-                const items = {
-                    all: () => ({ x: 1, y: 2 }),
-                    keys: () => ["y"],
-                    values: () => [9],
-                    offsetExists: () => true,
-                    offsetGet: (key: string) => (key === "x" ? 1 : 2),
-                };
-                const target = Object.assign(new Panel(), items);
+            it("reads all() when an Enumerable has no entriesInOrder()", () => {
+                // JS-only: PHP's order is in the array all() gives, where a plain object sorts integer keys.
+                const target = new ItemsTarget({ x: 1, y: 2 });
 
                 expect(Path.itemPathReader("{first}")(target)).toBe(1);
+                expect(Path.itemPathReader("{last}")(target)).toBe(2);
                 expect(Path.itemPathReader("*")(target)).toEqual([1, 2]);
             });
 
