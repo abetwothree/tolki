@@ -1,5 +1,6 @@
 import * as Path from "@tolki/path";
 import { InvalidArgumentException } from "@tolki/utils";
+import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 import { AccessTarget, Item, itemRows, ItemsTarget } from "./item-rows.js";
@@ -266,6 +267,35 @@ describe("Path Item Functions", () => {
             });
 
             // JS-only: PHP has none of these types; a Map and a null-prototype object stand for arrays.
+            it("expands a plain object of another realm", () => {
+                // JS-only: PHP has one kind of array, where each JavaScript realm has its own Object.prototype.
+                const item: unknown = vm.runInNewContext(
+                    "({ t: { x: { id: 1 }, y: { id: 2 } } })",
+                );
+
+                expect(Path.itemPathReader("t.*.id")(item)).toEqual([1, 2]);
+            });
+
+            it("takes the keys of another realm's plain object as data, an iterator among them", () => {
+                // JS-only: PHP arrays have no iterator of their own.
+                const item: unknown = vm.runInNewContext(
+                    "({ x: 1, [Symbol.iterator]: function* () { yield 2; } })",
+                );
+
+                expect(Path.itemPathReader("{first}")(item)).toBe(1);
+                expect(Path.itemPathReader("*")(item)).toEqual([1]);
+            });
+
+            it.each([
+                ["a class instance", "new (class Row { a = 1 })()"],
+                ["a date", "new Date()"],
+            ])("expands nothing from %s of another realm", (_title, source) => {
+                // JS-only: PHP has one realm.
+                const item: unknown = vm.runInNewContext(source);
+
+                expect(Path.itemPathReader("*")(item)).toBeNull();
+            });
+
             it("expands what JavaScript iterates", () => {
                 const read = Path.itemPathReader("*");
 

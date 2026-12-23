@@ -276,7 +276,7 @@ function expandedValues(target: unknown): unknown[] | null {
         return keyedEntries(target).map(([, value]) => value);
     }
 
-    if (isPlainObject(target)) {
+    if (isDataObject(target)) {
         return Object.values(target);
     }
 
@@ -296,7 +296,7 @@ function orderedList(
     items: unknown,
     method: "keys" | "values",
 ): unknown[] | null {
-    if (!isPlainObject(items)) {
+    if (!isDataObject(items)) {
         return null;
     }
 
@@ -306,6 +306,21 @@ function orderedList(
             : null;
 
     return isEnumerable(list) ? (list.all() as unknown[]) : null;
+}
+
+/**
+ * Determine whether a value is a plain object, one made in another realm too.
+ *
+ * @param value - The value to test
+ * @returns True when the prototype is null or an `Object.prototype`, whose own prototype is null
+ */
+function isDataObject(value: unknown): value is object {
+    // A vm context or an iframe has its own Object.prototype, which isPlainObject() does not match.
+    return (
+        isPlainObject(value) ||
+        (isObject(value) &&
+            isNull(Object.getPrototypeOf(Object.getPrototypeOf(value))))
+    );
 }
 
 /**
@@ -360,7 +375,7 @@ function storedKeys(target: unknown): string[] {
     }
 
     // Arr::from() lists what an iterable yields, not its fields. A JS iterator carries no keys, so these are indexes.
-    if (!isPlainObject(target) && isObject(target) && isIterable(target)) {
+    if (!isDataObject(target) && isObject(target) && isIterable(target)) {
         return Array.from(target, (_, index) => String(index));
     }
 
