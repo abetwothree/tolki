@@ -2277,15 +2277,11 @@ export function keyBy<
 export function keyBy<
     TValue extends object,
     R extends string | number | boolean | object | null | undefined = never,
-    P extends string = never,
+    P extends string | readonly PathKey[] = never,
 >(
     data: ArrayItems<TValue>,
     keyBy: P | ((item: TValue, key: number) => R),
 ): Record<MapArrayKey<R | PluckValue<TValue, P>>, TValue>;
-export function keyBy<TValue extends object>(
-    data: ArrayItems<TValue>,
-    keyBy: readonly PathKey[],
-): Record<string | number, TValue>;
 // Overload: untyped array or nullish fallback. `Record<string, unknown>`, not the
 // unresolved `TValue`: that row answered `Record<string, object>`, which permits no read.
 export function keyBy<TValue extends object>(

@@ -80,6 +80,18 @@ describe("data keying type tests", () => {
             >();
         });
 
+        it("keeps the row type for a path held as text or as segments", () => {
+            const key = "id" as string | string[];
+
+            expectTypeOf(Data.dataKeyBy(rowList, key)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            // The control: the untyped row's answer, which loses the row type.
+            expectTypeOf(Data.dataKeyBy(rowList, key)).not.toEqualTypeOf<
+                Record<string, unknown>
+            >();
+        });
+
         it("matches obj.keyBy for a record given a callback", () => {
             expectTypeOf(
                 Data.dataKeyBy(rowsById, (row) => row.id),

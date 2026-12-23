@@ -123,6 +123,18 @@ describe("arr keying type tests", () => {
             Arr.keyBy(rows, { user: "id" });
         });
 
+        it("keeps the row type for a path held as text or as segments", () => {
+            const key = "id" as string | string[];
+
+            expectTypeOf(Arr.keyBy(users, key)).toEqualTypeOf<
+                Record<string | number, { id: number; name: string }>
+            >();
+            // The control: the untyped row's answer, which loses the row type.
+            expectTypeOf(Arr.keyBy(users, key)).not.toEqualTypeOf<
+                Record<string, unknown>
+            >();
+        });
+
         it("keys an untyped or nullish array by an array path", () => {
             const maybeRows = untypedRows as unknown[] | null | undefined;
 
