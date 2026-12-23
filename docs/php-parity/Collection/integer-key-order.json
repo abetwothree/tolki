@@ -2576,6 +2576,154 @@
             }
         },
         {
+            "label": "zip-subclass-hiding",
+            "php": "new Collection(['x', 'y', 'z'])->zip(new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1,
+                    2
+                ],
+                "parts": [
+                    {
+                        "all": [
+                            "x",
+                            "c"
+                        ],
+                        "values": [
+                            "x",
+                            "c"
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    },
+                    {
+                        "all": [
+                            "y",
+                            "b"
+                        ],
+                        "values": [
+                            "y",
+                            "b"
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    },
+                    {
+                        "all": [
+                            "z",
+                            null
+                        ],
+                        "values": [
+                            "z",
+                            null
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "crossJoin-subclass-hiding",
+            "php": "new Collection(['x'])->crossJoin(new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": [
+                    [
+                        "x",
+                        "c"
+                    ],
+                    [
+                        "x",
+                        "b"
+                    ]
+                ],
+                "values": [
+                    [
+                        "x",
+                        "c"
+                    ],
+                    [
+                        "x",
+                        "b"
+                    ]
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "combine-subclass-hiding",
+            "php": "new Collection(['x', 'y'])->combine(new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "x": "c",
+                    "y": "b"
+                },
+                "values": [
+                    "c",
+                    "b"
+                ],
+                "keys": [
+                    "x",
+                    "y"
+                ]
+            }
+        },
+        {
+            "label": "whereBetween-subclass-hiding",
+            "php": "new Collection([['v' => 2], ['v' => 5], ['v' => 9]])->whereBetween('v', new Gh209Hiding([1 => 4, 2 => 8, 0 => 3]))",
+            "value": {
+                "all": {
+                    "1": {
+                        "v": 5
+                    }
+                },
+                "values": [
+                    {
+                        "v": 5
+                    }
+                ],
+                "keys": [
+                    1
+                ]
+            }
+        },
+        {
+            "label": "whereNotBetween-subclass-hiding",
+            "php": "new Collection([['v' => 2], ['v' => 5], ['v' => 9]])->whereNotBetween('v', new Gh209Hiding([1 => 4, 2 => 8, 0 => 3]))",
+            "value": {
+                "all": {
+                    "0": {
+                        "v": 2
+                    },
+                    "2": {
+                        "v": 9
+                    }
+                },
+                "values": [
+                    {
+                        "v": 2
+                    },
+                    {
+                        "v": 9
+                    }
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
+        },
+        {
             "label": "takeWhile-while-forgetting",
             "php": "$c = new Collection([2 => 'c', 0 => 'a', 1 => 'b']); $c->takeWhile(function ($v, $k) use ($c) { $c->forget($k); return $v; }); the result, then $c",
             "value": {
@@ -3402,6 +3550,49 @@
                         "k0"
                     ]
                 }
+            }
+        },
+        {
+            "label": "chunkWhile-writing-to-an-ascending-chunk",
+            "php": "new Collection([5 => 'a', 7 => 'b', 9 => 'c'])->chunkWhile(function ($v, $k, $chunk) { $chunk->put(\"k{$k}\", 'z'); return $k === 7; }); the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "5": "a",
+                            "k7": "z",
+                            "7": "b",
+                            "k9": "z"
+                        },
+                        "values": [
+                            "a",
+                            "z",
+                            "b",
+                            "z"
+                        ],
+                        "keys": [
+                            5,
+                            "k7",
+                            7,
+                            "k9"
+                        ]
+                    },
+                    {
+                        "all": {
+                            "9": "c"
+                        },
+                        "values": [
+                            "c"
+                        ],
+                        "keys": [
+                            9
+                        ]
+                    }
+                ]
             }
         },
         {

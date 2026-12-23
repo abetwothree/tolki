@@ -392,6 +392,23 @@ probe('collapse-subclass-hiding', "new Collection([{$hiding}])->collapse()", fn 
 probe('collapse-subclass-hiding-beside-array', "new Collection([['x' => 1], {$hiding}])->collapse()", fn () => d8Views(
     (new Collection([['x' => 1], $h()]))->collapse(),
 ));
+probe('zip-subclass-hiding', "new Collection(['x', 'y', 'z'])->zip({$hiding}), the views of each part", fn () => gh209Parts(
+    (new Collection(['x', 'y', 'z']))->zip($h()),
+));
+probe('crossJoin-subclass-hiding', "new Collection(['x'])->crossJoin({$hiding})", fn () => d8Views(
+    (new Collection(['x']))->crossJoin($h()),
+));
+probe('combine-subclass-hiding', "new Collection(['x', 'y'])->combine({$hiding})", fn () => d8Views(
+    (new Collection(['x', 'y']))->combine($h()),
+));
+
+foreach (['whereBetween', 'whereNotBetween'] as $method) {
+    probe(
+        "{$method}-subclass-hiding",
+        "{$rows}->{$method}('v', new Gh209Hiding([1 => 4, 2 => 8, 0 => 3]))",
+        fn () => d8Views($r()->{$method}('v', new Gh209Hiding([1 => 4, 2 => 8, 0 => 3]))),
+    );
+}
 
 // Callbacks that edit the collection they walk. Each returns the value, which is truthy and differs from the others.
 $ascending = "new Collection([5 => 'a', 7 => 'b', 9 => 'c'])";
@@ -529,6 +546,16 @@ probe(
 
         return ['result' => gh209Parts($parts), 'kept' => d8Views($kept[0])];
     },
+);
+
+probe(
+    'chunkWhile-writing-to-an-ascending-chunk',
+    "{$ascending}->chunkWhile(function (\$v, \$k, \$chunk) { \$chunk->put(\"k{\$k}\", 'z'); return \$k === 7; }); the views of each part",
+    fn () => gh209Parts((new Collection([5 => 'a', 7 => 'b', 9 => 'c']))->chunkWhile(function ($v, $k, $chunk) {
+        $chunk->put("k{$k}", 'z');
+
+        return $k === 7;
+    })),
 );
 
 // An operand that edits the receiver while it is read.
