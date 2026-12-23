@@ -3400,6 +3400,9 @@ export function push<TValue>(
     key: PathKey,
     ...values: TValue[]
 ): TValue[] {
+    // Checked before the copy, which reads the key as text.
+    rejectIllegalKey(key);
+
     // pushWithPath appends in place, into the array, object or Map AT the key, so
     // the list and every container along the path are copied before it runs.
     return pushWithPath(

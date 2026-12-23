@@ -1568,6 +1568,11 @@ function isWritableContainer(value: unknown): boolean {
  * @sideEffects asserts
  * @param key - The key about to be written.
  * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ *
+ * @example
+ *
+ * rejectIllegalKey(["a", "b"]); -> throws TypeError
+ * rejectIllegalKey("a.b"); -> returns without throwing
  */
 export function rejectIllegalKey(key: unknown): void {
     // Arr::set and Arr::push read an object with __toString() as its text.
@@ -1758,6 +1763,7 @@ export function setMixed<TValue>(
  * @param key - The path where to push (supports mixed array/object paths).
  * @param values - The values to push.
  * @returns The modified array.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *
@@ -1774,6 +1780,8 @@ export function pushMixed<TValue>(
     if (isPrototypeObject(data)) {
         return data as TValue[];
     }
+
+    rejectIllegalKey(key);
 
     if (isNull(key) || isUndefined(key)) {
         if (isArray(data)) {

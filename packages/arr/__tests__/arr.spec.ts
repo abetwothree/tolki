@@ -3122,6 +3122,19 @@ describe("Arr", () => {
             expect(data).toStrictEqual([{ a: { c: 1 } }]);
         });
 
+        it("refuses a key with no prototype before reading it as a path", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [{ a: { c: 1 } }];
+            const run = () =>
+                Reflect.apply(Arr.push, null, [data, Object.create(null), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual([{ a: { c: 1 } }]);
+        });
+
         it("writes under an object with its own toString", () => {
             // docs/php-parity/Arr/item-keys.json, "push-stringable-key"
             const key = { toString: () => "0.a.b" };

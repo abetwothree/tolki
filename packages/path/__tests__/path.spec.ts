@@ -1997,6 +1997,47 @@ describe("Path Functions", () => {
     });
 
     describe("pushMixed", () => {
+        it("refuses an array key over a list and leaves it unchanged", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [["x"]];
+            const run = () =>
+                Reflect.apply(Path.pushMixed, null, [data, ["a", "b"], 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual([["x"]]);
+        });
+
+        it("refuses an object key without its own toString over a list", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [["x"]];
+            const run = () =>
+                Reflect.apply(Path.pushMixed, null, [data, new Point(), 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([["x"]]);
+        });
+
+        it("refuses a class key over a list", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = [["x"]];
+            const run = () =>
+                Reflect.apply(Path.pushMixed, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([["x"]]);
+        });
+
         it("pushes to root array when key is null", () => {
             const arr = ["a"];
             const result = Path.pushMixed(arr, null, "b", "c");
