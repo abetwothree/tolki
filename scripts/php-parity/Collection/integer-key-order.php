@@ -9,6 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 
 $base = "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])";
 $c = fn () => new Collection(d8Base());
@@ -264,6 +265,9 @@ probe('dot-keyed', "new Collection([2 => 'c', 0 => ['z' => 'a'], 1 => 'b'])->dot
 probe('dot-depth', "new Collection([2 => ['x' => ['y' => 'c']], 0 => 'a'])->dot(1)", fn () => d8Views(
     (new Collection([2 => ['x' => ['y' => 'c']], 0 => 'a']))->dot(1),
 ));
+probe('dot-repeated-path', "new Collection(['1.a' => 'x', 5 => 'f', 1 => ['a' => 'y', 'b' => 'z']])->dot()", fn () => d8Views(
+    (new Collection(['1.a' => 'x', 5 => 'f', 1 => ['a' => 'y', 'b' => 'z']]))->dot(),
+));
 probe('undot-keys', "new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4])->undot()", fn () => d8Views(
     (new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4]))->undot(),
 ));
@@ -276,6 +280,11 @@ probe(
     'collapse-collections',
     "new Collection([{$base}, new Collection([9 => 'z', 8 => 'y'])])->collapse()",
     fn () => d8Views((new Collection([$c(), new Collection([9 => 'z', 8 => 'y'])]))->collapse()),
+);
+probe(
+    'collapse-lazy-collection',
+    "new Collection([['x' => 1, 3 => 'd'], new LazyCollection([7 => 'l', 'y' => 2])])->collapse()",
+    fn () => d8Views((new Collection([['x' => 1, 3 => 'd'], new LazyCollection([7 => 'l', 'y' => 2])]))->collapse()),
 );
 probe(
     'flatMap-mixed-keys',
@@ -377,6 +386,13 @@ probe(
     fn () => d8Views((new Collection([$h()]))->mapSpread(fn (...$args) => $args)),
 );
 
+probe('collapse-subclass-hiding', "new Collection([{$hiding}])->collapse()", fn () => d8Views(
+    (new Collection([$h()]))->collapse(),
+));
+probe('collapse-subclass-hiding-beside-array', "new Collection([['x' => 1], {$hiding}])->collapse()", fn () => d8Views(
+    (new Collection([['x' => 1], $h()]))->collapse(),
+));
+
 // Callbacks that edit the collection they walk. Each returns the value, which is truthy and differs from the others.
 $ascending = "new Collection([5 => 'a', 7 => 'b', 9 => 'c'])";
 
@@ -463,6 +479,58 @@ probe(
     },
 );
 
+foreach (['chunkWhile', 'chunkBy'] as $method) {
+    probe(
+        "{$method}-while-putting-back",
+        "\$c = {$ascending}; \$c->{$method}(function () use (\$c) { \$c->forget(5)->put(5, 'a'); return true; }); "
+            . 'the views of each part of the result, then $c',
+        function () use ($method) {
+            $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
+            $result = $items->{$method}(function () use ($items) {
+                $items->forget(5)->put(5, 'a');
+
+                return true;
+            });
+
+            return ['result' => gh209Parts($result), 'after' => d8Views($items)];
+        },
+    );
+}
+
+probe(
+    'random-count-putting-back',
+    "\$c = {$ascending}; \$c->random(function (\$c) { \$c->forget(5)->put(5, 'a'); return 3; }, true); the result, then \$c",
+    function () {
+        $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
+        $result = $items->random(function ($items) {
+            $items->forget(5)->put(5, 'a');
+
+            return 3;
+        }, true);
+
+        return ['result' => d8Views($result), 'after' => d8Views($items)];
+    },
+);
+
+// A callback that writes to the first chunk it was given, while that chunk grows and after it is complete.
+probe(
+    'chunkWhile-writing-to-a-chunk',
+    "\$kept = []; new Collection([5 => 'a', 2 => 'b', 9 => 'c', 0 => 'd'])->chunkWhile(function (\$v, \$k, \$chunk) use (&\$kept) "
+        . "{ \$kept[] = \$chunk; \$kept[0]->put(\"k{\$k}\", 'z'); return \$k === 2; }); the views of each part, then \$kept[0]",
+    function () {
+        $kept = [];
+        $parts = (new Collection([5 => 'a', 2 => 'b', 9 => 'c', 0 => 'd']))
+            ->chunkWhile(function ($v, $k, $chunk) use (&$kept) {
+                $kept[] = $chunk;
+                $kept[0]->put("k{$k}", 'z');
+
+                return $k === 2;
+            });
+
+        return ['result' => gh209Parts($parts), 'kept' => d8Views($kept[0])];
+    },
+);
+
 // An operand that edits the receiver while it is read.
 $keyed = "new Collection(['x' => 'a', 'y' => 'b'])";
 
@@ -504,6 +572,20 @@ probe(
         })());
 
         return ['result' => d8Views($result), 'after' => d8Views($items)];
+    },
+);
+
+probe(
+    'zip-while-pushing',
+    "\$c = {$keyed}; \$c->zip((function () use (\$c) { \$c->push('p'); yield 'q'; })()); the views of each part of the result, then \$c",
+    function () {
+        $items = new Collection(['x' => 'a', 'y' => 'b']);
+        $result = $items->zip((function () use ($items) {
+            $items->push('p');
+            yield 'q';
+        })());
+
+        return ['result' => gh209Parts($result), 'after' => d8Views($items)];
     },
 );
 
