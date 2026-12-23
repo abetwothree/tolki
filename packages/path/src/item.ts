@@ -170,7 +170,7 @@ export function isArrayAccess(value: unknown): value is {
 } {
     return (
         isObject(value) &&
-        !isPlainObject(value) &&
+        !isDataObject(value) &&
         isFunction(value["offsetExists"]) &&
         isFunction(value["offsetGet"])
     );
@@ -184,7 +184,7 @@ export function isArrayAccess(value: unknown): value is {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function isEnumerable(value: unknown): value is { all(): unknown } {
-    return isObject(value) && !isPlainObject(value) && isFunction(value["all"]);
+    return isObject(value) && !isDataObject(value) && isFunction(value["all"]);
 }
 
 /**

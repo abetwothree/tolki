@@ -976,6 +976,15 @@ describe("Path Item Functions", () => {
             ).toBe(false);
         });
 
+        it("refuses another realm's plain object", () => {
+            // JS-only: each realm has its own Object.prototype.
+            const item: unknown = vm.runInNewContext(
+                "({ offsetExists: () => true, offsetGet: () => 1 })",
+            );
+
+            expect(Path.isArrayAccess(item)).toBe(false);
+        });
+
         it("refuses a value that is no object", () => {
             // JS-only: a type guard over unknown; PHP's instanceof answers false for these too.
             expect([null, "a", [1]].map(Path.isArrayAccess)).toEqual([
@@ -1000,6 +1009,13 @@ describe("Path Item Functions", () => {
         it("refuses a plain object, whose members are data", () => {
             // docs/php-parity/Collection/collapse.json, "C32-E-array-item-all-member-is-data"
             expect(Path.isEnumerable({ all: () => [] })).toBe(false);
+        });
+
+        it("refuses another realm's plain object", () => {
+            // JS-only: each realm has its own Object.prototype.
+            const item: unknown = vm.runInNewContext("({ all: () => [] })");
+
+            expect(Path.isEnumerable(item)).toBe(false);
         });
 
         it("refuses a value that is no object", () => {
