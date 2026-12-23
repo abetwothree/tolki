@@ -828,7 +828,7 @@ describe("Path Item Functions", () => {
         );
 
         it("keeps reading the path it was made with", () => {
-            // PHP copies an array by value, so a later change to the caller's path reaches no reader.
+            // JS-only: an array is shared by reference, where PHP copies it, so the reader keeps its own copy.
             const path = ["a"];
             const read = Path.itemPathReader(path);
             path[0] = "b";
