@@ -217,9 +217,13 @@ function pathSegments(path: unknown): readonly unknown[] {
  * Get the plain name a path's segment reads.
  *
  * @param segment - The segment
- * @returns The name: "" for a null one, "1" or "0" for a boolean
+ * @returns The segment itself when it is a string; "" for a null one, "1" or "0" for a boolean, else its text
  */
 function segmentName(segment: unknown): string {
+    if (isString(segment)) {
+        return segment;
+    }
+
     // PHP casts a boolean array key to an integer, where String() would spell it out.
     return String(isBoolean(segment) ? phpArrayKey(segment) : (segment ?? ""));
 }
@@ -460,7 +464,7 @@ function storedKeys(target: unknown): string[] {
  */
 function readKey(target: unknown, segment: unknown): unknown {
     if (isArray(target)) {
-        const index = phpArrayKey(keyName(segment));
+        const index = phpArrayKey(segmentName(segment));
 
         return isNumber(index) && Object.hasOwn(target, index)
             ? target[index]
@@ -473,7 +477,7 @@ function readKey(target: unknown, segment: unknown): unknown {
 
     // A Map stands in for a PHP array, so its key is cast as PHP casts one, and a stored null still exists.
     if (isMap(target)) {
-        const entry = readMapKey(target, keyName(segment));
+        const entry = readMapKey(target, segmentName(segment));
 
         return entry.found ? entry.value : absent;
     }
@@ -490,17 +494,7 @@ function readKey(target: unknown, segment: unknown): unknown {
         return exists ? target.offsetGet(segment) : absent;
     }
 
-    const name = keyName(segment);
+    const name = segmentName(segment);
 
     return Object.hasOwn(target, name) ? target[name] : absent;
-}
-
-/**
- * Get the name of a segment, which a string, the usual segment, already is.
- *
- * @param segment - The segment
- * @returns The segment itself when it is a string, else the name segmentName() gives it
- */
-function keyName(segment: unknown): string {
-    return isString(segment) ? segment : segmentName(segment);
 }
