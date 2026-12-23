@@ -41,7 +41,7 @@ class OtherAnswerTarget extends ItemsTarget {
 /** A class of another kind, which uses the name orderedEntries() for data of its own. */
 class RecordsTarget extends ItemsTarget {
     orderedEntries(): unknown[] {
-        return [{ id: 1 }];
+        return [["2", "c"], { id: 1 }];
     }
 }
 
@@ -70,7 +70,7 @@ describe("enumerableItems", () => {
             new OtherAnswerTarget({ 2: "c" }),
         ],
         [
-            "a collection whose orderedEntries() lists no pairs",
+            "a collection whose orderedEntries() lists a record among pairs",
             new RecordsTarget({ 2: "c" }),
         ],
         [

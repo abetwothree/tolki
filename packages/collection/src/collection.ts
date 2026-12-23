@@ -8028,8 +8028,7 @@ export class Collection<
      *
      * @returns The ordered entries, or undefined when the items hold the order themselves
      */
-    // @tolki/path calls this by name to read a collection's stored order, and readInOrder() knows another copy's
-    // Collection by this name and entriesInOrder(), so a rename must change it in both places too.
+    // @tolki/path and readInOrder() know a collection by this name, so a rename must change it in both places too.
     protected orderedEntries(): Array<[TKey, TValue]> | undefined {
         if (!this.keyOrder) {
             return undefined;
@@ -8092,6 +8091,7 @@ export class Collection<
      *
      * @returns The ordered view's entries, or the backing's own entries with their keys cast
      */
+    // readInOrder() knows another copy's Collection by this name, so a rename must change it there too.
     protected entriesInOrder(): Array<[TKey, TValue]> {
         return (
             this.orderedEntries() ??
@@ -8369,11 +8369,15 @@ export class Collection<
 
         for (const value of values) {
             // A listener that heard the last write may have appended under this key; `key++` alone stops past 2^53.
-            if (Object.hasOwn(this.items, phpArrayKey(key))) {
+            let phpKey = phpArrayKey(key);
+
+            if (Object.hasOwn(this.items, phpKey)) {
                 key = nextIntegerKey(ownKeys());
+                phpKey = phpArrayKey(key);
             }
 
-            this.writeItem(phpArrayKey(key++), value);
+            key++;
+            this.writeItem(phpKey, value);
         }
     }
 
@@ -9296,8 +9300,7 @@ function readInOrder(items: unknown): unknown {
         !(
             "toArray" in items ||
             "toJson" in items ||
-            "jsonSerialize" in items ||
-            "orderedEntries" in items
+            "jsonSerialize" in items
         ) ||
         isPlainObject(items as unknown) ||
         items instanceof Collection

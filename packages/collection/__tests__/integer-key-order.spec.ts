@@ -472,6 +472,46 @@ describe("constructor", () => {
         expect(collect(new Account()).all()).toStrictEqual({ id: 1 });
     });
 
+    it("reads a class of another kind that lists entriesInOrder() through its toArray()", () => {
+        class Ledger {
+            all() {
+                return { id: 1, password: "p" };
+            }
+
+            toArray() {
+                return { id: 1 };
+            }
+
+            entriesInOrder() {
+                return [["id", 1]];
+            }
+        }
+
+        // JS-only: Laravel knows an Enumerable by its interface, where a class here may share one of its method names.
+        expect(collect(new Ledger()).all()).toStrictEqual({ id: 1 });
+    });
+
+    it("reads the fields of a class that has a collection's method names and no toArray()", () => {
+        class Session {
+            id = 1;
+
+            all() {
+                return { id: 1, password: "p" };
+            }
+
+            orderedEntries() {
+                return [];
+            }
+
+            entriesInOrder() {
+                return [];
+            }
+        }
+
+        // JS-only: a collection always has toArray(), so a class without one is not another copy's collection.
+        expect(collect(new Session()).all()).toStrictEqual({ id: 1 });
+    });
+
     it("reads a JsonSerializable in the order jsonSerialize() lists the keys", () => {
         const operand = new Serializable(outOfOrder().jsonSerialize());
 
