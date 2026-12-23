@@ -664,14 +664,14 @@ describe("push", () => {
         expect(collection.pop()).toBe(4);
     });
 
-    it("counts one item for each value past the highest safe integer key", () => {
+    it("counts the items that values() lists past the highest safe integer key", () => {
         const collection = Collection.fromJson(
             '{"9007199254740991":"a","1":"b"}',
         );
         collection.push("c");
         collection.push("d");
 
-        // JS-only: PHP holds the next key as an int, where a number is no longer exact and a string takes over.
+        // JS-only: the second push reuses the first one's key, as a number cannot hold the next one; PHP's int can.
         expect(collection.values().all()).toHaveLength(collection.count());
     });
 

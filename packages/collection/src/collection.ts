@@ -8400,9 +8400,10 @@ export class Collection<
 
         // Assigning a new key would run an inherited setter, as for "__proto__", and throw for a name that a frozen
         // Object.prototype holds. Every other write is an assignment, as Vue's proxies hear and refuse nothing else.
-        const inherited = added
-            ? Object.getOwnPropertyDescriptor(Object.prototype, key)
-            : undefined;
+        const inherited =
+            added && key in Object.prototype
+                ? Object.getOwnPropertyDescriptor(Object.prototype, key)
+                : undefined;
 
         if (inherited && !inherited.writable) {
             defineKey(items, key, item);
@@ -9207,7 +9208,7 @@ function isEnumDefinition(value: unknown): value is EnumDefinition<never> {
 }
 
 /**
- * Decode JSON the way PHP's `json_decode($json, true)` does, keeping the order in which an object's text lists its keys.
+ * Decode JSON as PHP's `json_decode($json, true)` does, keeping the order in which an object's text lists its keys.
  *
  * @param json - The JSON text to decode
  * @returns The decoded value, or a Map in the text's order when a plain object lists the keys in another one; null when
