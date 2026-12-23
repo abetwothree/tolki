@@ -3399,12 +3399,14 @@ export class Collection<
     >;
     union(items: Operand): unknown {
         const held = this.orderedItems();
+        const keys = Object.keys(held);
         const operand = this.operandEntries(items);
 
         return this.newInstance(
             this.inMergedOrder(
                 dataUnion(held, new Map(operand)),
                 held,
+                keys,
                 operand,
             ),
         );
@@ -4009,12 +4011,14 @@ export class Collection<
     >;
     replace(items: Operand): unknown {
         const held = this.orderedItems();
+        const keys = Object.keys(held);
         const operand = this.operandEntries(items);
 
         return this.newInstance(
             this.inMergedOrder(
                 dataReplace(held, new Map(operand)),
                 held,
+                keys,
                 operand,
             ),
         );
@@ -4045,12 +4049,14 @@ export class Collection<
     >;
     replaceRecursive(items: Operand): unknown {
         const held = this.orderedItems();
+        const keys = Object.keys(held);
         const operand = this.operandEntries(items);
 
         return this.newInstance(
             this.inMergedOrder(
                 dataReplaceRecursive(held, new Map(operand)),
                 held,
+                keys,
                 operand,
             ),
         );
@@ -8576,30 +8582,33 @@ export class Collection<
      *
      * @param result - The merged items
      * @param held - What orderedItems() gave before the operand was read
+     * @param keys - The string keys of `held`, also read before the operand, whose code can add to it; none for a Map
      * @param operand - The operand's entries, in the order PHP's array holds them
      * @returns A list, or a result already in that order, as it is; otherwise a Map in PHP's key order
      */
     protected inMergedOrder(
         result: unknown,
         held: DataItems<TValue, TKey>,
+        keys: string[],
         operand: Array<[PropertyKey, unknown]>,
     ): unknown[] | Map<PropertyKey, unknown> {
         const values = result as Record<PropertyKey, unknown>;
         const stored = isMap<PropertyKey, unknown>(held);
 
-        // An empty operand leaves a plain object's order alone, so only a symbol key is a reason to lay it out again.
+        // An empty operand leaves a plain object as it is, unless there is a symbol key or reading it edited the items.
         if (
             isArray(result) ||
             (!stored &&
                 operand.length === 0 &&
+                Object.keys(values).every(
+                    (key, index) => key === keys[index],
+                ) &&
                 Object.getOwnPropertySymbols(values).length === 0)
         ) {
             return handOver(result as unknown[]);
         }
 
-        const own = stored
-            ? held.keys()
-            : Object.keys(held).map((key) => phpArrayKey(key));
+        const own = stored ? held.keys() : keys.map((key) => phpArrayKey(key));
 
         return handOver(
             valuesInOrder(values, [...own, ...operand.map(([key]) => key)]),

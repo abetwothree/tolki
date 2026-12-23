@@ -493,6 +493,19 @@ probe(
         return ['result' => d8Views($result), 'after' => d8Views($items)];
     },
 );
+probe(
+    'replace-while-putting-back-empty',
+    "\$c = {$keyed}; \$c->replace((function () use (\$c) { \$c->forget('x')->put('x', 'a'); yield from []; })()); the result, then \$c",
+    function () {
+        $items = new Collection(['x' => 'a', 'y' => 'b']);
+        $result = $items->replace((function () use ($items) {
+            $items->forget('x')->put('x', 'a');
+            yield from [];
+        })());
+
+        return ['result' => d8Views($result), 'after' => d8Views($items)];
+    },
+);
 
 // Edits, then a read.
 probe('put-new', "{$base}->put(5, 'z')", fn () => d8Views($c()->put(5, 'z')));

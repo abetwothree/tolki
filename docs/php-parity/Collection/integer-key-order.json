@@ -3187,6 +3187,40 @@
             }
         },
         {
+            "label": "replace-while-putting-back-empty",
+            "php": "$c = new Collection(['x' => 'a', 'y' => 'b']); $c->replace((function () use ($c) { $c->forget('x')->put('x', 'a'); yield from []; })()); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "x": "a",
+                        "y": "b"
+                    },
+                    "values": [
+                        "a",
+                        "b"
+                    ],
+                    "keys": [
+                        "x",
+                        "y"
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "y": "b",
+                        "x": "a"
+                    },
+                    "values": [
+                        "b",
+                        "a"
+                    ],
+                    "keys": [
+                        "y",
+                        "x"
+                    ]
+                }
+            }
+        },
+        {
             "label": "put-new",
             "php": "new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->put(5, 'z')",
             "value": {

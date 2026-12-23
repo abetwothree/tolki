@@ -901,6 +901,31 @@ const walks: Array<[string, (items: OutOfOrder, edit: Edit) => unknown]> = [
     ["map", (items, edit) => order(items.map(edit))],
 ];
 
+/** Those walks, and three whose callback has to answer otherwise for every item to stay. */
+const walksPuttingBack: typeof walks = [
+    ...walks,
+    [
+        "skipWhile",
+        // docs/php-parity/Collection/integer-key-order.json, "skipWhile-while-putting-back"
+        (items, edit) =>
+            order(items.skipWhile((value, key) => edit(value, key) === "")),
+    ],
+    [
+        "takeUntil",
+        // docs/php-parity/Collection/integer-key-order.json, "takeUntil-while-putting-back"
+        (items, edit) =>
+            order(items.takeUntil((value, key) => edit(value, key) === "")),
+    ],
+    [
+        "diffUsing",
+        // docs/php-parity/Collection/integer-key-order.json, "diffUsing-while-putting-back"
+        (items, edit) =>
+            order(
+                items.diffUsing(["z"], (a, b) => edit(a, 5).localeCompare(b)),
+            ),
+    ],
+];
+
 describe("every callback that edits the collection it walks", () => {
     it.each(walks)(
         "leaves %s() the order of the items it forgets",
@@ -917,7 +942,7 @@ describe("every callback that edits the collection it walks", () => {
         },
     );
 
-    it.each(walks)(
+    it.each(walksPuttingBack)(
         "leaves %s() the place of an item it forgets and puts back",
         (_, walk) => {
             const items = collect(
@@ -1140,6 +1165,48 @@ describe("except", () => {
 });
 
 describe("replace", () => {
+    it("puts the keys the items had before those of an operand that pushes to them", () => {
+        const items = collect<Record<string | number, string>>({
+            x: "a",
+            y: "b",
+        });
+        const operand = function* () {
+            items.push("p");
+            yield "q";
+            yield "r";
+        };
+
+        // docs/php-parity/Collection/integer-key-order.json, "replace-while-pushing"
+        expect(order(items.replace(operand()))).toStrictEqual({
+            keys: ["x", "y", 0, 1],
+            values: ["a", "b", "q", "r"],
+        });
+    });
+
+    it.each<[string, (items: Collection<string, string | number>) => unknown]>([
+        // docs/php-parity/Collection/integer-key-order.json, "replace-while-pushing-empty"
+        ["pushes to them", (items) => items.push("p")],
+        // docs/php-parity/Collection/integer-key-order.json, "replace-while-putting-back-empty"
+        [
+            "forgets one and puts it back",
+            (items) => items.forget("x").put("x", "a"),
+        ],
+    ])("keeps the items as they were when an empty operand %s", (_, edit) => {
+        const items = collect<Record<string | number, string>>({
+            x: "a",
+            y: "b",
+        });
+        const operand = function* () {
+            edit(items);
+            yield* [];
+        };
+
+        expect(order(items.replace(operand()))).toStrictEqual({
+            keys: ["x", "y"],
+            values: ["a", "b"],
+        });
+    });
+
     it.each(symbolMerges)(
         "leaves a symbol-keyed item out, merging %s",
         (_, build, operand) => {
@@ -1194,6 +1261,28 @@ describe("flatten", () => {
 });
 
 describe("mapSpread", () => {
+    it("leaves the place of an item its callback forgets and puts back", () => {
+        const items = collect(
+            new Map([
+                [5, ["a"]],
+                [7, ["b"]],
+                [9, ["c"]],
+            ]),
+        );
+
+        const spread = items.mapSpread((value) => {
+            items.forget(5).put(5, ["a"]);
+
+            return value;
+        });
+
+        // docs/php-parity/Collection/integer-key-order.json, "mapSpread-while-putting-back"
+        expect(order(spread)).toStrictEqual({
+            keys: [5, 7, 9],
+            values: ["a", "b", "c"],
+        });
+    });
+
     it("spreads a nested collection in the order it holds its items", () => {
         // docs/php-parity/Collection/integer-key-order.json, "mapSpread-collection"
         expect(
