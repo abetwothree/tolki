@@ -1355,6 +1355,32 @@
             }
         },
         {
+            "label": "sortDesc-arrays-with-other-keys",
+            "php": "new Collection(['x' => ['a' => 1], 'y' => ['b' => 1]])->sortDesc()",
+            "value": {
+                "all": {
+                    "x": {
+                        "a": 1
+                    },
+                    "y": {
+                        "b": 1
+                    }
+                },
+                "values": [
+                    {
+                        "a": 1
+                    },
+                    {
+                        "b": 1
+                    }
+                ],
+                "keys": [
+                    "x",
+                    "y"
+                ]
+            }
+        },
+        {
             "label": "sortBy-ties",
             "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sortBy(fn ($v) => $v)",
             "value": {
@@ -2646,6 +2672,55 @@
                         ],
                         "keys": [
                             5,
+                            2
+                        ]
+                    },
+                    {
+                        "all": {
+                            "9": "b",
+                            "0": "b"
+                        },
+                        "values": [
+                            "b",
+                            "b"
+                        ],
+                        "keys": [
+                            9,
+                            0
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "chunkBy-by-key",
+            "php": "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->chunkBy(fn ($v, $k) => $k === 2), the views of each part",
+            "value": {
+                "keys": [
+                    0,
+                    1,
+                    2
+                ],
+                "parts": [
+                    {
+                        "all": {
+                            "5": "a"
+                        },
+                        "values": [
+                            "a"
+                        ],
+                        "keys": [
+                            5
+                        ]
+                    },
+                    {
+                        "all": {
+                            "2": "a"
+                        },
+                        "values": [
+                            "a"
+                        ],
+                        "keys": [
                             2
                         ]
                     },
@@ -4310,6 +4385,166 @@
             }
         },
         {
+            "label": "intersectUsing-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->intersectUsing(['a', 'b', 'c'], function ($a, $b) use ($c) { $c->forget(5)->put(5, 'a'); return $a <=> $b; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "diffAssocUsing-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->diffAssocUsing([1 => 'a'], function ($a, $b) use ($c) { $c->forget(5)->put(5, 'a'); return $a <=> $b; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "diffKeysUsing-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->diffKeysUsing([1 => 'a'], function ($a, $b) use ($c) { $c->forget(5)->put(5, 'a'); return $a <=> $b; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "intersectAssocUsing-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->intersectAssocUsing([5 => 'a', 7 => 'b', 9 => 'c'], function ($a, $b) use ($c) { $c->forget(5)->put(5, 'a'); return $a <=> $b; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
             "label": "mapSpread-while-putting-back",
             "php": "$c = new Collection([5 => ['a'], 7 => ['b'], 9 => ['c']]); $c->mapSpread(function ($v) use ($c) { $c->forget(5)->put(5, ['a']); return $v; }); the result, then $c",
             "value": {
@@ -4619,6 +4854,62 @@
             }
         },
         {
+            "label": "chunkWhile-writing-to-the-last-chunk",
+            "php": "$kept = []; new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])->chunkWhile(function ($v, $k, $chunk) use (&$kept) { $kept[] = $chunk; return true; }); $kept[0]->put(7, 'z'); the views of each part, then $kept[0]",
+            "value": {
+                "result": {
+                    "keys": [
+                        0
+                    ],
+                    "parts": [
+                        {
+                            "all": {
+                                "5": "a",
+                                "2": "a",
+                                "9": "b",
+                                "0": "b"
+                            },
+                            "values": [
+                                "a",
+                                "a",
+                                "b",
+                                "b"
+                            ],
+                            "keys": [
+                                5,
+                                2,
+                                9,
+                                0
+                            ]
+                        }
+                    ]
+                },
+                "kept": {
+                    "all": {
+                        "5": "a",
+                        "2": "a",
+                        "9": "b",
+                        "0": "b",
+                        "7": "z"
+                    },
+                    "values": [
+                        "a",
+                        "a",
+                        "b",
+                        "b",
+                        "z"
+                    ],
+                    "keys": [
+                        5,
+                        2,
+                        9,
+                        0,
+                        7
+                    ]
+                }
+            }
+        },
+        {
             "label": "replace-while-pushing",
             "php": "$c = new Collection(['x' => 'a', 'y' => 'b']); $c->replace((function () use ($c) { $c->push('p'); yield 'q'; yield 'r'; })()); the result, then $c",
             "value": {
@@ -4728,6 +5019,92 @@
                     "keys": [
                         "y",
                         "x"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "union-while-pushing",
+            "php": "$c = new Collection(['x' => 'a', 'y' => 'b']); $c->union((function () use ($c) { $c->push('p'); yield 'q'; yield 'r'; })()); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "x": "a",
+                        "y": "b",
+                        "0": "q",
+                        "1": "r"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "q",
+                        "r"
+                    ],
+                    "keys": [
+                        "x",
+                        "y",
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "x": "a",
+                        "y": "b",
+                        "0": "p"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "p"
+                    ],
+                    "keys": [
+                        "x",
+                        "y",
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            "label": "replaceRecursive-while-pushing",
+            "php": "$c = new Collection(['x' => 'a', 'y' => 'b']); $c->replaceRecursive((function () use ($c) { $c->push('p'); yield 'q'; yield 'r'; })()); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "x": "a",
+                        "y": "b",
+                        "0": "q",
+                        "1": "r"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "q",
+                        "r"
+                    ],
+                    "keys": [
+                        "x",
+                        "y",
+                        0,
+                        1
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "x": "a",
+                        "y": "b",
+                        "0": "p"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "p"
+                    ],
+                    "keys": [
+                        "x",
+                        "y",
+                        0
                     ]
                 }
             }

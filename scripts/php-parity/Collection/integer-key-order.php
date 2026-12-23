@@ -193,6 +193,11 @@ probe('sort-callback-ties', "{$tied}->sort(fn (\$a, \$b) => \$a <=> \$b)", fn ()
     $t()->sort(fn ($a, $b) => $a <=> $b),
 ));
 probe('sortDesc-ties', "{$tied}->sortDesc()", fn () => d8Views($t()->sortDesc()));
+probe(
+    'sortDesc-arrays-with-other-keys',
+    "new Collection(['x' => ['a' => 1], 'y' => ['b' => 1]])->sortDesc()",
+    fn () => d8Views((new Collection(['x' => ['a' => 1], 'y' => ['b' => 1]]))->sortDesc()),
+);
 probe('sortBy-ties', "{$tied}->sortBy(fn (\$v) => \$v)", fn () => d8Views($t()->sortBy(fn ($v) => $v)));
 probe('sortByDesc-ties', "{$tied}->sortByDesc(fn (\$v) => \$v)", fn () => d8Views($t()->sortByDesc(fn ($v) => $v)));
 probe('sortBy-list-ties', "{$tiedRows}->sortBy([['n', 'asc']])", fn () => d8Views($tr()->sortBy([['n', 'asc']])));
@@ -404,6 +409,9 @@ probe('chunk-without-keys', "{$four}->chunk(2, false), the views of each part", 
 ));
 probe('chunkBy-keys', "{$four}->chunkBy(fn (\$v) => \$v), the views of each part", fn () => gh209Parts(
     $f()->chunkBy(fn ($v) => $v),
+));
+probe('chunkBy-by-key', "{$four}->chunkBy(fn (\$v, \$k) => \$k === 2), the views of each part", fn () => gh209Parts(
+    $f()->chunkBy(fn ($v, $k) => $k === 2),
 ));
 probe(
     'chunkWhile-keys',
@@ -638,6 +646,33 @@ probe(
         return ['result' => d8Views($result), 'after' => d8Views($items)];
     },
 );
+// The other comparators, with operands that leave every item in the result.
+$comparators = [
+    'intersectUsing' => [['a', 'b', 'c'], "['a', 'b', 'c']"],
+    'diffAssocUsing' => [[1 => 'a'], "[1 => 'a']"],
+    'diffKeysUsing' => [[1 => 'a'], "[1 => 'a']"],
+    'intersectAssocUsing' => [[5 => 'a', 7 => 'b', 9 => 'c'], "[5 => 'a', 7 => 'b', 9 => 'c']"],
+];
+
+foreach ($comparators as $method => [$operand, $shown]) {
+    probe(
+        "{$method}-while-putting-back",
+        "\$c = {$ascending}; "
+            . "\$c->{$method}({$shown}, function (\$a, \$b) use (\$c) "
+            . "{ \$c->forget(5)->put(5, 'a'); return \$a <=> \$b; }); "
+            . 'the result, then $c',
+        function () use ($method, $operand) {
+            $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
+            $result = $items->{$method}($operand, function ($a, $b) use ($items) {
+                $items->forget(5)->put(5, 'a');
+
+                return $a <=> $b;
+            });
+
+            return ['result' => d8Views($result), 'after' => d8Views($items)];
+        },
+    );
+}
 probe(
     'mapSpread-while-putting-back',
     "\$c = new Collection([5 => ['a'], 7 => ['b'], 9 => ['c']]); "
@@ -721,6 +756,26 @@ probe(
     })),
 );
 
+probe(
+    'chunkWhile-writing-to-the-last-chunk',
+    "\$kept = []; {$four}->chunkWhile(function (\$v, \$k, \$chunk) use (&\$kept) "
+        . "{ \$kept[] = \$chunk; return true; }); "
+        . "\$kept[0]->put(7, 'z'); the views of each part, then \$kept[0]",
+    function () use ($f) {
+        $kept = [];
+        $parts = $f()->chunkWhile(function ($v, $k, $chunk) use (&$kept) {
+            $kept[] = $chunk;
+
+            return true;
+        });
+        // The chunks are lazy until counted, so the write comes after the last one is yielded.
+        count($parts);
+        $kept[0]->put(7, 'z');
+
+        return ['result' => gh209Parts($parts), 'kept' => d8Views($kept[0])];
+    },
+);
+
 // An operand that edits the receiver while it is read.
 $keyed = "new Collection(['x' => 'a', 'y' => 'b'])";
 
@@ -767,6 +822,23 @@ probe(
     },
 );
 
+foreach (['union', 'replaceRecursive'] as $method) {
+    probe(
+        "{$method}-while-pushing",
+        "\$c = {$keyed}; \$c->{$method}((function () use (\$c) { \$c->push('p'); yield 'q'; yield 'r'; })()); "
+            . 'the result, then $c',
+        function () use ($method) {
+            $items = new Collection(['x' => 'a', 'y' => 'b']);
+            $result = $items->{$method}((function () use ($items) {
+                $items->push('p');
+                yield 'q';
+                yield 'r';
+            })());
+
+            return ['result' => d8Views($result), 'after' => d8Views($items)];
+        },
+    );
+}
 probe(
     'zip-while-pushing',
     "\$c = {$keyed}; \$c->zip((function () use (\$c) { \$c->push('p'); yield 'q'; })()); "

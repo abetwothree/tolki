@@ -658,6 +658,19 @@ describe("all", () => {
     });
 });
 
+describe("forget", () => {
+    it("drops the old place of the key it removes", () => {
+        const collection = outOfOrder().forget(0);
+        Reflect.set(collection.all(), 0, "a");
+
+        // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+        expect(order(collection)).toStrictEqual({
+            keys: [2, 1, 0],
+            values: ["c", "b", "a"],
+        });
+    });
+});
+
 describe("pull", () => {
     it("keeps the order of the keys that stay", () => {
         const collection = outOfOrder();
@@ -835,6 +848,37 @@ describe("prepend", () => {
             keys: [7, 5],
             values: [1, 2],
         });
+    });
+
+    it("keeps an order that later writes can use, through a proxy that wraps the set", () => {
+        const collection = numbersOutOfOrder();
+        const ignoreWrites = (keys: ReadonlySet<unknown>) =>
+            new Proxy(keys, {
+                get: (set, name) => {
+                    const member: unknown = Reflect.get(set, name, set);
+
+                    if (name === "add" || name === "delete") {
+                        return () => set;
+                    }
+
+                    return typeof member === "function"
+                        ? member.bind(set)
+                        : member;
+                },
+            });
+        const readOnly = new Proxy(collection, {
+            get: (target, name, receiver) => {
+                const value: unknown = Reflect.get(target, name, receiver);
+
+                return value instanceof Set ? ignoreWrites(value) : value;
+            },
+            set: () => true,
+        });
+        readOnly.prepend(3);
+        collection.put(9, 4).put(8, 5);
+
+        // JS-only: Vue's readonly() wraps the set it hands out, so storing that set again would refuse every new key.
+        expect(collection.keys().all()).toStrictEqual([7, 5, 9, 8]);
     });
 });
 
@@ -1136,6 +1180,55 @@ const walksPuttingBack: typeof walks = [
         (items, edit) =>
             order(
                 items.diffUsing(["z"], (a, b) => edit(a, 5).localeCompare(b)),
+            ),
+    ],
+    [
+        "intersectUsing",
+        // docs/php-parity/Collection/integer-key-order.json, "intersectUsing-while-putting-back"
+        (items, edit) =>
+            order(
+                items.intersectUsing(["a", "b", "c"], (a, b) =>
+                    edit(a, 5).localeCompare(b),
+                ),
+            ),
+    ],
+    [
+        "diffAssocUsing",
+        // docs/php-parity/Collection/integer-key-order.json, "diffAssocUsing-while-putting-back"
+        (items, edit) =>
+            order(
+                items.diffAssocUsing({ 1: "a" }, (a, b) => {
+                    edit("", 5);
+
+                    return a - b;
+                }),
+            ),
+    ],
+    [
+        "diffKeysUsing",
+        // docs/php-parity/Collection/integer-key-order.json, "diffKeysUsing-while-putting-back"
+        (items, edit) =>
+            order(
+                items.diffKeysUsing({ 1: "a" }, (a, b) => {
+                    edit("", 5);
+
+                    return a - b;
+                }),
+            ),
+    ],
+    [
+        "intersectAssocUsing",
+        // docs/php-parity/Collection/integer-key-order.json, "intersectAssocUsing-while-putting-back"
+        (items, edit) =>
+            order(
+                items.intersectAssocUsing(
+                    { 5: "a", 7: "b", 9: "c" },
+                    (a, b) => {
+                        edit("", 5);
+
+                        return a - b;
+                    },
+                ),
             ),
     ],
     [
@@ -1510,6 +1603,27 @@ describe("replace", () => {
 });
 
 describe("replaceRecursive", () => {
+    it("puts the keys the items had before those of an operand that pushes to them", () => {
+        const items = collect<Record<string | number, string>>({
+            x: "a",
+            y: "b",
+        });
+        const operand = function* () {
+            items.push("p");
+            yield "q";
+            yield "r";
+        };
+
+        // The keys only: the port's replaceRecursive() keeps the pushed value, on develop too.
+        // docs/php-parity/Collection/integer-key-order.json, "replaceRecursive-while-pushing"
+        expect(items.replaceRecursive(operand()).keys().all()).toStrictEqual([
+            "x",
+            "y",
+            0,
+            1,
+        ]);
+    });
+
     it.each(symbolMerges)(
         "leaves a symbol-keyed item out, merging %s",
         (_, build, operand) => {
@@ -1627,6 +1741,27 @@ describe("eachSpread", () => {
 });
 
 describe("union", () => {
+    it("puts the keys the items had before those of an operand that pushes to them", () => {
+        const items = collect<Record<string | number, string>>({
+            x: "a",
+            y: "b",
+        });
+        const operand = function* () {
+            items.push("p");
+            yield "q";
+            yield "r";
+        };
+
+        // The keys only: the port's union() keeps the pushed value, on develop too.
+        // docs/php-parity/Collection/integer-key-order.json, "union-while-pushing"
+        expect(items.union(operand()).keys().all()).toStrictEqual([
+            "x",
+            "y",
+            0,
+            1,
+        ]);
+    });
+
     it("adds an operand's keys in the order the operand holds them", () => {
         // docs/php-parity/Collection/integer-key-order.json, "union-operand"
         expect(order(collect({ 9: "z" }).union(outOfOrder()))).toStrictEqual({
@@ -2376,6 +2511,17 @@ describe("splitIn", () => {
 });
 
 describe("chunkBy", () => {
+    it("hands its callback the key", () => {
+        const chunks = runsOutOfOrder().chunkBy((_value, key) => key === 2);
+
+        // docs/php-parity/Collection/integer-key-order.json, "chunkBy-by-key"
+        expect(orders(chunks)).toStrictEqual([
+            { keys: [5], values: ["a"] },
+            { keys: [2], values: ["a"] },
+            { keys: [9, 0], values: ["b", "b"] },
+        ]);
+    });
+
     it("keeps the order within each chunk", () => {
         // docs/php-parity/Collection/integer-key-order.json, "chunkBy-keys"
         expect(
@@ -2397,6 +2543,21 @@ describe("chunkWhile", () => {
         expect(orders(chunks)).toStrictEqual([
             { keys: [5, 2], values: ["a", "a"] },
             { keys: [9, 0], values: ["b", "b"] },
+        ]);
+    });
+
+    it("copies its last chunk, which its callback may still hold", () => {
+        const kept: Array<Collection<string, number, "partial">> = [];
+        const chunks = runsOutOfOrder().chunkWhile((_value, _key, chunk) => {
+            kept.push(chunk);
+
+            return true;
+        });
+        kept[0]?.put(7, "z");
+
+        // docs/php-parity/Collection/integer-key-order.json, "chunkWhile-writing-to-the-last-chunk"
+        expect(orders(chunks)).toStrictEqual([
+            { keys: [5, 2, 9, 0], values: ["a", "a", "b", "b"] },
         ]);
     });
 
@@ -2761,6 +2922,17 @@ describe("sort", () => {
 });
 
 describe("sortDesc", () => {
+    it("swaps the operands instead of negating the comparison", () => {
+        const rows = collect<Record<string, Record<string, number>>>({
+            x: { a: 1 },
+            y: { b: 1 },
+        });
+
+        // PHP answers 1 both ways round for two arrays with other keys.
+        // docs/php-parity/Collection/integer-key-order.json, "sortDesc-arrays-with-other-keys"
+        expect(rows.sortDesc().keys().all()).toStrictEqual(["x", "y"]);
+    });
+
     it("keeps every integer key", () => {
         // docs/php-parity/Collection/integer-key-order.json, "sortDesc-integer-keys"
         expect(order(unsorted().sortDesc())).toStrictEqual({
@@ -2934,6 +3106,15 @@ describe("sortKeys", () => {
 });
 
 describe("sortKeysDesc", () => {
+    it("leaves the list it sorts alone", () => {
+        const list = collect([3, 1, 2]);
+        list.sortKeysDesc();
+        list.sortKeys().push(4);
+
+        // JS-only: PHP copies an array, where a shared one would change here.
+        expect(list.all()).toStrictEqual([3, 1, 2]);
+    });
+
     it("keeps every integer key", () => {
         // docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-integer-keys"
         expect(order(unsorted().sortKeysDesc())).toStrictEqual({
@@ -3422,6 +3603,18 @@ describe("toJSON", () => {
             ["0", "a"],
             ["1", "b"],
         ]);
+    });
+
+    it("lists a key that was defined on it as non-enumerable", () => {
+        const items = Object.defineProperty(given(), "hidden", { value: 1 });
+
+        expect(Object.getOwnPropertyNames(items)).toStrictEqual([
+            "2",
+            "0",
+            "1",
+            "hidden",
+        ]);
+        expect(JSON.stringify(items)).toBe('{"2":"c","0":"a","1":"b"}');
     });
 
     it("writes a key that was added to it", () => {
