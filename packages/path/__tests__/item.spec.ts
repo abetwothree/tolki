@@ -732,6 +732,13 @@ describe("Path Item Functions", () => {
             expect(Path.readItemPath(item, "t.*.a", "def")).toEqual([1, null]);
         });
 
+        it("keeps a null another realm's plain object holds", () => {
+            // JS-only: PHP has one kind of array, where each JavaScript realm has its own Object.prototype.
+            const item: unknown = vm.runInNewContext("({ a: null })");
+
+            expect(Path.readItemPath(item, "a", "def")).toBeNull();
+        });
+
         it("keeps a null an array holds", () => {
             // docs/php-parity/Collection/item-keys.json, "value-null-item"
             expect(Path.readItemPath({ a: null }, "a", "def")).toBeNull();

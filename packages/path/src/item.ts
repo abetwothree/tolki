@@ -256,6 +256,7 @@ function readSegments(
         // data_get() steps into a property with isset(), so a null one is missing; a null array item is not.
         if (
             isNull(value) &&
+            !isDataObject(target) &&
             !isPhpAccessible(target) &&
             !isArrayAccess(target)
         ) {

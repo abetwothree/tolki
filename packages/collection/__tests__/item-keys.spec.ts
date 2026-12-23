@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import { collect, Collection } from "@tolki/collection";
 import { InvalidArgumentException } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
@@ -298,6 +300,16 @@ describe("value", () => {
         const items = collect<unknown>([item]);
 
         expect(call(items, "value", key, "def")).toBe(expected);
+    });
+
+    it("keeps a null a plain object holds", () => {
+        // docs/php-parity/Collection/item-keys.json, "value-null-item"
+        // JS-only: each realm has its own Object.prototype.
+        const rows = vm.runInNewContext('JSON.parse(`[{"a":null}]`)') as {
+            a: null;
+        }[];
+
+        expect(collect(rows).value("a", "def")).toBeNull();
     });
 });
 
