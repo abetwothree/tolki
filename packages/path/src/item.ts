@@ -254,8 +254,7 @@ function readSegments(
             );
         }
 
-        const key = segmentKey(target, segment);
-        const value = isUndefined(key) ? absent : readKey(target, key);
+        const value = segmentValue(target, segment);
 
         if (value === absent || isUndefined(value)) {
             return missing;
@@ -389,6 +388,25 @@ function isDataObject(value: unknown): value is object {
         isNull(Object.getPrototypeOf(prototype)) &&
         Object.hasOwn(prototype, "isPrototypeOf")
     );
+}
+
+/**
+ * Read the value a segment names.
+ *
+ * @param target - The value the segment is read from
+ * @param segment - The segment, not a `*`
+ * @returns The value, or `absent` or undefined when the target does not hold it
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or null.
+ */
+function segmentValue(target: unknown, segment: unknown): unknown {
+    // By entry, not by key: a Map key PHP cannot store, such as an object, has no name to look up.
+    if (isMap(target) && (segment === "{first}" || segment === "{last}")) {
+        return keyedEntries(target).at(segment === "{first}" ? 0 : -1)?.[1];
+    }
+
+    const key = segmentKey(target, segment);
+
+    return isUndefined(key) ? absent : readKey(target, key);
 }
 
 /**

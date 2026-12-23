@@ -564,6 +564,54 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader("m.{last}")(item)).toBe("a");
             });
 
+            it("takes the first and last entry of a Map whose keys PHP cannot store", () => {
+                // JS-only: a PHP array has no object or symbol keys.
+                const item = new Map<unknown, unknown>([
+                    [{ id: 1 }, "a"],
+                    ["[object Object]", "b"],
+                    [Symbol("s"), "c"],
+                ]);
+
+                expect(Path.itemPathReader("{first}")(item)).toBe("a");
+                expect(Path.itemPathReader("{last}")(item)).toBe("c");
+            });
+
+            it("reads under {first} and {last} of a Map keyed by dates", () => {
+                // JS-only: a PHP array has no object keys.
+                const item = {
+                    m: new Map([
+                        [new Date(0), { x: 1 }],
+                        [new Date(1), { x: 2 }],
+                    ]),
+                };
+
+                expect(Path.itemPathReader("m.{first}.x")(item)).toBe(1);
+                expect(Path.itemPathReader("m.{last}.x")(item)).toBe(2);
+            });
+
+            it.each(["{first}", "{last}"])(
+                "finds no %s in an empty Map, or in one that holds undefined",
+                (segment) => {
+                    // JS-only: PHP has no Map, and no undefined.
+                    const read = Path.itemPathReader(segment, "def");
+
+                    expect(read(new Map())).toBe("def");
+                    expect(read(new Map([["a", undefined]]))).toBe("def");
+                },
+            );
+
+            it.each(["{first}", "{last}"])(
+                "keeps a null a Map holds at %s",
+                (segment) => {
+                    // docs/php-parity/Collection/item-keys.json, "value-null-item": a null array item is held
+                    const item = new Map([[{ id: 1 }, null]]);
+
+                    expect(
+                        Path.itemPathReader(segment, "def")(item),
+                    ).toBeNull();
+                },
+            );
+
             it.each<[title: string, item: unknown, path: string]>([
                 // docs/php-parity/Helpers/item-keys.json, "get-first-string"
                 ["a string under {first}", { v: "abc" }, "v.{first}"],
