@@ -630,6 +630,42 @@
             "label": "get-access-last-segment",
             "php": "data_get(new Gh203KeyTypes, '{last}')",
             "value": "int"
+        },
+        {
+            "label": "get-enumerable-has-truthy",
+            "php": "[data_get(new Gh203Has([], 1), 'a', 'def'), data_get(new Gh203Has([], 'yes'), 'a', 'def')]",
+            "value": [
+                "read",
+                "read"
+            ]
+        },
+        {
+            "label": "get-enumerable-has-falsy",
+            "php": "[data_get(new Gh203Has([], false), 'a', 'def'), data_get(new Gh203Has([], null), 'a', 'def'), data_get(new Gh203Has([], 0), 'a', 'def'), data_get(new Gh203Has([], '0'), 'a', 'def'), data_get(new Gh203Has([], ''), 'a', 'def'), data_get(new Gh203Has([], []), 'a', 'def')]",
+            "value": [
+                "def",
+                "def",
+                "def",
+                "def",
+                "def",
+                "def"
+            ]
+        },
+        {
+            "label": "has-receives-segments",
+            "php": "$items = new Gh203Has; data_get($items, [1]); data_get($items, [1.5]); data_get($items, [true]); data_get($items, ['1']); data_has($items, [null]); $items->asked",
+            "value": [
+                "int",
+                "float",
+                "bool",
+                "string",
+                "null"
+            ]
+        },
+        {
+            "label": "get-float-segment-list",
+            "php": "data_get(['a', 'b'], [1.5], 'def')",
+            "value": "def"
         }
     ]
 }

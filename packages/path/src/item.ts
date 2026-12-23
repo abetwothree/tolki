@@ -488,7 +488,7 @@ function readKey(target: unknown, segment: unknown): unknown {
         const exists = !isEnumerable(target)
             ? !isPhpFalsy(target.offsetExists(segment))
             : "has" in target && isFunction(target.has)
-              ? target.has(segment) === true
+              ? !isPhpFalsy(target.has(segment))
               : readKey(target.all(), segment) !== absent;
 
         return exists ? target.offsetGet(segment) : absent;

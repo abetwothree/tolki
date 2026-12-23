@@ -183,6 +183,32 @@ class Gh203KeySorted extends Collection
     }
 }
 
+/** A Collection whose has() records the type of each key and gives one answer for all of them. */
+class Gh203Has extends Collection
+{
+    public array $asked = [];
+
+    /** Hold the items and the answer has() gives. */
+    public function __construct($items = [], private mixed $answer = true)
+    {
+        parent::__construct($items);
+    }
+
+    /** Record the type of the key and give the answer. */
+    public function has($key)
+    {
+        $this->asked[] = get_debug_type($key);
+
+        return $this->answer;
+    }
+
+    /** Answer every key alike, so no key has to be stored. */
+    public function offsetGet($key): mixed
+    {
+        return 'read';
+    }
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {

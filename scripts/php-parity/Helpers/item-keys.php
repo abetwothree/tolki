@@ -129,5 +129,19 @@ probe('get-access-text-segment', 'data_get(new Gh203KeyTypes, [\'1\'])', fn () =
 probe('has-access-null-segment', 'data_has(new Gh203KeyTypes, [null])', fn () => data_has(new Gh203KeyTypes, [null]));
 probe('get-access-first-segment', 'data_get(new Gh203KeyTypes, \'{first}\')', fn () => data_get(new Gh203KeyTypes, '{first}'));
 probe('get-access-last-segment', 'data_get(new Gh203KeyTypes, \'{last}\')', fn () => data_get(new Gh203KeyTypes, '{last}'));
+probe('get-enumerable-has-truthy', '[data_get(new Gh203Has([], 1), \'a\', \'def\'), data_get(new Gh203Has([], \'yes\'), \'a\', \'def\')]', fn () => [data_get(new Gh203Has([], 1), 'a', 'def'), data_get(new Gh203Has([], 'yes'), 'a', 'def')]);
+probe('get-enumerable-has-falsy', '[data_get(new Gh203Has([], false), \'a\', \'def\'), data_get(new Gh203Has([], null), \'a\', \'def\'), data_get(new Gh203Has([], 0), \'a\', \'def\'), data_get(new Gh203Has([], \'0\'), \'a\', \'def\'), data_get(new Gh203Has([], \'\'), \'a\', \'def\'), data_get(new Gh203Has([], []), \'a\', \'def\')]', fn () => [data_get(new Gh203Has([], false), 'a', 'def'), data_get(new Gh203Has([], null), 'a', 'def'), data_get(new Gh203Has([], 0), 'a', 'def'), data_get(new Gh203Has([], '0'), 'a', 'def'), data_get(new Gh203Has([], ''), 'a', 'def'), data_get(new Gh203Has([], []), 'a', 'def')]);
+probe('has-receives-segments', '$items = new Gh203Has; data_get($items, [1]); data_get($items, [1.5]); data_get($items, [true]); data_get($items, [\'1\']); data_has($items, [null]); $items->asked', function () {
+    $items = new Gh203Has;
+
+    data_get($items, [1]);
+    data_get($items, [1.5]);
+    data_get($items, [true]);
+    data_get($items, ['1']);
+    data_has($items, [null]);
+
+    return $items->asked;
+});
+probe('get-float-segment-list', 'data_get([\'a\', \'b\'], [1.5], \'def\')', fn () => data_get(['a', 'b'], [1.5], 'def'));
 
 emit();

@@ -2077,6 +2077,54 @@
             "label": "value-empty-array-path",
             "php": "collect([['a' => 1]])->value([], 'def')",
             "value": null
+        },
+        {
+            "label": "pluck-first-key-sorted-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967294 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967294 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967294 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted-past-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967295 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-past-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967295 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-past-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967295 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "a"
+                ]
+            ]
         }
     ]
 }

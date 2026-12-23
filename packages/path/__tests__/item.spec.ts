@@ -807,10 +807,20 @@ describe("Path Item Functions", () => {
             },
         );
 
-        it.each([false, 1, "yes", null])(
-            "holds no key when has() answers %s",
+        it.each([1, "yes"])(
+            "holds the key when has() answers the truthy %s",
             (answer) => {
-                // JS-only: PHP's has() is typed to answer a bool, so only true is a yes.
+                // docs/php-parity/Helpers/item-keys.json, "get-enumerable-has-truthy"
+                const target = new HasTarget(answer);
+
+                expect(Path.itemPathReader("a", "none")(target)).toBe("a");
+            },
+        );
+
+        it.each([false, null, 0, "0", "", []])(
+            "holds no key when has() answers the falsy %j",
+            (answer) => {
+                // docs/php-parity/Helpers/item-keys.json, "get-enumerable-has-falsy"
                 const target = new HasTarget(answer);
 
                 expect(Path.itemPathReader("a", "none")(target)).toBe("none");
