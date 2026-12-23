@@ -546,6 +546,14 @@
                 2,
                 3
             ]
+        },
+        {
+            "label": "get-boolean-path",
+            "php": "$row = ['' => 'blank', 1 => 'one']; [data_get($row, false), data_get($row, true)]",
+            "value": [
+                "blank",
+                "one"
+            ]
         }
     ]
 }

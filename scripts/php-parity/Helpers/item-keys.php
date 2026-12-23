@@ -101,5 +101,10 @@ probe('get-class-segment', 'data_get([Gh203Item::class => \'held\'], [Gh203Item:
 probe('get-access-property-fallback', 'data_get(new C32D_SelectAccess([\'x\' => 1]), \'a\')', fn () => data_get(new C32D_SelectAccess(['x' => 1]), 'a'));
 probe('get-first-arrayable', 'data_get(new Gh203Arrayable, \'{first}\', \'none\')', fn () => data_get(new Gh203Arrayable, '{first}', 'none'));
 probe('get-wildcard-null-wildcard', 'data_get([[1, 2], [3]], [\'*\', null, \'*\'])', fn () => data_get([[1, 2], [3]], ['*', null, '*']));
+probe('get-boolean-path', '$row = [\'\' => \'blank\', 1 => \'one\']; [data_get($row, false), data_get($row, true)]', function () {
+    $row = ['' => 'blank', 1 => 'one'];
+
+    return [data_get($row, false), data_get($row, true)];
+});
 
 emit();

@@ -1,6 +1,8 @@
 import {
+    hasOwnToString,
     InvalidArgumentException,
     isArray,
+    isBoolean,
     isFunction,
     isIllegalOffset,
     isIterable,
@@ -14,6 +16,7 @@ import {
     isUndefined,
     keyedEntries,
     phpArrayKey,
+    phpStringCast,
     readMapKey,
     useAsCallable,
 } from "@tolki/utils";
@@ -190,7 +193,12 @@ function pathSegments(path: unknown): readonly unknown[] {
         return path;
     }
 
-    return isFunction(path) ? [path] : String(path).split(".");
+    // Such a key is one illegal segment: read as text, it would match a field that spells it.
+    if (isFunction(path) || (isObject(path) && !hasOwnToString(path))) {
+        return [path];
+    }
+
+    return (isBoolean(path) ? phpStringCast(path) : String(path)).split(".");
 }
 
 /**

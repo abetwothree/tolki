@@ -512,6 +512,28 @@ describe("Path Item Functions", () => {
             },
         );
 
+        it("reads a boolean path as PHP casts it", () => {
+            // docs/php-parity/Helpers/item-keys.json, "get-boolean-path"
+            const row = { "": "blank", 1: "one", false: "f", true: "t" };
+
+            expect(
+                [false, true].map((path) => Path.readItemPath(row, path)),
+            ).toEqual(["blank", "one"]);
+        });
+
+        it("finds nothing for a bare object as the path", () => {
+            // JS-only: PHP throws a TypeError; read as text, the object would match a field that spells it.
+            expect(Path.itemPathReader({})(spelled)).toBeNull();
+            expect(Path.itemHasPath(spelled, {})).toBe(false);
+        });
+
+        it("reads an object with its own toString as its text", () => {
+            // JS-only: the JavaScript reading of a PHP Stringable as a key path.
+            const path = { toString: () => "a.b" };
+
+            expect(Path.itemPathReader(path)({ a: { b: 1 } })).toBe(1);
+        });
+
         it("reads a stored undefined as null", () => {
             // JS-only: PHP has no undefined; a path that reaches one answers null, as a missing key does.
             expect(Path.itemPathReader("a")({ a: undefined })).toBeNull();
