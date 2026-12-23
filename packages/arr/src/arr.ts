@@ -40,6 +40,7 @@ import type {
     DotReach,
     EnsureArray,
     FlattenItemReach,
+    ItemKeyObject,
     ItemPathValue,
     MapArrayKey,
     NonNullableArray,
@@ -143,6 +144,9 @@ type AnyValueOr<TCallback> =
     | NonNullable<unknown>
     | null
     | undefined;
+
+// ItemKey (keyBy): what a callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.
+type ItemKey = string | number | boolean | ItemKeyObject | null | undefined;
 
 // CanonicalIndex (set): only an integer's canonical spelling is an array key — the rule
 // PHP's key cast and this port's `phpArrayKey` both apply, so "01", "+1" and "1e1" stay
@@ -2273,32 +2277,23 @@ export function join<TValue>(
  */
 // The callback row comes before the path row: there a callback would also be inferred to the bare `P`, which then
 // falls back to every path.
-export function keyBy<
-    TValue extends object,
-    R extends string | number | boolean | object | null | undefined,
->(
+export function keyBy<TValue extends object, R extends ItemKey>(
     data: ArrayItems<TValue>,
     keyBy: (item: TValue, key: number) => R,
 ): Record<MapArrayKey<R>, TValue>;
 export function keyBy<
     TValue extends object,
-    R extends string | number | boolean | object | null | undefined = never,
+    R extends ItemKey = never,
     P extends string | readonly PathKey[] = never,
 >(
     data: ArrayItems<TValue>,
     keyBy: P | ((item: TValue, key: number) => R),
 ): Record<MapArrayKey<R | ItemPathValue<TValue, P>>, TValue>;
-// Overload: untyped array or nullish fallback. `Record<string, unknown>`, not the
-// unresolved `TValue`: that row answered `Record<string, object>`, which permits no read.
-export function keyBy<TValue extends object>(
+// Overload: untyped array or nullish fallback. `Record<string, unknown>`, not the unresolved `TValue`, which permits no
+// read. It infers `R` too: a fixed key type fails TypeScript's strict first pass, and dataKeyBy would answer from obj.
+export function keyBy<TValue extends object, R extends ItemKey = ItemKey>(
     data: readonly unknown[] | null | undefined,
-    keyBy:
-        | string
-        | readonly PathKey[]
-        | ((
-              item: TValue,
-              key: number,
-          ) => string | number | boolean | object | null | undefined),
+    keyBy: string | readonly PathKey[] | ((item: TValue, key: number) => R),
 ): Record<string, unknown>;
 // Implementation
 /* @__NO_SIDE_EFFECTS__ */

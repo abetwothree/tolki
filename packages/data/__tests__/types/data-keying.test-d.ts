@@ -38,6 +38,26 @@ const dottedRecord = { "a.b": 1, "a.c": 2 };
 /** The same shape with index-path keys, which is all `Arr.undot` accepts. */
 const indexedRecord = { "0.0": 1, "0.1": 2 };
 
+/** Callbacks that answer a key `dataKeyBy` can only throw for. */
+declare const refused: {
+    list: () => string[];
+    readonlyList: () => readonly string[];
+    tuple: () => [string, number];
+    date: () => Date;
+    map: () => Map<string, number>;
+    readonlyMap: () => ReadonlyMap<string, number>;
+    set: () => Set<string>;
+    readonlySet: () => ReadonlySet<string>;
+    maybeDate: () => string | Date;
+};
+
+/** An object that prints itself, as PHP's `Stringable` does. */
+declare class Label {
+    size: number;
+    constructor(name: string);
+    toString(): string;
+}
+
 describe("data keying type tests", () => {
     describe("dataKeyBy", () => {
         it("matches arr.keyBy for a list", () => {
@@ -147,6 +167,93 @@ describe("data keying type tests", () => {
             >();
             expectTypeOf(Data.dataKeyBy(rowsById, status)).toEqualTypeOf<
                 Record<string | number, Row>
+            >();
+        });
+
+        it("refuses a callback whose key can only throw, over a list", () => {
+            // @ts-expect-error - an array is no key.
+            Data.dataKeyBy(rowList, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Data.dataKeyBy(rowList, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Data.dataKeyBy(rowList, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Data.dataKeyBy(rowList, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Data.dataKeyBy(rowList, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Data.dataKeyBy(rowList, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Data.dataKeyBy(rowList, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Data.dataKeyBy(rowList, refused.readonlySet);
+        });
+
+        it("refuses such a callback over a record", () => {
+            // @ts-expect-error - an array is no key.
+            Data.dataKeyBy(rowsById, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Data.dataKeyBy(rowsById, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Data.dataKeyBy(rowsById, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Data.dataKeyBy(rowsById, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Data.dataKeyBy(rowsById, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Data.dataKeyBy(rowsById, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Data.dataKeyBy(rowsById, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Data.dataKeyBy(rowsById, refused.readonlySet);
+        });
+
+        it("refuses such a callback over a Map and unknown data", () => {
+            // @ts-expect-error - an array is no key.
+            Data.dataKeyBy(numberMap, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Data.dataKeyBy(numberMap, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Data.dataKeyBy(numberMap, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Data.dataKeyBy(numberMap, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Data.dataKeyBy(numberMap, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Data.dataKeyBy(numberMap, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Data.dataKeyBy(numberMap, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Data.dataKeyBy(numberMap, refused.readonlySet);
+            // @ts-expect-error - an array is no key.
+            Data.dataKeyBy(opaque, refused.list);
+            // @ts-expect-error - a Date is no key.
+            Data.dataKeyBy(opaque, refused.date);
+            // @ts-expect-error - a read-only Map is no key.
+            Data.dataKeyBy(opaque, refused.readonlyMap);
+            // @ts-expect-error - a read-only Set is no key.
+            Data.dataKeyBy(opaque, refused.readonlySet);
+        });
+
+        it("takes a class instance over a list and a record", () => {
+            const label = () => new Label("a");
+
+            expectTypeOf(Data.dataKeyBy(rowList, label)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            expectTypeOf(Data.dataKeyBy(rowsById, label)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+        });
+
+        it("takes a class instance over an untyped list and a Map", () => {
+            const label = () => new Label("a");
+
+            expectTypeOf(Data.dataKeyBy([] as unknown[], label)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            expectTypeOf(Data.dataKeyBy(numberMap, label)).toEqualTypeOf<
+                Record<string | number, number>
             >();
         });
 

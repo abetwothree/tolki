@@ -14,7 +14,7 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - **Breaking:** `dataAdd()`, `dataSet()` and `dataPush()` throw a `TypeError` for an array, a `Date`, or another object that keeps the default `toString()`, as the key. An array of one key, such as `["a.b"]`, used to work. Any other such key was ignored for a list, and stored under its text, such as `"a,b"`, for an object. Write the path as text, such as `"a.b"`.
 - **Breaking:** `dataExists()` is `false` for a function, an array or an object as the key, instead of matching a key that is spelled like it. Pass the key as text or a number.
 - `dataKeyBy()` accepts a list of keys, such as `dataKeyBy(orders, ["customer", "id"])`.
-- TypeScript accepts a `dataKeyBy()` callback that returns a boolean, an enum case, or an object that defines `toString()`.
+- TypeScript accepts a `dataKeyBy()` callback that returns a boolean, an enum case, or an object that defines `toString()`. It still refuses one that returns an array, a `Date`, a `Map` or a `Set`.
 - A key can go through a collection or an object that answers like one, such as `dataContains(orders, "items.total", 5)` where `items` is a collection.
 - A path such as `"orders.7.total"` finds item `7` of a nested collection even when that collection is your own subclass and its `all()` leaves the item out, as in Laravel.
 - `"\\*"` reads a key that is spelled `*`.

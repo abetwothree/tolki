@@ -15,7 +15,7 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - A key can go through a collection or an object that answers like one, such as `contains(orders, "items.total", 5)` where `items` is a collection.
 - A path such as `"orders.7.total"` finds item `7` of a nested collection even when that collection is your own subclass and its `all()` leaves the item out, as in Laravel.
 - `keyBy()` accepts a list of keys, such as `keyBy(orders, ["customer", "id"])`.
-- TypeScript accepts a `keyBy()` callback that returns an enum case or an object that defines `toString()`.
+- TypeScript accepts a `keyBy()` callback that returns an enum case or an object that defines `toString()`. It still refuses one that returns an array, a `Date`, a `Map` or a `Set`.
 - `"\\*"` reads a key that is spelled `*`.
 - A `*` over a keyed collection gives its items in the order they were stored, not sorted by a numeric key.
 - `sort()` and `sortDesc()` by one key, such as `sort(rows, "name")`, are faster on large objects, because they read each item's key once.

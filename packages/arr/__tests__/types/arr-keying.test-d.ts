@@ -15,6 +15,26 @@ import {
 
 declare const untypedRows: unknown[];
 
+/** Callbacks that answer a key `keyBy` can only throw for. */
+declare const refused: {
+    list: () => string[];
+    readonlyList: () => readonly string[];
+    tuple: () => [string, number];
+    date: () => Date;
+    map: () => Map<string, number>;
+    readonlyMap: () => ReadonlyMap<string, number>;
+    set: () => Set<string>;
+    readonlySet: () => ReadonlySet<string>;
+    maybeDate: () => string | Date;
+};
+
+/** An object that prints itself, as PHP's `Stringable` does. */
+declare class Label {
+    size: number;
+    constructor(name: string);
+    toString(): string;
+}
+
 describe("arr keying type tests", () => {
     describe("keyBy", () => {
         it("answers a readable value type for an untyped array", () => {
@@ -116,6 +136,86 @@ describe("arr keying type tests", () => {
             expectTypeOf(Arr.keyBy(users, keyer)).toEqualTypeOf<
                 Record<number, { id: number; name: string }>
             >();
+        });
+
+        it("refuses a callback whose key can only throw", () => {
+            // @ts-expect-error - an array is no key.
+            Arr.keyBy(users, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Arr.keyBy(users, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Arr.keyBy(users, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Arr.keyBy(users, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Arr.keyBy(users, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Arr.keyBy(users, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Arr.keyBy(users, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Arr.keyBy(users, refused.readonlySet);
+        });
+
+        it("refuses such a callback over an untyped array", () => {
+            // @ts-expect-error - an array is no key.
+            Arr.keyBy(untypedRows, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Arr.keyBy(untypedRows, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Arr.keyBy(untypedRows, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Arr.keyBy(untypedRows, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Arr.keyBy(untypedRows, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Arr.keyBy(untypedRows, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Arr.keyBy(untypedRows, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Arr.keyBy(untypedRows, refused.readonlySet);
+        });
+
+        it("refuses such a callback in a union with a key, or beside a path", () => {
+            const keyer = "id" as "id" | typeof refused.date;
+
+            // @ts-expect-error - a Date is no key.
+            Arr.keyBy(users, refused.maybeDate);
+            // @ts-expect-error - a Date is no key.
+            Arr.keyBy(users, keyer);
+        });
+
+        it("takes a class instance, any, undefined and a union of keys", () => {
+            const label = () => new Label("a");
+            const missing = () => undefined;
+            const anything = (): any => 1;
+            const mixed = (item: { id: number }) =>
+                item.id > 1 ? new Label("a") : item.id > 0 ? null : false;
+
+            expectTypeOf(Arr.keyBy(users, label)).toEqualTypeOf<
+                Record<string | number, { id: number; name: string }>
+            >();
+            expectTypeOf(Arr.keyBy(users, missing)).toEqualTypeOf<
+                Record<"", { id: number; name: string }>
+            >();
+            expectTypeOf(Arr.keyBy(users, anything)).toEqualTypeOf<
+                Record<any, { id: number; name: string }>
+            >();
+            expectTypeOf(Arr.keyBy(users, mixed)).toEqualTypeOf<
+                Record<string | number, { id: number; name: string }>
+            >();
+            expectTypeOf(Arr.keyBy(untypedRows, label)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+        });
+
+        it("takes a callback whose key type is the caller's own", () => {
+            const index = <T extends object, K extends string>(
+                object: () => T,
+                text: () => K,
+            ) => [Arr.keyBy(users, object), Arr.keyBy(users, text)];
+
+            expectTypeOf(index).returns.toBeArray();
         });
 
         it("takes a field or a callback held in one value", () => {

@@ -24,6 +24,7 @@ import type {
     FlattenReach,
     FlipObject,
     IsBareObject,
+    ItemKeyObject,
     ItemPathValue,
     MapArrayKey,
     MapData,
@@ -265,6 +266,8 @@ type MapWithKeysList<T extends readonly unknown[]> = number extends T["length"]
     : { [I in keyof T & `${number}`]: T[I] };
 // filter without a callback keeps a Map's non-falsy values, narrowed as TruthyObject narrows a record's per key.
 type TruthyValue<V> = Exclude<V, null | undefined | false | 0 | "">;
+// What a keyBy callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.
+type ItemKey = PropertyKey | boolean | ItemKeyObject | null | undefined;
 // keyBy stores each key as PHP stores an array key. A symbol stays one, optional: only some row may resolve to it.
 type KeyByResult<V, K> = [Extract<K, symbol>] extends [never]
     ? Record<MapArrayKey<K>, V>
@@ -2841,84 +2844,66 @@ export function join(
  */
 // Each callback row comes before its path row: there a callback would also be inferred to the bare `P`, which then
 // falls back to every path.
-export function keyBy<
-    TValue,
-    TKey,
-    R extends PropertyKey | boolean | object | null | undefined,
->(
+export function keyBy<TValue, TKey, R extends ItemKey>(
     data: ReadonlyMap<TKey, TValue>,
     keyBy: (item: TValue, key: MapArrayKey<TKey>) => R,
 ): KeyByResult<TValue, R>;
 export function keyBy<
     TValue,
     TKey,
-    R extends PropertyKey | boolean | object | null | undefined = never,
+    R extends ItemKey = never,
     P extends PathKey | readonly PathKey[] = never,
 >(
     data: ReadonlyMap<TKey, TValue>,
     keyBy: P | ((item: TValue, key: MapArrayKey<TKey>) => R),
 ): KeyByResult<TValue, R | KeyByPath<TValue, P>>;
-export function keyBy<
-    TMap,
-    R extends PropertyKey | boolean | object | null | undefined,
->(
+export function keyBy<TMap, R extends ItemKey>(
     data: MapData<TMap>,
     keyBy: (item: MapEntryValue<TMap>, key: MapEntryKey<TMap>) => R,
 ): KeyByResult<MapEntryValue<TMap>, R>;
 export function keyBy<
     TMap,
-    R extends PropertyKey | boolean | object | null | undefined = never,
+    R extends ItemKey = never,
     P extends PathKey | readonly PathKey[] = never,
 >(
     data: MapData<TMap>,
     keyBy: P | ((item: MapEntryValue<TMap>, key: MapEntryKey<TMap>) => R),
 ): KeyByResult<MapEntryValue<TMap>, R | KeyByPath<MapEntryValue<TMap>, P>>;
-export function keyBy(
+// These rows infer `R` too: a fixed key type fails TypeScript's strict first pass, and a later row would answer.
+export function keyBy<R extends ItemKey>(
     data: NonKeyedItems,
     keyBy:
         | PathKey
         | readonly PathKey[]
-        | ((
-              item: unknown,
-              key: string | number,
-          ) => PropertyKey | boolean | object | null | undefined),
+        | ((item: unknown, key: string | number) => R),
 ): Record<string, never>;
-export function keyBy(
+export function keyBy<R extends ItemKey>(
     data: NonObjectItems,
     keyBy:
         | PathKey
         | readonly PathKey[]
-        | ((
-              item: unknown,
-              key: string | number,
-          ) => PropertyKey | boolean | object | null | undefined),
+        | ((item: unknown, key: string | number) => R),
 ): Record<string, unknown>;
 // The runtime keeps a symbol the callback returns, or a path reaches, as a key, and casts a bool or float key the
 // way PHP does.
-export function keyBy<
-    T extends object,
-    R extends PropertyKey | boolean | object | null | undefined,
->(
+export function keyBy<T extends object, R extends ItemKey>(
     data: T,
     keyBy: (item: BareObjectValue<T>, key: BareObjectKey<T>) => R,
 ): KeyByResult<BareObjectValue<T>, R>;
 export function keyBy<
     T extends object,
-    R extends PropertyKey | boolean | object | null | undefined = never,
+    R extends ItemKey = never,
     P extends PathKey | readonly PathKey[] = never,
 >(
     data: T,
     keyBy: P | ((item: BareObjectValue<T>, key: BareObjectKey<T>) => R),
 ): KeyByResult<BareObjectValue<T>, R | KeyByPath<BareObjectValue<T>, P>>;
-export function keyBy(
+export function keyBy<R extends ItemKey>(
     data: unknown,
     keyBy:
         | PathKey
         | readonly PathKey[]
-        | ((
-              item: unknown,
-              key: string | number,
-          ) => PropertyKey | boolean | object | null | undefined),
+        | ((item: unknown, key: string | number) => R),
 ): Record<string, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
 export function keyBy<TValue extends Record<PropertyKey, unknown>>(

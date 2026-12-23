@@ -127,6 +127,26 @@ export type MapArrayKey<K> = K extends string
           : string | number;
 
 /**
+ * An object `keyBy()` can file an item under: an enum case, or one with its own `toString()`. An array, a `Date`, a
+ * `Map` and a `Set` can only throw there, so the members that tell them apart are ruled out.
+ *
+ * @remarks A `ReadonlyMap` and a `ReadonlySet` have no member of their own, so any object with all of `size`, `has`
+ * and `forEach` counts as one.
+ *
+ * @example
+ * { toString: () => string } extends ItemKeyObject // true
+ * Date extends ItemKeyObject                       // false
+ */
+export type ItemKeyObject = object & {
+    readonly [Symbol.unscopables]?: never;
+    readonly getTimezoneOffset?: never;
+} & (
+        | { readonly size?: never }
+        | { readonly has?: never }
+        | { readonly forEach?: never }
+    );
+
+/**
  * The key a callback receives for an entry of `M`, a Map or a union holding Maps: each Map's
  * `MapArrayKey`, and nothing for a member that is not a Map. It distributes over `M`, which
  * a `ReadonlyMap<TKey, TValue>` parameter cannot do: TypeScript infers one `TKey` from a union
