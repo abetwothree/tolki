@@ -2230,6 +2230,8 @@ Laravel: [`keyBy()`](https://laravel.com/docs/collections#method-keyby)
 
 When several items give the same key, only the last one is kept. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#keyby).
 
+`keyBy()` throws when an item's key is an array or an object. An enum case counts as its value, and an object with its own `toString()` as that text. <!-- docs/php-parity/Collection/item-keys.json, "keyBy-array-path"; docs/php-parity/Arr/item-keys.json, "keyBy-array-value", "keyBy-object-value" -->
+
 ```js
 import { collect } from "@tolki/collection";
 
@@ -2249,6 +2251,11 @@ products.keyBy((item) => item.product_id.toUpperCase()).all();
 //   "PROD-100": { product_id: "prod-100", name: "Desk" },
 //   "PROD-200": { product_id: "prod-200", name: "Chair" },
 // }
+
+const orders = collect([{ customer: { id: 7 }, total: 20 }]);
+
+orders.keyBy(["customer", "id"]).all();
+// => { 7: { customer: { id: 7 }, total: 20 } }
 ```
 
 <FnTry label="collect(items).keyBy(key)" :fn="(items, key) => collect(items).keyBy(key).all()" :args="[
@@ -5374,7 +5381,7 @@ Get one value from the first item that holds the key.
 
 Laravel: [`value()`](https://laravel.com/docs/collections#method-value)
 
-The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. A `null` key always gives `null`.
+The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). Unlike [pluck](#pluck), `value()` reads `*`, `{first}` and `{last}` as plain names when it looks for that item, so a wildcard path usually finds nothing. Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. A `null` key always gives `null`.
 
 <!-- docs/php-parity/Collection/value.json, "C32-C-value-null-key" -->
 

@@ -279,13 +279,89 @@ dataPluck(posts, "tags.*.id", "title");
 
 :::
 
-## Where wildcards do not work
+A second `*` flattens the result by one level. Each shop below gets one list of book ids, not one per shelf. <!-- docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard" -->
 
-Of the functions above, only `pluck` reads a `*`. `get`, `has` and their `data` versions take it as the name of a key, so a path with `*` finds nothing. The same goes for the `{first}` and `{last}` segments.
+`{first}` and `{last}` read only the first or last item at that step. They work behind a `*` too. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-behind-wildcard" -->
+
+::: code-group
+
+```js [@tolki/arr]
+import { pluck } from "@tolki/arr";
+
+const shops = [
+  {
+    name: "A",
+    shelves: [{ books: [{ id: 1 }, { id: 2 }] }, { books: [{ id: 3 }] }],
+  },
+  { name: "B", shelves: [{ books: [{ id: 4 }] }] },
+];
+
+pluck(shops, "shelves.*.books.*.id");
+// => [[1, 2, 3], [4]]
+
+pluck(shops, "shelves.{first}.books.{last}.id");
+// => [2, 4]
+```
+
+```js [@tolki/obj]
+import { pluck } from "@tolki/obj";
+
+const shops = {
+  a: {
+    name: "A",
+    shelves: [{ books: [{ id: 1 }, { id: 2 }] }, { books: [{ id: 3 }] }],
+  },
+  b: { name: "B", shelves: [{ books: [{ id: 4 }] }] },
+};
+
+pluck(shops, "shelves.*.books.*.id");
+// => [[1, 2, 3], [4]]
+
+pluck(shops, "shelves.{first}.books.{last}.id");
+// => [2, 4]
+```
+
+```js [@tolki/data]
+import { dataPluck } from "@tolki/data";
+
+const shops = [
+  {
+    name: "A",
+    shelves: [{ books: [{ id: 1 }, { id: 2 }] }, { books: [{ id: 3 }] }],
+  },
+  { name: "B", shelves: [{ books: [{ id: 4 }] }] },
+];
+
+dataPluck(shops, "shelves.*.books.*.id");
+// => [[1, 2, 3], [4]]
+
+dataPluck(shops, "shelves.{first}.books.{last}.id");
+// => [2, 4]
+```
+
+:::
+
+A `*` reads arrays, plain objects, `Map`s, collections and anything else you can loop over. On other values, such as a string or most class instances, it gives `null`.
+
+`{first}` and `{last}` throw an `InvalidArgumentException` on text, a number, a boolean or `null`. A missing key before them gives `null` instead, and so does a `null` field of a class instance. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-null", "get-first-missing", "get-first-null-property" -->
+
+To read a key that is spelled `*`, `{first}` or `{last}`, put a backslash in front: `\*`, `\{first}` or `\{last}`. A JavaScript string needs two backslashes, as in `"\\*"`. <!-- docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard", "get-escaped-first", "get-escaped-last" -->
+
+## Which functions read wildcards
+
+These functions read `*`, `{first}` and `{last}` in the key they look up in each item. This holds in `@tolki/arr`, `@tolki/obj` and `@tolki/data`, where the names start with `data`, such as `dataPluck`.
+
+- `pluck`
+- `keyBy`
+- `sort` and `sortDesc`
+- `chunkBy`
+- `contains` and `containsStrict`
+
+`get`, `has`, `set` and the other functions that take a path into the data itself read them as plain key names. So a `get` path with `*` finds nothing, unless a key is spelled `*`.
 
 <!-- docs/php-parity/Helpers/data_get.json, "data-get-wildcard-and-first-last-segments" -->
 
-Laravel's `data_get()` expands both of them. See [Differences from Laravel](./differences.md#behaviour-differences) for the full list.
+Laravel's `data_get()` expands them. See [Differences from Laravel](./differences.md#behaviour-differences) for the full list.
 
 ::: code-group
 
@@ -332,7 +408,9 @@ dataGet({ s: [{ x: 1 }, { x: 2 }] }, "s.{first}.x");
 
 ## Collections read the same paths
 
-`@tolki/collection` methods that look inside items, such as `pluck`, `where`, `sortBy`, `keyBy` and `sum`, take the same paths, and `pluck` takes the same `*`. `get` is the exception: it takes one key, not a path. The method pages are in the Collections section, under [Methods List](../collections/methods-list.md#pluck).
+Every `@tolki/collection` method that takes a key path into its items reads the same syntax, such as `pluck`, `where`, `sortBy`, `groupBy`, `keyBy` and `sum`. `get` is one exception: it takes one key, not a path. `value()` is the other: it first looks for an item that holds the key literally. That search reads `*`, `{first}` and `{last}` as plain names, so a wildcard path usually finds nothing. <!-- docs/php-parity/Collection/item-keys.json, "value-first" -->
+
+The method pages are in the Collections section, under [Methods List](../collections/methods-list.md#pluck).
 
 ```js
 import { collect } from "@tolki/collection";
