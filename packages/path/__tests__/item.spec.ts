@@ -287,7 +287,7 @@ describe("Path Item Functions", () => {
                     a = 1;
                 }
                 class Child extends Base {
-                    isPrototypeOf(): boolean {
+                    override isPrototypeOf(): boolean {
                         return false;
                     }
                 }
