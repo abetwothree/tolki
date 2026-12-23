@@ -22,6 +22,7 @@ import {
     itemReader,
     MAX_UNDOT_INDEX,
     pushWithPath,
+    rejectIllegalKey,
     setMixed,
     setMixedImmutable,
     sortSpecsComparator,
@@ -472,7 +473,7 @@ function copyAlongPath(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new array with the value added if the key didn't exist.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *
@@ -485,6 +486,9 @@ export function add<TValue, TAddValue>(
     key: PathKey,
     value: TAddValue,
 ): (TValue | TAddValue)[] {
+    // Checked before the read, which would call an array key's text already held.
+    rejectIllegalKey(key);
+
     // Arr::add asks `is_null(Arr::get(...))`, not whether the key exists, so a key already
     // holding null is written. `obj.add` already reads it that way; this row did not.
     // `undefined` counts as null here, as it does everywhere a path PHP reads as null.
@@ -3295,7 +3299,7 @@ export function shift<TValue>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new array with the item set, or the value itself when key is null/undefined.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  * set(['a', 'b', 'c'], 1, 'x'); -> ['a', 'x', 'c']
@@ -3374,7 +3378,7 @@ export function set(
  * @param key - The key or dot-notated path of the array to push into. If null, push into root.
  * @param values - The values to push.
  * @returns The array with the values pushed into the array, object or Map at the key.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  */
 // Overload: typed array → element type preserved (including unions)

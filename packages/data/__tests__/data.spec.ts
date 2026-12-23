@@ -89,6 +89,70 @@ class D4Point {
 
 describe("Data", () => {
     describe("dataAdd", () => {
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key of a list and leaves it unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "add-array-key"
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = [{ a: { c: 1 } }];
+                const run = () =>
+                    Reflect.apply(Data.dataAdd, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual([{ a: { c: 1 } }]);
+            },
+        );
+
+        it("refuses an object without its own toString as the key of a list", () => {
+            // docs/php-parity/Arr/item-keys.json, "add-object-key"
+            class Point {}
+            const data = [{ a: { c: 1 } }];
+            const run = () =>
+                Reflect.apply(Data.dataAdd, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([{ a: { c: 1 } }]);
+        });
+
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key of an object and leaves it unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "add-array-key"
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = { a: { c: 1 } };
+                const run = () =>
+                    Reflect.apply(Data.dataAdd, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual({ a: { c: 1 } });
+            },
+        );
+
+        it("refuses an object without its own toString as the key of an object", () => {
+            // docs/php-parity/Arr/item-keys.json, "add-object-key"
+            class Point {}
+            const data = { a: { c: 1 } };
+            const run = () =>
+                Reflect.apply(Data.dataAdd, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual({ a: { c: 1 } });
+        });
+
         it("refuses a class key for a list and leaves it unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
             // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
@@ -4873,6 +4937,74 @@ describe("Data", () => {
     });
 
     describe("dataSet", () => {
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key of a list and leaves it unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "set-array-key"
+                // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = [{ a: { c: 1 } }];
+                const run = () =>
+                    Reflect.apply(Data.dataSet, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual([{ a: { c: 1 } }]);
+            },
+        );
+
+        it("refuses an object without its own toString as the key of a list", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            class Point {}
+            const data = [{ a: { c: 1 } }];
+            const run = () =>
+                Reflect.apply(Data.dataSet, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([{ a: { c: 1 } }]);
+        });
+
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key of an object and leaves it unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "set-array-key"
+                // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = { a: { c: 1 } };
+                const run = () =>
+                    Reflect.apply(Data.dataSet, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual({ a: { c: 1 } });
+            },
+        );
+
+        it("refuses an object without its own toString as the key of an object", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            class Point {}
+            const data = { a: { c: 1 } };
+            const run = () =>
+                Reflect.apply(Data.dataSet, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual({ a: { c: 1 } });
+        });
+
         it("refuses a class key for a list and leaves it unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
@@ -5085,6 +5217,74 @@ describe("Data", () => {
     });
 
     describe("dataPush", () => {
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key of a list and leaves it unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "push-array-key"
+                // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = [{ a: { c: 1 } }];
+                const run = () =>
+                    Reflect.apply(Data.dataPush, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual([{ a: { c: 1 } }]);
+            },
+        );
+
+        it("refuses an object without its own toString as the key of a list", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            class Point {}
+            const data = [{ a: { c: 1 } }];
+            const run = () =>
+                Reflect.apply(Data.dataPush, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([{ a: { c: 1 } }]);
+        });
+
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key of an object and leaves it unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "push-array-key"
+                // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = { a: { c: 1 } };
+                const run = () =>
+                    Reflect.apply(Data.dataPush, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual({ a: { c: 1 } });
+            },
+        );
+
+        it("refuses an object without its own toString as the key of an object", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            class Point {}
+            const data = { a: { c: 1 } };
+            const run = () =>
+                Reflect.apply(Data.dataPush, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual({ a: { c: 1 } });
+        });
+
         it("refuses a class key for a list and leaves it unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
             // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,

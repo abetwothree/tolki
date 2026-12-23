@@ -9,6 +9,7 @@ import {
     itemPathReader,
     itemReader,
     readItemKey,
+    rejectIllegalKey,
     setObjectValue,
     sortSpecsComparator,
     undotExpandObject,
@@ -537,7 +538,7 @@ export function objectifiable(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new object with the value added if the key didn't exist.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *
@@ -572,6 +573,9 @@ export function add<TValue, TKey extends PropertyKey = PropertyKey>(
     key: PathKey,
     value: unknown,
 ): Record<TKey, TValue> {
+    // Checked before the read, which would call an array key's text already held.
+    rejectIllegalKey(key);
+
     const mutableData = { ...(rootRecord(data) as Record<TKey, TValue>) };
 
     if (isNull(getObjectValue(mutableData, key))) {
@@ -3221,7 +3225,7 @@ export function select<TValue extends Record<PropertyKey, unknown>>(
  * Pluck an array of values from an object.
  *
  * A Map is walked in its insertion order, so the list keeps PHP's order and the last item wins a shared key, though a
- * keyed result is a plain object listing integer keys ascending. A path into a Map plucks `null`, a `*` into one `[]`.
+ * keyed result is a plain object listing integer keys ascending.
  *
  * @param data - The object or Map to pluck from.
  * @param value - The key path to pluck (dot-notated string, array of segments, or a
@@ -4578,8 +4582,8 @@ export function shift<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new object with the item set or the original object if the path is invalid.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function
- * and the data is a plain object or a Map.
+ * @throws TypeError when the data is a plain object or a Map and the key is an array, a function or an
+ * object without its own `toString`.
  *
  * @example
  * set({ name: 'John', age: 30 }, 'age', 31); -> { name: 'John', age: 31 }
@@ -4640,7 +4644,7 @@ export function set<TValue, TKey extends PropertyKey = PropertyKey>(
  * to the object itself under the next integer key, mirroring Arr::push.
  * @param values - The values to push.
  * @returns A new object with the values pushed in.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  *
  * @example
@@ -4690,6 +4694,8 @@ export function push<TValue, TKey extends PropertyKey = PropertyKey>(
 
         return setObjectValue({} as Record<TKey, TValue>, key, values);
     }
+
+    rejectIllegalKey(key);
 
     const obj = rootRecord(data) as Record<TKey, TValue>;
 
