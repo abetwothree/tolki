@@ -1306,41 +1306,61 @@ test("PathKeys takes a read-only key tuple as well as a mutable one", () => {
 });
 
 // -------------------------------------------------
-// PluckValue collapses nested wildcards
+// ItemPathValue collapses nested wildcards
 // -------------------------------------------------
 
-import type { PluckValue } from "../src/path-resolve.js";
+import type { ItemPathValue } from "../src/path-resolve.js";
 
 type TaggedRow = { items: { tags: { id: number }[] }[] };
 
-test("PluckValue collapses a second wildcard before a field", () => {
-    type Ids = PluckValue<TaggedRow, "items.*.tags.*.id">;
+test("ItemPathValue collapses a second wildcard before a field", () => {
+    type Ids = ItemPathValue<TaggedRow, "items.*.tags.*.id">;
 
     expectTypeOf<Ids>().toEqualTypeOf<number[]>();
     expectTypeOf<number[][]>().not.toExtend<Ids>();
 });
 
-test("PluckValue collapses a trailing second wildcard", () => {
-    type Tags = PluckValue<TaggedRow, "items.*.tags.*">;
+test("ItemPathValue collapses a trailing second wildcard", () => {
+    type Tags = ItemPathValue<TaggedRow, "items.*.tags.*">;
 
     expectTypeOf<Tags>().toEqualTypeOf<{ id: number }[]>();
     expectTypeOf<{ id: number }[][]>().not.toExtend<Tags>();
 });
 
-test("PluckValue keeps a list where a second wildcard reads a Record", () => {
+test("ItemPathValue keeps a list where a second wildcard reads a Record", () => {
     type Row = { items: { tags: Record<string, { id: number }> }[] };
-    type Ids = PluckValue<Row, "items.*.tags.*.id">;
+    type Ids = ItemPathValue<Row, "items.*.tags.*.id">;
 
     expectTypeOf<Ids>().toEqualTypeOf<unknown[]>();
     expectTypeOf<unknown>().not.toExtend<Ids>();
 });
 
-test("PluckValue collapses two wildcards in a row", () => {
-    type Last = PluckValue<{ m: number[][] }, "m.*.*">;
-    type Field = PluckValue<{ m: { id: number }[][] }, "m.*.*.id">;
+test("ItemPathValue collapses two wildcards in a row", () => {
+    type Last = ItemPathValue<{ m: number[][] }, "m.*.*">;
+    type Field = ItemPathValue<{ m: { id: number }[][] }, "m.*.*.id">;
 
     expectTypeOf<Last>().toEqualTypeOf<number[]>();
     expectTypeOf<number[][]>().not.toExtend<Last>();
     expectTypeOf<Field>().toEqualTypeOf<number[]>();
     expectTypeOf<number[][]>().not.toExtend<Field>();
+});
+
+// -------------------------------------------------
+// PluckValue keeps nesting, for the released packages that import it
+// -------------------------------------------------
+
+import type { PluckValue } from "../src/path-resolve.js";
+
+test("PluckValue nests a second wildcard before a field", () => {
+    type Ids = PluckValue<TaggedRow, "items.*.tags.*.id">;
+
+    expectTypeOf<Ids>().toEqualTypeOf<number[][]>();
+    expectTypeOf<number[]>().not.toExtend<Ids>();
+});
+
+test("PluckValue nests a trailing second wildcard", () => {
+    type Tags = PluckValue<TaggedRow, "items.*.tags.*">;
+
+    expectTypeOf<Tags>().toEqualTypeOf<{ id: number }[][]>();
+    expectTypeOf<{ id: number }[]>().not.toExtend<Tags>();
 });

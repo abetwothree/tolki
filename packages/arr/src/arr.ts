@@ -40,6 +40,7 @@ import type {
     DotReach,
     EnsureArray,
     FlattenItemReach,
+    ItemPathValue,
     MapArrayKey,
     NonNullableArray,
     NonObjectItems,
@@ -47,7 +48,6 @@ import type {
     ObjectValue,
     PathKey,
     PathKeys,
-    PluckValue,
     SetObjectPath,
     Simplify,
     SortSpec,
@@ -2287,7 +2287,7 @@ export function keyBy<
 >(
     data: ArrayItems<TValue>,
     keyBy: P | ((item: TValue, key: number) => R),
-): Record<MapArrayKey<R | PluckValue<TValue, P>>, TValue>;
+): Record<MapArrayKey<R | ItemPathValue<TValue, P>>, TValue>;
 // Overload: untyped array or nullish fallback. `Record<string, unknown>`, not the
 // unresolved `TValue`: that row answered `Record<string, object>`, which permits no read.
 export function keyBy<TValue extends object>(
@@ -2509,13 +2509,13 @@ export function pluck<TValue extends object, const TPath extends string>(
     data: ArrayItems<TValue>,
     value: TPath,
     key: string | readonly string[] | ((item: TValue) => unknown),
-): Record<string | number, PluckValue<TValue, TPath>>;
+): Record<string | number, ItemPathValue<TValue, TPath>>;
 // Overload: literal path, no key or a nullish one → array of the resolved value type
 export function pluck<TValue extends object, const TPath extends string>(
     data: ArrayItems<TValue>,
     value: TPath,
     key?: null | undefined,
-): PluckValue<TValue, TPath>[];
+): ItemPathValue<TValue, TPath>[];
 // Overload: closure value + key → record keyed by the key
 export function pluck<TValue extends object, TResult>(
     data: ArrayItems<TValue>,

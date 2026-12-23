@@ -70,6 +70,7 @@ import type {
     DataIterableItems,
     DotReach,
     FlattenItemReach,
+    ItemPathValue,
     Jsonable,
     JsonSerializable,
     MapArrayKey,
@@ -81,7 +82,6 @@ import type {
     PathKey,
     PathKeys,
     PhpArrayKey,
-    PluckValue,
     SortSpec,
     SpreadArgs,
     TruthyArray,
@@ -1115,10 +1115,10 @@ export class Collection<
     median(key?: null | undefined): NonNullable<TValue> | number | null;
     median<TPath extends string | number>(
         key: TPath,
-    ): PluckValue<TValue, TPath> | number | null;
+    ): ItemPathValue<TValue, TPath> | number | null;
     median<TPath extends string | number = never>(
         key: TPath | null | undefined,
-    ): NonNullable<TValue> | PluckValue<TValue, TPath> | number | null;
+    ): NonNullable<TValue> | ItemPathValue<TValue, TPath> | number | null;
     median(key?: PathKey | readonly PathKey[]): unknown;
     median(key: PathKey | readonly PathKey[] = null): unknown {
         // JS-only: undefined stands for a value PHP does not have, so it is skipped with null, as mode() skips it.
@@ -1744,7 +1744,7 @@ export class Collection<
     duplicates<const TPath extends string>(
         callback: TPath,
         strict?: boolean,
-    ): Collection<PluckValue<TValue, TPath>, TKey, "partial">;
+    ): Collection<ItemPathValue<TValue, TPath>, TKey, "partial">;
     duplicates<TMapValue>(
         callback: ((value: TValue, key: TKey) => TMapValue) | null | undefined,
         strict?: boolean,
@@ -1812,7 +1812,7 @@ export class Collection<
     ): Collection<TMapValue, TKey, "partial">;
     duplicatesStrict<const TPath extends string>(
         callback: TPath,
-    ): Collection<PluckValue<TValue, TPath>, TKey, "partial">;
+    ): Collection<ItemPathValue<TValue, TPath>, TKey, "partial">;
     duplicatesStrict<TMapValue>(
         callback: ((value: TValue, key: TKey) => TMapValue) | null | undefined,
     ): Collection<TValue | TMapValue, TKey, "partial">;
@@ -2185,8 +2185,8 @@ export class Collection<
             GroupedKey<TKey, TPreserve>,
             GroupedShape<TShape, TPreserve>
         >,
-        GroupKey<PluckValue<TValue, TPath>>,
-        ItemKeyedShape<GroupKey<PluckValue<TValue, TPath>>>
+        GroupKey<ItemPathValue<TValue, TPath>>,
+        ItemKeyedShape<GroupKey<ItemPathValue<TValue, TPath>>>
     >;
     groupBy<TPreserve extends boolean = false>(
         groupByValue: readonly (
@@ -2342,8 +2342,8 @@ export class Collection<
         keyByValue: TPath,
     ): Collection<
         TValue,
-        MapArrayKey<PluckValue<TValue, TPath>>,
-        ItemKeyedShape<MapArrayKey<PluckValue<TValue, TPath>>>
+        MapArrayKey<ItemPathValue<TValue, TPath>>,
+        ItemKeyedShape<MapArrayKey<ItemPathValue<TValue, TPath>>>
     >;
     keyBy(
         keyByValue:
@@ -2912,7 +2912,7 @@ export class Collection<
     pluck<const TPath extends string | number>(
         value: TPath,
         key?: null | undefined,
-    ): Collection<PluckValue<TValue, TPath>, number, "list">;
+    ): Collection<ItemPathValue<TValue, TPath>, number, "list">;
     pluck<
         const TPath extends string | number,
         const TKeyPath extends string | number,
@@ -2920,15 +2920,15 @@ export class Collection<
         value: TPath,
         key: TKeyPath,
     ): Collection<
-        PluckValue<TValue, TPath>,
-        MapArrayKey<PluckValue<TValue, TKeyPath>>,
-        ItemKeyedShape<MapArrayKey<PluckValue<TValue, TKeyPath>>>
+        ItemPathValue<TValue, TPath>,
+        MapArrayKey<ItemPathValue<TValue, TKeyPath>>,
+        ItemKeyedShape<MapArrayKey<ItemPathValue<TValue, TKeyPath>>>
     >;
     pluck<const TPath extends string | number, TNewKey>(
         value: TPath,
         key: (item: TValue) => TNewKey,
     ): Collection<
-        PluckValue<TValue, TPath>,
+        ItemPathValue<TValue, TPath>,
         MapArrayKey<TNewKey>,
         ItemKeyedShape<MapArrayKey<TNewKey>>
     >;
@@ -2941,8 +2941,8 @@ export class Collection<
         key: TKeyPath,
     ): Collection<
         TPluckValue,
-        MapArrayKey<PluckValue<TValue, TKeyPath>>,
-        ItemKeyedShape<MapArrayKey<PluckValue<TValue, TKeyPath>>>
+        MapArrayKey<ItemPathValue<TValue, TKeyPath>>,
+        ItemKeyedShape<MapArrayKey<ItemPathValue<TValue, TKeyPath>>>
     >;
     pluck<TPluckValue, TNewKey>(
         value: (item: TValue) => TPluckValue,
@@ -5440,8 +5440,8 @@ export class Collection<
         countByValue: TPath,
     ): Collection<
         number,
-        MapArrayKey<PluckValue<TValue, TPath>>,
-        ItemKeyedShape<MapArrayKey<PluckValue<TValue, TPath>>>
+        MapArrayKey<ItemPathValue<TValue, TPath>>,
+        ItemKeyedShape<MapArrayKey<ItemPathValue<TValue, TPath>>>
     >;
     countBy<TCountKey>(
         countByValue:
@@ -6137,11 +6137,11 @@ export class Collection<
     // walks every member of the items, which overflows for a union of collections.
     value<TPath extends string>(
         key: TPath,
-    ): NoInfer<PluckValue<TValue, TPath>> | null;
+    ): NoInfer<ItemPathValue<TValue, TPath>> | null;
     value<TPath extends string, TValueDefault>(
         key: TPath,
         defaultValue: TValueDefault | (() => TValueDefault),
-    ): NoInfer<PluckValue<TValue, TPath>> | TValueDefault;
+    ): NoInfer<ItemPathValue<TValue, TPath>> | TValueDefault;
     value(key: null | undefined, defaultValue?: unknown): null;
     value(key: PathKey, defaultValue?: unknown): unknown;
     value(key: PathKey, defaultValue: unknown = null): unknown {
@@ -6355,13 +6355,13 @@ export class Collection<
     ): NonNullable<TMinResult> | null;
     min<TPath extends string | number>(
         key: TPath,
-    ): PluckValue<TValue, TPath> | null;
+    ): ItemPathValue<TValue, TPath> | null;
     min<TMinResult>(
         callback: ((value: TValue) => TMinResult) | null | undefined,
     ): NonNullable<TValue | TMinResult> | null;
     min<TPath extends string | number>(
         key: TPath | null | undefined,
-    ): NonNullable<TValue> | PluckValue<TValue, TPath> | null;
+    ): NonNullable<TValue> | ItemPathValue<TValue, TPath> | null;
     min(callback?: ((value: TValue) => unknown) | PathKey): unknown;
     min(callback: ((value: TValue) => unknown) | PathKey = null): unknown {
         const callbackValue = this.valueRetriever(callback);
@@ -6393,13 +6393,13 @@ export class Collection<
     ): NonNullable<TMaxResult> | null;
     max<TPath extends string | number>(
         key: TPath,
-    ): PluckValue<TValue, TPath> | null;
+    ): ItemPathValue<TValue, TPath> | null;
     max<TMaxResult>(
         callback: ((value: TValue) => TMaxResult) | null | undefined,
     ): NonNullable<TValue | TMaxResult> | null;
     max<TPath extends string | number>(
         key: TPath | null | undefined,
-    ): NonNullable<TValue> | PluckValue<TValue, TPath> | null;
+    ): NonNullable<TValue> | ItemPathValue<TValue, TPath> | null;
     max(callback?: ((value: TValue) => unknown) | PathKey): unknown;
     max(callback: ((value: TValue) => unknown) | PathKey = null): unknown {
         const callbackValue = this.valueRetriever(callback);

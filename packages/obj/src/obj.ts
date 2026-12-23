@@ -24,6 +24,7 @@ import type {
     FlattenReach,
     FlipObject,
     IsBareObject,
+    ItemPathValue,
     MapArrayKey,
     MapData,
     MapEntryKey,
@@ -42,7 +43,6 @@ import type {
     OmitObjectPaths,
     PathKey,
     PathKeys,
-    PluckValue,
     PrefixKeys,
     ReindexedObject,
     RenumberedObject,
@@ -274,10 +274,10 @@ type KeyByResult<V, K> = [Extract<K, symbol>] extends [never]
             [S in Extract<K, symbol>]?: V;
         };
 // A path typed `string` may reach any value, or none (null): any string or number, or a symbol it can reach.
-// PluckValue types no list path, so one is keyed by any string or number too.
+// ItemPathValue types no list path, so one is keyed by any string or number too.
 type KeyByPath<V, P> = string extends P
     ? string | number | Extract<ObjectPathValue<V>, symbol>
-    : PluckValue<V, P>;
+    : ItemPathValue<V, P>;
 // prepend casts its key as PHP casts an array key: a float truncates toward zero, so 1.5 replaces key 1.
 // A float between -1 and 0 truncates to "-0", which names no literal type, so it stays on the wide-number row.
 type PrependKey<K extends string | number> = K extends number
@@ -3247,12 +3247,12 @@ export function pluck<TValue, TKey, const P extends string>(
     data: ReadonlyMap<TKey, TValue>,
     value: P,
     key: PluckKey<TValue>,
-): Record<string | number, PluckValue<TValue, P>>;
+): Record<string | number, ItemPathValue<TValue, P>>;
 export function pluck<TValue, TKey, const P extends string>(
     data: ReadonlyMap<TKey, TValue>,
     value: P,
     key?: null | undefined,
-): PluckValue<TValue, P>[];
+): ItemPathValue<TValue, P>[];
 export function pluck<TValue, TKey, R>(
     data: ReadonlyMap<TKey, TValue>,
     value: (item: TValue) => R,
@@ -3287,7 +3287,9 @@ export function pluck<TValue, TKey, const P extends string>(
     data: ReadonlyMap<TKey, TValue>,
     value: P,
     key: PluckKey<TValue> | null | undefined,
-): Record<string | number, PluckValue<TValue, P>> | PluckValue<TValue, P>[];
+):
+    | Record<string | number, ItemPathValue<TValue, P>>
+    | ItemPathValue<TValue, P>[];
 export function pluck<TValue, TKey, R>(
     data: ReadonlyMap<TKey, TValue>,
     value: (item: TValue) => R,
@@ -3302,12 +3304,12 @@ export function pluck<TMap, const P extends string>(
     data: MapData<TMap>,
     value: P,
     key: PluckKey<MapEntryValue<TMap>>,
-): Record<string | number, PluckValue<MapEntryValue<TMap>, P>>;
+): Record<string | number, ItemPathValue<MapEntryValue<TMap>, P>>;
 export function pluck<TMap, const P extends string>(
     data: MapData<TMap>,
     value: P,
     key?: null | undefined,
-): PluckValue<MapEntryValue<TMap>, P>[];
+): ItemPathValue<MapEntryValue<TMap>, P>[];
 export function pluck<TMap, R>(
     data: MapData<TMap>,
     value: (item: MapEntryValue<TMap>) => R,
@@ -3344,8 +3346,8 @@ export function pluck<TMap, const P extends string>(
     value: P,
     key: PluckKey<MapEntryValue<TMap>> | null | undefined,
 ):
-    | Record<string | number, PluckValue<MapEntryValue<TMap>, P>>
-    | PluckValue<MapEntryValue<TMap>, P>[];
+    | Record<string | number, ItemPathValue<MapEntryValue<TMap>, P>>
+    | ItemPathValue<MapEntryValue<TMap>, P>[];
 export function pluck<TMap, R>(
     data: MapData<TMap>,
     value: (item: MapEntryValue<TMap>) => R,
@@ -3401,12 +3403,12 @@ export function pluck<T extends object, const P extends string>(
     data: T,
     value: P,
     key: PluckKey<BareObjectValue<T>>,
-): Record<string | number, PluckValue<BareObjectValue<T>, P>>;
+): Record<string | number, ItemPathValue<BareObjectValue<T>, P>>;
 export function pluck<T extends object, const P extends string>(
     data: T,
     value: P,
     key?: null | undefined,
-): PluckValue<BareObjectValue<T>, P>[];
+): ItemPathValue<BareObjectValue<T>, P>[];
 export function pluck<T extends object, R>(
     data: T,
     value: (item: BareObjectValue<T>) => R,
@@ -3444,8 +3446,8 @@ export function pluck<T extends object, const P extends string>(
     value: P,
     key: PluckKey<BareObjectValue<T>> | null | undefined,
 ):
-    | Record<string | number, PluckValue<BareObjectValue<T>, P>>
-    | PluckValue<BareObjectValue<T>, P>[];
+    | Record<string | number, ItemPathValue<BareObjectValue<T>, P>>
+    | ItemPathValue<BareObjectValue<T>, P>[];
 export function pluck<T extends object, R>(
     data: T,
     value: (item: BareObjectValue<T>) => R,

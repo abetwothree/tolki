@@ -332,21 +332,73 @@ type CollapsedPluck<T> = unknown extends T
  * drops every result that is not a list, a `null` included.
  *
  * @example
+ * ItemPathValue<{ name: string }, "name">                    // string
+ * ItemPathValue<{ user: { name: string } }, "user.name">     // string
+ * ItemPathValue<{ users: { first: string }[] }, "users.*.first"> // string[]
+ * ItemPathValue<{ a: { b: { c: string }[] }[] }, "a.*.b.*.c"> // string[]
+ * ItemPathValue<{ name: string }, string>                    // unknown
+ * ItemPathValue<{ name?: string }, "name">                   // string | null
+ * ItemPathValue<{ user?: { name: string } }, "user.name">    // string | null
+ */
+export type ItemPathValue<TItem, TPath> =
+    TPath extends `${infer Head}.${infer Rest}`
+        ? Head extends "*"
+            ? TItem extends readonly (infer TElement)[]
+                ? HasWildcard<Rest> extends true
+                    ? CollapsedPluck<ItemPathValue<TElement, Rest>>
+                    : ItemPathValue<TElement, Rest>[]
+                : unknown
+            : Head extends keyof TItem
+              ? null extends TItem[Head]
+                  ? ItemPathValue<NonNullable<TItem[Head]>, Rest> | null
+                  : undefined extends TItem[Head]
+                    ? ItemPathValue<NonNullable<TItem[Head]>, Rest> | null
+                    : ItemPathValue<TItem[Head], Rest>
+              : unknown
+        : TPath extends "*"
+          ? TItem extends readonly (infer TElement)[]
+              ? TElement[]
+              : unknown
+          : TPath extends keyof TItem
+            ? TItem[TPath] extends infer TResolved
+                ? TResolved extends undefined
+                    ? null
+                    : TResolved
+                : never
+            : unknown;
+
+/**
+ * Resolves the value type produced by plucking `TPath` out of each element of
+ * an array. A `*` segment produces an array of the values found at that level.
+ * Non-literal paths resolve to `unknown`.
+ *
+ * The terminal (non-wildcard) arm maps `undefined` to `null`: at runtime,
+ * `resolvePluckPath` (arr.ts) substitutes `null` for any segment that
+ * resolves to `undefined` — including an absent optional property — so an
+ * optional property's type must be `T | null`, never `T | undefined`, to
+ * match what `pluck` actually returns.
+ *
+ * The same mapping applies to intermediate segments: an optional or
+ * nullable intermediate makes the whole resolved type nullable, because
+ * `resolvePluckPath` short-circuits to `null` the moment any segment is
+ * null or undefined.
+ *
+ * @example
  * PluckValue<{ name: string }, "name">                    // string
  * PluckValue<{ user: { name: string } }, "user.name">     // string
  * PluckValue<{ users: { first: string }[] }, "users.*.first"> // string[]
- * PluckValue<{ a: { b: { c: string }[] }[] }, "a.*.b.*.c"> // string[]
  * PluckValue<{ name: string }, string>                    // unknown
  * PluckValue<{ name?: string }, "name">                   // string | null
  * PluckValue<{ user?: { name: string } }, "user.name">    // string | null
+ *
+ * @deprecated Use {@link ItemPathValue}, which collapses the values of a second `*`. This type keeps nesting them,
+ * because released packages import it, and their code nests them too.
  */
 export type PluckValue<TItem, TPath> =
     TPath extends `${infer Head}.${infer Rest}`
         ? Head extends "*"
             ? TItem extends readonly (infer TElement)[]
-                ? HasWildcard<Rest> extends true
-                    ? CollapsedPluck<PluckValue<TElement, Rest>>
-                    : PluckValue<TElement, Rest>[]
+                ? PluckValue<TElement, Rest>[]
                 : unknown
             : Head extends keyof TItem
               ? null extends TItem[Head]
