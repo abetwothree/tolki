@@ -2479,6 +2479,7 @@ export function select<TValue extends object>(
  * @param key - Optional key path to use as keys in result, or callback function.
  * @returns A new array of plucked values, or a record keyed by the
  *   resolved `key` values when a key is given.
+ * @throws TypeError when an item's key is an array, or another object or a function without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example

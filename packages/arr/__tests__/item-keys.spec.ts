@@ -126,6 +126,27 @@ describe("sort", () => {
         // JS-only: no row to read, so the path is never walked.
         expect(Arr.sort([], "a.*")).toStrictEqual([]);
     });
+
+    it("orders an undefined item as null", () => {
+        // JS-only: PHP has no undefined, so it sorts as null does, as in obj and Collection.
+        expect(Arr.sort([2, undefined, 1, null])).toStrictEqual([
+            undefined,
+            null,
+            1,
+            2,
+        ]);
+        expect(Arr.sort([{ a: 1 }, undefined], "a")).toStrictEqual([
+            undefined,
+            { a: 1 },
+        ]);
+    });
+
+    it("hands a callback each item's index", () => {
+        // docs/php-parity/Arr/sort.json, "callback-key sort": the callback gets each item's key, an index here.
+        expect(
+            Arr.sort(["a", "b", "c"], (_value, index) => -index),
+        ).toStrictEqual(["c", "b", "a"]);
+    });
 });
 
 describe("sortDesc", () => {
@@ -139,11 +160,11 @@ describe("sortDesc", () => {
         },
     );
 
-    // docs/php-parity/Arr/item-keys.json, "sort-list-desc-wildcard" and its siblings
+    // docs/php-parity/Arr/item-keys.json, "sort-list-desc-wildcard" and its siblings record "desc".
+    // docs/php-parity/Arr/sortDesc.json, "sortDesc overrides an explicit "asc" direction"
     it.each(kinds)(
         "reads $slug rows through a sort list",
         ({ rows, key, sortedDesc }) => {
-            // Collection.php::sortByDesc forces each descriptor of a list descending.
             for (const direction of ["asc", "desc"]) {
                 expect(
                     apply(Arr.sortDesc, rows, [[key, direction]]),
@@ -155,6 +176,16 @@ describe("sortDesc", () => {
     it("reads an empty key instead of sorting whole items", () => {
         // docs/php-parity/Arr/item-keys.json, "sortDesc-scalars-empty-key"
         expect(Arr.sortDesc(scalars, "")).toStrictEqual(scalars);
+    });
+
+    it("orders an undefined item as null", () => {
+        // JS-only: PHP has no undefined, so it sorts as null does, as in obj and Collection.
+        expect(Arr.sortDesc([2, undefined, 1, null])).toStrictEqual([
+            2,
+            1,
+            undefined,
+            null,
+        ]);
     });
 });
 

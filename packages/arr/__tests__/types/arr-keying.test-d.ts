@@ -104,6 +104,14 @@ describe("arr keying type tests", () => {
             // @ts-expect-error - a map of segments is not a key path.
             Arr.keyBy(rows, { user: "id" });
         });
+
+        it("keys an untyped or nullish array by an array path", () => {
+            const maybeRows = untypedRows as unknown[] | null | undefined;
+
+            expectTypeOf(Arr.keyBy(maybeRows, ["user", "id"])).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+        });
     });
 
     describe("prependKeysWith", () => {
