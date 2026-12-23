@@ -1408,7 +1408,7 @@ describe("Collection", () => {
 
             expect(kept.all()).toEqual({ all, b: 2 });
             expect(kept.keys().all()).toEqual(["all", "b"]);
-            // JS-only: PHP's all() always answers an array; any other answer is skipped, as collapse() skips it
+            // JS-only: PHP's all() always answers an array; any answer but an array, a plain object or a Map is skipped
             expect(
                 collect([{ a: 1 }, lazyLike(7)])
                     .collapseWithKeys()

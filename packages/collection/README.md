@@ -3087,7 +3087,7 @@ It returns a new collection. The same operation on plain arrays and objects is i
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "reverse-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3468,7 +3468,7 @@ It returns a new collection and leaves the original as it was. To use your own o
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3498,7 +3498,7 @@ A key may be a [dot-notation](https://tolki.abe.dev/arrays-objects/dot-notation.
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortBy-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3562,7 +3562,7 @@ It takes the same first argument as [sortBy](#sortby) and sorts in the opposite 
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortByDesc-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3593,7 +3593,7 @@ It is the opposite of [sort](#sort). Unlike `sort`, it takes no callback. To use
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortDesc-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3615,7 +3615,7 @@ Pass `true` to sort in descending order. See [sortKeysDesc](#sortkeysdesc) and [
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortKeys-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3651,7 +3651,7 @@ It has the same signature as [sortKeys](#sortkeys) and sorts in the opposite ord
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3673,7 +3673,7 @@ The callback takes two keys and returns a number below, equal to or above zero.
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-integer-keys" -->
 
-A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` lose the new order, because JavaScript lists such keys from low to high: call `.values()` first. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. With integer keys, `all()` and `toArray()` list the items from the lowest key to the highest, whatever the new order: call `.values()` first to keep it. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
