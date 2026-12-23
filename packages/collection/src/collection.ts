@@ -2900,7 +2900,8 @@ export class Collection<
      * @param key - The key path or callback giving each value's key, or null to list the values
      * @returns A new collection with plucked values: a list without a key, else keyed by each item's key
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
-     * @throws TypeError when an item's key is an array, a function or another object without its own `toString`
+     * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own
+     * `toString`
      *
      * @example
      *
@@ -6117,9 +6118,11 @@ export class Collection<
     /**
      * Get a single key's value from the first matching item in the collection.
      *
-     * @param key - The key or dot path to read in each item; a null one answers null, whatever the default
-     * @param defaultValue - The default value to return if no item holds the key, or a closure that returns it
-     * @returns The value at the key in the first item that holds it, or the default value if none does
+     * @param key - The key or dot path to read in each item; a null one or an empty array answers null, not the default
+     * @param defaultValue - The default, or a closure that returns it, for when no item holds the key, or the first
+     * that does has undefined there or is a class instance whose field is null
+     * @returns The value at the key in the first item that holds it, or the default
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -6149,8 +6152,8 @@ export class Collection<
 
         const item = this.first((target) => itemHasPath(target, key));
 
-        // Without a match this reads null, as Laravel does, so a leading {first} or {last} throws. data_has() also accepts
-        // some keys data_get() reads as missing, such as a property that holds null.
+        // Without a match this reads null, as Laravel does, so a leading {first} or {last} throws.
+        // data_has() also accepts some keys data_get() reads as missing, such as a property that holds null.
         const missing = Symbol("missing");
         const found = readItemPath(item, key, missing);
 

@@ -474,7 +474,7 @@ function copyAlongPath(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new array with the value added if the key didn't exist.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -2491,7 +2491,7 @@ export function select<TValue extends object>(
  * @param key - Optional key path to use as keys in result, or callback function.
  * @returns A new array of plucked values, or a record keyed by the
  *   resolved `key` values when a key is given.
- * @throws TypeError when an item's key is an array, or another object or a function without its own `toString`.
+ * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -3307,7 +3307,7 @@ export function shift<TValue>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new array with the item set, or the value itself when key is null/undefined.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  * set(['a', 'b', 'c'], 1, 'x'); -> ['a', 'x', 'c']
@@ -3386,7 +3386,7 @@ export function set(
  * @param key - The key or dot-notated path of the array to push into. If null, push into root.
  * @param values - The values to push.
  * @returns The array with the values pushed into the array, object or Map at the key.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  */
 // Overload: typed array → element type preserved (including unions)

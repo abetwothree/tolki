@@ -744,7 +744,7 @@ export function setImmutable<TValue>(
  * @param key - The path where to push values (number, string, null, or undefined).
  * @param values - The values to push.
  * @returns The modified array with values pushed at the specified path.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, a plain object or a Map.
  *
  * @example
@@ -1567,7 +1567,7 @@ function isWritableContainer(value: unknown): boolean {
  *
  * @sideEffects asserts
  * @param key - The key about to be written.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -1592,7 +1592,7 @@ export function rejectIllegalKey(key: unknown): void {
  * @param key - The path where to set the value.
  * @param value - The value to set.
  * @returns The modified original array.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -1763,7 +1763,7 @@ export function setMixed<TValue>(
  * @param key - The path where to push (supports mixed array/object paths).
  * @param values - The values to push.
  * @returns The modified array.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -1880,7 +1880,7 @@ export function pushMixed<TValue>(
  * @param key - The path where to set the value.
  * @param value - The value to set.
  * @returns A new array with the value set.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -2092,7 +2092,7 @@ export function getObjectValue<
  * @param key - The key or dot-notated path.
  * @param value - The value to set.
  * @returns A new object with the value set.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function setObjectValue<TValue, TKey extends PropertyKey = PropertyKey>(

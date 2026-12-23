@@ -538,7 +538,7 @@ export function objectifiable(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new object with the value added if the key didn't exist.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -3235,7 +3235,7 @@ export function select<TValue extends Record<PropertyKey, unknown>>(
  *   `*` wildcard path), a callback, or `null`/`undefined` to keep each whole item.
  * @param key - Optional key path (string, array of segments, or callback) to use as keys in the result.
  * @returns A new array with plucked values or object with key-value pairs.
- * @throws TypeError when an item's key is an array, or another object or a function without its own `toString`.
+ * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -4585,8 +4585,8 @@ export function shift<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new object with the item set or the original object if the path is invalid.
- * @throws TypeError when the data is a plain object or a Map and the key is an array, a function or an
- * object without its own `toString`.
+ * @throws TypeError when the data is a plain object or a Map and the key is an array, a function, a `Date` or
+ * another object without its own `toString`.
  *
  * @example
  * set({ name: 'John', age: 30 }, 'age', 31); -> { name: 'John', age: 31 }
@@ -4647,7 +4647,7 @@ export function set<TValue, TKey extends PropertyKey = PropertyKey>(
  * to the object itself under the next integer key, mirroring Arr::push.
  * @param values - The values to push.
  * @returns A new object with the values pushed in.
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  *
  * @example

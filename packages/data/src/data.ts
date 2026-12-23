@@ -330,7 +330,7 @@ interface DataAdd {
  * @param key - The key to add at
  * @param value - The value to add
  * @returns New data with the element added, matching the delegate's own result
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -486,6 +486,7 @@ function dataChunkWhileImpl(
  * @param data - The data to chunk
  * @param key - A path into each item, or a callback receiving the value and its key
  * @returns Chunked data
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -2094,8 +2095,8 @@ function dataShiftImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to set
  * @param value - The value to set
  * @returns Data with the value set, matching the delegate's own result
- * @throws TypeError when the key is an array, a function or an object without its own `toString`, unless the data
- * is a non-iterable class instance, such as a Date, which gives `{}`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`, unless
+ * the data is a non-iterable class instance, such as a Date, which gives `{}`.
  *
  * @example
  *
@@ -2127,7 +2128,7 @@ function dataSetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to push to (for objects)
  * @param values - The values to push
  * @returns Data with pushed values, matching the delegate's own result
- * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -2344,6 +2345,7 @@ function dataSoleImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to sort
  * @param callback - The value extractor callback or key to sort by
  * @returns Sorted data, matching the delegate's own result
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -2372,6 +2374,7 @@ function dataSortImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to sort
  * @param callback - The comparison callback or key to sort by
  * @returns Sorted data in descending order, matching the delegate's own result
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3114,6 +3117,7 @@ function dataLastImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to search
  * @param value - The value to search for or callback function
  * @returns True if the value exists, false otherwise
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3140,10 +3144,11 @@ function dataContainsImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * walks the array, and the keys PHP stores as one (`1` and `"1"`) hold only the last value.
  *
  * @param data - The data to search
- * @param key - The value to search for, a callback, or the dot path to compare when `value` is given; the path takes
- * no `*` wildcard, where PHP's `data_get` reads one
+ * @param key - The value to search for, a callback, or the dot path to compare when `value` is given; the path
+ * reads `*`, `{first}` and `{last}`, as PHP's `data_get` does
  * @param value - The value the path must strictly equal
  * @returns True if a match is found, false otherwise
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3390,6 +3395,7 @@ function dataDiffKeysUsingImpl(
  * @param value - The key path to pluck
  * @param key - Optional key path to use as keys in result
  * @returns Plucked values maintaining appropriate structure
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
