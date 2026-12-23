@@ -395,7 +395,7 @@ function storedEntries(
     const stored: unknown = target.orderedEntries();
 
     // A Collection gives undefined when its items hold the order, and a class of another kind may give anything.
-    if (!isArray(stored)) {
+    if (!isArray(stored) || !stored.every((entry) => isArray(entry))) {
         return null;
     }
 

@@ -38,6 +38,13 @@ class OtherAnswerTarget extends ItemsTarget {
     }
 }
 
+/** A class of another kind, which uses the name orderedEntries() for data of its own. */
+class RecordsTarget extends ItemsTarget {
+    orderedEntries(): unknown[] {
+        return [{ id: 1 }];
+    }
+}
+
 describe("enumerableItems", () => {
     it("gives a collection's items in stored order", () => {
         // JS-only: a plain object lists integer keys ascending, so the order comes back in a Map.
@@ -61,6 +68,10 @@ describe("enumerableItems", () => {
         [
             "a collection whose orderedEntries() gives no list",
             new OtherAnswerTarget({ 2: "c" }),
+        ],
+        [
+            "a collection whose orderedEntries() lists no pairs",
+            new RecordsTarget({ 2: "c" }),
         ],
         [
             "a string-keyed collection that keeps its order",

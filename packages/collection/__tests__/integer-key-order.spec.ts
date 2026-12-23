@@ -446,6 +446,25 @@ describe("constructor", () => {
         expect(collect(copy.collect([item])).first()).toBe(item);
     });
 
+    it("reads a class of another kind that lists orderedEntries() through its toArray()", () => {
+        class Account {
+            all() {
+                return { id: 1, password: "p" };
+            }
+
+            toArray() {
+                return { id: 1 };
+            }
+
+            orderedEntries() {
+                return [{ id: 1 }];
+            }
+        }
+
+        // JS-only: Laravel knows an Enumerable by its interface, where a class here may share one of its method names.
+        expect(collect(new Account()).all()).toStrictEqual({ id: 1 });
+    });
+
     it("reads a JsonSerializable in the order jsonSerialize() lists the keys", () => {
         const operand = new Serializable(outOfOrder().jsonSerialize());
 

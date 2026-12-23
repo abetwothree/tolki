@@ -8028,7 +8028,8 @@ export class Collection<
      *
      * @returns The ordered entries, or undefined when the items hold the order themselves
      */
-    // @tolki/path calls this by name to read a collection's stored order, so a rename must change it there too.
+    // @tolki/path calls this by name to read a collection's stored order, and readInOrder() knows another copy's
+    // Collection by this name and entriesInOrder(), so a rename must change it in both places too.
     protected orderedEntries(): Array<[TKey, TValue]> | undefined {
         if (!this.keyOrder) {
             return undefined;
@@ -9301,8 +9302,12 @@ function readInOrder(items: unknown): unknown {
         return items;
     }
 
-    // The Collection class of another copy of the package fails instanceof.
-    if ("orderedEntries" in items && isEnumerable(items)) {
+    // Another copy's Collection fails instanceof. Both names are asked for, as a class of another kind may use one.
+    if (
+        "orderedEntries" in items &&
+        "entriesInOrder" in items &&
+        isEnumerable(items)
+    ) {
         return enumerableItems(items);
     }
 
