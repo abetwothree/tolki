@@ -13,6 +13,7 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - **Breaking:** `add()`, `set()` and `push()` throw a `TypeError` for an array, a `Date`, or another object that keeps the default `toString()`, as the key. An array of one key, such as `["a.b"]`, used to work, and any other such key stored the value under its text, such as `"a,b"`. Write the path as text, such as `"a.b"`.
 - **Breaking:** `exists()` is `false` for a function, an array or an object as the key, instead of matching a key that is spelled like it. Pass the key as text.
 - A key can go through a collection or an object that answers like one, such as `contains(orders, "items.total", 5)` where `items` is a collection.
+- A path such as `"orders.7.total"` finds item `7` of a nested collection even when that collection is your own subclass and its `all()` leaves the item out, as in Laravel.
 - `keyBy()` accepts a list of keys, such as `keyBy(orders, ["customer", "id"])`.
 - TypeScript accepts a `keyBy()` callback that returns an enum case or an object that defines `toString()`.
 - `"\\*"` reads a key that is spelled `*`.

@@ -16,5 +16,6 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - `dataKeyBy()` accepts a list of keys, such as `dataKeyBy(orders, ["customer", "id"])`.
 - TypeScript accepts a `dataKeyBy()` callback that returns a boolean, an enum case, or an object that defines `toString()`.
 - A key can go through a collection or an object that answers like one, such as `dataContains(orders, "items.total", 5)` where `items` is a collection.
+- A path such as `"orders.7.total"` finds item `7` of a nested collection even when that collection is your own subclass and its `all()` leaves the item out, as in Laravel.
 - `"\\*"` reads a key that is spelled `*`.
 - A `*` over a keyed collection gives its items in the order they were stored, not sorted by a numeric key.
