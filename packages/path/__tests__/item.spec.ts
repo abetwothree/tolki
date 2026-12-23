@@ -269,7 +269,18 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader(path)(item)).toBe(value);
             });
 
-            // JS-only: PHP has none of these types; a Map and a null-prototype object stand for arrays.
+            it("expands nothing from an instance of a class that extends null", () => {
+                // JS-only: PHP has no class without the base object.
+                class Bare extends null {
+                    constructor() {
+                        return Object.create(new.target.prototype) as Bare;
+                    }
+                }
+                const item: unknown = Object.assign(new Bare(), { a: 1 });
+
+                expect(Path.itemPathReader("*")(item)).toBeNull();
+            });
+
             it("expands a plain object of another realm", () => {
                 // JS-only: PHP has one kind of array, where each JavaScript realm has its own Object.prototype.
                 const item: unknown = vm.runInNewContext(
@@ -299,6 +310,7 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader("*")(item)).toBeNull();
             });
 
+            // JS-only: PHP has none of these types; a Map and a null-prototype object stand for arrays.
             it("expands what JavaScript iterates", () => {
                 const read = Path.itemPathReader("*");
 

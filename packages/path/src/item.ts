@@ -345,14 +345,23 @@ function storedEntries(
  * Determine whether a value is a plain object, one made in another realm too.
  *
  * @param value - The value to test
- * @returns True when the prototype is null or an `Object.prototype`, whose own prototype is null
+ * @returns True when the prototype is null or the `Object.prototype` of any realm
  */
 function isDataObject(value: unknown): value is object {
-    // A vm context or an iframe has its own Object.prototype, which isPlainObject() does not match.
+    if (isPlainObject(value)) {
+        return true;
+    }
+
+    if (!isObject(value)) {
+        return false;
+    }
+
+    // Another realm's Object.prototype owns isPrototypeOf; the prototype of a class that extends null does not.
+    const prototype = Object.getPrototypeOf(value) as object;
+
     return (
-        isPlainObject(value) ||
-        (isObject(value) &&
-            isNull(Object.getPrototypeOf(Object.getPrototypeOf(value))))
+        isNull(Object.getPrototypeOf(prototype)) &&
+        Object.hasOwn(prototype, "isPrototypeOf")
     );
 }
 
