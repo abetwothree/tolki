@@ -154,5 +154,9 @@ probe('where-number-object', '$rows = [[\'v\' => 1], [\'v\' => (object) [\'n\' =
 });
 probe('where-overriding-valueRetriever', '(new Gh196UpperCasingCollection([[\'a\' => \'x\'], [\'a\' => \'X\']]))->where(\'a\', \'x\')->all()', fn () => (new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->where('a', 'x')->all());
 probe('handleError-notice', '(new HandleExceptions)->handleError(E_NOTICE, \'Object of class X could not be converted to int\')', fn () => (new HandleExceptions)->handleError(E_NOTICE, 'Object of class X could not be converted to int'));
+probe('value-null-property', 'collect([new Gh203Item(null, 1)])->value(\'a\', \'def\')', fn () => collect([new Gh203Item(null, 1)])->value('a', 'def'));
+probe('value-null-item', 'collect([[\'a\' => null]])->value(\'a\', \'def\')', fn () => collect([['a' => null]])->value('a', 'def'));
+probe('value-missing-key', 'collect([[\'b\' => 1]])->value(\'a\', \'def\')', fn () => collect([['b' => 1]])->value('a', 'def'));
+probe('value-first-reads-missing', 'collect([[\'p\' => (object) [\'x\' => null, \'{first}\' => \'spelled\']]])->value(\'p.{first}\', \'def\')', fn () => collect([['p' => (object) ['x' => null, '{first}' => 'spelled']]])->value('p.{first}', 'def'));
 
 emit();

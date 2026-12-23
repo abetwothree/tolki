@@ -106,5 +106,20 @@ probe('get-boolean-path', '$row = [\'\' => \'blank\', 1 => \'one\']; [data_get($
 
     return [data_get($row, false), data_get($row, true)];
 });
+probe('get-first-iterator', 'data_get(new Gh203Items([10, 20]), \'{first}\', \'none\')', fn () => data_get(new Gh203Items([10, 20]), '{first}', 'none'));
+probe('get-last-iterator', 'data_get(new Gh203Items([10, 20]), \'{last}\', \'none\')', fn () => data_get(new Gh203Items([10, 20]), '{last}', 'none'));
+probe('get-first-iterable-access', 'data_get(new Gh203IterableAccess([[\'a\' => 1], [\'a\' => 2]]), \'{first}.a\', \'none\')', fn () => data_get(new Gh203IterableAccess([['a' => 1], ['a' => 2]]), '{first}.a', 'none'));
+probe('get-last-iterable-access', 'data_get(new Gh203IterableAccess([[\'a\' => 1], [\'a\' => 2]]), \'{last}.a\', \'none\')', fn () => data_get(new Gh203IterableAccess([['a' => 1], ['a' => 2]]), '{last}.a', 'none'));
+probe('get-last-unordered-collection', 'data_get(collect([2 => \'c\', 0 => \'a\']), \'{last}\')', fn () => data_get(collect([2 => 'c', 0 => 'a']), '{last}'));
+probe('get-true-segment', '$row = [1 => \'one\', \'true\' => \'text\']; [data_get($row, [true]), data_has($row, [true])]', function () {
+    $row = [1 => 'one', 'true' => 'text'];
+
+    return [data_get($row, [true]), data_has($row, [true])];
+});
+probe('get-false-segment', '$row = [0 => \'zero\', \'false\' => \'text\', \'\' => \'blank\']; [data_get($row, [false]), data_has($row, [false])]', function () {
+    $row = [0 => 'zero', 'false' => 'text', '' => 'blank'];
+
+    return [data_get($row, [false]), data_has($row, [false])];
+});
 
 emit();

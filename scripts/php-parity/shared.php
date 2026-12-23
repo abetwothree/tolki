@@ -869,6 +869,45 @@ class Gh203Items implements IteratorAggregate
     }
 }
 
+/** An iterable ArrayAccess over a list of rows, with a public property that is not one of them. */
+class Gh203IterableAccess implements ArrayAccess, IteratorAggregate
+{
+    public $own = 'own';
+
+    /** Hold the rows to read and iterate. */
+    public function __construct(private array $items) {}
+
+    /** Iterate the rows. */
+    public function getIterator(): Iterator
+    {
+        return new ArrayIterator($this->items);
+    }
+
+    /** Determine whether an offset is held. */
+    public function offsetExists(mixed $offset): bool
+    {
+        return array_key_exists($offset, $this->items);
+    }
+
+    /** Get the row at an offset. */
+    public function offsetGet(mixed $offset): mixed
+    {
+        return $this->items[$offset];
+    }
+
+    /** Store a row at an offset. */
+    public function offsetSet(mixed $offset, mixed $value): void
+    {
+        $this->items[$offset] = $value;
+    }
+
+    /** Remove an offset. */
+    public function offsetUnset(mixed $offset): void
+    {
+        unset($this->items[$offset]);
+    }
+}
+
 /** An Arrayable whose toArray() keys differ from its public property. */
 class Gh203Arrayable implements Arrayable
 {

@@ -554,6 +554,47 @@
                 "blank",
                 "one"
             ]
+        },
+        {
+            "label": "get-first-iterator",
+            "php": "data_get(new Gh203Items([10, 20]), '{first}', 'none')",
+            "value": "none"
+        },
+        {
+            "label": "get-last-iterator",
+            "php": "data_get(new Gh203Items([10, 20]), '{last}', 'none')",
+            "value": "none"
+        },
+        {
+            "label": "get-first-iterable-access",
+            "php": "data_get(new Gh203IterableAccess([['a' => 1], ['a' => 2]]), '{first}.a', 'none')",
+            "value": 1
+        },
+        {
+            "label": "get-last-iterable-access",
+            "php": "data_get(new Gh203IterableAccess([['a' => 1], ['a' => 2]]), '{last}.a', 'none')",
+            "value": 2
+        },
+        {
+            "label": "get-last-unordered-collection",
+            "php": "data_get(collect([2 => 'c', 0 => 'a']), '{last}')",
+            "value": "a"
+        },
+        {
+            "label": "get-true-segment",
+            "php": "$row = [1 => 'one', 'true' => 'text']; [data_get($row, [true]), data_has($row, [true])]",
+            "value": [
+                "one",
+                true
+            ]
+        },
+        {
+            "label": "get-false-segment",
+            "php": "$row = [0 => 'zero', 'false' => 'text', '' => 'blank']; [data_get($row, [false]), data_has($row, [false])]",
+            "value": [
+                "zero",
+                true
+            ]
         }
     ]
 }

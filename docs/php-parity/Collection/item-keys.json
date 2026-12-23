@@ -1791,6 +1791,26 @@
             "php": "(new HandleExceptions)->handleError(E_NOTICE, 'Object of class X could not be converted to int')",
             "threw": "ErrorException",
             "message": "Object of class X could not be converted to int"
+        },
+        {
+            "label": "value-null-property",
+            "php": "collect([new Gh203Item(null, 1)])->value('a', 'def')",
+            "value": "def"
+        },
+        {
+            "label": "value-null-item",
+            "php": "collect([['a' => null]])->value('a', 'def')",
+            "value": null
+        },
+        {
+            "label": "value-missing-key",
+            "php": "collect([['b' => 1]])->value('a', 'def')",
+            "value": "def"
+        },
+        {
+            "label": "value-first-reads-missing",
+            "php": "collect([['p' => (object) ['x' => null, '{first}' => 'spelled']]])->value('p.{first}', 'def')",
+            "value": "def"
         }
     ]
 }
