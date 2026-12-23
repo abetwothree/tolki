@@ -1,0 +1,536 @@
+import { collect, Collection } from "@tolki/collection";
+import { InvalidArgumentException } from "@tolki/utils";
+import { describe, expect, it } from "vitest";
+
+import { type ItemRows, itemRows } from "../../path/__tests__/item-rows.js";
+
+const kinds = itemRows((items) => collect(items));
+
+/** The rows and the key that each `<method>-first` probe reads. */
+const { rows: firstRows, key: firstKey } = kinds.find(
+    ({ slug }) => slug === "first",
+) as ItemRows;
+
+/** Call a method with a key or rows the types reject. */
+const call = (target: object, method: string, ...args: unknown[]): unknown =>
+    Reflect.apply(Reflect.get(target, method), target, args);
+
+/** The rows at the given indexes, in that order. */
+const at = (rows: readonly unknown[], indexes: readonly number[]) =>
+    indexes.map((index) => rows[index]);
+
+/** The same rows as a list, and under string keys as an object and as a Map. */
+const backings = (rows: readonly unknown[]) => {
+    const entries = rows.map((row, index) => [`k${index}`, row] as const);
+
+    return [
+        collect([...rows]),
+        collect(Object.fromEntries(entries)),
+        collect(new Map(entries)),
+    ] as const;
+};
+
+/** The items of a returned collection. */
+const itemsOf = (result: unknown): object =>
+    (result as Collection<unknown>).all();
+
+/** The values of a returned collection, in order; a list renumbers its keys, so the keys differ by backing. */
+const held = (result: unknown): unknown[] => Object.values(itemsOf(result));
+
+const arrayKeyError = new TypeError(
+    "Cannot access offset of type array on array",
+);
+
+describe("contains", () => {
+    // docs/php-parity/Collection/item-keys.json, "contains-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, needle, found }) => {
+        for (const items of backings(rows)) {
+            expect(call(items, "contains", key, needle)).toBe(found);
+        }
+    });
+});
+
+describe("containsStrict", () => {
+    // docs/php-parity/Collection/item-keys.json, "containsStrict-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, needle, found }) => {
+        for (const items of backings(rows)) {
+            expect(call(items, "containsStrict", key, needle)).toBe(found);
+        }
+    });
+});
+
+describe("chunkBy", () => {
+    // docs/php-parity/Collection/item-keys.json, "chunkBy-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, chunks }) => {
+        for (const items of backings(rows)) {
+            const result = held(call(items, "chunkBy", key));
+
+            expect(result.map((chunk) => held(chunk).length)).toStrictEqual(
+                chunks,
+            );
+        }
+    });
+});
+
+describe("where", () => {
+    // docs/php-parity/Collection/item-keys.json, "where-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, needle, found }) => {
+        for (const items of backings(rows)) {
+            expect(held(call(items, "where", key, needle))).toStrictEqual(
+                found ? at(rows, [1, 2]) : [],
+            );
+        }
+    });
+
+    it("throws for the first key of a scalar", () => {
+        // docs/php-parity/Helpers/item-keys.json, "get-first-string"
+        for (const items of backings([{ v: "abc" }])) {
+            expect(() => call(items, "where", "v.{first}", 1)).toThrow(
+                new InvalidArgumentException(
+                    "Items cannot be represented by a scalar value.",
+                ),
+            );
+        }
+    });
+});
+
+describe("unique", () => {
+    // docs/php-parity/Collection/item-keys.json, "unique-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, found }) => {
+        for (const items of backings(rows)) {
+            expect(held(call(items, "unique", key))).toStrictEqual(
+                at(rows, found ? [0, 1, 3] : [0]),
+            );
+        }
+    });
+
+    it("collapses a nested wildcard", () => {
+        // docs/php-parity/Collection/item-keys.json, "unique-nested-wildcard"
+        const rows = [
+            { t: [{ tags: ["a", "b"] }] },
+            { t: [{ tags: ["a"] }, { tags: ["b"] }] },
+            { t: [{ tags: ["c"] }] },
+        ];
+
+        for (const items of backings(rows)) {
+            expect(held(call(items, "unique", "t.*.tags.*"))).toStrictEqual(
+                at(rows, [0, 2]),
+            );
+        }
+    });
+});
+
+describe("keyBy", () => {
+    // docs/php-parity/Collection/item-keys.json, "keyBy-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, keyed }) => {
+        for (const items of backings(rows)) {
+            if (keyed === null) {
+                expect(() => call(items, "keyBy", key)).toThrow(arrayKeyError);
+
+                continue;
+            }
+
+            const expected = Object.fromEntries(
+                Object.entries(keyed).map(([name, index]) => [
+                    name,
+                    rows[index],
+                ]),
+            );
+
+            expect(itemsOf(call(items, "keyBy", key))).toStrictEqual(expected);
+        }
+    });
+});
+
+describe("groupBy", () => {
+    // docs/php-parity/Collection/item-keys.json, "groupBy-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, found }) => {
+        for (const items of backings(rows)) {
+            const groups = call(items, "groupBy", key) as Collection<unknown>;
+
+            expect(groups.keys().all()).toStrictEqual(found ? [3, 1, 2] : [""]);
+        }
+    });
+
+    it("files a row under each value of a wildcard", () => {
+        // docs/php-parity/Collection/item-keys.json, "groupBy-wildcard-tags"
+        const rows = [
+            { t: ["a", "b"], id: 0 },
+            { t: ["b"], id: 1 },
+            { t: [], id: 2 },
+        ];
+
+        for (const items of backings(rows)) {
+            const groups = Object.entries(
+                itemsOf(call(items, "groupBy", "t.*")),
+            );
+
+            expect(
+                groups.map(([tag, group]) => [tag, held(group)]),
+            ).toStrictEqual([
+                ["a", at(rows, [0])],
+                ["b", at(rows, [0, 1])],
+            ]);
+        }
+    });
+});
+
+describe("pluck", () => {
+    // docs/php-parity/Collection/item-keys.json, "pluck-wildcard" and its siblings
+    it.each(kinds)("reads $slug rows", ({ rows, key, values }) => {
+        for (const items of backings(rows)) {
+            expect(itemsOf(call(items, "pluck", key))).toStrictEqual(values);
+        }
+    });
+
+    it("keys by the first of a key path's values", () => {
+        // docs/php-parity/Arr/item-keys.json, "pluck-first-as-key"
+        const rows = [
+            { items: [{ tags: [{ id: 1 }, { id: 2 }] }], k: ["x", "y"] },
+            { items: [{ tags: [{ id: 3 }] }], k: ["z"] },
+        ];
+
+        for (const items of backings(rows)) {
+            expect(
+                itemsOf(call(items, "pluck", "items.*.tags.*.id", "k.{first}")),
+            ).toStrictEqual({ x: [1, 2], z: [3] });
+        }
+    });
+
+    it("throws for a key path that gives an array", () => {
+        // docs/php-parity/Arr/item-keys.json, "pluck-wildcard-as-key"
+        for (const items of backings([{ a: 1, k: ["x"] }])) {
+            expect(() => call(items, "pluck", "a", "k.*")).toThrow(
+                arrayKeyError,
+            );
+        }
+    });
+});
+
+describe("sortBy", () => {
+    // docs/php-parity/Collection/item-keys.json, "sortBy-wildcard" and its siblings. An array key is a sort list here.
+    it.each(kinds.filter(({ slug }) => slug !== "array-path"))(
+        "reads $slug rows",
+        ({ rows, key, sorted }) => {
+            for (const items of backings(rows)) {
+                expect(held(call(items, "sortBy", key))).toStrictEqual(
+                    at(rows, sorted),
+                );
+            }
+        },
+    );
+
+    // docs/php-parity/Collection/item-keys.json, "sortBy-list-wildcard" and its siblings record "asc";
+    // docs/php-parity/Arr/item-keys.json, "sort-list-desc-wildcard" and its siblings record "desc"
+    it.each(kinds)(
+        "reads $slug rows through a sort list",
+        ({ rows, key, sorted, sortedDesc }) => {
+            for (const items of backings(rows)) {
+                expect(
+                    held(call(items, "sortBy", [[key, "asc"]])),
+                ).toStrictEqual(at(rows, sorted));
+                expect(
+                    held(call(items, "sortBy", [[key, "desc"]])),
+                ).toStrictEqual(at(rows, sortedDesc));
+            }
+        },
+    );
+});
+
+describe("sortByDesc", () => {
+    // docs/php-parity/Collection/item-keys.json, "sortByDesc-wildcard" and its siblings. An array key is a list here.
+    it.each(kinds.filter(({ slug }) => slug !== "array-path"))(
+        "reads $slug rows",
+        ({ rows, key, sortedDesc }) => {
+            for (const items of backings(rows)) {
+                expect(held(call(items, "sortByDesc", key))).toStrictEqual(
+                    at(rows, sortedDesc),
+                );
+            }
+        },
+    );
+});
+
+describe("duplicates", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "duplicates-first"
+        const [list, ...keyed] = backings(firstRows);
+
+        expect(itemsOf(call(list, "duplicates", firstKey))).toStrictEqual({
+            2: 1,
+        });
+
+        for (const items of keyed) {
+            expect(itemsOf(call(items, "duplicates", firstKey))).toStrictEqual({
+                k2: 1,
+            });
+        }
+    });
+});
+
+describe("countBy", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "countBy-first"
+        for (const items of backings(firstRows)) {
+            expect(itemsOf(call(items, "countBy", firstKey))).toStrictEqual({
+                1: 2,
+                2: 1,
+                3: 1,
+            });
+        }
+    });
+});
+
+describe("whereIn", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "whereIn-first"
+        for (const items of backings(firstRows)) {
+            expect(held(call(items, "whereIn", firstKey, [1]))).toStrictEqual(
+                at(firstRows, [1, 2]),
+            );
+        }
+    });
+});
+
+describe("whereNotIn", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "whereNotIn-first"
+        for (const items of backings(firstRows)) {
+            expect(
+                held(call(items, "whereNotIn", firstKey, [1])),
+            ).toStrictEqual(at(firstRows, [0, 3]));
+        }
+    });
+});
+
+describe("whereBetween", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "whereBetween-first"
+        for (const items of backings(firstRows)) {
+            expect(
+                held(call(items, "whereBetween", firstKey, [2, 3])),
+            ).toStrictEqual(at(firstRows, [0, 3]));
+        }
+    });
+});
+
+describe("whereNotBetween", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "whereNotBetween-first"
+        for (const items of backings(firstRows)) {
+            expect(
+                held(call(items, "whereNotBetween", firstKey, [2, 3])),
+            ).toStrictEqual(at(firstRows, [1, 2]));
+        }
+    });
+});
+
+describe("firstWhere", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "firstWhere-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "firstWhere", firstKey, 1)).toBe(firstRows[1]);
+        }
+    });
+});
+
+describe("sum", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "sum-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "sum", firstKey)).toBe(7);
+        }
+    });
+});
+
+describe("max", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "max-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "max", firstKey)).toBe(3);
+        }
+    });
+});
+
+describe("min", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "min-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "min", firstKey)).toBe(1);
+        }
+    });
+});
+
+describe("median", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "median-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "median", firstKey)).toBe(1.5);
+        }
+    });
+});
+
+describe("mode", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "mode-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "mode", firstKey)).toStrictEqual([1]);
+        }
+    });
+});
+
+describe("implode", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "implode-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "implode", firstKey, ",")).toBe("3,1,1,2");
+        }
+    });
+});
+
+describe("partition", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "partition-first"
+        for (const items of backings(firstRows)) {
+            expect(
+                held(call(items, "partition", firstKey, 1)).map(held),
+            ).toStrictEqual([at(firstRows, [1, 2]), at(firstRows, [0, 3])]);
+        }
+    });
+});
+
+describe("every", () => {
+    it("reads the first value of a list in each row", () => {
+        // docs/php-parity/Collection/item-keys.json, "every-first"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "every", firstKey)).toBe(true);
+        }
+
+        // docs/php-parity/Collection/item-keys.json, "every-first-falsy"
+        const rows = [
+            { a: [{ b: 3 }, { b: 1 }], id: 0 },
+            { a: [{ b: 0 }, { b: 1 }], id: 1 },
+        ];
+
+        for (const items of backings(rows)) {
+            expect(call(items, "every", "a.{first}.b")).toBe(false);
+        }
+    });
+});
+
+describe("value", () => {
+    it("finds no item by {first}, which it looks for as a plain name", () => {
+        // docs/php-parity/Collection/item-keys.json, "value-first", "value-first-default"
+        for (const items of backings(firstRows)) {
+            expect(call(items, "value", firstKey)).toBeNull();
+            expect(call(items, "value", firstKey, "none")).toBe("none");
+        }
+    });
+
+    it("finds an item by a key named *, then reads it with data_get()", () => {
+        // docs/php-parity/Collection/item-keys.json, "value-escaped-wildcard", "value-real-wildcard-key"
+        for (const items of backings([{ id: 0 }, { "*": 5 }])) {
+            expect(call(items, "value", "\\*", "none")).toBe("none");
+            expect(call(items, "value", "*", "none")).toStrictEqual([5]);
+        }
+    });
+});
+
+describe("a key path", () => {
+    // JS-only: a count of the splits; a path is split once for each call, however many items are read.
+    it.each<[method: string, args: (path: unknown) => unknown[]]>([
+        ["containsStrict", (path) => [path, "absent"]],
+        ["where", (path) => [path, 1]],
+        ["whereIn", (path) => [path, [1]]],
+        ["whereNotIn", (path) => [path, [1]]],
+        ["whereNotBetween", (path) => [path, [1, 2]]],
+        ["sortBy", (path) => [[[path, "asc"]]]],
+    ])("is split once in %s", (method, args) => {
+        let splits = 0;
+        const path = {
+            toString() {
+                splits++;
+
+                return "a.b";
+            },
+        };
+
+        call(
+            collect([3, 1, 2].map((b) => ({ a: { b } }))),
+            method,
+            ...args(path),
+        );
+
+        expect(splits).toBe(1);
+    });
+
+    // docs/php-parity/Collection/class-values.json, "whereIn-closure-key"
+    // JS-only: PHP throws for a closure these read as a key path; the port finds nothing.
+    it.each<[method: string, value: unknown, kept: unknown]>([
+        ["containsStrict", 1, false],
+        ["whereIn", [1], []],
+        ["whereNotIn", [1], [{ a: 1 }]],
+        ["whereNotBetween", [1, 2], [{ a: 1 }]],
+    ])("is never a callback in %s", (method, value, kept) => {
+        const readA = (row: { a: number }) => row.a;
+        const result = call(collect([{ a: 1 }]), method, readA, value);
+
+        expect(
+            result instanceof Collection ? held(result) : result,
+        ).toStrictEqual(kept);
+    });
+});
+
+describe("a number compared with an object", () => {
+    class Thing {
+        n = 1;
+    }
+
+    const rows = [{ v: 1 }, { v: new Thing() }];
+
+    it("stays unequal in unique", () => {
+        // docs/php-parity/Collection/item-keys.json, "unique-number-and-object", "handleError-notice"
+        // JS-only: PHP finds the two equal, but with a notice that a Laravel app turns into an exception.
+        for (const items of backings(rows)) {
+            expect(held(call(items, "unique", "v"))).toStrictEqual(rows);
+        }
+    });
+
+    it("stays unequal in chunkBy", () => {
+        // docs/php-parity/Collection/item-keys.json, "chunkBy-number-and-object", "handleError-notice"
+        // JS-only: PHP finds the two equal, but with a notice that a Laravel app turns into an exception.
+        for (const items of backings(rows)) {
+            expect(held(call(items, "chunkBy", "v")).map(held)).toStrictEqual([
+                at(rows, [0]),
+                at(rows, [1]),
+            ]);
+        }
+    });
+
+    it("stays unequal in contains", () => {
+        // docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "handleError-notice"
+        // JS-only: PHP finds the two equal, but with a notice that a Laravel app turns into an exception.
+        for (const items of backings([new Thing()])) {
+            expect(call(items, "contains", 1)).toBe(false);
+        }
+    });
+
+    it("stays unequal in whereIn", () => {
+        // docs/php-parity/Collection/item-keys.json, "whereIn-number-object", "handleError-notice"
+        // JS-only: PHP finds the two equal, but with a notice that a Laravel app turns into an exception.
+        for (const items of backings(rows)) {
+            expect(held(call(items, "whereIn", "v", [1]))).toStrictEqual(
+                at(rows, [0]),
+            );
+        }
+    });
+
+    it("stays unequal in where", () => {
+        // docs/php-parity/Collection/item-keys.json, "where-number-object"
+        for (const items of backings(rows)) {
+            expect(held(call(items, "where", "v", 1))).toStrictEqual(
+                at(rows, [0]),
+            );
+        }
+    });
+});

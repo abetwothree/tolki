@@ -57,10 +57,12 @@ import {
 } from "@tolki/data";
 import type { SortDirection } from "@tolki/enum";
 import {
-    explodePluckPath,
-    hasPluckPath,
-    readPluckKey,
-    resolvePluckPath,
+    itemHasPath,
+    itemPathReader,
+    itemReader,
+    readItemKey,
+    readItemPath,
+    sortSpecsComparator,
 } from "@tolki/path";
 import type {
     CaseValue,
@@ -91,7 +93,6 @@ import {
     compareValues,
     conditionableUnless,
     conditionableWhen,
-    createSortSpecComparator,
     defineKey,
     escapeHtml,
     hasOwnToString,
@@ -151,23 +152,6 @@ import {
     useAsCallable,
     value as resolveValue,
 } from "@tolki/utils";
-
-/**
- * Build the comparator one sort descriptor implies, resolving keys with data_get as Collection::sortByMany does.
- *
- * @param spec - The sort descriptor.
- * @param forceDescending - Whether every descriptor sorts descending.
- * @returns The comparator for the descriptor.
- */
-function sortSpecComparator<TValue>(
-    spec: SortSpec<TValue>,
-    forceDescending: boolean,
-): (a: TValue, b: TValue) => number | boolean {
-    return createSortSpecComparator((item, key) => itemValue(item, key))(
-        spec,
-        forceDescending,
-    );
-}
 
 /** A list (`TValue[]`), a keyed record holding every key its type names, or a keyed record that may lack some. */
 export type CollectionShape = "list" | "keyed" | "partial";
@@ -1119,6 +1103,7 @@ export class Collection<
      * @param  key - The key or path of segments to calculate the median for, or null for the values themselves
      * @returns The middle value itself for an odd count, the average of the middle two for an even one, or null when
      * no value that is not null remains
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -1173,6 +1158,7 @@ export class Collection<
      *
      * @param key - The key or path of segments to calculate the mode for, or null for the values themselves
      * @returns The most frequent values in the order first seen, or null when no non-null value remains
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -1338,6 +1324,7 @@ export class Collection<
      * @param operator - The operator to use for comparison (if value is provided)
      * @param value - The value to compare against (if operator is provided)
      * @returns True if the item exists, false otherwise
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -1377,6 +1364,7 @@ export class Collection<
      * @param key - The value to search for, or the path to compare when `value` is given
      * @param value - The value the path must strictly equal
      * @returns True if the item exists using strict comparison, false otherwise
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -1404,8 +1392,10 @@ export class Collection<
 
         // PHP takes the two-argument form whenever a second argument is passed, whatever it holds.
         if (args.length === 2) {
+            const read = itemPathReader(key);
+
             return this.contains((item) => {
-                return strictEqual(itemValue(item, key as PathKey), value);
+                return strictEqual(read(item), value);
             });
         }
 
@@ -1430,6 +1420,7 @@ export class Collection<
      * @param operator - The operator to use for comparison (if value is provided)
      * @param value - The value to compare against (if operator is provided)
      * @returns True if the item does not exist, false otherwise
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -1464,6 +1455,7 @@ export class Collection<
      * @param operator - The value the path must strictly equal, under the name PHP gives it
      * @param value - A third argument, which makes containsStrict() read the key alone, the way PHP's does
      * @returns True if the item does not exist using strict comparison, false otherwise
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -1733,6 +1725,7 @@ export class Collection<
      * @param callback - The callback function to determine the value to check for duplicates, or a string key, or null to use the values themselves
      * @param strict - Whether to use strict comparison (===) or loose comparison (like PHP's ==)
      * @returns A new collection with an object with the duplicate items preserving their original keys
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -1809,6 +1802,7 @@ export class Collection<
      *
      * @param callback - The callback function to determine the value to check for duplicates, or a string key, or null to use the values themselves
      * @returns A new collection with the duplicate items
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     duplicatesStrict(
         callback?: null | undefined,
@@ -2165,6 +2159,7 @@ export class Collection<
      * @param groupByValue - The key to group by, a callback function, or an array of keys/callbacks for nested grouping
      * @param preserveKeys - Whether to preserve the original keys in the grouped collections
      * @returns A new collection of the groups, each a collection of its items, at every level
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     groupBy<TGroupKey, TPreserve extends boolean = false>(
         groupByValue: (value: TValue, key: TKey) => TGroupKey,
@@ -2326,6 +2321,7 @@ export class Collection<
      *
      * @param keyByValue - The path or callback giving each item's key, cast as PHP casts an array key
      * @returns A new collection with keyed items
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -2436,6 +2432,7 @@ export class Collection<
      * @param value - The value to compare against, when an operator is given
      * @returns True if multiple items exist or match the condition, false otherwise
      * @throws TypeError for a lone key that is not callable, unless PHP compares it equal to null
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -2465,6 +2462,7 @@ export class Collection<
      * @param value - The value to compare against, when an operator is given
      * @returns True if exactly one item exists or matches the condition, false otherwise
      * @throws TypeError for a lone key that is not callable, unless PHP compares it equal to null
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -2496,6 +2494,7 @@ export class Collection<
      * @param glue - The string to join values with, defaults to an empty string
      * @returns A string of concatenated values
      * @throws Error for a piece that is an object without its own toString, or a closure, which PHP cannot cast
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -2529,6 +2528,7 @@ export class Collection<
         const first = this.first();
 
         if (isArray(first) || (isObject(first) && !joinsAsString(first))) {
+            // PHP plucks here, and Arr::pluck asks no override of useAsCallable().
             const readPiece = itemReader(value);
 
             return joinItems(
@@ -2897,6 +2897,7 @@ export class Collection<
      * @param value - The key path to pluck, or a callback reading each item's value
      * @param key - The key path or callback giving each value's key, or null to list the values
      * @returns A new collection with plucked values: a list without a key, else keyed by each item's key
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -2976,6 +2977,8 @@ export class Collection<
         }
 
         const results = new Map<string | number, unknown>();
+
+        // Arr::pluck checks for a closure itself, so an override of useAsCallable() is not asked.
         const readValue = itemReader(value);
         const readKey = itemReader(key);
 
@@ -4402,6 +4405,7 @@ export class Collection<
      * @returns The single item in the collection
      * @throws ItemNotFoundException if no item matches, MultipleItemsFoundException if several do.
      * @throws TypeError for a lone key that is not callable, unless PHP compares it equal to null
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -4443,6 +4447,7 @@ export class Collection<
      * @returns The first matching item in the collection
      * @throws ItemNotFoundException if no item matches.
      * @throws TypeError for a lone key that is neither callable nor null, as first() takes no other
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -4599,6 +4604,7 @@ export class Collection<
      *
      * @param key - A path into each item, or a callback receiving the value and its key
      * @returns A collection of chunk collections: a list's chunks are lists, and a keyed collection's keep their keys
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -4694,6 +4700,7 @@ export class Collection<
      * list of paths, each alone or with its direction, and comparators of two items for multi-level sorting
      * @param descending - Ignored when `callback` is an array, as PHP ignores it; `sortByDesc` sorts those descending
      * @returns A new collection with the sorted items
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -4752,6 +4759,7 @@ export class Collection<
      * @param callback - The callback to determine the sort value, a path key to get values from and compare, or a
      * list of paths, each alone or with its direction, and comparators of two items for multi-level sorting
      * @returns A new collection with the sorted items in descending order, integer keys renumbered over it
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -5112,6 +5120,7 @@ export class Collection<
      * @param key - The key or callback to determine uniqueness, or null for direct value comparison
      * @param strict - Whether to use strict comparison (===) when no key is provided, defaults to false
      * @returns A new collection with only unique items
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -5401,6 +5410,7 @@ export class Collection<
      *
      * @param countByValue - The key or callback to determine the count grouping, or null to count all items as one group
      * @returns A new collection with the counts grouped by the specified key or callback
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -5859,6 +5869,7 @@ export class Collection<
      * which PHP's `+` must then be able to add
      * @returns The average of the values that are not null, or null when none is
      * @throws TypeError for a value PHP's `+` cannot add, such as a non-numeric string or an array
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -5905,6 +5916,7 @@ export class Collection<
      * which PHP's `+` must then be able to add
      * @returns The average of the values that are not null, or null when none is
      * @throws TypeError for a value PHP's `+` cannot add, such as a non-numeric string or an array
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @see {@link Collection.avg}
      */
@@ -5932,6 +5944,7 @@ export class Collection<
      * @param operator - The operator to use for comparison, if key is not a callback or null
      * @param value - The value to compare against, if key is not a callback or null
      * @returns True if the item exists in the collection, false otherwise
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @see {@link Collection.contains}
      */
@@ -6022,6 +6035,7 @@ export class Collection<
      * @param operator - The operator to compare with, or the value itself when no third argument is given
      * @param value - The value to compare against, when an operator is given
      * @returns True if all items pass the truth test, false otherwise
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -6073,6 +6087,7 @@ export class Collection<
      * @param operator - The operator to use for comparison, if key is not a callback or null
      * @param value - The value to compare against, if key is not a callback or null
      * @returns The first item that matches the given key value pair, or null if none does
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      *
      * @example
      *
@@ -6129,14 +6144,14 @@ export class Collection<
             return null;
         }
 
-        const item = this.first((target) => itemHas(target, key));
+        const item = this.first((target) => itemHasPath(target, key));
 
         // An item that holds the key is never null, as data_has finds no key in null.
         if (isNull(item)) {
             return resolveDefault(defaultValue);
         }
 
-        return itemValue(item, key);
+        return readItemPath(item, key);
     }
 
     /**
@@ -6326,6 +6341,7 @@ export class Collection<
      * min the items directly
      * @param key - The key or path of segments to read each item's value at, in place of a callback
      * @returns The smallest value that is not null, compared as PHP's `<` compares them, or null when none is
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     min(callback?: null | undefined): NonNullable<TValue> | null;
     min<TMinResult>(
@@ -6363,6 +6379,7 @@ export class Collection<
      * max the items directly
      * @param key - The key or path of segments to read each item's value at, in place of a callback
      * @returns The largest value of an item that is not null, compared as PHP's `>` compares them, or null when none is
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     max(callback?: null | undefined): NonNullable<TValue> | null;
     max<TMaxResult>(
@@ -6426,6 +6443,7 @@ export class Collection<
      * @param operator - The operator to use for comparison, if key is not a callback or null
      * @param value - The value to compare against, if key is not a callback or null
      * @returns A list of two collections, also read by index: the items that pass the truth test, then the rest
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     partition(
         key: ((value: TValue, key: TKey) => unknown) | PathKey,
@@ -6514,6 +6532,7 @@ export class Collection<
      * PHP's `+` must then be able to add
      * @returns The sum of the values, each added as PHP's `+` adds it
      * @throws TypeError for a value PHP's `+` cannot add, such as a non-numeric string or an array
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     sum(
         callback: ((value: TValue, key: TKey) => unknown) | string | number,
@@ -6613,6 +6632,7 @@ export class Collection<
      * @param operator - The operator to use for comparison, if key is not a callback or null
      * @param value - The value to compare against, if key is not a callback or null
      * @returns A new collection with the items that match the given key value pair
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     where(
         this: Collection<TValue, TKey, "list">,
@@ -6640,6 +6660,7 @@ export class Collection<
      *
      * @param key - The key to check for null values, or null to check the items directly
      * @returns A new collection with the items where the value for the given key is null
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereNull(this: Collection<TValue, TKey, "list">, key?: PathKey): this;
     whereNull(key?: PathKey): Collection<TValue, TKey, Removed<TShape>>;
@@ -6652,6 +6673,7 @@ export class Collection<
      *
      * @param key - The key to check for non-null values, or null to check the items directly
      * @returns A new collection with the items where the value for the given key is not null
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereNotNull(
         key?: null | undefined,
@@ -6668,6 +6690,7 @@ export class Collection<
      * @param key - The key or callback to determine the item to filter by to filter the items directly
      * @param value - The value to compare against
      * @returns A new collection with the items that match the given key value pair using strict comparison
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereStrict(
         this: Collection<TValue, TKey, "list">,
@@ -6689,6 +6712,7 @@ export class Collection<
      * @param values - The values to filter by, can be an array, collection, or object
      * @param strict - Whether to use strict comparison (===) or loose comparison (==), defaults to false (loose)
      * @returns A new collection with the items that match any of the given values for the specified key
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereIn<TOperand extends Operand>(
         this: Collection<TValue, TKey, "list">,
@@ -6707,7 +6731,9 @@ export class Collection<
             strict,
         );
 
-        return this.filter((item: TValue) => isIn(itemValue(item, key)));
+        const read = itemPathReader(key);
+
+        return this.filter((item: TValue) => isIn(read(item)));
     }
 
     /**
@@ -6716,6 +6742,7 @@ export class Collection<
      * @param key - The key to pluck the values from each item
      * @param values - The values to filter by, can be an array, collection, or object
      * @returns A new collection with the items that match any of the given values for the specified key using strict comparison
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereInStrict<TOperand extends Operand>(
         this: Collection<TValue, TKey, "list">,
@@ -6736,6 +6763,7 @@ export class Collection<
      * @param key - The key to pluck the values from each item
      * @param values - The values to filter by, can be an array, collection, or object, should contain exactly two values
      * @returns A new collection with the items that have the value for the specified key between the given values
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereBetween<TOperand extends NonNullable<Operand>>(
         this: Collection<TValue, TKey, "list">,
@@ -6763,6 +6791,7 @@ export class Collection<
      * @param key - The key to pluck the values from each item
      * @param values - The values to filter by, can be an array, collection, or object, should contain exactly two values
      * @returns A new collection with the items that have the value for the specified key not between the given values
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereNotBetween<TOperand extends NonNullable<Operand>>(
         this: Collection<TValue, TKey, "list">,
@@ -6775,9 +6804,10 @@ export class Collection<
     ): Collection<TValue, TKey, Removed<TShape>>;
     whereNotBetween(key: PathKey, values: NonNullable<Operand>): unknown {
         const valuesArray = Object.values(this.getRawItems(values));
+        const read = itemPathReader(key);
 
         return this.filter((item: TValue) => {
-            const retrieved = itemValue(item, key);
+            const retrieved = read(item);
 
             return (
                 compareValues(retrieved, valuesArray[0]) < 0 ||
@@ -6794,6 +6824,7 @@ export class Collection<
      * @param values - The values to filter by, can be an array, collection, or object
      * @param strict - Whether to use strict comparison (===) or loose comparison (==), defaults to false (loose)
      * @returns A new collection with the items that do not match any of the given values for the specified key
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereNotIn<TOperand extends Operand>(
         this: Collection<TValue, TKey, "list">,
@@ -6816,7 +6847,9 @@ export class Collection<
             strict,
         );
 
-        return this.reject((item: TValue) => isIn(itemValue(item, key)));
+        const read = itemPathReader(key);
+
+        return this.reject((item: TValue) => isIn(read(item)));
     }
 
     /**
@@ -6825,6 +6858,7 @@ export class Collection<
      * @param key - The key to pluck the values from each item
      * @param values - The values to filter by, can be an array, collection, or object
      * @returns A new collection with the items that do not match any of the given values for the specified key using strict comparison
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     whereNotInStrict<TOperand extends Operand>(
         this: Collection<TValue, TKey, "list">,
@@ -7115,6 +7149,7 @@ export class Collection<
      *
      * @param key - The key or callback to determine the item to check for uniqueness, or null to check the items directly
      * @returns A new collection with only unique items, determined using strict comparison
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     uniqueStrict(
         this: Collection<TValue, TKey, "list">,
@@ -7275,6 +7310,8 @@ export class Collection<
      * @param operator - The operator to use for comparison, if key is not a callback or null
      * @param value - The value to compare against, if key is not a callback or null
      * @returns A callback that checks if an item matches the given key, operator, and value
+     * @throws InvalidArgumentException from the returned callback, when `{first}` or `{last}` meets a scalar, or a null
+     * that is no instance's field
      */
     protected operatorForWhere(
         key: ((value: TValue, index: TKey) => unknown) | PathKey,
@@ -7297,15 +7334,13 @@ export class Collection<
             operator = "=";
         }
 
-        return function (item: unknown): boolean {
-            const retrieved = isNull(key)
-                ? item
-                : itemValue(item, key as PathKey);
+        const read = itemPathReader(key);
 
+        return function (item: unknown): boolean {
             // The switch this used to inline IS operatorMatch, which `contains`'s
             // key/operator/value form in arr and obj already runs; sharing it is what
             // keeps the three in step. An absent operator is PHP's `default:` arm.
-            return operatorMatch(retrieved, operator ?? "=", value);
+            return operatorMatch(read(item), operator ?? "=", value);
         };
     }
 
@@ -7383,12 +7418,14 @@ export class Collection<
      *
      * @param value - The value or callback to retrieve values
      * @returns A callback that retrieves the value from an item
+     * @throws InvalidArgumentException from the returned callback, when `{first}` or `{last}` meets a scalar, or a null
+     * that is no instance's field
      *
      * @example
      *
-     * valueRetriever('id'); -> (item) => itemValue(item, 'id')
+     * valueRetriever('id'); -> (item) => readItemPath(item, 'id')
      * valueRetriever((item) => item.id); -> (item) => item.id
-     * valueRetriever('user.name'); -> (item) => itemValue(item, 'user.name')
+     * valueRetriever('user.name'); -> (item) => readItemPath(item, 'user.name')
      */
     protected valueRetriever<TArgs, TReturn>(
         value: PathKey | ((...args: TArgs[]) => TReturn),
@@ -7397,15 +7434,8 @@ export class Collection<
             return value;
         }
 
-        // If value is null or undefined, return the item itself
-        if (isNull(value) || isUndefined(value)) {
-            return function (...args: TArgs[]) {
-                return args[0];
-            };
-        }
-
-        // A subclass's override repeats this type, and pathReader()'s wider parameters would reject it.
-        const read: (...args: TArgs[]) => unknown = pathReader(value);
+        // A subclass's override repeats this type, and itemPathReader()'s wider parameter would reject it.
+        const read: (...args: TArgs[]) => unknown = itemPathReader(value);
 
         return read;
     }
@@ -7661,36 +7691,19 @@ export class Collection<
      * @param descending - Whether every path sorts descending whatever its own direction, as sortByDesc() rewrites
      * them; a comparator is never reversed
      * @returns A new collection with the sorted items
+     * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      */
     protected sortByMany(
         comparisons: readonly SortDescriptor<TValue>[],
         descending: CaseValue<typeof SortDirection> | boolean = false,
     ) {
-        const isDescGlobal = descending === true || descending === "Descending";
-
-        const comparators = comparisons.map((comparison) =>
-            sortSpecComparator<TValue>(
-                comparison as SortSpec<TValue>,
-                isDescGlobal,
-            ),
+        const compare = sortSpecsComparator(
+            comparisons as readonly SortSpec<TValue>[],
+            descending === true || descending === "Descending",
         );
-
         const entries = this.entriesInOrder();
 
-        // PHP hands uasort() the closure's whole answer, so a comparator's bool or fraction ends the comparison there.
-        entries.sort(
-            phpSortComparator(([, a], [, b]) => {
-                for (const comparator of comparators) {
-                    const result = comparator(a, b);
-
-                    if (result !== 0) {
-                        return result;
-                    }
-                }
-
-                return 0;
-            }),
-        );
+        entries.sort(([, a], [, b]) => compare(a, b));
 
         return this.sameInstance(this.sortedItems(entries));
     }
@@ -8937,87 +8950,6 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
     );
 }
 
-/** What a method takes to read each item by: a path, its segments, or a function. */
-type ItemPath = PathKey | readonly PathKey[] | ((...args: never[]) => unknown);
-
-/**
- * Read the value an item holds at a path, the way PHP's `data_get` does.
- *
- * @param item - The item to read
- * @param path - A dot-separated path or its segments; null reads the item itself, and a class finds nothing
- * @returns The value at the path, or null when the item holds none there
- */
-function itemValue(item: unknown, path: ItemPath): unknown {
-    // A class is a key no item holds; read as text, it would match a key spelling its source.
-    if (isFunction(path)) {
-        return null;
-    }
-
-    return resolvePluckPath(
-        item,
-        pathSegments(path as PathKey | readonly PathKey[]),
-    );
-}
-
-/**
- * Build the reader of one value per item, as `Arr::pluck` does: it checks for a closure itself, so an override of
- * useAsCallable() is not asked.
- *
- * @param path - A callback, or the path to read as itemValue() reads it
- * @returns The callback itself, or a callback that reads the path
- */
-function itemReader(path: ItemPath): (...args: unknown[]) => unknown {
-    // A class check reads a property descriptor, so the reader is chosen once, not per item.
-    return useAsCallable(path) ? path : pathReader(path);
-}
-
-/**
- * Build the reader of the value each item holds at a path, which splits the path once instead of once per item.
- *
- * @param path - The path to read as itemValue() reads it; a function finds nothing, as the caller chose not to call it
- * @returns A callback that reads the path from the item it is given first
- */
-function pathReader(path: ItemPath): (...args: unknown[]) => unknown {
-    if (isFunction(path)) {
-        return () => null;
-    }
-
-    const segments = pathSegments(path as PathKey | readonly PathKey[]);
-
-    return (item) => resolvePluckPath(item, segments);
-}
-
-/**
- * Determine whether an item holds a value at a path, the way PHP's `data_has` does.
- *
- * @param item - The item to check
- * @param path - A dot-separated path or its segments; null or a class names no path, which no item holds
- * @returns True when the item holds a value at the path, null included
- */
-function itemHas(item: unknown, path: PathKey | readonly PathKey[]): boolean {
-    if (isFunction(path)) {
-        return false;
-    }
-
-    return hasPluckPath(item, pathSegments(path));
-}
-
-/**
- * Split a path into the segments `data_get` reads one at a time.
- *
- * @param path - A dot-separated path or its segments
- * @returns The segments, as strings
- */
-function pathSegments(path: PathKey | readonly PathKey[]): string[] {
-    if (isArray(path)) {
-        return path.map((segment) => String(segment));
-    }
-
-    return explodePluckPath(
-        isNull(path) || isUndefined(path) ? null : String(path),
-    );
-}
-
 /**
  * Pull a dot path out of an item, the way `Arr::pull` reads and removes one below the collection's own keys.
  *
@@ -9056,7 +8988,7 @@ function pullPath(
 
     // A Map stands in for a PHP array: its keys are read as PHP casts them, and a change lands on a copy.
     if (isMap(target)) {
-        const [found, child] = readPluckKey(target, segment);
+        const [found, child] = readItemKey(target, segment);
 
         if (!found) {
             return [resolveDefault(defaultValue), target];
