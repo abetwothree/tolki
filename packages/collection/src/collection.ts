@@ -1271,53 +1271,32 @@ export class Collection<
             return this.newInstance();
         }
 
-        // Extract raw items from nested Collections and filter out non-arrays/objects
-        const results = this.orderedValues().map((value) => {
-            if (value instanceof Collection) {
-                return value;
+        const nested: object[] = [];
+
+        for (const item of this.orderedValues()) {
+            // Read once, as an item's all() may run its class's own code.
+            const held = enumerableItems(item);
+
+            if (isNestedArray(held, item)) {
+                nested.push(held);
             }
+        }
 
-            // An Enumerable merges through all() as collapse() reads one, while a plain object's all member is data.
-            const items =
-                !isPlainObject(value) &&
-                isObject(value) &&
-                isFunction(value["all"])
-                    ? value["all"]()
-                    : value;
-
-            // PHP merges only arrays, which a plain object models, so collapse() skips any other object too.
-            return isArray(items) || isPlainObject(items) ? items : null;
-        });
-
-        // Filter out nulls (non-arrays/objects that we skipped)
-        const validResults = results.filter((item) => item !== null);
-
-        if (validResults.length === 0) {
+        if (nested.length === 0) {
             return this.newInstance();
         }
 
-        // Check if all valid results are arrays
-        const allArrays = validResults.every((item) =>
-            isArray(item instanceof Collection ? item.all() : item),
-        );
-
         // Later keys overwrite earlier ones where the first one stood, as array_replace keeps them.
         const merged = new Map<PropertyKey, unknown>();
-        for (const source of validResults) {
-            // A collection's own order can hold what its all() cannot: integer keys out of ascending order.
-            const entries =
-                source instanceof Collection
-                    ? source.entriesInOrder()
-                    : Object.entries(source as object);
 
-            for (const [key, value] of entries) {
+        for (const held of nested) {
+            for (const [key, value] of keyedEntries(held)) {
                 merged.set(phpArrayKey(key), value);
             }
         }
 
-        // If all inputs were arrays, convert the result back to an array
-        // to match PHP's behavior
-        if (allArrays) {
+        // array_replace() of lists fills every index up to the longest one's, so the result is a list too.
+        if (nested.every((held) => isArray(held))) {
             return this.newInstance(handOver([...merged.values()]));
         }
 

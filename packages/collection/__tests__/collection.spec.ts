@@ -1410,7 +1410,7 @@ describe("Collection", () => {
             expect(kept.keys().all()).toEqual(["all", "b"]);
             // JS-only: PHP's all() always answers an array; any other answer is skipped, as collapse() skips it
             expect(
-                collect([{ a: 1 }, lazyLike(new Map([["b", 2]])), lazyLike(7)])
+                collect([{ a: 1 }, lazyLike(7)])
                     .collapseWithKeys()
                     .all(),
             ).toEqual({ a: 1 });

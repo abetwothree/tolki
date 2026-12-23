@@ -506,6 +506,9 @@ probe('collapse-subclass-hiding', "new Collection([{$hiding}])->collapse()", fn 
 probe('collapse-subclass-hiding-beside-array', "new Collection([['x' => 1], {$hiding}])->collapse()", fn () => d8Views(
     (new Collection([['x' => 1], $h()]))->collapse(),
 ));
+probe('collapseWithKeys-subclass-hiding', "new Collection([{$hiding}])->collapseWithKeys()", fn () => d8Views(
+    (new Collection([$h()]))->collapseWithKeys(),
+));
 probe(
     'zip-subclass-hiding',
     "new Collection(['x', 'y', 'z'])->zip({$hiding}), the views of each part",

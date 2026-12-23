@@ -2246,6 +2246,65 @@ describe("collapse", () => {
     });
 });
 
+describe("collapseWithKeys", () => {
+    it("leaves out what a nested collection's all() hides", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "collapseWithKeys-subclass-hiding"
+        expect(
+            order(collect([hidingOutOfOrder()]).collapseWithKeys()),
+        ).toStrictEqual({ keys: [2, 1], values: ["c", "b"] });
+    });
+
+    it("reads a nested collection's all() once", () => {
+        const hiding = hidingOutOfOrder();
+        const all = vi.spyOn(hiding, "all");
+        collect([hiding]).collapseWithKeys();
+
+        // JS-only: PHP has one kind of array, where the port also asks whether all() gave a list.
+        expect(all).toHaveBeenCalledTimes(1);
+    });
+
+    it("merges another class whose all() gives a Map, in the Map's order", () => {
+        const mapped = new (class {
+            all() {
+                return new Map([
+                    [7, "l"],
+                    [5, "k"],
+                ]);
+            }
+        })();
+
+        // JS-only: PHP has no Map; collapse() merges the same class.
+        expect(order(collect([mapped]).collapseWithKeys())).toStrictEqual({
+            keys: [7, 5],
+            values: ["l", "k"],
+        });
+        expect(
+            order(collect([{ 5: "e" }, mapped]).collapseWithKeys()),
+        ).toStrictEqual({ keys: [5, 7], values: ["k", "l"] });
+    });
+
+    it("keeps the order of a collection from another copy of the package", () => {
+        const foreign = new (class {
+            all() {
+                return { 0: "a", 2: "c" };
+            }
+
+            entriesInOrder() {
+                return [
+                    [2, "c"],
+                    [0, "a"],
+                ];
+            }
+        })();
+
+        // JS-only: two copies of the package have two Collection classes, so instanceof fails between them.
+        expect(order(collect([foreign]).collapseWithKeys())).toStrictEqual({
+            keys: [2, 0],
+            values: ["c", "a"],
+        });
+    });
+});
+
 describe("flatMap", () => {
     it("keeps a string key between integer keys", () => {
         const mapped = collect([1, 2]).flatMap(

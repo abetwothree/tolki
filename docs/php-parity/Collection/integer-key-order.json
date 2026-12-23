@@ -3249,6 +3249,24 @@
             }
         },
         {
+            "label": "collapseWithKeys-subclass-hiding",
+            "php": "new Collection([new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])])->collapseWithKeys()",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    1
+                ]
+            }
+        },
+        {
             "label": "zip-subclass-hiding",
             "php": "new Collection(['x', 'y', 'z'])->zip(new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])), the views of each part",
             "value": {
