@@ -976,9 +976,15 @@ class Gh203IterableAccess implements ArrayAccess, IteratorAggregate
     }
 }
 
-/** An ArrayAccess that holds every key but "" and answers with the type of the key it is handed. */
-class Gh203KeyTypes implements ArrayAccess
+/** An iterable ArrayAccess over two items that holds every key but "" and answers with the type of the key it gets. */
+class Gh203KeyTypes implements ArrayAccess, IteratorAggregate
 {
+    /** Iterate two items, under the keys 0 and 1. */
+    public function getIterator(): Iterator
+    {
+        return new ArrayIterator([10, 20]);
+    }
+
     /** Determine whether an offset is held, which "" alone is not, so a null cast to it shows. */
     public function offsetExists(mixed $offset): bool
     {

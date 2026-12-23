@@ -127,5 +127,7 @@ probe('get-access-float-segment', 'data_get(new Gh203KeyTypes, [1.5])', fn () =>
 probe('get-access-boolean-segment', 'data_get(new Gh203KeyTypes, [true])', fn () => data_get(new Gh203KeyTypes, [true]));
 probe('get-access-text-segment', 'data_get(new Gh203KeyTypes, [\'1\'])', fn () => data_get(new Gh203KeyTypes, ['1']));
 probe('has-access-null-segment', 'data_has(new Gh203KeyTypes, [null])', fn () => data_has(new Gh203KeyTypes, [null]));
+probe('get-access-first-segment', 'data_get(new Gh203KeyTypes, \'{first}\')', fn () => data_get(new Gh203KeyTypes, '{first}'));
+probe('get-access-last-segment', 'data_get(new Gh203KeyTypes, \'{last}\')', fn () => data_get(new Gh203KeyTypes, '{last}'));
 
 emit();

@@ -395,12 +395,11 @@ function isDataObject(value: unknown): value is object {
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or null.
  */
 function segmentKey(target: unknown, segment: unknown): unknown {
-    if (segment === "{first}") {
-        return storedKeys(target).at(0);
-    }
+    if (segment === "{first}" || segment === "{last}") {
+        const key = storedKeys(target).at(segment === "{first}" ? 0 : -1);
 
-    if (segment === "{last}") {
-        return storedKeys(target).at(-1);
+        // array_key_first() gives an integer for an integer key, which an ArrayAccess is handed as it is.
+        return isUndefined(key) ? key : phpArrayKey(key);
     }
 
     // Only a string can spell an escape; get() answers undefined for any other segment.

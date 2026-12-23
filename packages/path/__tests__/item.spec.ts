@@ -76,9 +76,14 @@ class AnsweringTarget {
 }
 
 /**
- * An ArrayAccess that holds every key but "" and answers with the type of the key it is handed.
+ * An iterable ArrayAccess over two items that holds every key but "" and answers with the type of the key it gets.
  */
 class KeyTypesTarget {
+    *[Symbol.iterator](): Generator<number> {
+        yield 10;
+        yield 20;
+    }
+
     offsetExists(key: unknown): boolean {
         return key !== "";
     }
@@ -765,6 +770,16 @@ describe("Path Item Functions", () => {
                 expect(
                     Path.itemPathReader([segment])(new KeyTypesTarget()),
                 ).toBe(type);
+            },
+        );
+
+        it.each(["{first}", "{last}"])(
+            "hands an ArrayAccess an integer for %s",
+            (segment) => {
+                // docs/php-parity/Helpers/item-keys.json, "get-access-first-segment", "get-access-last-segment"
+                expect(Path.itemPathReader(segment)(new KeyTypesTarget())).toBe(
+                    "int",
+                );
             },
         );
 

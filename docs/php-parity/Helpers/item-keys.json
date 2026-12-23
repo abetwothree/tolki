@@ -620,6 +620,16 @@
             "label": "has-access-null-segment",
             "php": "data_has(new Gh203KeyTypes, [null])",
             "value": true
+        },
+        {
+            "label": "get-access-first-segment",
+            "php": "data_get(new Gh203KeyTypes, '{first}')",
+            "value": "int"
+        },
+        {
+            "label": "get-access-last-segment",
+            "php": "data_get(new Gh203KeyTypes, '{last}')",
+            "value": "int"
         }
     ]
 }
