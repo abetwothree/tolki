@@ -266,7 +266,9 @@ function readEach(target: unknown, segments: readonly string[]): unknown {
  */
 function expandedValues(target: unknown): unknown[] | null {
     if (isEnumerable(target)) {
-        return expandedValues(target.all());
+        const items = target.all();
+
+        return orderedList(target, items, "values") ?? expandedValues(items);
     }
 
     // A Map stands in for a PHP array, so it gives one value for each key PHP would store.
@@ -279,6 +281,31 @@ function expandedValues(target: unknown): unknown[] | null {
     }
 
     return isIterable(target) ? Array.from(target) : null;
+}
+
+/**
+ * Get an Enumerable's keys or values in their stored order, which a plain object from `all()` loses.
+ *
+ * @param target - The Enumerable
+ * @param items - What its `all()` gave
+ * @param method - The method that lists what is wanted
+ * @returns The list, or null when `items` holds its own order or the method gives no Enumerable
+ */
+function orderedList(
+    target: object,
+    items: unknown,
+    method: "keys" | "values",
+): unknown[] | null {
+    if (!isPlainObject(items)) {
+        return null;
+    }
+
+    const list: unknown =
+        method in target && isFunction(target[method])
+            ? target[method]()
+            : null;
+
+    return isEnumerable(list) ? (list.all() as unknown[]) : null;
 }
 
 /**
@@ -310,7 +337,10 @@ function segmentKey(target: unknown, segment: string): string | undefined {
  */
 function storedKeys(target: unknown): string[] {
     if (isEnumerable(target)) {
-        return storedKeys(target.all());
+        const items = target.all();
+        const keys = orderedList(target, items, "keys");
+
+        return isNull(keys) ? storedKeys(items) : keys.map(String);
     }
 
     // A plain object would list integer keys in ascending order; PHP keeps the order they were stored in.

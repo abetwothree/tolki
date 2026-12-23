@@ -203,6 +203,24 @@ describe("pluck", () => {
             );
         }
     });
+
+    it.each([
+        // docs/php-parity/Helpers/item-keys.json, "get-first-unordered-collection"
+        ["g.{first}.n", ["a"]],
+        // docs/php-parity/Helpers/item-keys.json, "get-last-unordered-collection"
+        ["g.{last}.n", ["b"]],
+        // docs/php-parity/Helpers/item-keys.json, "get-wildcard-unordered-collection"
+        ["g.*.n", [["a", "b"]]],
+    ])("reads %s from a collection in its stored order", (path, values) => {
+        const g = collect([
+            { id: 9, n: "a" },
+            { id: 3, n: "b" },
+        ]).keyBy("id");
+
+        expect(itemsOf(call(collect([{ g }]), "pluck", path))).toStrictEqual(
+            values,
+        );
+    });
 });
 
 describe("sortBy", () => {

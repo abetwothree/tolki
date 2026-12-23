@@ -362,6 +362,21 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader(path)(item)).toEqual(value);
             });
 
+            it("reads all() when an Enumerable's keys() and values() give no Enumerable", () => {
+                // JS-only: an Enumerable other than a Collection may answer these methods with anything.
+                const items = {
+                    all: () => ({ x: 1, y: 2 }),
+                    keys: () => ["y"],
+                    values: () => [9],
+                    offsetExists: () => true,
+                    offsetGet: (key: string) => (key === "x" ? 1 : 2),
+                };
+                const target = Object.assign(new Panel(), items);
+
+                expect(Path.itemPathReader("{first}")(target)).toBe(1);
+                expect(Path.itemPathReader("*")(target)).toEqual([1, 2]);
+            });
+
             it("takes the first and last key of a Map in insertion order", () => {
                 // docs/php-parity/Helpers/item-keys.json, "get-first-unordered-keys", "get-last-unordered-keys"
                 const item = { m: unordered };
