@@ -1,5 +1,5 @@
 ---
-"@tolki/path": major
+"@tolki/path": minor
 ---
 
 One reader now looks up a key inside an item for every `@tolki` package, with the rules of Laravel's `data_get()`.
