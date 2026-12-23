@@ -3198,6 +3198,18 @@
             }
         },
         {
+            "label": "eachSpread-subclass-hiding",
+            "php": "new Collection([new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])])->eachSpread(), the arguments of each call",
+            "value": [
+                [
+                    "c",
+                    "a",
+                    "b",
+                    0
+                ]
+            ]
+        },
+        {
             "label": "collapse-subclass-hiding",
             "php": "new Collection([new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])])->collapse()",
             "value": {

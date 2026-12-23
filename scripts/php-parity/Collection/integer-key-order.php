@@ -487,6 +487,18 @@ probe(
     "new Collection([{$hiding}])->mapSpread(fn (...\$args) => \$args)",
     fn () => d8Views((new Collection([$h()]))->mapSpread(fn (...$args) => $args)),
 );
+probe(
+    'eachSpread-subclass-hiding',
+    "new Collection([{$hiding}])->eachSpread(), the arguments of each call",
+    function () use ($h) {
+        $calls = [];
+        (new Collection([$h()]))->eachSpread(function (...$args) use (&$calls) {
+            $calls[] = $args;
+        });
+
+        return $calls;
+    },
+);
 
 probe('collapse-subclass-hiding', "new Collection([{$hiding}])->collapse()", fn () => d8Views(
     (new Collection([$h()]))->collapse(),

@@ -1603,6 +1603,17 @@ describe("eachSpread", () => {
         // docs/php-parity/Collection/integer-key-order.json, "eachSpread-collection"
         expect(calls).toStrictEqual([["c", "a", "b", 0]]);
     });
+
+    it("leaves out what a nested collection's all() hides", () => {
+        const calls: unknown[][] = [];
+        collect([hidingOutOfOrder()]).eachSpread((...args: unknown[]) => {
+            calls.push(args);
+        });
+
+        // docs/php-parity/Collection/integer-key-order.json, "eachSpread-subclass-hiding"
+        // JS-only: a row is read through its all(), where PHP walks its items and passes the hidden "a" too.
+        expect(calls).toStrictEqual([["c", "b", 0]]);
+    });
 });
 
 describe("union", () => {
