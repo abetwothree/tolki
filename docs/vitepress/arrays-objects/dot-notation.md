@@ -343,7 +343,7 @@ dataPluck(shops, "shelves.{first}.books.{last}.id");
 
 A `*` reads arrays, plain objects, `Map`s, collections and other iterable objects, such as a `Set`. On other values, such as a string or most class instances, it gives `null`.
 
-`{first}` and `{last}` throw an `InvalidArgumentException` on text, a number, a boolean or `null`. A missing key before them gives `null` instead, and so does a `null` field of a class instance. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-null", "get-first-missing", "get-first-null-property" -->
+`{first}` and `{last}` throw an `InvalidArgumentException` on text, a number, a boolean or `null`. A missing key before them gives `null` instead, and so does a `null` field of a class instance. They find nothing in a `Set`, or in another iterable object whose items have no keys, so the result is the default value or `null`. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-null", "get-first-missing", "get-first-null-property", "get-first-iterator", "get-last-iterator" -->
 
 To read a key that is spelled `*`, `{first}` or `{last}`, put a backslash in front: `\*`, `\{first}` or `\{last}`. A JavaScript string needs two backslashes, as in `"\\*"`. The functions that read wildcards also read the backslash. With `get`, write the name as it is. <!-- docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard", "get-escaped-first", "get-escaped-last" -->
 
