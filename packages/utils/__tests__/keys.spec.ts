@@ -310,10 +310,10 @@ describe("Utils", () => {
             );
         });
 
-        it("throws for a class, which PHP reads as a Closure", () => {
+        it("throws for a class, as for a function", () => {
             class Point {}
 
-            // docs/php-parity/Arr/item-keys.json, "keyBy-object-value"
+            // JS-only: PHP keys by the class name; this port does not, because a minifier renames classes.
             expect(() => Utils.phpItemKey(Point)).toThrow(
                 new Error(
                     "Object of class Closure could not be converted to string",

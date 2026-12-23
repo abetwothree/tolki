@@ -74,6 +74,9 @@ describe("sortSpecsComparator", () => {
         ] as SortSpec<Row>[]) {
             expect(compareAges(spec)).toBe(1);
         }
+
+        // Collection.php::sortByMany reads a null direction as given, so it takes the default arm.
+        expect(comparatorOf([["age", null]])({ age: 2 }, { age: 10 })).toBe(1);
     });
 
     it("lets forceDescending override an explicit ascending direction", () => {
@@ -99,10 +102,28 @@ describe("sortSpecsComparator", () => {
     });
 
     it("asks the next descriptor on a tie", () => {
-        // docs/php-parity/Arr/sort.json, "direction tuple [age,"desc"] — string form"
+        // docs/php-parity/Collection/sortBy.json, "sortByMany falls through on an equal first key"
         const comparator = Path.sortSpecsComparator(["a", ["b", "desc"]]);
 
         expect(comparator({ a: 1, b: 1 }, { a: 1, b: 2 })).toBe(1);
+    });
+
+    it("asks the next descriptor only when an answer is 0", () => {
+        const first = { x: 1, y: 2 };
+        const second = { x: 1, y: 1 };
+        const answer = (compare: unknown) =>
+            comparatorOf([compare, "y"])(first, second);
+
+        // docs/php-parity/Collection/sortBy.json, "C32-G-sortBy-bool-comparator": "bool ahead of y",
+        // "fraction ahead of y" and "zero ahead of y"
+        const byBool = answer((p: typeof first, q: typeof first) => p.x > q.x);
+
+        // A false asked again negates to -0, which sort() reads as 0.
+        expect(Math.abs(byBool)).toBe(0);
+        expect(answer(() => 0.5)).toBe(0);
+        expect(answer(() => 0)).toBe(1);
+        // Collection.php::sortByMany returns any answer that is not identical to 0, a null one too.
+        expect(answer(() => null)).toBe(0);
     });
 
     it("swaps the operands of a descending key", () => {
