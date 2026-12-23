@@ -56,6 +56,7 @@ import {
 } from "@tolki/data";
 import type { SortDirection } from "@tolki/enum";
 import {
+    enumerableItems,
     itemHasPath,
     itemPathReader,
     itemReader,
@@ -122,6 +123,7 @@ import {
     isTruthyObject,
     isUndefined,
     ItemNotFoundException,
+    keyedEntries,
     looseEqual,
     MultipleItemsFoundException,
     operatorMatch,
@@ -1231,11 +1233,33 @@ export class Collection<
     >;
     collapse(): unknown {
         // Arr::collapse merges the items alone, so the receiver's own keys never shape the result.
-        const items = this.orderedValues().map((item) =>
-            item instanceof Collection ? item.renumberedItems() : item,
+        const items = this.orderedValues();
+        const collapsed = dataCollapse(
+            items.map((item) =>
+                item instanceof Collection ? item.renumberedItems() : item,
+            ),
         );
 
-        return this.newInstance(handOver(dataCollapse(items)));
+        // With integer keys alone, the record already lists them in the order they were numbered.
+        if (
+            isArray(collapsed) ||
+            !listsIndexFirst(collapsed) ||
+            listsOnlyIndexes(collapsed)
+        ) {
+            return this.newInstance(handOver(collapsed));
+        }
+
+        // The record lost the place of its integer keys, so the entries are merged once more, into a Map.
+        const entries = items.flatMap((item) => {
+            const held = enumerableItems(item);
+
+            // As in dataCollapse(), an item that is itself a Map is skipped; any other Map holds a collection's items.
+            return isPhpAccessible(held) && !(isMap(held) && held === item)
+                ? this.operandEntries(held)
+                : [];
+        });
+
+        return this.newInstance(handOver(renumberIntegerKeys(entries)));
     }
 
     /**
@@ -1514,8 +1538,8 @@ export class Collection<
         // Collection::crossJoin hands $this->items to Arr::crossJoin as one argument, so an object backing
         // is one dimension too, never obj.crossJoin's dimension per key.
         const results = dataCrossJoin(
-            this.getItemValues(this.items),
-            ...lists.map((list) => this.getRawItems(list)),
+            this.orderedValues(),
+            ...lists.map((list) => this.operandValues(list)),
         );
 
         return this.newInstance(handOver(results));
@@ -1791,11 +1815,9 @@ export class Collection<
 
         const compare = this.duplicateComparator(strict);
 
-        const duplicatesItems = {} as Record<TKey, TMapValue>;
+        const duplicatesItems = new Map<PropertyKey, unknown>();
 
-        for (const [key, value] of Object.entries(
-            items.items as Record<TKey, TMapValue>,
-        )) {
+        for (const [key, value] of items.entriesInOrder()) {
             if (
                 uniqueItems.isNotEmpty() &&
                 compare(value as TValue, uniqueItems.first() as TValue)
@@ -1804,18 +1826,12 @@ export class Collection<
                 // Don't call .values() again as it would reset keys unnecessarily
                 uniqueItems = uniqueItems.skip(1);
             } else {
-                defineKey(
-                    duplicatesItems as Record<string, TMapValue>,
-                    key,
-                    value as TMapValue,
-                );
+                duplicatesItems.set(key, value);
             }
         }
 
         // Laravel preserves keys for both arrays and objects
-        return this.newInstance<TMapValue, TKey, "partial">(
-            handOver(duplicatesItems),
-        );
+        return this.newInstance(handOver(duplicatesItems));
     }
 
     /**
@@ -3323,7 +3339,7 @@ export class Collection<
             "Collection::multiply(): Argument #1 ($multiplier) must be of type int, float given",
         );
         const newCollection = this.newInstance<TValue, number, "list">();
-        const values = this.getItemValues(this.items);
+        const values = this.orderedValues();
 
         for (let i = 0; i < times; i++) {
             newCollection.push(...values);
@@ -3355,7 +3371,7 @@ export class Collection<
         const keys = this.orderedValues();
         const combined = dataCombine(
             keys,
-            this.getRawItems(values) as TValue[],
+            this.operandValues(values),
         ) as Record<string, unknown>;
 
         // PHP's empty array is a list, where a Map holding no entries would build an empty record.
@@ -3969,13 +3985,23 @@ export class Collection<
             return dataRandom(this.orderedItems());
         }
 
+        const held = this.orderedItems();
         const picked = dataRandom(
-            this.orderedItems(),
+            held,
             this.useAsCallable(count)
                 ? (count(this) as number)
                 : (count as number),
             preserveKeys,
         ) as DataItems<TValue, TKey | number>;
+
+        if (preserveKeys && isMap<PropertyKey, TValue>(held)) {
+            const kept = valuesInOrder(
+                picked as Record<PropertyKey, unknown>,
+                held.keys(),
+            );
+
+            return this.newInstance(inPhpOrder(handOver(kept)));
+        }
 
         // Arr::random appends each pick unless it keeps their keys,
         // and kept keys that run 0..n-1 in order make a list as well.
@@ -4675,6 +4701,14 @@ export class Collection<
             );
         }
 
+        const ordered = preserveKeys ? this.orderedEntries() : undefined;
+
+        if (ordered) {
+            return this.wrapChunks(
+                dataChunk(ordered, length).map((entries) => new Map(entries)),
+            );
+        }
+
         const chunkedData = dataChunk(
             this.orderedItems() as TValue[],
             length,
@@ -4715,9 +4749,8 @@ export class Collection<
             chunk: Collection<TValue, TKey, Removed<TShape>>,
         ) => unknown,
     ): Collection<Collection<TValue, TKey, Removed<TShape>>, number, "list"> {
-        const chunked = dataChunkWhile(
-            this.orderedItems() as TValue[],
-            (value, key, chunk) =>
+        if (isArray(this.items)) {
+            const chunked = dataChunkWhile(this.items, (value, key, chunk) =>
                 callback(
                     value,
                     key as unknown as TKey,
@@ -4727,9 +4760,39 @@ export class Collection<
                         handOver(chunk),
                     ),
                 ),
-        );
+            );
 
-        return this.wrapChunks<TKey, Removed<TShape>>(chunked, true);
+            return this.wrapChunks<TKey, Removed<TShape>>(chunked, true);
+        }
+
+        const chunks: Array<Collection<TValue, TKey, Removed<TShape>>> = [];
+        let chunk: Collection<TValue, TKey, Removed<TShape>> | undefined;
+
+        for (const [key, value] of this.entriesInOrder()) {
+            if (chunk && isPhpFalsy(callback(value, key, chunk))) {
+                // PHP yields a copy of a complete chunk, so a callback that still holds it cannot change the result.
+                chunks.push(chunk.detachedCopy());
+                chunk = undefined;
+            }
+
+            if (chunk) {
+                chunk.putKey(key, value);
+            } else {
+                chunk = this.newInstance<TValue, TKey, Removed<TShape>>(
+                    handOver({ [key]: value } as Record<TKey, TValue>),
+                );
+            }
+        }
+
+        if (chunk) {
+            chunks.push(chunk.detachedCopy());
+        }
+
+        return this.newInstance<
+            Collection<TValue, TKey, Removed<TShape>>,
+            number,
+            "list"
+        >(handOver(chunks));
     }
 
     /**
@@ -4755,10 +4818,21 @@ export class Collection<
         const retrieve = this.valueRetriever(
             key as PathKey | ((...args: (TValue | TKey)[]) => unknown),
         );
+        const ordered = this.orderedEntries();
+
+        if (ordered) {
+            const runs = dataChunkBy(ordered, ([itemKey, value]) =>
+                retrieve(value, itemKey),
+            );
+
+            return this.wrapChunks<TKey, Removed<TShape>>(
+                runs.map((entries) => new Map(entries)),
+            );
+        }
+
         // Wrapped, because dataChunkBy checks a callback again and could overrule the override's answer.
-        const chunked = dataChunkBy(
-            this.orderedItems() as TValue[],
-            (value, index) => retrieve(value, index as TKey),
+        const chunked = dataChunkBy(this.items as TValue[], (value, index) =>
+            retrieve(value, index as TKey),
         );
 
         return this.wrapChunks<TKey, Removed<TShape>>(chunked);
@@ -5242,7 +5316,25 @@ export class Collection<
      */
     dot(depth?: number): Collection<DotReach<TValue>, string | number, "keyed">;
     dot(depth: number = Infinity): unknown {
-        return this.newInstance(handOver(dataDot(this.items, "", depth)));
+        const dotted = dataDot(this.orderedItems(), "", depth);
+
+        // Without a stored order the keys came in ascending, so integer keys alone are in order as well.
+        if (
+            !listsIndexFirst(dotted) ||
+            (!this.keyOrder && listsOnlyIndexes(dotted))
+        ) {
+            return this.newInstance(handOver(dotted));
+        }
+
+        // Only an item that dot() leaves whole has an integer path, its own key, so each item's paths come in order.
+        const paths = this.entriesInOrder().flatMap(
+            ([key, value]): PropertyKey[] =>
+                isNumber(key) && Object.hasOwn(dotted, key)
+                    ? [key]
+                    : Object.keys(dataDot({ [key]: value }, "", depth)),
+        );
+
+        return this.newInstance(handOver(valuesInOrder(dotted, paths)));
     }
 
     /**
@@ -5262,7 +5354,21 @@ export class Collection<
         TShape extends "list" ? "list" : "keyed"
     >;
     undot(): unknown {
-        return this.newInstance(handOver(dataUndot(this.items)));
+        const expanded = dataUndot(this.orderedItems()) as Record<
+            PropertyKey,
+            unknown
+        >;
+
+        if (isArray(expanded) || !listsIndexFirst(expanded)) {
+            return this.newInstance(handOver(expanded));
+        }
+
+        // Arr::undot adds each item when it meets the first key that starts with the item's own.
+        const keys = this.entriesInOrder().map(([key]) =>
+            phpArrayKey(String(key).split(".", 1)[0]),
+        );
+
+        return this.newInstance(handOver(valuesInOrder(expanded, keys)));
     }
 
     /**
@@ -5424,14 +5530,9 @@ export class Collection<
         "list"
     >;
     zip(...lists: AtLeastOne<Operand>): unknown {
-        const columns: unknown[][] = [
-            this.getItemValues(this.items),
-            ...lists.map((items) => {
-                const rawItems = this.getRawItems(items);
-
-                return isArray(rawItems) ? rawItems : Object.values(rawItems);
-            }),
-        ];
+        const operands = lists.map((items) => this.operandValues(items));
+        // array_map() gets this collection's items after its operands were read, whose code may have changed them.
+        const columns = [this.orderedValues(), ...operands];
         const length = Math.max(...columns.map((column) => column.length));
         const zipped = Array.from({ length }, (_, index) =>
             this.newInstance(
@@ -5507,7 +5608,11 @@ export class Collection<
      */
     getIterator(): ArrayIterator<TValue> {
         // PHP's ArrayIterator holds a copy of the items, so an item pushed mid-loop is never visited.
-        return Object.values(this.items)[Symbol.iterator]();
+        const values = this.keyOrder
+            ? this.orderedValues()
+            : Object.values(this.items);
+
+        return values[Symbol.iterator]();
     }
 
     /**
@@ -6158,7 +6263,9 @@ export class Collection<
      * new Collection([1, 2, 3]).each((value, key) => { console.log(key, value); if (value === 2) return false; });
      */
     each(callback: (value: TValue, key: TKey) => unknown): this {
-        for (const [key, value] of Object.entries(this.items)) {
+        const entries = this.orderedEntries() ?? Object.entries(this.items);
+
+        for (const [key, value] of entries) {
             if (callback(value as TValue, phpArrayKey(key) as TKey) === false) {
                 break;
             }
@@ -6225,7 +6332,9 @@ export class Collection<
             const callback = this.valueRetriever(
                 key as PathKey | ((...args: (TValue | TKey)[]) => unknown),
             );
-            for (const [itemKey, item] of Object.entries(this.items)) {
+            const entries = this.orderedEntries() ?? Object.entries(this.items);
+
+            for (const [itemKey, item] of entries) {
                 if (
                     isPhpFalsy(
                         callback(item as TValue, phpArrayKey(itemKey) as TKey),
@@ -6945,8 +7054,7 @@ export class Collection<
         values: TOperand,
     ): Collection<TValue, TKey, Removed<TShape>>;
     whereBetween(key: PathKey, values: NonNullable<Operand>): unknown {
-        const valueSet = this.getRawItems(values);
-        const valuesArray = Object.values(valueSet);
+        const valuesArray = this.operandValues(values);
 
         return this.where(key, ">=", valuesArray[0]).where(
             key,
@@ -6973,7 +7081,7 @@ export class Collection<
         values: TOperand,
     ): Collection<TValue, TKey, Removed<TShape>>;
     whereNotBetween(key: PathKey, values: NonNullable<Operand>): unknown {
-        const valuesArray = Object.values(this.getRawItems(values));
+        const valuesArray = this.operandValues(values);
         const read = itemPathReader(key);
 
         return this.filter((item: TValue) => {
@@ -7661,7 +7769,7 @@ export class Collection<
     /**
      * Wrap each plain chunk from `@tolki/data` in a collection, then wrap the list of them.
      *
-     * @param chunked - The chunks as `dataChunk*` returned them
+     * @param chunked - The chunks as `dataChunk*` returned them, or a Map each, which keeps an order no object can
      * @param shared - Whether a callback was handed the chunks, which it may still hold, so each is copied, as PHP
      * yields a copy of the chunk it built
      * @returns A list of chunk collections, each typed by the key and shape its caller names
@@ -7670,7 +7778,10 @@ export class Collection<
         TChunkKey extends PropertyKey,
         TChunkShape extends CollectionShape,
     >(
-        chunked: TValue[][] | Record<number, Record<PropertyKey, TValue>>,
+        chunked:
+            | TValue[][]
+            | Array<Map<TKey, TValue>>
+            | Record<number, Record<PropertyKey, TValue>>,
         shared: boolean = false,
     ): Collection<Collection<TValue, TChunkKey, TChunkShape>, number, "list"> {
         const chunks = isArray(chunked) ? chunked : Object.values(chunked);
@@ -8080,9 +8191,14 @@ export class Collection<
      * @returns The values when every key is an integer, otherwise a record keeping the string keys
      */
     protected renumberedItems(): TValue[] | Record<string, TValue> {
-        const entries = renumberPhpIntegerKeys<TValue>(
-            this.entriesInOrder().map(([key, value]) => [String(key), value]),
-        );
+        // Arr::collapse reads an item through all(), and a subclass's may leave some of its items out.
+        const held = enumerableItems(this) as object;
+
+        if (isArray(held)) {
+            return Object.values(held) as TValue[];
+        }
+
+        const entries = renumberPhpIntegerKeys(keyedEntries<TValue>(held));
 
         // all() cannot express integer keys out of ascending order, so a list is handed over as its values.
         if (isListOrder(entries.map(([key]) => phpArrayKey(key)))) {
@@ -8114,7 +8230,7 @@ export class Collection<
         // backing has to be handed back as one or the copy loses the order on the way in.
         if (ordered) {
             return this.sameInstance(
-                withSymbolItems(new Map(ordered), this.items),
+                handOver(withSymbolItems(new Map(ordered), this.items)),
             );
         }
 
@@ -8550,6 +8666,22 @@ export class Collection<
     }
 
     /**
+     * An operand's values in the order PHP's array holds them.
+     *
+     * @param items - The operand, read once, the way getRawItems reads it
+     * @returns The values, without those a collection's own `all()` leaves out
+     */
+    protected operandValues(items: unknown): unknown[] {
+        // PHP reads a collection through all(), which a subclass may override; its entriesInOrder() would not follow.
+        const held =
+            items instanceof Collection ? enumerableItems(items) : items;
+
+        return isMap(held)
+            ? this.operandEntries(held).map(([, value]) => value)
+            : this.getItemValues(this.getRawItems(held));
+    }
+
+    /**
      * Lay out the items a method kept in the order this collection held them.
      *
      * With a stored order, a key that only one of the two holds is left out, and an item under a symbol key, which that
@@ -8762,6 +8894,28 @@ function valuesInOrder(
  */
 function isArrayIndex(key: PropertyKey): key is number {
     return isNumber(key) && key >= 0 && key < 2 ** 32 - 1;
+}
+
+/**
+ * Whether a record holds an array index, which it lists first, so that its keys may be out of order.
+ *
+ * @param record - The record to look at
+ * @returns True when the first key the record lists is an array index
+ */
+function listsIndexFirst(record: object): boolean {
+    const [first] = Object.keys(record);
+
+    return !isUndefined(first) && isArrayIndex(phpArrayKey(first));
+}
+
+/**
+ * Whether every key of a record is an array index.
+ *
+ * @param record - The record to look at
+ * @returns True when the last key the record lists is an array index, as it lists any other key after those
+ */
+function listsOnlyIndexes(record: object): boolean {
+    return isArrayIndex(phpArrayKey(Object.keys(record).at(-1)));
 }
 
 /**
