@@ -14,6 +14,7 @@ import {
     isPhpAccessible,
     isPhpFalsy,
     isPlainObject,
+    isString,
     isUndefined,
     keyedEntries,
     phpArrayKey,
@@ -24,6 +25,9 @@ import {
 
 /** What reading a key answers when the target does not hold it. */
 const absent = /* @__PURE__ */ Symbol("absent");
+
+/** A JavaScript object moves only array indexes, the integer keys below this, ahead of its other keys. */
+const arrayIndexLimit = 2 ** 32 - 1;
 
 /** The plain name each escaped segment stands for. A plain object would also answer for a field named `toString`. */
 const escapedNames = /* @__PURE__ */ new Map([
@@ -77,9 +81,7 @@ export function itemPathReader(
         return () => missing;
     }
 
-    const names = reached.map(segmentName);
-
-    return (item) => readSegments(item, names, missing);
+    return (item) => readSegments(item, reached, missing);
 }
 
 /**
@@ -126,8 +128,8 @@ export function itemHasPath(item: unknown, path: unknown): boolean {
     let target = item;
 
     for (const segment of segments) {
-        // A null segment does not end the path here: PHP reads it as the key "".
-        target = readKey(target, segmentName(segment));
+        // A null segment does not end the path here: PHP looks for it as a key, the key "" of an array.
+        target = readKey(target, isUndefined(segment) ? null : segment);
 
         if (target === absent) {
             return false;
@@ -166,8 +168,8 @@ export function readItemKey(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function isArrayAccess(value: unknown): value is {
-    offsetExists(offset: string): unknown;
-    offsetGet(offset: string): unknown;
+    offsetExists(offset: unknown): unknown;
+    offsetGet(offset: unknown): unknown;
 } {
     return (
         isObject(value) &&
@@ -226,13 +228,13 @@ function segmentName(segment: unknown): string {
  * Read the value at a path's segments.
  *
  * @param item - The value to read from
- * @param segments - The segments, wildcards and escapes included
+ * @param segments - The segments as given, wildcards and escapes included
  * @param missing - The answer when a segment names nothing
  * @returns The value, or `missing` when a segment names nothing
  */
 function readSegments(
     item: unknown,
-    segments: readonly string[],
+    segments: readonly unknown[],
     missing: unknown,
 ): unknown {
     let target = item;
@@ -280,7 +282,7 @@ function readSegments(
  */
 function readEach(
     target: unknown,
-    segments: readonly string[],
+    segments: readonly unknown[],
     missing: unknown,
 ): unknown {
     const values = expandedValues(target);
@@ -332,10 +334,12 @@ function storedEntries(
     target: object,
     items: unknown,
 ): [key: string, value: unknown][] | null {
-    // A JavaScript object moves only integer-like keys, so any other keys are already in order.
+    // With no array index among them, the keys of items are still in the order all() gave.
     if (
         !isDataObject(items) ||
-        !Object.keys(items).some(isIntegerLikeKey) ||
+        !Object.keys(items).some(
+            (key) => isIntegerLikeKey(key) && Number(key) < arrayIndexLimit,
+        ) ||
         !("entriesInOrder" in target) ||
         !isFunction(target.entriesInOrder)
     ) {
@@ -346,7 +350,8 @@ function storedEntries(
     const stored = target.entriesInOrder() as [unknown, unknown][];
     const held = items as Record<string, unknown>;
 
-    // Only the order comes from the stored entries: a subclass's all() may hide, change or add items.
+    // Only the order comes from the stored entries: a subclass's all() may hide, change or add items. An order all()
+    // gives to array indexes is lost, as a plain object lists them ascending either way.
     const keys = new Set([
         ...stored.map(([key]) => String(key)),
         ...Object.keys(held),
@@ -389,7 +394,7 @@ function isDataObject(value: unknown): value is object {
  * @returns The key, or undefined for the `{first}` or `{last}` of a value without keys
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or null.
  */
-function segmentKey(target: unknown, segment: string): string | undefined {
+function segmentKey(target: unknown, segment: unknown): unknown {
     if (segment === "{first}") {
         return storedKeys(target).at(0);
     }
@@ -398,7 +403,8 @@ function segmentKey(target: unknown, segment: string): string | undefined {
         return storedKeys(target).at(-1);
     }
 
-    return escapedNames.get(segment) ?? segment;
+    // Only a string can spell an escape; get() answers undefined for any other segment.
+    return escapedNames.get(segment as string) ?? segment;
 }
 
 /**
@@ -450,12 +456,12 @@ function storedKeys(target: unknown): string[] {
  * Read one key of a value.
  *
  * @param target - The value to read the key from
- * @param key - The key, always a plain name
+ * @param segment - The key or path segment; only an ArrayAccess gets it as given, any other target reads its name
  * @returns The value under the key, or `absent` when the target does not hold it
  */
-function readKey(target: unknown, key: string): unknown {
+function readKey(target: unknown, segment: unknown): unknown {
     if (isArray(target)) {
-        const index = phpArrayKey(key);
+        const index = phpArrayKey(keyName(segment));
 
         return isNumber(index) && Object.hasOwn(target, index)
             ? target[index]
@@ -468,20 +474,34 @@ function readKey(target: unknown, key: string): unknown {
 
     // A Map stands in for a PHP array, so its key is cast as PHP casts one, and a stored null still exists.
     if (isMap(target)) {
-        const entry = readMapKey(target, key);
+        const entry = readMapKey(target, keyName(segment));
 
         return entry.found ? entry.value : absent;
     }
 
     // A miss reads no property, unlike data_get: JS cannot tell a public one from state such as a Collection's items.
     if (isArrayAccess(target)) {
-        // An Enumerable answers with array_key_exists over its items, so an item holding null still exists.
-        const exists = isEnumerable(target)
-            ? readKey(target.all(), key) !== absent
-            : !isPhpFalsy(target.offsetExists(key));
+        // Arr::exists() asks an Enumerable's has(), which finds a stored null, and an item that its all() hides.
+        const exists = !isEnumerable(target)
+            ? !isPhpFalsy(target.offsetExists(segment))
+            : "has" in target && isFunction(target.has)
+              ? target.has(segment) === true
+              : readKey(target.all(), segment) !== absent;
 
-        return exists ? target.offsetGet(key) : absent;
+        return exists ? target.offsetGet(segment) : absent;
     }
 
-    return Object.hasOwn(target, key) ? target[key] : absent;
+    const name = keyName(segment);
+
+    return Object.hasOwn(target, name) ? target[name] : absent;
+}
+
+/**
+ * Get the name of a segment, which a string, the usual segment, already is.
+ *
+ * @param segment - The segment
+ * @returns The segment itself when it is a string, else the name segmentName() gives it
+ */
+function keyName(segment: unknown): string {
+    return isString(segment) ? segment : segmentName(segment);
 }

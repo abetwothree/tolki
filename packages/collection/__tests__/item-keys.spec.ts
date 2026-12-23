@@ -358,6 +358,20 @@ describe("pluck over a Collection subclass with its own all()", () => {
         ["upper-cased", UpperCased, [9, 7, 3], ["a", "c", ["A", "B", "C"]]],
         // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted" and its siblings
         ["key-sorted", KeySorted, ["z", "x", "y"], ["b", "a", ["b", "c", "a"]]],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-upper-cased-mixed" and its siblings
+        [
+            "upper-cased-mixed",
+            UpperCased,
+            ["x", 9, 3],
+            ["a", "c", ["A", "B", "C"]],
+        ],
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted-large" and its siblings
+        [
+            "key-sorted-large",
+            KeySorted,
+            [30000000000, 10000000000, 20000000000],
+            ["b", "a", ["b", "c", "a"]],
+        ],
     ] as const)("reads %s rows", (_title, Subclass, keys, expected) => {
         const items = collect([{ g: new Subclass(rows(keys)) }]);
         const paths = ["g.{first}.n", "g.{last}.n", "g.*.n"];
@@ -365,6 +379,28 @@ describe("pluck over a Collection subclass with its own all()", () => {
         expect(
             paths.map((path) => itemsOf(call(items, "pluck", path))),
         ).toStrictEqual(expected.map((value) => [value]));
+    });
+
+    it("keeps the stored order of integer keys that all() sorts", () => {
+        // JS-only: a plain object lists integer keys ascending, so all()'s order is lost.
+        // docs/php-parity/Collection/item-keys.json, "pluck-first-key-sorted-integers" and its siblings give b, a.
+        const items = collect([{ g: new KeySorted(rows([9, 3])) }]);
+        const paths = ["g.{first}.n", "g.{last}.n", "g.*.n"];
+
+        expect(
+            paths.map((path) => itemsOf(call(items, "pluck", path))),
+        ).toStrictEqual([["a"], ["b"], [["a", "b"]]]);
+    });
+
+    it("finds a row by its key when all() hides it", () => {
+        const items = collect([{ g: new Published(rows(["x", "y"])) }]);
+
+        // docs/php-parity/Collection/item-keys.json, "pluck-published-hidden-key"
+        expect(itemsOf(call(items, "pluck", "g.x.n"))).toStrictEqual(["a"]);
+        // docs/php-parity/Collection/item-keys.json, "where-published-hidden-key"
+        expect(valuesOf(call(items, "where", "g.x.n", "a"))).toHaveLength(1);
+        // docs/php-parity/Collection/item-keys.json, "value-published-hidden-key"
+        expect(call(items, "value", "g.x.n", "def")).toBe("a");
     });
 
     it("puts a key that all() adds after the stored ones", () => {

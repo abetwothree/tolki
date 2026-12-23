@@ -1,7 +1,7 @@
 import vm from "node:vm";
 
 import * as Path from "@tolki/path";
-import { InvalidArgumentException } from "@tolki/utils";
+import { InvalidArgumentException, phpDebugType } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
 import { AccessTarget, Item, itemRows, ItemsTarget } from "./item-rows.js";
@@ -72,6 +72,46 @@ class AnsweringTarget {
 
     offsetGet(): unknown {
         return this.value;
+    }
+}
+
+/**
+ * An ArrayAccess that holds every key but "" and answers with the type of the key it is handed.
+ */
+class KeyTypesTarget {
+    offsetExists(key: unknown): boolean {
+        return key !== "";
+    }
+
+    offsetGet(key: unknown): string {
+        return phpDebugType(key);
+    }
+}
+
+/**
+ * An Enumerable whose `has` records each key it is asked for and answers the same for all of them.
+ */
+class HasTarget {
+    readonly asked: unknown[] = [];
+
+    constructor(private readonly answer: unknown) {}
+
+    all(): Record<string, string> {
+        return { a: "listed" };
+    }
+
+    has(key: unknown): unknown {
+        this.asked.push(key);
+
+        return this.answer;
+    }
+
+    offsetExists(): boolean {
+        return false;
+    }
+
+    offsetGet(key: unknown): unknown {
+        return key;
     }
 }
 
@@ -459,11 +499,30 @@ describe("Path Item Functions", () => {
 
             it("reads all() when an Enumerable has no entriesInOrder()", () => {
                 // JS-only: PHP's order is in the array all() gives, where a plain object sorts integer keys.
-                const target = new ItemsTarget({ x: 1, y: 2 });
+                const target = new ItemsTarget({ 9: "a", 3: "b" });
 
-                expect(Path.itemPathReader("{first}")(target)).toBe(1);
-                expect(Path.itemPathReader("{last}")(target)).toBe(2);
-                expect(Path.itemPathReader("*")(target)).toEqual([1, 2]);
+                expect(Path.itemPathReader("{first}")(target)).toBe("b");
+                expect(Path.itemPathReader("{last}")(target)).toBe("a");
+                expect(Path.itemPathReader("*")(target)).toEqual(["b", "a"]);
+            });
+
+            it("reads all() when entriesInOrder is not a method", () => {
+                // JS-only: PHP's Enumerable has no such member.
+                const target = Object.assign(
+                    new ItemsTarget({ 9: "a", 3: "b" }),
+                    {
+                        entriesInOrder: "a field",
+                    },
+                );
+
+                expect(Path.itemPathReader("*")(target)).toEqual(["b", "a"]);
+            });
+
+            it("expands nothing when an Enumerable's all() gives null", () => {
+                // JS-only: PHP's all() is typed to give an array.
+                const target = { __proto__: { all: () => null } };
+
+                expect(Path.itemPathReader("*", "none")(target)).toBe("none");
             });
 
             it.each([
@@ -691,7 +750,65 @@ describe("Path Item Functions", () => {
             });
         });
 
+        it.each<[row: string, segment: unknown, type: string]>([
+            // docs/php-parity/Helpers/item-keys.json, "get-access-integer-segment"
+            ["integer", 1, "int"],
+            // docs/php-parity/Helpers/item-keys.json, "get-access-float-segment"
+            ["float", 1.5, "float"],
+            // docs/php-parity/Helpers/item-keys.json, "get-access-boolean-segment"
+            ["boolean", true, "bool"],
+            // docs/php-parity/Helpers/item-keys.json, "get-access-text-segment"
+            ["text", "1", "string"],
+        ])(
+            "hands an ArrayAccess the %s segment as given",
+            (_row, segment, type) => {
+                expect(
+                    Path.itemPathReader([segment])(new KeyTypesTarget()),
+                ).toBe(type);
+            },
+        );
+
+        it("reads a number-keyed Map behind an ArrayAccess by a number segment", () => {
+            // docs/php-parity/Helpers/item-keys.json, "get-access-integer-segment"
+            const rows = new Map([[1, { n: "a" }]]);
+            const g = {
+                __proto__: {
+                    offsetExists: (key: number) => rows.has(key),
+                    offsetGet: (key: number) => rows.get(key),
+                },
+            };
+
+            expect(Path.readItemPath({ g }, ["g", 1, "n"])).toBe("a");
+        });
+
+        it.each([1, 1.5, true])(
+            "asks an Enumerable's has() for %s as given",
+            (segment) => {
+                // docs/php-parity/Helpers/item-keys.json, "get-access-integer-segment" and its siblings
+                const target = new HasTarget(true);
+
+                expect(Path.itemPathReader([segment])(target)).toBe(segment);
+                expect(target.asked).toEqual([segment]);
+            },
+        );
+
+        it.each([false, 1, "yes", null])(
+            "holds no key when has() answers %s",
+            (answer) => {
+                // JS-only: PHP's has() is typed to answer a bool, so only true is a yes.
+                const target = new HasTarget(answer);
+
+                expect(Path.itemPathReader("a", "none")(target)).toBe("none");
+            },
+        );
+
         describe("where the port differs from data_get()", () => {
+            it("reads no index of a list by a float segment", () => {
+                // docs/php-parity/Helpers/item-keys.json, "get-float-segment"
+                // JS-only: PHP truncates the float after it finds the key "1.5", which no list holds.
+                expect(Path.itemPathReader([1.5])(["a", "b"])).toBeNull();
+            });
+
             it("reads a float segment by its text", () => {
                 // docs/php-parity/Helpers/item-keys.json, "get-float-segment"
                 // JS-only: PHP finds the key "1.5", then truncates the float and reads the key 1 instead.
@@ -836,6 +953,19 @@ describe("Path Item Functions", () => {
             // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
             expect(Path.itemHasPath({ a: null }, "a")).toBe(true);
             expect(Path.itemHasPath({ a: null }, "b")).toBe(false);
+        });
+
+        it("hands an ArrayAccess a null segment as given", () => {
+            // docs/php-parity/Helpers/item-keys.json, "has-access-null-segment"
+            expect(Path.itemHasPath(new KeyTypesTarget(), [null])).toBe(true);
+        });
+
+        it("reads an undefined segment as a null one", () => {
+            // docs/php-parity/Helpers/item-keys.json, "has-access-null-segment"
+            // JS-only: PHP has no undefined.
+            expect(Path.itemHasPath(new KeyTypesTarget(), [undefined])).toBe(
+                true,
+            );
         });
 
         it("finds a key a collection holds, even when it holds null", () => {
