@@ -341,11 +341,11 @@ dataPluck(shops, "shelves.{first}.books.{last}.id");
 
 :::
 
-A `*` reads arrays, plain objects, `Map`s, collections and anything else you can loop over. On other values, such as a string or most class instances, it gives `null`.
+A `*` reads arrays, plain objects, `Map`s, collections and other iterable objects, such as a `Set`. On other values, such as a string or most class instances, it gives `null`.
 
 `{first}` and `{last}` throw an `InvalidArgumentException` on text, a number, a boolean or `null`. A missing key before them gives `null` instead, and so does a `null` field of a class instance. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-null", "get-first-missing", "get-first-null-property" -->
 
-To read a key that is spelled `*`, `{first}` or `{last}`, put a backslash in front: `\*`, `\{first}` or `\{last}`. A JavaScript string needs two backslashes, as in `"\\*"`. <!-- docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard", "get-escaped-first", "get-escaped-last" -->
+To read a key that is spelled `*`, `{first}` or `{last}`, put a backslash in front: `\*`, `\{first}` or `\{last}`. A JavaScript string needs two backslashes, as in `"\\*"`. Only the functions listed below read the backslash. With `get`, write the name as it is. <!-- docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard", "get-escaped-first", "get-escaped-last" -->
 
 ## Which functions read wildcards
 
@@ -355,7 +355,7 @@ These functions read `*`, `{first}` and `{last}` in the key they look up in each
 - `keyBy`
 - `sort` and `sortDesc`
 - `chunkBy`
-- `contains` and `containsStrict`
+- `contains` and `containsStrict`, when you pass a key and a value
 
 `get`, `has`, `set` and the other functions that take a path into the data itself read them as plain key names. So a `get` path with `*` finds nothing, unless a key is spelled `*`.
 
@@ -408,7 +408,7 @@ dataGet({ s: [{ x: 1 }, { x: 2 }] }, "s.{first}.x");
 
 ## Collections read the same paths
 
-Every `@tolki/collection` method that takes a key path into its items reads the same syntax, such as `pluck`, `where`, `sortBy`, `groupBy`, `keyBy` and `sum`. `get` is one exception: it takes one key, not a path. `value()` is the other: it first looks for an item that holds the key literally. That search reads `*`, `{first}` and `{last}` as plain names, so a wildcard path usually finds nothing. <!-- docs/php-parity/Collection/item-keys.json, "value-first" -->
+Every `@tolki/collection` method that takes a key path into its items reads the same syntax, such as `pluck`, `where`, `sortBy`, `groupBy`, `keyBy` and `sum`. `get` takes one key, not a path. `value()` first looks for an item that holds the key literally. <!-- docs/php-parity/Collection/item-keys.json, "value-first" -->
 
 The method pages are in the Collections section, under [Methods List](../collections/methods-list.md#pluck).
 

@@ -114,7 +114,7 @@ c.all().a;
   // => ["abc", "0", ""]
   ```
 
-- In a loose comparison, such as `contains()`, `where()` and `unique()`, a number and an object are never equal. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. <!-- docs/php-parity/Collection/item-keys.json, "unique-number-and-object", "handleError-notice" -->
+- `contains()` with only a value, `whereIn()`, `unique()` and `chunkBy()` never match a number with an object. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. `where()` does not match the two in Laravel either. <!-- docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "whereIn-number-object", "chunkBy-number-and-object", "unique-number-and-object", "where-number-object", "handleError-notice" -->
 - `diff()`, `diffAssoc()`, `intersect()` and `intersectAssoc()` match an array or object item by identity, where PHP compares string casts: every array casts to `"Array"`, so `collect([[1], [2]]).diff([[1]])` keeps both items where PHP's keeps none, and an object casts through its `__toString()`, or throws without one. <!-- docs/php-parity/Collection/diff.json, "diff-over-array-items-collapses-to-Array", "diff-object-items-cast-through-tostring", "diff-object-items-without-tostring-throw"; docs/php-parity/Collection/intersect.json, "intersect-over-array-items-collapses-to-Array"; docs/php-parity/Collection/diffAssoc.json, "diffAssoc-over-array-items-collapses-to-Array"; docs/php-parity/Collection/intersectAssoc.json, "intersectAssoc-over-array-items-collapses-to-Array" -->
 
   ```js
