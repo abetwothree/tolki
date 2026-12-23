@@ -266,6 +266,19 @@ describe("put", () => {
         });
     });
 
+    it("leaves a key written through all() at the end", () => {
+        const collection: Numbers = collect<Record<string | number, number>>({
+            a: 1,
+        }).push(2);
+        collection.all()["w"] = 3;
+
+        // JS-only: put() does not look for keys all() added, as that would count every key on each write.
+        expect(order(collection.put("q", 4))).toStrictEqual({
+            keys: ["a", 0, "q", "w"],
+            values: [1, 2, 4, 3],
+        });
+    });
+
     it("stores the key __proto__ as an own key beside integer keys", () => {
         const collection = collect(
             new Map<string | number, unknown>([
@@ -322,6 +335,36 @@ describe("push", () => {
             keys: ["x", 0],
             values: ["a", "b"],
         });
+    });
+
+    it.each<[string, (collection: Numbers) => unknown]>([
+        ["push", (collection) => collection.push(4)],
+        ["add", (collection) => collection.add(4)],
+    ])("appends after a key written through all() with %s()", (_, append) => {
+        const collection = numbersOutOfOrder();
+        collection.all()["w"] = 3;
+        append(collection);
+
+        // JS-only: all() hands out the items themselves, so a key can arrive that the stored order does not know.
+        expect(order(collection)).toStrictEqual({
+            keys: [7, 5, "w", 8],
+            values: [1, 2, 3, 4],
+        });
+        expect(collection.pop()).toBe(4);
+    });
+
+    it("appends after a key deleted and written again through all()", () => {
+        const collection = numbersOutOfOrder();
+        Reflect.deleteProperty(collection.all(), 7);
+        collection.all()[7] = 3;
+        collection.push(4);
+
+        // JS-only: the stored order hears neither edit made through all(), so the key keeps its place.
+        expect(order(collection)).toStrictEqual({
+            keys: [7, 5, 8],
+            values: [3, 2, 4],
+        });
+        expect(collection.pop()).toBe(4);
     });
 
     it.each(backings)("appends through an assignment on %s", (_, make) => {

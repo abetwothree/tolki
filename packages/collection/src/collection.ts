@@ -8189,6 +8189,13 @@ export class Collection<
             return;
         }
 
+        if (this.keyOrder) {
+            // A key written through all() is missing from the stored order; a key already in it keeps its place.
+            for (const own of Object.keys(this.items)) {
+                this.keyOrder.add(phpArrayKey(own) as TKey);
+            }
+        }
+
         let key = this.nextAppendKey();
 
         for (const value of values) {
@@ -8198,6 +8205,8 @@ export class Collection<
 
     /**
      * Write one item to a keyed collection: an existing key keeps its place, and a new one comes last.
+     *
+     * A key all() added that the stored order lacks still comes after it: finding one would walk every key per write.
      *
      * @param key - The key to write, as PHP stores it
      * @param item - The item to store under the key
