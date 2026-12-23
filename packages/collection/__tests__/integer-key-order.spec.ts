@@ -70,6 +70,45 @@ const ordersHeard = (
     return heard;
 };
 
+type Rows = Collection<{ id: number; n: string }, number, "keyed">;
+
+/** Rows under the keys 2, 0 and 1, the last of which repeats the first row's id. */
+const rowsOutOfOrder = (): Rows =>
+    collect(
+        new Map([
+            [2, { id: 1, n: "c" }],
+            [0, { id: 2, n: "a" }],
+            [1, { id: 1, n: "b" }],
+        ]),
+    );
+
+type Marked = Collection<string, string | number, "keyed">;
+
+const marker = Symbol("marker");
+
+/** A collection with a stored order, which lists no symbol key, and an item under one. */
+const symbolBeside = (first: [number, string]): Marked =>
+    collect(new Map<PropertyKey, string>([first, [0, "a"], [marker, "s"]]));
+
+/** A subclass whose `all()` hides the key 0. */
+class Hiding extends Collection<string, number, "keyed"> {
+    override all() {
+        const shown = { ...super.all() };
+        delete shown[0];
+
+        return shown;
+    }
+}
+
+const hidingOutOfOrder = () =>
+    new Hiding(
+        new Map([
+            [2, "c"],
+            [0, "a"],
+            [1, "b"],
+        ]),
+    );
+
 describe("constructor", () => {
     it("keeps a negative key where the Map holds it", () => {
         const collection = collect(
@@ -660,5 +699,426 @@ describe("transform", () => {
 
         // JS-only: a list with a stored order would turn into a record on the first pop().
         expect(collection.all()).toStrictEqual(["A"]);
+    });
+});
+
+type OutOfOrder = ReturnType<typeof outOfOrder>;
+
+describe("every method that keeps items", () => {
+    it.each<[string, (items: OutOfOrder) => unknown, unknown[], unknown[]]>([
+        // docs/php-parity/Collection/integer-key-order.json, "table-flip"
+        ["flip", (items) => order(items.flip()), ["c", "a", "b"], [2, 0, 1]],
+        // docs/php-parity/Collection/integer-key-order.json, "table-keyBy"
+        [
+            "keyBy",
+            (items) => order(items.keyBy((_value, key) => key)),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-merge"
+        [
+            "merge",
+            (items) => order(items.merge([])),
+            [0, 1, 2],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-replace"
+        [
+            "replace",
+            (items) => order(items.replace([])),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-skip"
+        ["skip", (items) => order(items.skip(0)), [2, 0, 1], ["c", "a", "b"]],
+        // docs/php-parity/Collection/integer-key-order.json, "table-slice"
+        ["slice", (items) => order(items.slice(0)), [2, 0, 1], ["c", "a", "b"]],
+        // docs/php-parity/Collection/integer-key-order.json, "table-take"
+        ["take", (items) => order(items.take(3)), [2, 0, 1], ["c", "a", "b"]],
+        // docs/php-parity/Collection/integer-key-order.json, "table-union"
+        [
+            "union",
+            (items) => order(items.union([])),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-diff"
+        ["diff", (items) => order(items.diff([])), [2, 0, 1], ["c", "a", "b"]],
+        // docs/php-parity/Collection/integer-key-order.json, "table-diffKeys"
+        [
+            "diffKeys",
+            (items) => order(items.diffKeys([])),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-except"
+        [
+            "except",
+            (items) => order(items.except([])),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-filter"
+        [
+            "filter",
+            (items) => order(items.filter(() => true)),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-groupBy"
+        [
+            "groupBy",
+            (items) => order(items.groupBy(() => "g", true).firstOrFail()),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-intersect"
+        [
+            "intersect",
+            (items) => order(items.intersect(["a", "b", "c"])),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-intersectByKeys"
+        [
+            "intersectByKeys",
+            (items) => order(items.intersectByKeys({ 0: 1, 1: 1, 2: 1 })),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-map"
+        [
+            "map",
+            (items) => order(items.map((value) => value)),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-only"
+        [
+            "only",
+            (items) => order(items.only([0, 1, 2])),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-partition"
+        [
+            "partition",
+            (items) => order(items.partition(() => true).firstOrFail()),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-reject"
+        [
+            "reject",
+            (items) => order(items.reject(() => false)),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-takeWhile"
+        [
+            "takeWhile",
+            (items) => order(items.takeWhile(() => true)),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-unique"
+        [
+            "unique",
+            (items) => order(items.unique()),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+        // docs/php-parity/Collection/integer-key-order.json, "table-whereNotNull"
+        [
+            "whereNotNull",
+            (items) => order(items.whereNotNull()),
+            [2, 0, 1],
+            ["c", "a", "b"],
+        ],
+    ])("%s() keeps them in the order they are held", (_, run, keys, values) => {
+        expect(run(outOfOrder())).toStrictEqual({ keys, values });
+    });
+
+    it("reads the items, not what a subclass's all() lists", () => {
+        const hiding = hidingOutOfOrder();
+
+        // Collection.php::map and Collection.php::filter read $this->items
+        for (const kept of [
+            hiding.map((value) => value),
+            hiding.filter(() => true),
+            hiding.diff([]),
+            hiding.takeWhile(() => true),
+        ]) {
+            const seen: Array<[number, string]> = [];
+            kept.map((value, key) => seen.push([key, value]));
+
+            expect(seen).toStrictEqual([
+                [2, "c"],
+                [0, "a"],
+                [1, "b"],
+            ]);
+        }
+    });
+
+    it("keeps an item whose key its callback takes out of the collection", () => {
+        const items = outOfOrder();
+        const taken = items.takeWhile((_value, key) => {
+            items.forget(key);
+
+            return true;
+        });
+
+        // JS-only: PHP walks a copy; here the stored order has lost the keys by the end, but the result still has them.
+        expect([taken.all(), items.all()]).toStrictEqual([
+            { 0: "a", 1: "b", 2: "c" },
+            {},
+        ]);
+    });
+
+    it("keeps empty values in their place", () => {
+        const items = new Map<number, unknown>([
+            [2, null],
+            [0, false],
+            [1, 0],
+        ]);
+
+        // docs/php-parity/Collection/integer-key-order.json, "map-empty-values"
+        expect(order(collect(items).map((value) => value))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: [null, false, 0],
+        });
+        // docs/php-parity/Collection/integer-key-order.json, "values-empty-values"
+        expect(order(collect(items).values())).toStrictEqual({
+            keys: [0, 1, 2],
+            values: [null, false, 0],
+        });
+    });
+
+    it("keeps undefined in its place", () => {
+        const items = collect(
+            new Map<number, unknown>([
+                [2, undefined],
+                [0, null],
+                [1, 0],
+            ]),
+        );
+
+        // JS-only: PHP has no undefined; a key that holds it is still a key the collection has.
+        expect(order(items.map((value) => value))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: [undefined, null, 0],
+        });
+        expect(order(items.diff([0]))).toStrictEqual({
+            keys: [2, 0],
+            values: [undefined, null],
+        });
+    });
+});
+
+describe("filter", () => {
+    it("drops the falsy items without a callback, and keeps the rest in order", () => {
+        const items = collect(
+            new Map<string | number, string | number>([
+                ["x", 0],
+                [2, "c"],
+                ["y", "y"],
+                [0, ""],
+                [1, "b"],
+            ]),
+        );
+
+        // docs/php-parity/Collection/filter.json, "filter-mixed-no-callback"
+        expect(order(items.filter())).toStrictEqual({
+            keys: [2, "y", 1],
+            values: ["c", "y", "b"],
+        });
+    });
+});
+
+describe("pluck", () => {
+    it("keeps the order in which the rows name their keys", () => {
+        const rows = collect([
+            { id: 2, v: "c" },
+            { id: 0, v: "a" },
+            { id: 1, v: "b" },
+        ]);
+
+        // docs/php-parity/Collection/integer-key-order.json, "table-pluck"
+        expect(order(rows.pluck("v", "id"))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: ["c", "a", "b"],
+        });
+    });
+});
+
+describe("partition", () => {
+    it("keeps the order of both halves", () => {
+        const [passed, failed] = outOfOrder().partition(
+            (value) => value === "b",
+        );
+
+        // Arr.php::partition puts each item under its own key as it walks them
+        expect([order(passed), order(failed)]).toStrictEqual([
+            { keys: [1], values: ["b"] },
+            { keys: [2, 0], values: ["c", "a"] },
+        ]);
+    });
+});
+
+describe("unique", () => {
+    it.each<[string, (rows: Rows) => unknown]>([
+        ["a key", (rows) => order(rows.unique("id"))],
+        ["a callback", (rows) => order(rows.unique((row) => row.id))],
+        ["a key, strictly", (rows) => order(rows.uniqueStrict("id"))],
+    ])("keeps the order of the first rows by %s", (_, run) => {
+        // Collection.php::unique rejects each repeat, so the rest keep their keys and places
+        expect(run(rowsOutOfOrder())).toStrictEqual({
+            keys: [2, 0],
+            values: [
+                { id: 1, n: "c" },
+                { id: 2, n: "a" },
+            ],
+        });
+    });
+});
+
+describe("select", () => {
+    it("keeps the order of the rows it cuts down", () => {
+        // Collection.php::select maps the rows, so each keeps its key and place
+        expect(order(rowsOutOfOrder().select(["n"]))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: [{ n: "c" }, { n: "a" }, { n: "b" }],
+        });
+    });
+});
+
+describe("random", () => {
+    it("lists the values it draws in the order they are held", () => {
+        // docs/php-parity/Collection/random.json, "C32-C-random-out-of-order-full-count"
+        expect(outOfOrder().random(3).all()).toStrictEqual(["c", "a", "b"]);
+    });
+});
+
+describe("only", () => {
+    it("keeps the order for a null key, as except() and select() do", () => {
+        // docs/php-parity/Collection/only.json, "C32-D-null-keys-copy"
+        for (const copy of [
+            outOfOrder().only(null),
+            outOfOrder().except(null),
+            outOfOrder().select(null),
+        ]) {
+            expect(order(copy)).toStrictEqual({
+                keys: [2, 0, 1],
+                values: ["c", "a", "b"],
+            });
+        }
+    });
+
+    it("finds an item under a symbol key beside a stored order", () => {
+        // JS-only: PHP has no symbol key, and a stored order lists none, so the lookup must not depend on it.
+        expect(symbolBeside([2, "c"]).only([marker, 2]).all()).toStrictEqual({
+            2: "c",
+            [marker]: "s",
+        });
+    });
+});
+
+describe("except", () => {
+    it("keeps an item under a symbol key beside a stored order", () => {
+        // JS-only: PHP has no symbol key; except() leaves out only the keys it is given.
+        expect(symbolBeside([2, "c"]).except([0]).all()).toStrictEqual({
+            2: "c",
+            [marker]: "s",
+        });
+    });
+});
+
+/** An item under a symbol key beside a stored order, and beside keys a plain object holds in order. */
+const symbolBackings: Array<[string, () => Marked]> = [
+    ["a stored order", () => symbolBeside([2, "c"])],
+    [
+        "a plain object",
+        () => collect<Record<PropertyKey, string>>({ 0: "a", [marker]: "s" }),
+    ],
+];
+
+/** The symbol keys two collections still hold: one merged with nothing, one with an item. */
+const symbolsLeft = (merge: (operand: string[]) => Marked) =>
+    [[], ["z"]].map((operand) =>
+        Object.getOwnPropertySymbols(merge(operand).all()),
+    );
+
+describe("replace", () => {
+    it.each(symbolBackings)(
+        "leaves a symbol-keyed item out beside %s",
+        (_, build) => {
+            // JS-only: PHP has no symbol key, and an operand never replaces one, so every path leaves it out.
+            expect(
+                symbolsLeft((operand) => build().replace(operand)),
+            ).toStrictEqual([[], []]);
+        },
+    );
+});
+
+describe("replaceRecursive", () => {
+    it.each(symbolBackings)(
+        "leaves a symbol-keyed item out beside %s",
+        (_, build) => {
+            // JS-only: PHP has no symbol key, and an operand never replaces one, so every path leaves it out.
+            expect(
+                symbolsLeft((operand) => build().replaceRecursive(operand)),
+            ).toStrictEqual([[], []]);
+        },
+    );
+
+    it("adds no item for an operand key it refuses to write", () => {
+        const replaced = collect({ a: 1 }).replaceRecursive(
+            new Map([["__proto__", 2]]),
+        );
+
+        // JS-only: obj's replaceRecursive skips "__proto__", which would otherwise read as the object's prototype here.
+        expect(replaced.keys().all()).toStrictEqual(["a"]);
+    });
+});
+
+describe("flatten", () => {
+    it("reads a nested collection in the order it holds its items", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "flatten-collection"
+        expect(collect([outOfOrder()]).flatten().all()).toStrictEqual([
+            "c",
+            "a",
+            "b",
+        ]);
+    });
+
+    it("leaves out what a nested collection's all() hides", () => {
+        // JS-only: the stored order beside a plain object's items must not bring a hidden key back.
+        expect(collect([hidingOutOfOrder()]).flatten().all()).toStrictEqual([
+            "c",
+            "b",
+        ]);
+    });
+});
+
+describe("mapSpread", () => {
+    it("spreads a nested collection in the order it holds its items", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "mapSpread-collection"
+        expect(
+            collect([outOfOrder()])
+                .mapSpread((...args: unknown[]) => args)
+                .all(),
+        ).toStrictEqual([["c", "a", "b", 0]]);
+    });
+});
+
+describe("eachSpread", () => {
+    it("spreads a nested collection in the order it holds its items", () => {
+        const calls: unknown[][] = [];
+        collect([outOfOrder()]).eachSpread((...args: unknown[]) => {
+            calls.push(args);
+        });
+
+        // docs/php-parity/Collection/integer-key-order.json, "eachSpread-collection"
+        expect(calls).toStrictEqual([["c", "a", "b", 0]]);
     });
 });
