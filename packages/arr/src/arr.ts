@@ -2266,7 +2266,7 @@ export function join<TValue>(
  * keyBy([{user: {id: 7}}], ['user', 'id']); -> {7: {user: {id: 7}}}
  */
 // The callback row comes before the path row: there a callback would also be inferred to the bare `P`, which then
-// falls back to the whole `string`.
+// falls back to every path.
 export function keyBy<
     TValue extends object,
     R extends string | number | boolean | object | null | undefined,
