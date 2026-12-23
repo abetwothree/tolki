@@ -75,7 +75,7 @@ describe("sortSpecsComparator", () => {
             expect(compareAges(spec)).toBe(1);
         }
 
-        // Collection.php::sortByMany reads a null direction as given, so it takes the default arm.
+        // docs/php-parity/Arr/item-keys.json, "sort-list-null-direction"
         expect(comparatorOf([["age", null]])({ age: 2 }, { age: 10 })).toBe(1);
     });
 
@@ -122,7 +122,7 @@ describe("sortSpecsComparator", () => {
         expect(Math.abs(byBool)).toBe(0);
         expect(answer(() => 0.5)).toBe(0);
         expect(answer(() => 0)).toBe(1);
-        // Collection.php::sortByMany returns any answer that is not identical to 0, a null one too.
+        // docs/php-parity/Arr/item-keys.json, "sort-list-null-answer"
         expect(answer(() => null)).toBe(0);
     });
 

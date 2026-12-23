@@ -1002,6 +1002,24 @@
             ]
         },
         {
+            "label": "sort-list-null-direction",
+            "php": "array_keys(Arr::sort([['k' => 2], ['k' => 10], ['k' => 1]], [['k', null]]))",
+            "value": [
+                1,
+                0,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-null-answer",
+            "php": "array_keys(Arr::sort([['k' => 2], ['k' => 10], ['k' => 1]], [fn () => null, ['k', 'asc']]))",
+            "value": [
+                0,
+                1,
+                2
+            ]
+        },
+        {
             "label": "sort-generator-wildcard",
             "php": "array_keys(Arr::sort([['a' => (fn () => yield from [2, 1])()], ['a' => traversable()]], 'a.*'))",
             "value": [

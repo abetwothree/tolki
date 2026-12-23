@@ -41,6 +41,8 @@ probe('sort-false', 'array_keys(Arr::sort([\'a\' => 3, \'b\' => 1, \'c\' => 2], 
 probe('sort-empty-list', 'array_keys(Arr::sort([\'a\' => 3, \'b\' => 1, \'c\' => 2], []))', fn () => array_keys(Arr::sort(['a' => 3, 'b' => 1, 'c' => 2], [])));
 probe('sort-mixed-rows', 'array_keys(Arr::sort([[\'a\' => 2], null, 5, \'x\', [\'a\' => 1]], \'a\'))', fn () => array_keys(Arr::sort([['a' => 2], null, 5, 'x', ['a' => 1]], 'a')));
 probe('sort-list-bare-wildcard', 'array_keys(Arr::sort([[\'a\' => [[\'b\' => 2]]], [\'a\' => [[\'b\' => 1]]]], [\'a.*.b\']))', fn () => array_keys(Arr::sort([['a' => [['b' => 2]]], ['a' => [['b' => 1]]]], ['a.*.b'])));
+probe('sort-list-null-direction', 'array_keys(Arr::sort([[\'k\' => 2], [\'k\' => 10], [\'k\' => 1]], [[\'k\', null]]))', fn () => array_keys(Arr::sort([['k' => 2], ['k' => 10], ['k' => 1]], [['k', null]])));
+probe('sort-list-null-answer', 'array_keys(Arr::sort([[\'k\' => 2], [\'k\' => 10], [\'k\' => 1]], [fn () => null, [\'k\', \'asc\']]))', fn () => array_keys(Arr::sort([['k' => 2], ['k' => 10], ['k' => 1]], [fn () => null, ['k', 'asc']])));
 probe('sort-generator-wildcard', 'array_keys(Arr::sort([[\'a\' => (fn () => yield from [2, 1])()], [\'a\' => traversable()]], \'a.*\'))', fn () => array_keys(Arr::sort([['a' => (fn () => yield from [2, 1])()], ['a' => traversable()]], 'a.*')));
 
 probe('keyBy-enum', '$rows = [[\'k\' => C32E_Str::B], [\'k\' => C32E_Str::A]]; gh203At($rows, Arr::keyBy($rows, \'k\'))', function () {
