@@ -834,7 +834,7 @@ join(["Tailwind", "Alpine"], ", ", " and ");
 
 Key an array or object of rows by a field, or by the result of a callback. The field can also be a path written as a list, such as `["customer", "id"]`.
 
-`keyBy` throws when an item's key is an array, a `Date`, or another object with no `toString()` of its own. An enum case counts as its value. <!-- docs/php-parity/Arr/item-keys.json, "keyBy-array-path", "keyBy-array-value", "keyBy-object-value" -->
+`keyBy` throws when an item's key is an array, a `Date`, or another object that keeps the default `toString()`. An enum case counts as its value. <!-- docs/php-parity/Arr/item-keys.json, "keyBy-array-path", "keyBy-array-value", "keyBy-object-value" -->
 
 Exported as `keyBy` from `@tolki/arr` and `@tolki/obj`, and as `dataKeyBy` from `@tolki/data`.
 
@@ -2013,7 +2013,7 @@ These functions read `*`, `{first}` and `{last}` in the key they look up in each
 - `keyBy`
 - `sort` and `sortDesc`
 - `chunkBy`
-- `contains` and `containsStrict`, when you pass a key and a value
+- `contains` and `containsStrict`, when you pass a key and a value. To look for `true` or `false` with `contains`, write the operator too, as in `contains(users, "roles.{first}.active", "=", true)`: a boolean as the third argument turns strict comparison on or off.
 
 `get`, `has`, `set` and the other functions that take a path into the data itself read them as plain key names. So a `get` path with `*` finds nothing, unless a key is spelled `*`.
 

@@ -355,7 +355,7 @@ These functions read `*`, `{first}` and `{last}` in the key they look up in each
 - `keyBy`
 - `sort` and `sortDesc`
 - `chunkBy`
-- `contains` and `containsStrict`, when you pass a key and a value
+- `contains` and `containsStrict`, when you pass a key and a value. To look for `true` or `false` with `contains`, write the operator too, as in `contains(users, "roles.{first}.active", "=", true)`: a boolean as the third argument turns strict comparison on or off.
 
 `get`, `has`, `set` and the other functions that take a path into the data itself read them as plain key names. So a `get` path with `*` finds nothing, unless a key is spelled `*`.
 

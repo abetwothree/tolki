@@ -10,11 +10,11 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - **Breaking:** for an object or a `Map`, `dataSort()`, `dataSortDesc()` and `dataKeyBy()` read `"a.b"` as the key `b` inside `a`, and no longer match a key that is spelled `"a.b"`. Pass a callback to read such a key.
 - **Breaking:** `dataSort(data, "")` and `dataSortDesc(data, "")` read the key `""`. Leave the key out to compare whole items.
 - **Breaking:** `dataSort()` and `dataSortDesc()` of a list place `undefined` items where they place `null`, instead of last, and pass them to a function in a list of sort rules. Filter them out first if you need the old order, or if your function cannot take `undefined`.
-- **Breaking:** `dataKeyBy()` throws for an item whose key is an array, a class, a `Date`, or another object without its own `toString()`. Pass a callback that returns text or a number.
-- **Breaking:** `dataAdd()`, `dataSet()` and `dataPush()` throw a `TypeError` for an array, a `Date`, or another object without its own `toString()`, as the key. An array of one key, such as `["a.b"]`, used to work. Any other such key was ignored for a list, and stored under its text, such as `"a,b"`, for an object. Write the path as text, such as `"a.b"`.
+- **Breaking:** `dataKeyBy()` throws for an item whose key is an array, a class, a `Date`, or another object that keeps the default `toString()`. Pass a callback that returns text or a number.
+- **Breaking:** `dataAdd()`, `dataSet()` and `dataPush()` throw a `TypeError` for an array, a `Date`, or another object that keeps the default `toString()`, as the key. An array of one key, such as `["a.b"]`, used to work. Any other such key was ignored for a list, and stored under its text, such as `"a,b"`, for an object. Write the path as text, such as `"a.b"`.
 - **Breaking:** `dataExists()` is `false` for a function, an array or an object as the key, instead of matching a key that is spelled like it. Pass the key as text or a number.
 - `dataKeyBy()` accepts a list of keys, such as `dataKeyBy(orders, ["customer", "id"])`.
-- TypeScript accepts a `dataKeyBy()` callback that returns a boolean, an enum case, or an object with its own `toString()`.
+- TypeScript accepts a `dataKeyBy()` callback that returns a boolean, an enum case, or an object that defines `toString()`.
 - A key can go through a collection or an object that answers like one, such as `dataContains(orders, "items.total", 5)` where `items` is a collection.
 - `"\\*"` reads a key that is spelled `*`.
 - A `*` over a keyed collection gives its items in the order they were stored, not sorted by a numeric key.

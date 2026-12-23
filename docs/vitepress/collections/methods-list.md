@@ -2230,7 +2230,7 @@ Laravel: [`keyBy()`](https://laravel.com/docs/collections#method-keyby)
 
 When several items give the same key, only the last one is kept. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#keyby).
 
-`keyBy()` throws when an item's key is an array, a `Date`, or another object with no `toString()` of its own. An enum case counts as its value. <!-- docs/php-parity/Collection/item-keys.json, "keyBy-array-path"; docs/php-parity/Arr/item-keys.json, "keyBy-array-value", "keyBy-object-value" -->
+`keyBy()` throws when an item's key is an array, a `Date`, or another object that keeps the default `toString()`. An enum case counts as its value. <!-- docs/php-parity/Collection/item-keys.json, "keyBy-array-path"; docs/php-parity/Arr/item-keys.json, "keyBy-array-value", "keyBy-object-value" -->
 
 ```js
 import { collect } from "@tolki/collection";
@@ -5381,9 +5381,9 @@ Get one value from the first item that holds the key.
 
 Laravel: [`value()`](https://laravel.com/docs/collections#method-value)
 
-The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. You also get the default when the first item that holds the key has `undefined` there, or is a class instance whose field is `null`; a `null` in a plain object is returned as it is. A `null` key always gives `null`. Unlike [pluck](#pluck), `value()` reads `*`, `{first}` and `{last}` as plain names when it looks for an item that holds the key, so a wildcard path usually finds nothing.
+The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. You also get the default when the first item that holds the key has `undefined` there, or is a class instance whose field is `null`; a `null` in a plain object is returned as it is. A `null` key or an empty list of keys always gives `null`. Unlike [pluck](#pluck), `value()` reads `*`, `{first}` and `{last}` as plain names when it looks for an item that holds the key, so a wildcard path usually finds nothing. It then reads the item it found as `pluck` does. A key that starts with `{first}` or `{last}` throws an `InvalidArgumentException` when no item has a key of that name.
 
-<!-- docs/php-parity/Collection/value.json, "C32-C-value-null-key"; docs/php-parity/Collection/item-keys.json, "value-first", "value-null-property", "value-null-item" -->
+<!-- docs/php-parity/Collection/value.json, "C32-C-value-null-key"; docs/php-parity/Collection/item-keys.json, "value-first", "value-real-wildcard-key", "value-leading-first", "value-null-property", "value-null-item" -->
 
 ```js
 import { collect } from "@tolki/collection";

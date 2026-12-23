@@ -2270,7 +2270,7 @@ dataJoin({ a: "x", b: "y" }, ", ", " and ");
 
 Key an array or object of rows by a field, or by the result of a callback. The field can also be a path written as a list, such as `["customer", "id"]`.
 
-`keyBy` throws when an item's key is an array, a `Date`, or another object with no `toString()` of its own. An enum case counts as its value. <!-- docs/php-parity/Arr/item-keys.json, "keyBy-array-path", "keyBy-array-value", "keyBy-object-value" -->
+`keyBy` throws when an item's key is an array, a `Date`, or another object that keeps the default `toString()`. An enum case counts as its value. <!-- docs/php-parity/Arr/item-keys.json, "keyBy-array-path", "keyBy-array-value", "keyBy-object-value" -->
 
 Exported as `keyBy` from `@tolki/arr` and `@tolki/obj`, and as `dataKeyBy` from `@tolki/data`.
 
