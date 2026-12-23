@@ -345,7 +345,7 @@ A `*` reads arrays, plain objects, `Map`s, collections and other iterable object
 
 `{first}` and `{last}` throw an `InvalidArgumentException` on text, a number, a boolean or `null`. A missing key before them gives `null` instead, and so does a `null` field of a class instance. <!-- docs/php-parity/Helpers/item-keys.json, "get-first-null", "get-first-missing", "get-first-null-property" -->
 
-To read a key that is spelled `*`, `{first}` or `{last}`, put a backslash in front: `\*`, `\{first}` or `\{last}`. A JavaScript string needs two backslashes, as in `"\\*"`. Only the functions listed below read the backslash. With `get`, write the name as it is. <!-- docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard", "get-escaped-first", "get-escaped-last" -->
+To read a key that is spelled `*`, `{first}` or `{last}`, put a backslash in front: `\*`, `\{first}` or `\{last}`. A JavaScript string needs two backslashes, as in `"\\*"`. The functions that read wildcards also read the backslash. With `get`, write the name as it is. <!-- docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard", "get-escaped-first", "get-escaped-last" -->
 
 ## Which functions read wildcards
 
