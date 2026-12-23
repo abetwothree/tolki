@@ -6151,7 +6151,11 @@ export class Collection<
             return resolveDefault(defaultValue);
         }
 
-        return readItemPath(item, key);
+        // data_has() accepts some keys data_get() reads as missing, such as a property that holds null.
+        const missing = Symbol("missing");
+        const found = readItemPath(item, key, missing);
+
+        return found === missing ? resolveDefault(defaultValue) : found;
     }
 
     /**

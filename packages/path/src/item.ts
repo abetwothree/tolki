@@ -50,7 +50,8 @@ export function itemReader(value: unknown): (...args: unknown[]) => unknown {
  * Get a function that reads one path from any item, as `data_get()` does.
  *
  * @param path - A dot-separated path, its segments, or null for the item itself
- * @returns A function that gives the value at the path, or null when the item does not hold it
+ * @param missing - The answer for an item that does not hold the path
+ * @returns A function that gives the value at the path, or `missing` when the item does not hold it
  * @throws InvalidArgumentException from the returned function, when `{first}` or `{last}` meets a scalar or a null
  * that is not an instance's field.
  *
@@ -60,7 +61,10 @@ export function itemReader(value: unknown): (...args: unknown[]) => unknown {
  * itemPathReader("\\*")({ "*": 1 }); -> 1
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function itemPathReader(path: unknown): (item: unknown) => unknown {
+export function itemPathReader(
+    path: unknown,
+    missing: unknown = null,
+): (item: unknown) => unknown {
     const segments = pathSegments(path);
     const end = segments.findIndex(
         (segment) => isNull(segment) || isUndefined(segment),
@@ -69,12 +73,12 @@ export function itemPathReader(path: unknown): (item: unknown) => unknown {
 
     // Read as text, such a key would match a field that spells it.
     if (reached.some(isIllegalOffset)) {
-        return () => null;
+        return () => missing;
     }
 
     const names = reached.map(String);
 
-    return (item) => readSegments(item, names);
+    return (item) => readSegments(item, names, missing);
 }
 
 /**
@@ -82,7 +86,8 @@ export function itemPathReader(path: unknown): (item: unknown) => unknown {
  *
  * @param item - The item to read from
  * @param path - A dot-separated path, its segments, or null for the item itself
- * @returns The value at the path, or null when the item does not hold it
+ * @param missing - The answer for an item that does not hold the path
+ * @returns The value at the path, or `missing` when the item does not hold it
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -90,8 +95,12 @@ export function itemPathReader(path: unknown): (item: unknown) => unknown {
  * readItemPath({ a: 1 }, "b"); -> null
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function readItemPath(item: unknown, path: unknown): unknown {
-    return itemPathReader(path)(item);
+export function readItemPath(
+    item: unknown,
+    path: unknown,
+    missing: unknown = null,
+): unknown {
+    return itemPathReader(path, missing)(item);
 }
 
 /**
@@ -206,22 +215,31 @@ function pathSegments(path: unknown): readonly unknown[] {
  *
  * @param item - The value to read from
  * @param segments - The segments, wildcards and escapes included
- * @returns The value, or null when a segment names nothing
+ * @param missing - The answer when a segment names nothing
+ * @returns The value, or `missing` when a segment names nothing
  */
-function readSegments(item: unknown, segments: readonly string[]): unknown {
+function readSegments(
+    item: unknown,
+    segments: readonly string[],
+    missing: unknown,
+): unknown {
     let target = item;
 
     for (const segment of segments) {
         if (segment === "*") {
             // The loop ends at the first `*`, so that is the one it is at.
-            return readEach(target, segments.slice(segments.indexOf("*") + 1));
+            return readEach(
+                target,
+                segments.slice(segments.indexOf("*") + 1),
+                missing,
+            );
         }
 
         const key = segmentKey(target, segment);
         const value = isUndefined(key) ? absent : readKey(target, key);
 
         if (value === absent || isUndefined(value)) {
-            return null;
+            return missing;
         }
 
         // data_get() steps into a property with isset(), so a null one is missing; a null array item is not.
@@ -230,7 +248,7 @@ function readSegments(item: unknown, segments: readonly string[]): unknown {
             !isPhpAccessible(target) &&
             !isArrayAccess(target)
         ) {
-            return null;
+            return missing;
         }
 
         target = value;
@@ -244,16 +262,22 @@ function readSegments(item: unknown, segments: readonly string[]): unknown {
  *
  * @param target - The value under the `*`
  * @param segments - The segments after the `*`
- * @returns What each value gives, collapsed one level when another `*` follows; null when nothing expands
+ * @param missing - The answer when nothing expands
+ * @returns What each value gives, collapsed one level when another `*` follows; `missing` when nothing expands
  */
-function readEach(target: unknown, segments: readonly string[]): unknown {
+function readEach(
+    target: unknown,
+    segments: readonly string[],
+    missing: unknown,
+): unknown {
     const values = expandedValues(target);
 
     if (isNull(values)) {
-        return null;
+        return missing;
     }
 
-    const results = values.map((value) => readSegments(value, segments));
+    // data_get() reads under a * without its default, so only the outermost miss answers with it.
+    const results = values.map((value) => readSegments(value, segments, null));
 
     return segments.includes("*") ? results.filter(isArray).flat() : results;
 }

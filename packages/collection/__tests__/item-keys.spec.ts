@@ -2,7 +2,11 @@ import { collect, Collection } from "@tolki/collection";
 import { InvalidArgumentException } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
-import { type ItemRows, itemRows } from "../../path/__tests__/item-rows.js";
+import {
+    Item,
+    type ItemRows,
+    itemRows,
+} from "../../path/__tests__/item-rows.js";
 import { call } from "./helpers.js";
 
 const kinds = itemRows((items) => collect(items));
@@ -265,6 +269,36 @@ describe("sortByDesc", () => {
             }
         },
     );
+});
+
+describe("value", () => {
+    /** A field that holds null, beside a field named like the segment. */
+    class Spelled {
+        x = null;
+        "{first}" = "spelled";
+    }
+
+    it.each([
+        // docs/php-parity/Collection/item-keys.json, "value-null-property"
+        ["a null field of an instance", new Item(null as never, 1), "a", "def"],
+        // docs/php-parity/Collection/item-keys.json, "value-null-item"
+        ["a null in a plain object", { a: null }, "a", null],
+        // docs/php-parity/Collection/item-keys.json, "value-missing-key"
+        ["no item with the key", { b: 1 }, "a", "def"],
+        // docs/php-parity/Collection/item-keys.json, "value-first-reads-missing"
+        [
+            "a {first} that names a null field",
+            { p: new Spelled() },
+            "p.{first}",
+            "def",
+        ],
+        // JS-only: PHP has no undefined; a path that reaches one reads as missing.
+        ["a stored undefined", { a: undefined }, "a", "def"],
+    ])("gives the right value for %s", (_title, item, key, expected) => {
+        const items = collect<unknown>([item]);
+
+        expect(call(items, "value", key, "def")).toBe(expected);
+    });
 });
 
 describe("duplicates", () => {

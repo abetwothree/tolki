@@ -705,6 +705,32 @@ describe("Path Item Functions", () => {
             expect(Path.readItemPath({ a: { b: 1 } }, "a.b")).toBe(1);
         });
 
+        it.each([
+            ["a missing key", { a: 1 }, "b"],
+            ["a null field of an instance", new Point(), "p"],
+            ["a {first} with no keys", { a: [] }, "a.{first}"],
+            ["a * over a scalar", { a: 1 }, "a.*"],
+            ["a key no array can hold", { a: 1 }, [{}]],
+        ])("gives the answer passed for %s", (_title, item, path) => {
+            // JS-only: the marker stands for data_get()'s default, which Collection::value() passes.
+            const missing = Symbol("missing");
+
+            expect(Path.readItemPath(item, path, missing)).toBe(missing);
+            expect(Path.itemPathReader(path, missing)(item)).toBe(missing);
+        });
+
+        it("reads each value under a * without the answer for a missing key", () => {
+            // docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard-missing-branch"
+            const item = { t: [{ a: 1 }, {}] };
+
+            expect(Path.readItemPath(item, "t.*.a", "def")).toEqual([1, null]);
+        });
+
+        it("keeps a null an array holds", () => {
+            // docs/php-parity/Collection/item-keys.json, "value-null-item"
+            expect(Path.readItemPath({ a: null }, "a", "def")).toBeNull();
+        });
+
         it("reads the item itself for a null path", () => {
             // docs/php-parity/Helpers/item-keys.json, "get-null-path"
             const item = { a: 1 };
