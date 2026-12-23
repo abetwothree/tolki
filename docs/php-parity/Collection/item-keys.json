@@ -1859,6 +1859,104 @@
                     "b"
                 ]
             ]
+        },
+        {
+            "label": "pluck-first-published",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true], 'z' => ['n' => 'c', 'live' => true]])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-published",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true], 'z' => ['n' => 'c', 'live' => true]])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-published",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true], 'z' => ['n' => 'c', 'live' => true]])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-published-unordered",
+            "php": "collect([['g' => new Gh203Published([9 => ['n' => 'a', 'live' => false], 7 => ['n' => 'b', 'live' => true], 3 => ['n' => 'c', 'live' => true]])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-published-unordered",
+            "php": "collect([['g' => new Gh203Published([9 => ['n' => 'a', 'live' => false], 7 => ['n' => 'b', 'live' => true], 3 => ['n' => 'c', 'live' => true]])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-published-unordered",
+            "php": "collect([['g' => new Gh203Published([9 => ['n' => 'a', 'live' => false], 7 => ['n' => 'b', 'live' => true], 3 => ['n' => 'c', 'live' => true]])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-upper-cased",
+            "php": "collect([['g' => new Gh203UpperCased([9 => ['n' => 'a'], 7 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-upper-cased",
+            "php": "collect([['g' => new Gh203UpperCased([9 => ['n' => 'a'], 7 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-upper-cased",
+            "php": "collect([['g' => new Gh203UpperCased([9 => ['n' => 'a'], 7 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "A",
+                    "B",
+                    "C"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted",
+            "php": "collect([['g' => new Gh203KeySorted(['z' => ['n' => 'a'], 'x' => ['n' => 'b'], 'y' => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted",
+            "php": "collect([['g' => new Gh203KeySorted(['z' => ['n' => 'a'], 'x' => ['n' => 'b'], 'y' => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted",
+            "php": "collect([['g' => new Gh203KeySorted(['z' => ['n' => 'a'], 'x' => ['n' => 'b'], 'y' => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c",
+                    "a"
+                ]
+            ]
         }
     ]
 }

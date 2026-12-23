@@ -150,6 +150,39 @@ class Gh203Models extends Collection
     }
 }
 
+/** A Collection whose all() hides the rows that are not live. */
+class Gh203Published extends Collection
+{
+    /** Keep the live rows, each under its key. */
+    public function all()
+    {
+        return array_filter($this->items, fn ($item) => $item['live']);
+    }
+}
+
+/** A Collection whose all() upper-cases each row's `n`. */
+class Gh203UpperCased extends Collection
+{
+    /** Upper-case each `n`, each row under its key. */
+    public function all()
+    {
+        return array_map(fn ($item) => ['n' => strtoupper($item['n'])], $this->items);
+    }
+}
+
+/** A Collection whose all() sorts its rows by key. */
+class Gh203KeySorted extends Collection
+{
+    /** Sort a copy of the items by key. */
+    public function all()
+    {
+        $items = $this->items;
+        ksort($items);
+
+        return $items;
+    }
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {
