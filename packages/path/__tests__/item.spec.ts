@@ -827,6 +827,15 @@ describe("Path Item Functions", () => {
             },
         );
 
+        it("keeps reading the path it was made with", () => {
+            // PHP copies an array by value, so a later change to the caller's path reaches no reader.
+            const path = ["a"];
+            const read = Path.itemPathReader(path);
+            path[0] = "b";
+
+            expect(read({ a: 1, b: 2 })).toBe(1);
+        });
+
         describe("where the port differs from data_get()", () => {
             it("reads no index of a list by a float segment", () => {
                 // docs/php-parity/Helpers/item-keys.json, "get-float-segment"

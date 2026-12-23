@@ -30,7 +30,7 @@ const absent = /* @__PURE__ */ Symbol("absent");
 const arrayIndexLimit = 2 ** 32 - 1;
 
 /** The plain name each escaped segment stands for. A plain object would also answer for a field named `toString`. */
-const escapedNames = /* @__PURE__ */ new Map([
+const escapedNames = /* @__PURE__ */ new Map<unknown, string>([
     ["\\*", "*"],
     ["\\{first}", "{first}"],
     ["\\{last}", "{last}"],
@@ -74,7 +74,8 @@ export function itemPathReader(
     const end = segments.findIndex(
         (segment) => isNull(segment) || isUndefined(segment),
     );
-    const reached = end === -1 ? segments : segments.slice(0, end);
+    // Always a copy: an array path is the caller's, and a later change to it would skip the checks.
+    const reached = segments.slice(0, end === -1 ? undefined : end);
 
     // Read as text, such a key would match a field that spells it.
     if (reached.some(isIllegalOffset)) {
@@ -402,12 +403,13 @@ function segmentKey(target: unknown, segment: unknown): unknown {
     if (segment === "{first}" || segment === "{last}") {
         const key = storedKeys(target).at(segment === "{first}" ? 0 : -1);
 
-        // array_key_first() gives an integer for an integer key, which an ArrayAccess is handed as it is.
-        return isUndefined(key) ? key : phpArrayKey(key);
+        // array_key_first() gives an integer for an integer key, which only an ArrayAccess is handed as it is.
+        return isUndefined(key) || !isArrayAccess(target)
+            ? key
+            : phpArrayKey(key);
     }
 
-    // Only a string can spell an escape; get() answers undefined for any other segment.
-    return escapedNames.get(segment as string) ?? segment;
+    return escapedNames.get(segment) ?? segment;
 }
 
 /**
