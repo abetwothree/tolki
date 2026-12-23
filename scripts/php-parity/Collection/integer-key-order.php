@@ -770,6 +770,15 @@ probe('jsonable-items', 'new Collection([new Gh209Jsonable])->toJson()', fn () =
     new Collection([new Gh209Jsonable])
 )->toJson());
 probe('jsonable-operand', 'new Collection(new Gh209Jsonable)', fn () => d8Views(new Collection(new Gh209Jsonable)));
+probe('jsonable-arrayable-operand', 'new Collection(new C32AArrayableAndJsonable)', fn () => d8Views(
+    new Collection(new C32AArrayableAndJsonable),
+));
+probe('jsonable-iterable-operand', "new Collection(new Gh209IterableJsonable(['iterated']))", fn () => d8Views(
+    new Collection(new Gh209IterableJsonable(['iterated'])),
+));
+probe('toJson-then-fromJson', "Collection::fromJson({$base}->toJson())", fn () => d8Views(
+    Collection::fromJson($c()->toJson()),
+));
 
 // A collection keeps its order wherever json_encode() meets it.
 probe('toJson-collection-in-list', "json_encode([{$base}])", fn () => json_encode([$c()]));

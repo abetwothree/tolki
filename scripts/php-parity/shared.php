@@ -1111,6 +1111,16 @@ class Gh209Jsonable implements Jsonable
     }
 }
 
+/** A Jsonable that can also be iterated, over items its JSON does not list. */
+class Gh209IterableJsonable extends ArrayObject implements Jsonable
+{
+    /** Get the object as JSON. */
+    public function toJson($options = 0)
+    {
+        return '["decoded"]';
+    }
+}
+
 /** A Collection whose all() hides the key 0. */
 class Gh209Hiding extends Collection
 {

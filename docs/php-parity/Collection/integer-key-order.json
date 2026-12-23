@@ -5008,6 +5008,57 @@
             }
         },
         {
+            "label": "jsonable-arrayable-operand",
+            "php": "new Collection(new C32AArrayableAndJsonable)",
+            "value": {
+                "all": {
+                    "from": "toArray"
+                },
+                "values": [
+                    "toArray"
+                ],
+                "keys": [
+                    "from"
+                ]
+            }
+        },
+        {
+            "label": "jsonable-iterable-operand",
+            "php": "new Collection(new Gh209IterableJsonable(['iterated']))",
+            "value": {
+                "all": [
+                    "iterated"
+                ],
+                "values": [
+                    "iterated"
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "toJson-then-fromJson",
+            "php": "Collection::fromJson(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])->toJson())",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
             "label": "toJson-collection-in-list",
             "php": "json_encode([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
             "value": "[{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}]"
