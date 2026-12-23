@@ -114,7 +114,7 @@ describe("dataCombine", () => {
     ])(
         "pairs %s of keys with a collection's values in stored order",
         (_, keys) => {
-            // docs/php-parity/Arr/nested-collection-order.json, "combine-sorted"
+            // docs/php-parity/Collection/integer-key-order.json, "combine-sorted"
             const combined: unknown = Reflect.apply(
                 Data.dataCombine,
                 undefined,

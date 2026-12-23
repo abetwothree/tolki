@@ -64,7 +64,7 @@ describe("collapse", () => {
 
 describe("combine", () => {
     it("pairs the keys with a collection's values in stored order", () => {
-        // docs/php-parity/Arr/nested-collection-order.json, "combine-sorted"
+        // docs/php-parity/Collection/integer-key-order.json, "combine-sorted"
         expect(
             Object.entries(Obj.combine({ x: "first", y: "second" }, sorted)),
         ).toStrictEqual([
@@ -74,7 +74,7 @@ describe("combine", () => {
     });
 
     it("takes the keys from a collection's values in stored order", () => {
-        // docs/php-parity/Arr/nested-collection-order.json, "combine-sorted-keys"
+        // docs/php-parity/Collection/integer-key-order.json, "combine-sorted-keys"
         expect(
             Object.entries(Obj.combine(sorted, ["first", "second"])),
         ).toStrictEqual([

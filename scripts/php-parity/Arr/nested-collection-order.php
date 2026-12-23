@@ -70,15 +70,5 @@ probe(
         return ['keys' => $keys, 'answer' => $answer];
     },
 );
-probe(
-    'combine-sorted',
-    "(new Collection(['first', 'second']))->combine((new Collection([3 => 'b', 7 => 'a']))->sort())",
-    fn () => (new Collection(['first', 'second']))->combine((new Collection([3 => 'b', 7 => 'a']))->sort()),
-);
-probe(
-    'combine-sorted-keys',
-    "(new Collection([3 => 'b', 7 => 'a']))->sort()->combine(['first', 'second'])",
-    fn () => (new Collection([3 => 'b', 7 => 'a']))->sort()->combine(['first', 'second']),
-);
 
 emit();
