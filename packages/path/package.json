@@ -54,6 +54,10 @@
             "./pluck": {
                 "types": "./dist/pluck.d.ts",
                 "default": "./dist/pluck.js"
+            },
+            "./sorting": {
+                "types": "./dist/sorting.d.ts",
+                "default": "./dist/sorting.js"
             }
         }
     }
