@@ -976,6 +976,28 @@ class Gh203IterableAccess implements ArrayAccess, IteratorAggregate
     }
 }
 
+/** An ArrayAccess that holds every key but "" and answers with the type of the key it is handed. */
+class Gh203KeyTypes implements ArrayAccess
+{
+    /** Determine whether an offset is held, which "" alone is not, so a null cast to it shows. */
+    public function offsetExists(mixed $offset): bool
+    {
+        return $offset !== '';
+    }
+
+    /** Get the type of the offset. */
+    public function offsetGet(mixed $offset): mixed
+    {
+        return get_debug_type($offset);
+    }
+
+    /** Store nothing. */
+    public function offsetSet(mixed $offset, mixed $value): void {}
+
+    /** Remove nothing. */
+    public function offsetUnset(mixed $offset): void {}
+}
+
 /** An Arrayable whose toArray() keys differ from its public property. */
 class Gh203Arrayable implements Arrayable
 {

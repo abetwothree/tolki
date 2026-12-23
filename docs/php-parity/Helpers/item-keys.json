@@ -595,6 +595,31 @@
                 "zero",
                 true
             ]
+        },
+        {
+            "label": "get-access-integer-segment",
+            "php": "data_get(new Gh203KeyTypes, [1])",
+            "value": "int"
+        },
+        {
+            "label": "get-access-float-segment",
+            "php": "data_get(new Gh203KeyTypes, [1.5])",
+            "value": "float"
+        },
+        {
+            "label": "get-access-boolean-segment",
+            "php": "data_get(new Gh203KeyTypes, [true])",
+            "value": "bool"
+        },
+        {
+            "label": "get-access-text-segment",
+            "php": "data_get(new Gh203KeyTypes, ['1'])",
+            "value": "string"
+        },
+        {
+            "label": "has-access-null-segment",
+            "php": "data_has(new Gh203KeyTypes, [null])",
+            "value": true
         }
     ]
 }

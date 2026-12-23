@@ -122,4 +122,10 @@ probe('get-false-segment', '$row = [0 => \'zero\', \'false\' => \'text\', \'\' =
     return [data_get($row, [false]), data_has($row, [false])];
 });
 
+probe('get-access-integer-segment', 'data_get(new Gh203KeyTypes, [1])', fn () => data_get(new Gh203KeyTypes, [1]));
+probe('get-access-float-segment', 'data_get(new Gh203KeyTypes, [1.5])', fn () => data_get(new Gh203KeyTypes, [1.5]));
+probe('get-access-boolean-segment', 'data_get(new Gh203KeyTypes, [true])', fn () => data_get(new Gh203KeyTypes, [true]));
+probe('get-access-text-segment', 'data_get(new Gh203KeyTypes, [\'1\'])', fn () => data_get(new Gh203KeyTypes, ['1']));
+probe('has-access-null-segment', 'data_has(new Gh203KeyTypes, [null])', fn () => data_has(new Gh203KeyTypes, [null]));
+
 emit();

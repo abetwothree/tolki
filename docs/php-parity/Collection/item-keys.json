@@ -1957,6 +1957,126 @@
                     "a"
                 ]
             ]
+        },
+        {
+            "label": "pluck-first-upper-cased-mixed",
+            "php": "collect([['g' => new Gh203UpperCased(['x' => ['n' => 'a'], 9 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-upper-cased-mixed",
+            "php": "collect([['g' => new Gh203UpperCased(['x' => ['n' => 'a'], 9 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-upper-cased-mixed",
+            "php": "collect([['g' => new Gh203UpperCased(['x' => ['n' => 'a'], 9 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "A",
+                    "B",
+                    "C"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted-large",
+            "php": "collect([['g' => new Gh203KeySorted([30000000000 => ['n' => 'a'], 10000000000 => ['n' => 'b'], 20000000000 => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-large",
+            "php": "collect([['g' => new Gh203KeySorted([30000000000 => ['n' => 'a'], 10000000000 => ['n' => 'b'], 20000000000 => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-large",
+            "php": "collect([['g' => new Gh203KeySorted([30000000000 => ['n' => 'a'], 10000000000 => ['n' => 'b'], 20000000000 => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted-integers",
+            "php": "collect([['g' => new Gh203KeySorted([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-integers",
+            "php": "collect([['g' => new Gh203KeySorted([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-integers",
+            "php": "collect([['g' => new Gh203KeySorted([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-published-hidden-key",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true]])]])->pluck('g.x.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "where-published-hidden-key",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true]])]])->where('g.x.n', 'a')->count()",
+            "value": 1
+        },
+        {
+            "label": "value-published-hidden-key",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true]])]])->value('g.x.n', 'def')",
+            "value": "a"
+        },
+        {
+            "label": "value-leading-first",
+            "php": "collect([['a' => 1]])->value('{first}', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-leading-last",
+            "php": "collect([['a' => 1]])->value('{last}', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-leading-first-nested",
+            "php": "collect([['a' => 1]])->value('{first}.a', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-leading-first-empty",
+            "php": "collect([])->value('{first}', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-empty-array-path",
+            "php": "collect([['a' => 1]])->value([], 'def')",
+            "value": null
         }
     ]
 }
