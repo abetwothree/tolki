@@ -126,6 +126,8 @@ const illegalKeys: [title: string, key: unknown][] = [
     ["an array", ["a"]],
     // docs/php-parity/Helpers/item-keys.json, "get-object-segment"
     ["an object", {}],
+    // docs/php-parity/Helpers/item-keys.json, "get-object-segment"
+    ["an object with its own toString", { toString: () => "a" }],
 ];
 
 describe("Path Item Functions", () => {
@@ -644,6 +646,9 @@ describe("Path Item Functions", () => {
         it("reads a stored undefined as null", () => {
             // JS-only: PHP has no undefined; a path that reaches one answers null, as a missing key does.
             expect(Path.itemPathReader("a")({ a: undefined })).toBeNull();
+            expect(
+                Path.itemPathReader("a.{first}")({ a: undefined }),
+            ).toBeNull();
         });
 
         // JS-only: PHP reads the class name as a key and throws for the others; the port's types refuse all four.

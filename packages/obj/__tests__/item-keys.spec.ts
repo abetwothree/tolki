@@ -315,6 +315,8 @@ describe("exists", () => {
     it.each([
         ["an array", ["a", "b"]],
         ["an object", {}],
+        // docs/php-parity/Helpers/item-keys.json, "get-object-segment"
+        ["an object with its own toString", { toString: () => "a" }],
         ["a class", Panel],
         ["a plain function", answer],
     ])("is false for %s key, even one a field spells", (_name, key) => {
