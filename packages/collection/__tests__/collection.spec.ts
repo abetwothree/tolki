@@ -4592,32 +4592,28 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built collection's keys in each group in the order it holds them",
-            () => {
-                const grouped = collect(
-                    new Map<string | number, string>([
-                        ["x", "p"],
-                        [5, "q"],
-                    ]),
-                ).groupBy(() => "g", true);
+        it("keeps a Map-built collection's keys in each group in the order it holds them", () => {
+            const grouped = collect(
+                new Map<string | number, string>([
+                    ["x", "p"],
+                    [5, "q"],
+                ]),
+            ).groupBy(() => "g", true);
 
-                // Ordered-backing gap: PHP keeps a group's keys in insertion order, x before 5
-                // docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-preserve-keys-mixed-order"
-                expect(groupPairs(grouped)).toEqual([
-                    [
-                        "g",
-                        "string",
-                        {
-                            Collection: [
-                                ["x", "string", "p"],
-                                [5, "integer", "q"],
-                            ],
-                        },
-                    ],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-preserve-keys-mixed-order"
+            expect(groupPairs(grouped)).toEqual([
+                [
+                    "g",
+                    "string",
+                    {
+                        Collection: [
+                            ["x", "string", "p"],
+                            [5, "integer", "q"],
+                        ],
+                    },
+                ],
+            ]);
+        });
 
         it("builds keyed groups, each a list unless it keeps keys a list cannot hold, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -8205,8 +8201,8 @@ describe("Collection", () => {
             }
         });
 
-        it("uses itemsWithOrder when available", () => {
-            // Only a Map-built collection carries itemsWithOrder now; sortBy
+        it("uses the stored order when available", () => {
+            // Only a Map-built collection carries the stored order now; sortBy
             // renumbers its keys instead, so the object itself holds the order.
             const c = collect(
                 new Map([
@@ -8224,8 +8220,8 @@ describe("Collection", () => {
             ).toEqual(["a", "b", "c"]);
         });
 
-        it("uses Object.entries when itemsWithOrder is not available", () => {
-            // Create collection with object keys (no Map) - no itemsWithOrder is set
+        it("uses Object.entries when the stored order is not available", () => {
+            // Create collection with object keys (no Map) - the stored order is not set
             const c = collect({ a: 1, b: 2, c: 3, d: 4, e: 5 });
             // nth should use Object.entries branch
             expect(c.nth(2).all()).toEqual([1, 3, 5]);
@@ -10177,10 +10173,9 @@ describe("Collection", () => {
             });
         });
 
-        it.fails("keeps an integer key put after a string key last", () => {
+        it("keeps an integer key put after a string key last", () => {
             const collection = collect({ a: 1 }).put(0, "z");
 
-            // Ordered-backing gap: PHP keeps a key put past the string keys last, 0 after a
             // docs/php-parity/Collection/put.json, "C32-B-put-int-key-onto-string-keyed-order"
             expect({
                 keys: collection.keys().all(),
@@ -16013,10 +16008,9 @@ describe("Collection", () => {
             });
         });
 
-        it.fails("keeps its padding after a string key", () => {
+        it("keeps its padding after a string key", () => {
             const collection = collect({ 5: "a", x: "b" }).pad(4, 0);
 
-            // Ordered-backing gap: PHP appends the padding after the string key, so x comes before 1 and 2
             // docs/php-parity/Collection/pad.json, "C32-B-pad-past-a-string-key-order"
             expect({
                 keys: collection.keys().all(),
@@ -22273,7 +22267,7 @@ describe("Collection", () => {
             map.set(1, "one");
             const c = collect(map);
             // JavaScript objects auto-sort numeric keys, but values() should preserve insertion order
-            // when itemsWithOrder is set
+            // when the stored order is set
             expect(c.values().all()).toEqual(["two", "zero", "one"]);
         });
 
@@ -23339,7 +23333,7 @@ describe("Collection", () => {
         });
     });
 
-    // `getRawItems` used to write `this.itemsWithOrder` while READING an operand, so a
+    // `getRawItems` used to write the stored order while READING an operand, so a
     // read-only call wrote the receiver a fresh view built from somebody else's keys.
     describe("reading an operand never writes the receiver's ordered view", () => {
         /** The three views every probe row records, in one comparable object. */
@@ -23431,11 +23425,11 @@ describe("Collection", () => {
                 "s",
             );
 
-            // A symbol has no PHP order to keep, so its presence suppresses the ordered view.
+            // A symbol has no PHP order to keep, so it stays out of the stored order of the other keys.
             expect(views(collection)).toEqual({
                 all: collection.all(),
-                values: ["a", "c"],
-                keys: [0, 2],
+                values: ["c", "a"],
+                keys: [2, 0],
             });
         });
 

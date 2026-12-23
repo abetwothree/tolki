@@ -52,7 +52,6 @@ import {
     dataTakeWhile,
     dataUndot,
     dataUnion,
-    dataUnshift,
     dataValues,
 } from "@tolki/data";
 import type { SortDirection } from "@tolki/enum";
@@ -978,12 +977,11 @@ export class Collection<
     protected items: TValue[] | Record<TKey, TValue>;
 
     /**
-     * Insertion order for a Map-built collection whose keys are numeric, which
-     * a plain object cannot hold (ECMA-262 `OrdinaryOwnPropertyKeys`). Only
-     * `adoptRawItems` and the reorder helpers write it; the sort family
-     * renumbers keys instead, so `all()` and `values()` cannot disagree.
+     * The keys in PHP's order, each as PHP stores it, for a record that may list them in another one: a plain object
+     * lists its array indexes first (ECMA-262 `OrdinaryOwnPropertyKeys`). Unset while the record holds the order
+     * itself and no new index was written to it; a list never has one. Only setKeyOrder() writes it.
      */
-    protected itemsWithOrder?: Array<[TKey, TValue]>;
+    declare protected keyOrder: Set<TKey> | undefined;
 
     /**
      * Indicates that the object's string representation should be escaped when toString is invoked.
@@ -3565,7 +3563,7 @@ export class Collection<
         WrittenShape<TShape, "" | MapArrayKey<TPrependKey>>
     >;
     prepend(value: unknown, key?: string | number | null): unknown {
-        const ordered = this.orderedEntries();
+        const ordered = isArray(this.items) ? undefined : this.entriesInOrder();
         // The item types widen at runtime; only the collection this returns carries the widened ones.
         const item = value as TValue;
 
@@ -3658,16 +3656,12 @@ export class Collection<
     unshift(...additions: unknown[]): unknown {
         // The item types widen at runtime; only the collection this returns carries the widened ones.
         const values = additions as TValue[];
-        // Arrays stay on the built-in unshift, which keeps the undefined items Arr.unshift drops;
-        // dataUnshift rewrites an object backing in place, as array_unshift does by reference.
-        const ordered = this.orderedEntries();
 
         if (isArray(this.items)) {
+            // The built-in unshift keeps the undefined items Arr.unshift drops.
             this.items.unshift(...values);
-        } else if (ordered) {
-            this.unshiftOrdered(ordered, values);
         } else {
-            dataUnshift(this.items, ...values);
+            this.unshiftOrdered(this.entriesInOrder(), values);
         }
 
         return this;
@@ -4075,9 +4069,8 @@ export class Collection<
                 : this.newInstance<TValue, number, "list">();
         }
 
-        const ordered = this.orderedEntries();
-
-        if (ordered) {
+        if (!isArray(this.items)) {
+            const ordered = this.entriesInOrder();
             const taken = resolveTakeCount(count, ordered.length);
             const removed = ordered.slice(0, taken).map(([, value]) => value);
 
@@ -4090,8 +4083,6 @@ export class Collection<
             return this.newInstance<TValue, number, "list">(handOver(removed));
         }
 
-        // Delegating keeps the object-backed branch on array_shift's
-        // key renumbering, which the inline version here never did.
         const shifted = dataShift(this.items, count);
 
         if (count === 1) {
@@ -5065,19 +5056,25 @@ export class Collection<
         callback: (value: TValue, key: TKey) => TMapValue,
     ): Collection<TMapValue, TKey, TShape>;
     transform(callback: (value: TValue, key: TKey) => unknown): unknown {
-        if (this.itemsWithOrder) {
-            this.setOrderedItems(
-                this.itemsWithOrder.map(([key, value]) => [
-                    key,
-                    callback(value, key) as TValue,
-                ]),
-                false,
+        const ordered = this.orderedEntries();
+
+        if (ordered) {
+            this.items = this.adoptEntries(
+                new Map(
+                    ordered.map(([key, value]) => [
+                        key,
+                        callback(value, key) as TValue,
+                    ]),
+                ),
             );
 
             return this;
         }
 
-        this.items = this.map(callback).all() as DataItems<TValue, TKey>;
+        const items = this.map(callback).all() as DataItems<TValue, TKey>;
+        // The callback may have written to this collection, whose items these replace along with their order.
+        this.setKeyOrder(undefined);
+        this.items = items;
 
         return this;
     }
@@ -5312,11 +5309,10 @@ export class Collection<
     ): Collection<TValue | TPadValue, TKey | number, TShape>;
     pad<TPadValue>(size: number, value: TPadValue): unknown {
         const length = resolvePadLength(size);
-        const ordered = this.orderedEntries();
 
-        if (ordered) {
+        if (!isArray(this.items)) {
             return this.newInstance<TValue | TPadValue, TKey | number, TShape>(
-                this.padOrdered(ordered, length, value),
+                this.padOrdered(this.entriesInOrder(), length, value),
             );
         }
 
@@ -7739,75 +7735,71 @@ export class Collection<
     }
 
     /**
-     * Write an ordered entry list back over both views of the backing.
+     * Replace the items with the given entries, as a record.
      *
-     * @param ordered - The entries in the order PHP keeps them
-     * @param renumber - Whether integer-like keys renumber, as array_shift and array_splice do
+     * @param ordered - The entries in the order PHP keeps them, each key as PHP stores it
+     * @param renumber - Whether integer keys renumber from 0, as array_shift and array_splice do
      */
     protected setOrderedItems(
         ordered: Array<[PropertyKey, TValue]>,
         renumber: boolean,
     ): void {
-        const entries = ordered.map(
-            ([key, value]) => [String(key), value] as [string, TValue],
+        const { items, keyOrder } = this;
+
+        this.items = this.adoptEntries(
+            withSymbolItems(
+                renumber ? renumberIntegerKeys(ordered) : new Map(ordered),
+                items,
+            ),
         );
 
-        const written = renumber
-            ? renumberPhpIntegerKeys<TValue>(entries)
-            : entries;
-
-        const items = {} as Record<TKey, TValue>;
-
-        for (const [key, value] of written) {
-            defineKey(items as Record<string, TValue>, key, value);
+        // A read-only proxy, such as Vue's, refuses the new items, so the old ones get their order back: a copy, as
+        // the proxy wraps the set it hands out.
+        if (this.items === items) {
+            this.setKeyOrder(keyOrder && new Set(keyOrder));
         }
-
-        this.items = items;
-        this.itemsWithOrder = written.map(([key, value]) => [
-            phpArrayKey(key) as TKey,
-            value,
-        ]);
     }
 
     /**
-     * Reconcile an insertion order against what the backing actually holds now.
+     * Build a record from entries, and store the order of their keys when the record cannot hold it.
      *
-     * @param previous - The order the backing carried before
-     * @returns The entries the backing holds, in that order
+     * @param entries - The entries in the order PHP keeps them, each key as PHP stores it
+     * @returns The record, for the caller to store as the items
      */
-    protected orderedFrom(
-        previous: Array<[TKey, TValue]>,
-    ): Array<[TKey, TValue]> {
-        const items = this.items as Record<string, TValue>;
-        const ordered: Array<[TKey, TValue]> = [];
-        const placed = new Set<string>();
+    protected adoptEntries(
+        entries: ReadonlyMap<PropertyKey, TValue>,
+    ): Record<TKey, TValue> {
+        // PHP has no symbol key, so a symbol has no place in the order.
+        this.setKeyOrder(
+            reordersKeys(entries.keys())
+                ? new Set(
+                      [...entries.keys()].filter(
+                          (key) => !isSymbol(key),
+                      ) as TKey[],
+                  )
+                : undefined,
+        );
 
-        for (const [key] of previous) {
-            const ownKey = String(key);
-
-            if (Object.hasOwn(items, ownKey)) {
-                ordered.push([key, items[ownKey] as TValue]);
-                placed.add(ownKey);
-            }
-        }
-
-        // A key the mutation added lands last, where PHP's append puts it.
-        for (const [key, value] of Object.entries(items)) {
-            if (!placed.has(key)) {
-                ordered.push([phpArrayKey(key) as TKey, value]);
-            }
-        }
-
-        return ordered;
+        return Object.fromEntries(entries) as Record<TKey, TValue>;
     }
 
     /**
-     * Rebuild the insertion order after a mutation that wrote the backing in place.
+     * Store the order of the keys, or clear it.
      *
-     * @param previous - The order the backing carried before the mutation
+     * @param order - The keys in PHP's order, or undefined when the items hold the order themselves
      */
-    protected reorderAfterMutation(previous: Array<[TKey, TValue]>): void {
-        this.itemsWithOrder = this.orderedFrom(previous);
+    protected setKeyOrder(order: Set<TKey> | undefined): void {
+        if (!order && !this.keyOrder) {
+            return;
+        }
+
+        // Not enumerable, so two equal collections compare equal. A reactive proxy does not hear this write, so it
+        // comes before the write to the items, which a listener hears with the order already right.
+        Object.defineProperty(this, "keyOrder", {
+            value: order,
+            writable: true,
+            configurable: true,
+        });
     }
 
     /**
@@ -7832,15 +7824,42 @@ export class Collection<
     }
 
     /**
-     * The entries this collection holds, in the order PHP keeps them.
+     * The entries this collection holds, in the stored order.
      *
-     * Reconciled on every read, so a writer that does not rebuild the view cannot make a
-     * reader answer with an entry the backing has dropped or miss one it has gained.
+     * all() hands out the items themselves, so a key deleted through it is skipped, and one written through it comes
+     * last.
      *
-     * @returns The ordered entries, or undefined when the backing object already holds the order
+     * @returns The ordered entries, or undefined when the items hold the order themselves
      */
     protected orderedEntries(): Array<[TKey, TValue]> | undefined {
-        return this.itemsWithOrder && this.orderedFrom(this.itemsWithOrder);
+        if (!this.keyOrder) {
+            return undefined;
+        }
+
+        const items = this.items as Record<PropertyKey, TValue>;
+        const ordered: Array<[TKey, TValue]> = [];
+
+        for (const key of this.keyOrder) {
+            if (Object.hasOwn(items, key)) {
+                ordered.push([key, items[key] as TValue]);
+            }
+        }
+
+        const keys = Object.keys(items);
+
+        if (keys.length === ordered.length) {
+            return ordered;
+        }
+
+        for (const key of keys) {
+            const phpKey = phpArrayKey(key) as TKey;
+
+            if (!this.keyOrder.has(phpKey)) {
+                ordered.push([phpKey, items[key] as TValue]);
+            }
+        }
+
+        return ordered;
     }
 
     /**
@@ -7910,7 +7929,9 @@ export class Collection<
         // A Map is the only input the constructor adopts an order from, so an ordered
         // backing has to be handed back as one or the copy loses the order on the way in.
         if (ordered) {
-            return this.sameInstance(new Map(ordered));
+            return this.sameInstance(
+                withSymbolItems(new Map(ordered), this.items),
+            );
         }
 
         return this.sameInstance(
@@ -7962,9 +7983,9 @@ export class Collection<
     }
 
     /**
-     * Pad a backing that carries its own insertion order, as array_pad does.
+     * Pad a keyed backing in the order PHP's array holds it, as array_pad does.
      *
-     * @param ordered - The backing's entries, in insertion order
+     * @param ordered - The backing's entries, in the order PHP's array holds them
      * @param size - The size to pad to, padding at the beginning when negative
      * @param value - The value to pad with
      * @returns The padded entries, in the order PHP keeps them
@@ -7978,7 +7999,10 @@ export class Collection<
 
         // array_pad hands back the array untouched, keys and all, when it is already long enough.
         if (padCount <= 0) {
-            return new Map<PropertyKey, TValue | TPadValue>(ordered);
+            return withSymbolItems(
+                new Map<PropertyKey, TValue | TPadValue>(ordered),
+                this.items,
+            );
         }
 
         const padding = Array.from(
@@ -7997,18 +8021,17 @@ export class Collection<
     }
 
     /**
-     * Prepend values to a backing that carries its own insertion order.
+     * Prepend values to a keyed backing in the order PHP's array holds it, as array_unshift does.
      *
-     * @param ordered - The backing's entries, in insertion order
+     * @param ordered - The backing's entries, in the order PHP's array holds them
      * @param values - The values to prepend
      */
     protected unshiftOrdered(
         ordered: Array<[TKey, TValue]>,
         values: TValue[],
     ): void {
-        // A plain object re-sorts integer keys ascending, so delegating to dataUnshift would
-        // renumber the object's order, not the Map's that PHP keeps: [2 => c, 0 => a] unshifted
-        // gives [0 => x, 1 => c, 2 => a]. Renumber the ordered pairs, then rebuild both views.
+        // A plain object re-sorts integer keys ascending, so delegating to dataUnshift would renumber the object's
+        // order, not the one PHP keeps: [2 => c, 0 => a] unshifted gives [0 => x, 1 => c, 2 => a].
         this.setOrderedItems(
             [
                 ...values.map(
@@ -8094,11 +8117,7 @@ export class Collection<
 
         for (const key of ownKeys) {
             delete (this.items as Record<PropertyKey, TValue>)[key];
-        }
-
-        // One reconcile once every key is gone, where one per key would walk the whole ordered view each time.
-        if (this.itemsWithOrder) {
-            this.reorderAfterMutation(this.itemsWithOrder);
+            this.keyOrder?.delete(key as TKey);
         }
     }
 
@@ -8146,11 +8165,7 @@ export class Collection<
             return;
         }
 
-        defineKey(this.items as Record<string, TValue>, phpKey, item);
-
-        if (this.itemsWithOrder) {
-            this.reorderAfterMutation(this.itemsWithOrder);
-        }
+        this.writeItem(phpKey, item);
     }
 
     /**
@@ -8174,43 +8189,47 @@ export class Collection<
             return;
         }
 
-        const items = this.items as Record<string, TValue>;
-        const ordered = this.orderedEntries();
-        const appended: Array<[TKey, TValue]> = [];
         let key = this.nextAppendKey();
 
         for (const value of values) {
-            appended.push([key as TKey, value]);
-            defineKey(items, key++, value);
+            this.writeItem(key++, value);
+        }
+    }
+
+    /**
+     * Write one item to a keyed collection: an existing key keeps its place, and a new one comes last.
+     *
+     * @param key - The key to write, as PHP stores it
+     * @param item - The item to store under the key
+     */
+    protected writeItem(key: string | number, item: TValue): void {
+        const items = this.items as Record<string | number, TValue>;
+        const added = !Object.hasOwn(items, key);
+
+        if (added && !this.keyOrder && isArrayIndex(key)) {
+            // The object lists a new array index ahead of its other keys, so their order is read before the write.
+            this.setKeyOrder(
+                new Set(
+                    Object.keys(items).map((own) => phpArrayKey(own) as TKey),
+                ),
+            );
         }
 
-        if (ordered) {
-            this.itemsWithOrder = [...ordered, ...appended];
-
-            return;
+        if (added) {
+            // A key deleted through all() may still have its old place.
+            this.keyOrder?.delete(key as TKey);
         }
 
-        const appendedKeys = appended.map(([appendedKey]) =>
-            String(appendedKey),
-        );
-
-        // PHP keeps each appended key last in turn, where a plain object sorts every array index ahead of other keys.
-        if (
-            Object.keys(items)
-                .slice(-appendedKeys.length)
-                .every((existing, index) => existing === appendedKeys[index])
-        ) {
-            return;
+        // A reactive proxy, such as Vue's, hears an assignment; only this key's would reach a setter instead.
+        if (key === "__proto__") {
+            defineKey(items, key, item);
+        } else {
+            items[key] = item;
         }
 
-        const added = new Set(appendedKeys);
-
-        this.itemsWithOrder = [
-            ...this.entriesInOrder().filter(
-                ([existing]) => !added.has(String(existing)),
-            ),
-            ...appended,
-        ];
+        if (added) {
+            this.keyOrder?.add(key as TKey);
+        }
     }
 
     /**
@@ -8236,55 +8255,36 @@ export class Collection<
     }
 
     /**
-     * The insertion order a backing carries that a plain object cannot hold.
+     * Read items INTO this collection, storing the order a plain object cannot hold.
      *
-     * @param items - The items this collection is being built from
-     * @returns The ordered pairs, or undefined when the backing object already holds the order
-     */
-    protected adoptedOrder(items: unknown): Array<[TKey, TValue]> | undefined {
-        if (items instanceof Collection) {
-            return items.itemsWithOrder
-                ? ([...items.itemsWithOrder] as Array<[TKey, TValue]>)
-                : undefined;
-        }
-
-        if (!isMap(items)) {
-            return undefined;
-        }
-
-        const pairs = this.mapEntries(items);
-
-        // Only an integer key can disagree with a plain object's ascending order, and a symbol
-        // key has no PHP order to keep — so neither an all-string nor a symbol-bearing Map
-        // earns an ordered view, which is also how a symbol stays out of `itemsWithOrder`.
-        return pairs.some(([key]) => isNumber(key)) &&
-            !pairs.some(([key]) => isSymbol(key))
-            ? pairs
-            : undefined;
-    }
-
-    /**
-     * Read items INTO this collection, adopting the order a plain object cannot hold.
-     *
-     * This is the ONLY writer of `itemsWithOrder` at construction time; `getRawItems`
-     * stays pure so reading an operand can never overwrite the receiver's own order.
+     * Only this method stores an order at construction time; `getRawItems` stays pure, so reading an operand can
+     * never overwrite the receiver's own order.
      *
      * @param items - The items this collection is being built from
      * @returns The items preserving their original structure
      */
     protected adoptRawItems(items: unknown): DataItems<TValue, TKey> {
-        const ordered = this.adoptedOrder(items);
+        // A builder's fresh items need no copy; anything a caller can still reach is copied, as PHP copies an array.
+        const handedOver = isTruthyObject(items) && owned.delete(items);
 
-        if (ordered) {
-            this.itemsWithOrder = ordered;
+        if (isMap<PropertyKey, TValue>(items)) {
+            return this.adoptEntries(
+                handedOver ? items : new Map(this.mapEntries(items)),
+            );
         }
 
-        // A builder's fresh items need no copy; anything a caller can still reach is copied, as PHP copies an array.
-        if (isTruthyObject(items) && owned.delete(items)) {
+        if (handedOver) {
             return items as DataItems<TValue, TKey>;
         }
 
-        return this.getRawItems(items);
+        const adopted = this.getRawItems(items);
+
+        // A subclass's all() may hand back a list, which holds its own order.
+        if (items instanceof Collection && !isArray(adopted)) {
+            this.setKeyOrder(items.keyOrder && new Set(items.keyOrder));
+        }
+
+        return adopted;
     }
 
     /**
@@ -8298,7 +8298,7 @@ export class Collection<
             return this.castToItems(items.all());
         }
 
-        // If it's a Map, convert to an object; `adoptedOrder` keeps the order a caller owns
+        // If it's a Map, convert to an object; `adoptEntries` keeps the order a caller owns
         if (isMap(items)) {
             const obj = {} as Record<TKey, TValue>;
 
@@ -8361,14 +8361,14 @@ export class Collection<
      *
      * @param result - The result's items, which hold each key's value
      * @param operand - The operand's entries, in the order PHP's array holds them
-     * @returns A list result as it is, whose keys already run in order, otherwise a Map in PHP's key order
+     * @returns A list, or a result with no order to restore, as it is; otherwise a Map in PHP's key order
      */
     protected inKeyOrder(
         result: unknown,
         operand: Array<[PropertyKey, unknown]>,
     ): unknown[] | Map<PropertyKey, unknown> {
-        if (isArray(result)) {
-            return handOver(result);
+        if (isArray(result) || (operand.length === 0 && !this.keyOrder)) {
+            return handOver(result as unknown[]);
         }
 
         const values = result as Record<PropertyKey, unknown>;
@@ -8378,7 +8378,7 @@ export class Collection<
             ordered.set(key, values[key]);
         }
 
-        return ordered;
+        return handOver(ordered);
     }
 
     /**
@@ -8477,6 +8477,57 @@ function handOver<TItems extends object>(items: TItems): TItems {
     owned.add(items);
 
     return items;
+}
+
+/**
+ * Add the items under a symbol key to entries read in the stored order, which leaves them out.
+ *
+ * @param entries - The entries, which this writes
+ * @param items - The items the entries were read from
+ * @returns The entries, the symbol keys last
+ */
+function withSymbolItems<TValue>(
+    entries: Map<PropertyKey, TValue>,
+    items: object,
+): Map<PropertyKey, TValue> {
+    for (const key of Object.getOwnPropertySymbols(items)) {
+        entries.set(key, (items as Record<symbol, TValue>)[key] as TValue);
+    }
+
+    return entries;
+}
+
+/**
+ * Whether a key is an array index, which a plain object lists ahead of its other keys.
+ *
+ * @param key - The key, as PHP stores it
+ * @returns True for an integer from 0 to 2 ** 32 - 2
+ */
+function isArrayIndex(key: PropertyKey): key is number {
+    return isNumber(key) && key >= 0 && key < 2 ** 32 - 1;
+}
+
+/**
+ * Whether a plain object would list keys in another order than they come in.
+ *
+ * @param keys - The keys, each as PHP stores it, in the order PHP's array holds them
+ * @returns True when an array index comes after a larger one, or after any other key
+ */
+function reordersKeys(keys: Iterable<PropertyKey>): boolean {
+    let highest = -1;
+
+    for (const key of keys) {
+        if (!isArrayIndex(key)) {
+            // No index may follow another key, as none is above this one.
+            highest = Infinity;
+        } else if (key < highest) {
+            return true;
+        } else {
+            highest = key;
+        }
+    }
+
+    return false;
 }
 
 /**
