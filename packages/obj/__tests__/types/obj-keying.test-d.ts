@@ -1,3 +1,4 @@
+import { defineEnum } from "@tolki/enum";
 import * as Obj from "@tolki/obj";
 import type { UndotObjectValue } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
@@ -19,6 +20,26 @@ import {
 /** Rows whose key field may be missing. */
 declare const maybeIds: Record<"a" | "b", { id?: number }>;
 
+/** Callbacks that answer a key `keyBy` can only throw for. */
+declare const refused: {
+    list: () => string[];
+    readonlyList: () => readonly string[];
+    tuple: () => [string, number];
+    date: () => Date;
+    map: () => Map<string, number>;
+    readonlyMap: () => ReadonlyMap<string, number>;
+    set: () => Set<string>;
+    readonlySet: () => ReadonlySet<string>;
+    maybeDate: () => string | Date;
+};
+
+/** An object that prints itself, as PHP's `Stringable` does. */
+declare class Label {
+    size: number;
+    constructor(name: string);
+    toString(): string;
+}
+
 describe("obj keying type tests", () => {
     describe("keyBy", () => {
         it("keys rows by a field's value as PHP stores that key, keeping the row type", () => {
@@ -35,6 +56,32 @@ describe("obj keying type tests", () => {
             >();
         });
 
+        it("keys by an array path", () => {
+            const users = { r1: { user: { id: 1 } } };
+            const mapped = new Map([["r1", { user: { id: 1 } }]]);
+
+            expectTypeOf(Obj.keyBy(users, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, { user: { id: number } }>
+            >();
+            expectTypeOf(Obj.keyBy(mapped, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, { user: { id: number } }>
+            >();
+            expectTypeOf<{ user: string }>().not.toExtend<
+                Parameters<typeof Obj.keyBy>[1]
+            >();
+        });
+
+        it("keeps plain keys for an array path over a row with an any field", () => {
+            const rows = {} as Record<
+                string,
+                { user: { id: number }; meta: any }
+            >;
+
+            expectTypeOf(Obj.keyBy(rows, ["user", "id"])).toEqualTypeOf<
+                Record<string | number, (typeof rows)[string]>
+            >();
+        });
+
         it("keys rows by a callback's answer as PHP stores that key", () => {
             expectTypeOf(Obj.keyBy(rowsById, (row) => row.id)).toEqualTypeOf<
                 Record<number, Row>
@@ -42,6 +89,93 @@ describe("obj keying type tests", () => {
             expectTypeOf(
                 Obj.keyBy(rowsById, (row) => (row.id > 1 ? null : 1.5)),
             ).toEqualTypeOf<Record<number | "", Row>>();
+        });
+
+        it("takes a callback that returns a Stringable or a boolean", () => {
+            expectTypeOf(
+                Obj.keyBy(rowsById, (row) => ({ toString: () => row.name })),
+            ).toEqualTypeOf<Record<string | number, Row>>();
+            expectTypeOf(
+                Obj.keyBy(rowsById, (row) => row.id > 1),
+            ).toEqualTypeOf<Record<0 | 1, Row>>();
+            // The control: a number stays a numeric key.
+            expectTypeOf(Obj.keyBy(rowsById, (row) => row.id)).toEqualTypeOf<
+                Record<number, Row>
+            >();
+            expectTypeOf(
+                Obj.keyBy(rowsById, (row) => row.id),
+            ).not.toEqualTypeOf<Record<string | number, Row>>();
+        });
+
+        it("takes a callback that returns an enum case", () => {
+            const Status = defineEnum({
+                A: 1,
+                B: 2,
+                backed: true,
+                _cases: ["A", "B"],
+            } as const);
+
+            expectTypeOf(
+                Obj.keyBy(rowsById, () => Status.from(2)),
+            ).toEqualTypeOf<Record<string | number, Row>>();
+        });
+
+        it("takes a path or an object-keying callback held in one value", () => {
+            const label = () => ({ toString: () => "a" });
+            const keyer = "id" as "id" | typeof label;
+
+            expectTypeOf(Obj.keyBy(rowsById, keyer)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+        });
+
+        it("takes an object key over a Map, a union of Maps included", () => {
+            const label = () => ({ toString: () => "a" });
+            const keyer = "a" as "a" | typeof label;
+
+            expectTypeOf(Obj.keyBy(numberMap, label)).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            expectTypeOf(Obj.keyBy(numberMap, keyer)).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            expectTypeOf(Obj.keyBy(mapUnion, label)).toEqualTypeOf<
+                Record<string | number, string | number>
+            >();
+            expectTypeOf(Obj.keyBy(mapUnion, keyer)).toEqualTypeOf<
+                Record<string | number, string | number>
+            >();
+        });
+
+        it("takes an object key over a list, a list or Map, and unknown data", () => {
+            const label = () => ({ toString: () => "a" });
+
+            expectTypeOf(Obj.keyBy(numberList, label)).toEqualTypeOf<
+                Record<string, never>
+            >();
+            expectTypeOf(Obj.keyBy(mapOrList, label)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            expectTypeOf(Obj.keyBy(unknownObject, label)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+        });
+
+        it("takes an array path over a union of Maps, a list, a list or Map, and unknown data", () => {
+            const path = ["user", "id"];
+
+            expectTypeOf(Obj.keyBy(mapUnion, path)).toEqualTypeOf<
+                Record<string | number, string | number>
+            >();
+            expectTypeOf(Obj.keyBy(numberList, path)).toEqualTypeOf<
+                Record<string, never>
+            >();
+            expectTypeOf(Obj.keyBy(mapOrList, path)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            expectTypeOf(Obj.keyBy(unknownObject, path)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
         });
 
         it("types the callback's row and key", () => {
@@ -71,6 +205,136 @@ describe("obj keying type tests", () => {
             expectTypeOf(
                 Obj.keyBy({ a: { id: sym } }, "id")[sym],
             ).toEqualTypeOf<{ id: symbol } | undefined>();
+        });
+
+        it("refuses a callback whose key can only throw", () => {
+            // @ts-expect-error - an array is no key.
+            Obj.keyBy(rowsById, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Obj.keyBy(rowsById, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Obj.keyBy(rowsById, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(rowsById, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Obj.keyBy(rowsById, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Obj.keyBy(rowsById, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Obj.keyBy(rowsById, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Obj.keyBy(rowsById, refused.readonlySet);
+        });
+
+        it("refuses such a callback over a Map", () => {
+            // @ts-expect-error - an array is no key.
+            Obj.keyBy(numberMap, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Obj.keyBy(numberMap, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Obj.keyBy(numberMap, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(numberMap, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Obj.keyBy(numberMap, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Obj.keyBy(numberMap, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Obj.keyBy(numberMap, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Obj.keyBy(numberMap, refused.readonlySet);
+        });
+
+        it("refuses such a callback over unknown data", () => {
+            // @ts-expect-error - an array is no key.
+            Obj.keyBy(unknownObject, refused.list);
+            // @ts-expect-error - a read-only array is no key.
+            Obj.keyBy(unknownObject, refused.readonlyList);
+            // @ts-expect-error - a tuple is no key.
+            Obj.keyBy(unknownObject, refused.tuple);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(unknownObject, refused.date);
+            // @ts-expect-error - a Map is no key.
+            Obj.keyBy(unknownObject, refused.map);
+            // @ts-expect-error - a read-only Map is no key.
+            Obj.keyBy(unknownObject, refused.readonlyMap);
+            // @ts-expect-error - a Set is no key.
+            Obj.keyBy(unknownObject, refused.set);
+            // @ts-expect-error - a read-only Set is no key.
+            Obj.keyBy(unknownObject, refused.readonlySet);
+        });
+
+        it("refuses such a callback over a union of Maps, a list, and a list or Map", () => {
+            // @ts-expect-error - an array is no key.
+            Obj.keyBy(mapUnion, refused.list);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(mapUnion, refused.date);
+            // @ts-expect-error - a read-only Map is no key.
+            Obj.keyBy(mapUnion, refused.readonlyMap);
+            // @ts-expect-error - a read-only Set is no key.
+            Obj.keyBy(mapUnion, refused.readonlySet);
+            // @ts-expect-error - an array is no key.
+            Obj.keyBy(numberList, refused.list);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(numberList, refused.date);
+            // @ts-expect-error - a read-only Map is no key.
+            Obj.keyBy(numberList, refused.readonlyMap);
+            // @ts-expect-error - a read-only Set is no key.
+            Obj.keyBy(numberList, refused.readonlySet);
+            // @ts-expect-error - an array is no key.
+            Obj.keyBy(mapOrList, refused.list);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(mapOrList, refused.date);
+            // @ts-expect-error - a read-only Map is no key.
+            Obj.keyBy(mapOrList, refused.readonlyMap);
+            // @ts-expect-error - a read-only Set is no key.
+            Obj.keyBy(mapOrList, refused.readonlySet);
+        });
+
+        it("refuses such a callback in a union with a key, or beside a path", () => {
+            const keyer = "id" as "id" | typeof refused.date;
+
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(rowsById, refused.maybeDate);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(rowsById, keyer);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(numberMap, keyer);
+            // @ts-expect-error - a Date is no key.
+            Obj.keyBy(mapUnion, keyer);
+        });
+
+        it("takes a class instance, any, undefined and a union of keys", () => {
+            const label = () => new Label("a");
+            const missing = () => undefined;
+            const anything = (): any => 1;
+            const mixed = (row: Row) =>
+                row.id > 1 ? new Label("a") : row.id > 0 ? null : false;
+
+            expectTypeOf(Obj.keyBy(rowsById, label)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+            expectTypeOf(Obj.keyBy(numberMap, label)).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            expectTypeOf(Obj.keyBy(rowsById, missing)).toEqualTypeOf<
+                Record<"", Row>
+            >();
+            expectTypeOf(Obj.keyBy(rowsById, anything)).toEqualTypeOf<
+                Record<any, Row> & { [x: string]: Row | undefined }
+            >();
+            expectTypeOf(Obj.keyBy(rowsById, mixed)).toEqualTypeOf<
+                Record<string | number, Row>
+            >();
+        });
+
+        it("takes a callback whose key type is the caller's own", () => {
+            const index = <T extends object, K extends string>(
+                object: () => T,
+                text: () => K,
+            ) => [Obj.keyBy(rowsById, object), Obj.keyBy(rowsById, text)];
+
+            expectTypeOf(index).returns.toBeArray();
         });
 
         it("takes a field or a callback held in one value", () => {

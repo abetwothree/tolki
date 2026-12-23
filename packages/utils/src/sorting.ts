@@ -8,6 +8,7 @@ import { useAsCallable } from "./reflect.js";
 /**
  * Reads the value a sort descriptor's key names on one item.
  *
+ * @deprecated `sortSpecsComparator()` from `@tolki/path` replaces it; released 1.0 arr, obj and collection import it.
  * @param item - The item being sorted.
  * @param key - The descriptor's key path.
  * @returns The value to compare.
@@ -17,9 +18,9 @@ export type SortValueResolver = (item: unknown, key: PathKey) => unknown;
 /**
  * Build the sort-descriptor comparator factory for one path resolver.
  *
- * `@tolki/utils` sits below every path package, so the caller supplies the
- * resolver: `getNestedValue` for `Arr`/`Obj`, a `data_get` reader for `Collection`.
+ * `@tolki/utils` sits below every path package, so the caller supplies the resolver.
  *
+ * @deprecated `sortSpecsComparator()` from `@tolki/path` replaces it; released 1.0 arr, obj and collection import it.
  * @param resolve - Reads a descriptor's key off an item.
  * @returns A function building the comparator one sort descriptor implies.
  */

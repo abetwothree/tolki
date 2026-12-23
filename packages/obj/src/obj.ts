@@ -2,14 +2,16 @@ import type { SortDirection } from "@tolki/enum";
 import {
     dotFlatten,
     forgetKeys,
-    getNestedValue,
     getObjectValue,
     hasMixed,
     isArrayAccess,
     isEnumerable,
-    readPluckKey,
-    readPluckPath,
+    itemPathReader,
+    itemReader,
+    readItemKey,
+    rejectIllegalKey,
     setObjectValue,
+    sortSpecsComparator,
     undotExpandObject,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
@@ -22,6 +24,8 @@ import type {
     FlattenReach,
     FlipObject,
     IsBareObject,
+    ItemKeyObject,
+    ItemPathValue,
     MapArrayKey,
     MapData,
     MapEntryKey,
@@ -40,7 +44,6 @@ import type {
     OmitObjectPaths,
     PathKey,
     PathKeys,
-    PluckValue,
     PrefixKeys,
     ReindexedObject,
     RenumberedObject,
@@ -60,14 +63,12 @@ import {
     arrayValueMessage,
     className,
     compareValues,
-    createSortSpecComparator,
     cssListItemToString,
     defineKey,
     InvalidArgumentException,
     isArray,
     isBoolean,
     isClassConstructor,
-    isFalsy,
     isFunction,
     isIllegalOffset,
     isInteger,
@@ -95,7 +96,7 @@ import {
     operatorMatch,
     phpArrayKey,
     phpComputedKey,
-    phpSortComparator,
+    phpItemKey,
     phpStringCast,
     phpTypeName,
     phpValueMatch,
@@ -194,22 +195,6 @@ type NullishKeyValue<K, V> = [Extract<K, null | undefined>] extends [never]
 // A default value, or a closure that produces one, as the guard helpers accept.
 type Default<TDefault> = TDefault | (() => TDefault);
 
-/**
- * Build the comparator one sort descriptor implies, resolving keys with a dot-path read.
- *
- * @param spec - The sort descriptor.
- * @param forceDescending - Whether every descriptor sorts descending.
- * @returns The comparator for the descriptor.
- */
-function sortSpecComparator<TValue>(
-    spec: SortSpec<TValue>,
-    forceDescending: boolean,
-): (a: TValue, b: TValue) => number | boolean {
-    return createSortSpecComparator((item, key) =>
-        getNestedValue(item, key as PropertyKey),
-    )(spec, forceDescending);
-}
-
 // toPhpKeyString prints a float the way PHP does (1.0E+21, 14 digits), so only an integer literal keeps its JS text.
 type PhpKeyString<V> = V extends string
     ? V
@@ -281,6 +266,8 @@ type MapWithKeysList<T extends readonly unknown[]> = number extends T["length"]
     : { [I in keyof T & `${number}`]: T[I] };
 // filter without a callback keeps a Map's non-falsy values, narrowed as TruthyObject narrows a record's per key.
 type TruthyValue<V> = Exclude<V, null | undefined | false | 0 | "">;
+// What a keyBy callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.
+type ItemKey = PropertyKey | boolean | ItemKeyObject | null | undefined;
 // keyBy stores each key as PHP stores an array key. A symbol stays one, optional: only some row may resolve to it.
 type KeyByResult<V, K> = [Extract<K, symbol>] extends [never]
     ? Record<MapArrayKey<K>, V>
@@ -289,10 +276,12 @@ type KeyByResult<V, K> = [Extract<K, symbol>] extends [never]
       : Record<MapArrayKey<Exclude<K, symbol>>, V> & {
             [S in Extract<K, symbol>]?: V;
         };
-// A widened path may reach any value, or none (null), so its key is any string or number, or a symbol it can reach.
+// A path typed `string` may reach any value, or none (null): any string or number, or a symbol it can reach.
+// ItemPathValue types no list path, so one is keyed by any string or number too. A list path that ends at a symbol
+// keys by it at runtime, which this type does not say.
 type KeyByPath<V, P> = string extends P
     ? string | number | Extract<ObjectPathValue<V>, symbol>
-    : PluckValue<V, P>;
+    : ItemPathValue<V, P>;
 // prepend casts its key as PHP casts an array key: a float truncates toward zero, so 1.5 replaces key 1.
 // A float between -1 and 0 truncates to "-0", which names no literal type, so it stays on the wide-number row.
 type PrependKey<K extends string | number> = K extends number
@@ -552,7 +541,7 @@ export function objectifiable(
  * @param key - The key or dot-notated path where to add the value.
  * @param value - The value to add.
  * @returns A new object with the value added if the key didn't exist.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -587,6 +576,9 @@ export function add<TValue, TKey extends PropertyKey = PropertyKey>(
     key: PathKey,
     value: unknown,
 ): Record<TKey, TValue> {
+    // Checked before the read, which would call an array key's text already held.
+    rejectIllegalKey(key);
+
     const mutableData = { ...(rootRecord(data) as Record<TKey, TValue>) };
 
     if (isNull(getObjectValue(mutableData, key))) {
@@ -936,6 +928,7 @@ export function chunkWhile<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param data - The record or Map to chunk
  * @param key - A path into each item, or a callback receiving the value and its key
  * @returns Chunked record
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -973,13 +966,7 @@ export function chunkBy<TValue, TKey extends PropertyKey = PropertyKey>(
     data: Record<TKey, TValue> | unknown,
     key: PathKey | ((value: TValue, key: TKey) => unknown),
 ): Record<number, Record<TKey, TValue>> {
-    // useAsCallable's predicate takes unknown[], so name the retriever's type rather than let the guard narrow it.
-    const retrieve: (value: TValue, key: TKey) => unknown = useAsCallable(key)
-        ? (key as (value: TValue, key: TKey) => unknown)
-        : (value) =>
-              isNull(key) || isUndefined(key)
-                  ? value
-                  : getNestedValue(value, key as string);
+    const retrieve = itemReader(key);
 
     // The entry chunkWhile handed us last time. Reading the previous item back out of
     // `chunk` instead re-materializes every entry on every element, which is quadratic.
@@ -1634,7 +1621,8 @@ export function exists<TValue extends Record<PropertyKey, unknown>>(
     data: TValue | unknown,
     key: PathKey,
 ): boolean {
-    if (!accessible(data)) {
+    // PHP throws for a key no array can hold; cast to text, it would match a field that spells it.
+    if (!accessible(data) || isIllegalOffset(key)) {
         return false;
     }
 
@@ -2837,104 +2825,97 @@ export function join(
 /**
  * Key an object by a field or using a callback.
  * Each resolved key is stored the way PHP stores an array key: `null` as `""`, a boolean as `0`/`1`,
- * and a float truncated toward zero.
+ * and a float truncated toward zero. An enum case is filed under its value and a `Stringable` under its string.
  *
  * A Map is walked in its insertion order, so of two items that resolve to the same key, the one PHP reaches last wins.
  *
  * @param data - The object or Map to key.
- * @param keyBy - The field name to key by, or a callback function.
- * @returns A new object keyed by the specified field or callback result.
+ * @param keyBy - The path to key by, or a callback function.
+ * @returns A new object keyed by the specified path or callback result.
+ * @throws TypeError for a key that is an array, a Map, or a plain object without its own `toString`, enum cases aside.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
  * keyBy({ user1: { id: 1, name: 'John' }, user2: { id: 2, name: 'Jane' } }, 'name'); -> { John: { id: 1, name: 'John' }, Jane: { id: 2, name: 'Jane' } }
  * keyBy({ a: { name: 'John' }, b: { name: 'Jane' } }, (item) => item.name); -> { John: { name: 'John' }, Jane: { name: 'Jane' } }
  * keyBy(new Map([[2, { id: 'x', n: 'c' }], [0, { id: 'x', n: 'a' }]]), 'id'); -> { x: { id: 'x', n: 'a' } }
+ * keyBy({ a: { user: { id: 7 } } }, ['user', 'id']); -> { 7: { user: { id: 7 } } }
  */
 // Each callback row comes before its path row: there a callback would also be inferred to the bare `P`, which then
-// falls back to the whole `PathKey`.
-export function keyBy<
-    TValue,
-    TKey,
-    R extends PropertyKey | boolean | null | undefined,
->(
+// falls back to every path.
+export function keyBy<TValue, TKey, R extends ItemKey>(
     data: ReadonlyMap<TKey, TValue>,
     keyBy: (item: TValue, key: MapArrayKey<TKey>) => R,
 ): KeyByResult<TValue, R>;
 export function keyBy<
     TValue,
     TKey,
-    R extends PropertyKey | boolean | null | undefined = never,
-    P extends PathKey = never,
+    R extends ItemKey = never,
+    P extends PathKey | readonly PathKey[] = never,
 >(
     data: ReadonlyMap<TKey, TValue>,
     keyBy: P | ((item: TValue, key: MapArrayKey<TKey>) => R),
 ): KeyByResult<TValue, R | KeyByPath<TValue, P>>;
-export function keyBy<TMap, R extends PropertyKey | boolean | null | undefined>(
+export function keyBy<TMap, R extends ItemKey>(
     data: MapData<TMap>,
     keyBy: (item: MapEntryValue<TMap>, key: MapEntryKey<TMap>) => R,
 ): KeyByResult<MapEntryValue<TMap>, R>;
 export function keyBy<
     TMap,
-    R extends PropertyKey | boolean | null | undefined = never,
-    P extends PathKey = never,
+    R extends ItemKey = never,
+    P extends PathKey | readonly PathKey[] = never,
 >(
     data: MapData<TMap>,
     keyBy: P | ((item: MapEntryValue<TMap>, key: MapEntryKey<TMap>) => R),
 ): KeyByResult<MapEntryValue<TMap>, R | KeyByPath<MapEntryValue<TMap>, P>>;
-export function keyBy(
+// These rows infer `R` too: a fixed key type fails TypeScript's strict first pass, and a later row would answer.
+export function keyBy<R extends ItemKey>(
     data: NonKeyedItems,
     keyBy:
         | PathKey
-        | ((
-              item: unknown,
-              key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+        | readonly PathKey[]
+        | ((item: unknown, key: string | number) => R),
 ): Record<string, never>;
-export function keyBy(
+export function keyBy<R extends ItemKey>(
     data: NonObjectItems,
     keyBy:
         | PathKey
-        | ((
-              item: unknown,
-              key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+        | readonly PathKey[]
+        | ((item: unknown, key: string | number) => R),
 ): Record<string, unknown>;
 // The runtime keeps a symbol the callback returns, or a path reaches, as a key, and casts a bool or float key the
 // way PHP does.
-export function keyBy<
-    T extends object,
-    R extends PropertyKey | boolean | null | undefined,
->(
+export function keyBy<T extends object, R extends ItemKey>(
     data: T,
     keyBy: (item: BareObjectValue<T>, key: BareObjectKey<T>) => R,
 ): KeyByResult<BareObjectValue<T>, R>;
 export function keyBy<
     T extends object,
-    R extends PropertyKey | boolean | null | undefined = never,
-    P extends PathKey = never,
+    R extends ItemKey = never,
+    P extends PathKey | readonly PathKey[] = never,
 >(
     data: T,
     keyBy: P | ((item: BareObjectValue<T>, key: BareObjectKey<T>) => R),
 ): KeyByResult<BareObjectValue<T>, R | KeyByPath<BareObjectValue<T>, P>>;
-export function keyBy(
+export function keyBy<R extends ItemKey>(
     data: unknown,
     keyBy:
         | PathKey
-        | ((
-              item: unknown,
-              key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+        | readonly PathKey[]
+        | ((item: unknown, key: string | number) => R),
 ): Record<string, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
 export function keyBy<TValue extends Record<PropertyKey, unknown>>(
     data: Record<PropertyKey, TValue> | unknown,
     keyBy:
         | PathKey
+        | readonly PathKey[]
         | ((
               item: TValue,
               key: string | number,
-          ) => PropertyKey | boolean | null | undefined),
+          ) => PropertyKey | boolean | object | null | undefined),
 ): Record<PropertyKey, TValue> {
     if (!accessible(data)) {
         return {};
@@ -2943,16 +2924,12 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
     const results: Record<PropertyKey, TValue> = {};
 
     // A class check reads a property descriptor, so the reader is chosen once, not per item.
-    const readKey: (item: TValue, key: string) => unknown = useAsCallable(keyBy)
-        ? (item, key) => keyBy(item, phpArrayKey(key))
-        : (item) => getObjectValue(item, keyBy as PathKey);
+    const readKey = itemReader(keyBy);
 
     for (const [itemKey, item] of keyedEntries<TValue>(data)) {
-        const key = readKey(item, itemKey);
-
         defineKey(
             results as Record<string, TValue>,
-            isSymbol(key) ? key : phpArrayKey(key),
+            phpItemKey(readKey(item, phpArrayKey(itemKey))),
             item,
         );
     }
@@ -3236,13 +3213,15 @@ export function select<TValue extends Record<PropertyKey, unknown>>(
  * Pluck an array of values from an object.
  *
  * A Map is walked in its insertion order, so the list keeps PHP's order and the last item wins a shared key, though a
- * keyed result is a plain object listing integer keys ascending. A path into a Map plucks `null`, a `*` into one `[]`.
+ * keyed result is a plain object listing integer keys ascending.
  *
  * @param data - The object or Map to pluck from.
  * @param value - The key path to pluck (dot-notated string, array of segments, or a
  *   `*` wildcard path), a callback, or `null`/`undefined` to keep each whole item.
  * @param key - Optional key path (string, array of segments, or callback) to use as keys in the result.
  * @returns A new array with plucked values or object with key-value pairs.
+ * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3254,12 +3233,12 @@ export function pluck<TValue, TKey, const P extends string>(
     data: ReadonlyMap<TKey, TValue>,
     value: P,
     key: PluckKey<TValue>,
-): Record<string | number, PluckValue<TValue, P>>;
+): Record<string | number, ItemPathValue<TValue, P>>;
 export function pluck<TValue, TKey, const P extends string>(
     data: ReadonlyMap<TKey, TValue>,
     value: P,
     key?: null | undefined,
-): PluckValue<TValue, P>[];
+): ItemPathValue<TValue, P>[];
 export function pluck<TValue, TKey, R>(
     data: ReadonlyMap<TKey, TValue>,
     value: (item: TValue) => R,
@@ -3294,7 +3273,9 @@ export function pluck<TValue, TKey, const P extends string>(
     data: ReadonlyMap<TKey, TValue>,
     value: P,
     key: PluckKey<TValue> | null | undefined,
-): Record<string | number, PluckValue<TValue, P>> | PluckValue<TValue, P>[];
+):
+    | Record<string | number, ItemPathValue<TValue, P>>
+    | ItemPathValue<TValue, P>[];
 export function pluck<TValue, TKey, R>(
     data: ReadonlyMap<TKey, TValue>,
     value: (item: TValue) => R,
@@ -3309,12 +3290,12 @@ export function pluck<TMap, const P extends string>(
     data: MapData<TMap>,
     value: P,
     key: PluckKey<MapEntryValue<TMap>>,
-): Record<string | number, PluckValue<MapEntryValue<TMap>, P>>;
+): Record<string | number, ItemPathValue<MapEntryValue<TMap>, P>>;
 export function pluck<TMap, const P extends string>(
     data: MapData<TMap>,
     value: P,
     key?: null | undefined,
-): PluckValue<MapEntryValue<TMap>, P>[];
+): ItemPathValue<MapEntryValue<TMap>, P>[];
 export function pluck<TMap, R>(
     data: MapData<TMap>,
     value: (item: MapEntryValue<TMap>) => R,
@@ -3351,8 +3332,8 @@ export function pluck<TMap, const P extends string>(
     value: P,
     key: PluckKey<MapEntryValue<TMap>> | null | undefined,
 ):
-    | Record<string | number, PluckValue<MapEntryValue<TMap>, P>>
-    | PluckValue<MapEntryValue<TMap>, P>[];
+    | Record<string | number, ItemPathValue<MapEntryValue<TMap>, P>>
+    | ItemPathValue<MapEntryValue<TMap>, P>[];
 export function pluck<TMap, R>(
     data: MapData<TMap>,
     value: (item: MapEntryValue<TMap>) => R,
@@ -3408,12 +3389,12 @@ export function pluck<T extends object, const P extends string>(
     data: T,
     value: P,
     key: PluckKey<BareObjectValue<T>>,
-): Record<string | number, PluckValue<BareObjectValue<T>, P>>;
+): Record<string | number, ItemPathValue<BareObjectValue<T>, P>>;
 export function pluck<T extends object, const P extends string>(
     data: T,
     value: P,
     key?: null | undefined,
-): PluckValue<BareObjectValue<T>, P>[];
+): ItemPathValue<BareObjectValue<T>, P>[];
 export function pluck<T extends object, R>(
     data: T,
     value: (item: BareObjectValue<T>) => R,
@@ -3451,8 +3432,8 @@ export function pluck<T extends object, const P extends string>(
     value: P,
     key: PluckKey<BareObjectValue<T>> | null | undefined,
 ):
-    | Record<string | number, PluckValue<BareObjectValue<T>, P>>
-    | PluckValue<BareObjectValue<T>, P>[];
+    | Record<string | number, ItemPathValue<BareObjectValue<T>, P>>
+    | ItemPathValue<BareObjectValue<T>, P>[];
 export function pluck<T extends object, R>(
     data: T,
     value: (item: BareObjectValue<T>) => R,
@@ -3501,12 +3482,8 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
         isNull(key) || isUndefined(key) ? [] : {};
 
     // A class check reads a property descriptor, so each reader is chosen once, not per item.
-    const readValue: (item: TValue) => unknown = useAsCallable(valuePath)
-        ? valuePath
-        : (item) => readPluckPath(item, valuePath);
-    const readKey: (item: TValue) => unknown = useAsCallable(key)
-        ? key
-        : (item) => readPluckPath(item, key);
+    const readValue = itemReader(valuePath);
+    const readKey = itemReader(key);
 
     for (const [, item] of keyedEntries<TValue>(data)) {
         const itemValue = readValue(item);
@@ -4595,8 +4572,8 @@ export function shift<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new object with the item set or the original object if the path is invalid.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function
- * and the data is a plain object or a Map.
+ * @throws TypeError when the data is a plain object or a Map and the key is an array, a function, a `Date` or
+ * another object without its own `toString`.
  *
  * @example
  * set({ name: 'John', age: 30 }, 'age', 31); -> { name: 'John', age: 31 }
@@ -4657,7 +4634,7 @@ export function set<TValue, TKey extends PropertyKey = PropertyKey>(
  * to the object itself under the next integer key, mirroring Arr::push.
  * @param values - The values to push.
  * @returns A new object with the values pushed in.
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  *
  * @example
@@ -4707,6 +4684,8 @@ export function push<TValue, TKey extends PropertyKey = PropertyKey>(
 
         return setObjectValue({} as Record<TKey, TValue>, key, values);
     }
+
+    rejectIllegalKey(key);
 
     const obj = rootRecord(data) as Record<TKey, TValue>;
 
@@ -5088,6 +5067,7 @@ export function sole<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param data - The object or Map to sort.
  * @param callback - The sorting callback, field name, an array of sort descriptors, or null for natural sorting.
  * @returns A new object with sorted entries.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -5152,51 +5132,25 @@ export function sort<TValue, TKey extends PropertyKey = PropertyKey>(
         return {} as Record<TKey, TValue>;
     }
 
-    // Every branch below sorts stably, so a tie keeps the order read here: a Map's own order.
+    // Both branches below sort stably, so a tie keeps the order read here: a Map's own order.
     let entries = keyedEntries(data);
 
     if (isArray(callback)) {
-        // Multi-key sorting - mirrors Collection::sortByMany (Collection.php::sortByMany);
-        // each descriptor keeps its own direction. Checked before isFalsy: an empty
-        // descriptor array is PHP-falsy too, but is a no-op here, not a value sort.
-        const comparators = (callback as readonly SortSpec<TValue>[]).map(
-            (spec) => sortSpecComparator<TValue>(spec, false),
+        // Mirrors Collection.php::sortByMany, where each descriptor keeps its own direction.
+        const compare = sortSpecsComparator(
+            callback as readonly SortSpec<TValue>[],
         );
 
-        // Collection::sortByMany hands uasort() its closure's whole answer, a comparator's bool included.
-        entries.sort(
-            phpSortComparator(([, a], [, b]) => {
-                for (const comparator of comparators) {
-                    const comparison = comparator(a as TValue, b as TValue);
+        entries.sort(([, a], [, b]) => compare(a as TValue, b as TValue));
+    } else {
+        // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
+        const read = itemReader(callback);
 
-                    if (comparison !== 0) {
-                        return comparison;
-                    }
-                }
-
-                return 0;
-            }),
-        );
-    } else if (isFalsy(callback)) {
-        // asort() on raw values: -1 sorts before 0, so falsiness must not
-        // pre-empt the comparison. Same predicate and comparator as
-        // Arr.sort, which is what keeps the two backings agreeing.
-        entries.sort(([, a], [, b]) => compareValues(a, b));
-    } else if (isString(callback)) {
-        // Sort by field name using dot notation
-        entries.sort(([, a], [, b]) =>
-            compareValues(
-                getObjectValue(a as Record<string, unknown>, callback),
-                getObjectValue(b as Record<string, unknown>, callback),
-            ),
-        );
-    } else if (useAsCallable(callback)) {
-        // Extract sort values using callback, then sort by those values
         entries = entries
             .map(([key, value]) => ({
                 key,
                 value,
-                sortKey: callback(value as TValue, phpArrayKey(key) as TKey),
+                sortKey: read(value, phpArrayKey(key)),
             }))
             .sort((a, b) => compareValues(a.sortKey, b.sortKey))
             .map(({ key, value }) => [key, value] as [string, unknown]);
@@ -5223,6 +5177,7 @@ export function sort<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param data - The object or Map to sort.
  * @param callback - The value extractor callback, field name, sort descriptors, or null for natural sorting.
  * @returns A new object with sorted entries in descending order.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -5287,51 +5242,26 @@ export function sortDesc<TValue, TKey extends PropertyKey = PropertyKey>(
         return {} as Record<TKey, TValue>;
     }
 
-    // Every branch below sorts stably, so a tie keeps the order read here: a Map's own order.
+    // Both branches below sort stably, so a tie keeps the order read here: a Map's own order.
     let entries = keyedEntries(data);
 
     if (isArray(callback)) {
-        // Multi-key sorting - mirrors Collection::sortByDesc: every
-        // descriptor's own direction is overridden to descending (a
-        // comparator function is unaffected - see sortSpecComparator).
-        const comparators = (callback as readonly SortSpec<TValue>[]).map(
-            (spec) => sortSpecComparator<TValue>(spec, true),
+        // Every path sorts descending, whatever its direction says; a comparator stays as it is.
+        const compare = sortSpecsComparator(
+            callback as readonly SortSpec<TValue>[],
+            true,
         );
 
-        // Collection::sortByMany hands uasort() its closure's whole answer, a comparator's bool included.
-        entries.sort(
-            phpSortComparator(([, a], [, b]) => {
-                for (const comparator of comparators) {
-                    const comparison = comparator(a as TValue, b as TValue);
+        entries.sort(([, a], [, b]) => compare(a as TValue, b as TValue));
+    } else {
+        // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
+        const read = itemReader(callback);
 
-                    if (comparison !== 0) {
-                        return comparison;
-                    }
-                }
-
-                return 0;
-            }),
-        );
-    } else if (isFalsy(callback)) {
-        // arsort() on raw values. Same predicate as Arr.sortDesc and as both
-        // packages' sort, which is what keeps the four in agreement — PHP
-        // cannot arbitrate, since Collection::sortDesc("") throws.
-        entries.sort(([, a], [, b]) => compareValues(b, a));
-    } else if (isString(callback)) {
-        // Sort by field name using dot notation in descending order
-        entries.sort(([, a], [, b]) =>
-            compareValues(
-                getObjectValue(b as Record<string, unknown>, callback),
-                getObjectValue(a as Record<string, unknown>, callback),
-            ),
-        );
-    } else if (useAsCallable(callback)) {
-        // Extract sort values using callback, then sort by those values in descending order
         entries = entries
             .map(([key, value]) => ({
                 key,
                 value,
-                sortKey: callback(value as TValue, phpArrayKey(key) as TKey),
+                sortKey: read(value, phpArrayKey(key)),
             }))
             .sort((a, b) => compareValues(b.sortKey, a.sortKey))
             .map(({ key, value }) => [key, value] as [string, unknown]);
@@ -6348,6 +6278,7 @@ export function whereNotNull<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param operator - One of PHP's `where()` operators when a fourth argument follows; any other shares the `=` arm.
  * @param strict - Whether to use strict comparison.
  * @returns True if the value is found, false otherwise.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -6477,22 +6408,6 @@ export function contains<TValue>(
 }
 
 /**
- * Read `key` from one item the way PHP's `data_get()` does: a null key answers the item
- * itself, a missing path answers null rather than JavaScript's undefined.
- *
- * @param item - The item to read from
- * @param key - The dot-notated path, or null for the item itself
- * @returns The value at the path, or null when the path is missing
- */
-function readItemPath(item: unknown, key: unknown): unknown {
-    if (isNull(key) || isUndefined(key)) {
-        return item;
-    }
-
-    return getNestedValue(item, key as PropertyKey) ?? null;
-}
-
-/**
  * Build the predicate `contains`'s key/operator/value form searches with, the way
  * `EnumeratesValues::operatorForWhere()` does: a callable key is the predicate itself.
  *
@@ -6510,8 +6425,10 @@ function operatorPredicate<TValue>(
         return key as (item: TValue) => boolean;
     }
 
+    const read = itemPathReader(key);
+
     return (item: TValue): boolean =>
-        operatorMatch(readItemPath(item, key), operator, value);
+        operatorMatch(read(item), operator, value);
 }
 
 /**
@@ -6528,6 +6445,7 @@ function operatorPredicate<TValue>(
  * @param key - The value to search for, or the path to compare when `value` is given.
  * @param value - The value the path must strictly equal.
  * @returns True if the item is found, false otherwise.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -6571,8 +6489,10 @@ export function containsStrict<TValue>(
 ): boolean {
     // PHP takes the two-argument form whenever a second argument is passed, a null one included.
     if (!isUndefined(value)) {
+        const read = itemPathReader(key);
+
         return contains(data, (item: unknown) =>
-            strictEqual(readItemPath(item, key), value),
+            strictEqual(read(item), value),
         );
     }
 
@@ -7450,7 +7370,7 @@ function selectItem(
 
         // An ArrayAccess item answers through its offsets first, as Arr::exists asks it; only a miss reads a property.
         if (isArrayAccess(item)) {
-            const [held, offsetValue] = readPluckKey(item, name);
+            const [held, offsetValue] = readItemKey(item, name);
 
             if (held) {
                 defineKey(selected, name, offsetValue);

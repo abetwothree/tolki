@@ -8,6 +8,8 @@ import {
 } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
+import { call } from "./helpers.js";
+
 class Panel {}
 
 /** `gh196Rows()`: rows that hold no key named after the class. */
@@ -47,11 +49,6 @@ const backings = [
         keyAt: (index: number): number | string => `k${index}`,
     },
 ];
-
-/** Call a method through `Reflect.apply`, since the types reject a class at most of these sites. */
-function call(target: object, method: string, ...args: unknown[]): unknown {
-    return Reflect.apply(Reflect.get(target, method), target, args);
-}
 
 /** The values a returned collection or one of its parts holds, in order; the keys differ by backing. */
 function held(result: unknown): unknown[] {
@@ -1406,14 +1403,19 @@ describe("valueRetriever", () => {
 
     it.each([
         // docs/php-parity/Collection/class-values.json, "chunkBy-overriding-valueRetriever"
-        ["uses", "chunkBy", [[{ a: "x" }, { a: "X" }]]],
+        ["uses", "chunkBy", ["a"], [[{ a: "x" }, { a: "X" }]]],
         // docs/php-parity/Collection/class-values.json, "countBy-overriding-valueRetriever"
-        ["ignores", "countBy", { x: 1, X: 1 }],
-    ])("%s an overridden valueRetriever in %s", (_use, method, expected) => {
-        const items = new UpperCasing([{ a: "x" }, { a: "X" }]);
+        ["ignores", "countBy", ["a"], { x: 1, X: 1 }],
+        // docs/php-parity/Collection/item-keys.json, "where-overriding-valueRetriever"
+        ["ignores", "where", ["a", "x"], [{ a: "x" }]],
+    ])(
+        "%s an overridden valueRetriever in %s",
+        (_use, method, args, expected) => {
+            const items = new UpperCasing([{ a: "x" }, { a: "X" }]);
 
-        expect(arrayOf(call(items, method, "a"))).toEqual(expected);
-    });
+            expect(arrayOf(call(items, method, ...args))).toEqual(expected);
+        },
+    );
 });
 
 describe("filter", () => {

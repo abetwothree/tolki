@@ -314,12 +314,6 @@ describe("a class used as text or as a key", () => {
         ["dot", [[2], Panel], { [`${source}0`]: 2 }],
         // docs/php-parity/Arr/class-values.json, "prependKeysWith-class-prefix"
         ["prependKeysWith", [[2], Panel], { [`${source}0`]: 2 }],
-        // docs/php-parity/Arr/class-values.json, "keyBy-class-value"
-        [
-            "keyBy",
-            [[{ c: Panel, a: 1 }], "c"],
-            { [source]: { c: Panel, a: 1 } },
-        ],
         // docs/php-parity/Arr/class-values.json, "join-class-glue"
         ["join", [["a", "b"], Panel], `a${source}b`],
         // docs/php-parity/Arr/class-values.json, "toCssClasses-class-item"
@@ -350,6 +344,14 @@ describe("a class used as text or as a key", () => {
         [
             "join",
             [[Panel, Panel], ","],
+            new Error(
+                "Object of class Closure could not be converted to string",
+            ),
+        ],
+        // docs/php-parity/Arr/class-values.json, "keyBy-class-value"
+        [
+            "keyBy",
+            [[{ c: Panel, a: 1 }], "c"],
             new Error(
                 "Object of class Closure could not be converted to string",
             ),

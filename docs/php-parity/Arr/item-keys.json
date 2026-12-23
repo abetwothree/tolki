@@ -1,0 +1,1214 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "sort-collection-item",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['collection-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-collection-item",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['collection-item']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-collection-item",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['collection-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-collection-item",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['collection-item']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-collection-item",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['collection-item']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-collection-item",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['collection-item']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-instance",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['instance']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-instance",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['instance']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-instance",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['instance']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-instance",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['instance']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-instance",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['instance']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-instance",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['instance']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-access-item",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['access-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-access-item",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['access-item']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-access-item",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['access-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-access-item",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['access-item']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-access-item",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['access-item']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-access-item",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['access-item']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-nested-collection",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['nested-collection']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-nested-collection",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['nested-collection']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-nested-collection",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['nested-collection']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-nested-collection",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['nested-collection']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-nested-collection",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['nested-collection']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-nested-collection",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['nested-collection']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-wildcard",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-wildcard",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['wildcard']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-wildcard",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-wildcard",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['wildcard']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-wildcard",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['wildcard']",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "pluck-wildcard",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['wildcard']",
+            "value": [
+                [
+                    3
+                ],
+                [
+                    1
+                ],
+                [
+                    1
+                ],
+                [
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "sort-first",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['first']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-first",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['first']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-first",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['first']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-first",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['first']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-first",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['first']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['first']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-last",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['last']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-last",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['last']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-last",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['last']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-last",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['last']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-last",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['last']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-last",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['last']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-escaped-wildcard",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-escaped-wildcard",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-escaped-wildcard",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-escaped-wildcard",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-escaped-wildcard",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-escaped-wildcard",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-dotted-literal",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['dotted-literal']",
+            "value": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "label": "sortDesc-dotted-literal",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['dotted-literal']",
+            "value": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "label": "sort-list-dotted-literal",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['dotted-literal']",
+            "value": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "label": "sort-list-desc-dotted-literal",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['dotted-literal']",
+            "value": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "label": "keyBy-dotted-literal",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['dotted-literal']",
+            "value": [
+                [
+                    "",
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-dotted-literal",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['dotted-literal']",
+            "value": [
+                null,
+                null,
+                null,
+                null
+            ]
+        },
+        {
+            "label": "sort-list-array-path",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['array-path']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-array-path",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['array-path']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-array-path",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['array-path']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-array-path",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['array-path']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-empty-key",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['empty-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-empty-key",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['empty-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-empty-key",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['empty-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-empty-key",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['empty-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-empty-key",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['empty-key']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-empty-key",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['empty-key']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-integer-key",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['integer-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-integer-key",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['integer-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-integer-key",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['integer-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-integer-key",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['integer-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-integer-key",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['integer-key']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-integer-key",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['integer-key']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-null-key",
+            "php": "array_keys(Arr::sort($rows, $key)) for gh203Kinds()['null-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortDesc-null-key",
+            "php": "array_keys(Arr::sortDesc($rows, $key)) for gh203Kinds()['null-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-null-key",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'asc']])) for gh203Kinds()['null-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-desc-null-key",
+            "php": "array_keys(Arr::sort($rows, [[$key, 'desc']])) for gh203Kinds()['null-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "keyBy-null-key",
+            "php": "gh203At($rows, Arr::keyBy($rows, $key)) for gh203Kinds()['null-key']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "pluck-null-key",
+            "php": "Arr::pluck($rows, $key) for gh203Kinds()['null-key']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-nested-wildcard",
+            "php": "Arr::pluck([['items' => [['tags' => ['a', 'b']], ['tags' => ['c']]]], ['items' => [['tags' => ['d']]]]], 'items.*.tags.*')",
+            "value": [
+                [
+                    "a",
+                    "b",
+                    "c"
+                ],
+                [
+                    "d"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-as-key",
+            "php": "Arr::pluck([['items' => [['tags' => [['id' => 1], ['id' => 2]]]], 'k' => ['x', 'y']], ['items' => [['tags' => [['id' => 3]]]], 'k' => ['z']]], 'items.*.tags.*.id', 'k.{first}')",
+            "value": {
+                "x": [
+                    1,
+                    2
+                ],
+                "z": [
+                    3
+                ]
+            }
+        },
+        {
+            "label": "pluck-wildcard-as-key",
+            "php": "Arr::pluck([['a' => 1, 'k' => ['x']]], 'a', 'k.*')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "pluck-mixed-rows",
+            "php": "Arr::pluck([['a' => ['b' => 1]], null, 5, 'x'], 'a.b')",
+            "value": [
+                1,
+                null,
+                null,
+                null
+            ]
+        },
+        {
+            "label": "pluck-first-on-null",
+            "php": "Arr::pluck([null], '{first}')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "pluck-first-on-string",
+            "php": "Arr::pluck(['abc'], '{first}')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "pluck-null-segment",
+            "php": "Arr::pluck([['a' => ['b' => 1]]], ['a', null, 'b'])",
+            "value": [
+                {
+                    "b": 1
+                }
+            ]
+        },
+        {
+            "label": "pluck-empty-inner-list",
+            "php": "Arr::pluck([['items' => []]], 'items.*.tags.*')",
+            "value": [
+                []
+            ]
+        },
+        {
+            "label": "sort-scalars-empty-key",
+            "php": "array_keys(Arr::sort(['a' => 3, 'b' => 1, 'c' => 2], ''))",
+            "value": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "label": "sortDesc-scalars-empty-key",
+            "php": "array_keys(Arr::sortDesc(['a' => 3, 'b' => 1, 'c' => 2], ''))",
+            "value": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "label": "sort-string-zero",
+            "php": "array_keys(Arr::sort(['a' => 3, 'b' => 1, 'c' => 2], '0'))",
+            "value": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "label": "sort-space-key",
+            "php": "array_keys(Arr::sort(['a' => 3, 'b' => 1, 'c' => 2], ' '))",
+            "value": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "label": "sort-false",
+            "php": "array_keys(Arr::sort(['a' => 3, 'b' => 1, 'c' => 2], false))",
+            "value": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "label": "sort-empty-list",
+            "php": "array_keys(Arr::sort(['a' => 3, 'b' => 1, 'c' => 2], []))",
+            "value": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "label": "sort-mixed-rows",
+            "php": "array_keys(Arr::sort([['a' => 2], null, 5, 'x', ['a' => 1]], 'a'))",
+            "value": [
+                1,
+                2,
+                3,
+                4,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-bare-wildcard",
+            "php": "array_keys(Arr::sort([['a' => [['b' => 2]]], ['a' => [['b' => 1]]]], ['a.*.b']))",
+            "value": [
+                1,
+                0
+            ]
+        },
+        {
+            "label": "sort-list-null-direction",
+            "php": "array_keys(Arr::sort([['k' => 2], ['k' => 10], ['k' => 1]], [['k', null]]))",
+            "value": [
+                1,
+                0,
+                2
+            ]
+        },
+        {
+            "label": "sort-list-null-answer",
+            "php": "array_keys(Arr::sort([['k' => 2], ['k' => 10], ['k' => 1]], [fn () => null, ['k', 'asc']]))",
+            "value": [
+                0,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sort-generator-wildcard",
+            "php": "array_keys(Arr::sort([['a' => (fn () => yield from [2, 1])()], ['a' => traversable()]], 'a.*'))",
+            "value": [
+                1,
+                0
+            ]
+        },
+        {
+            "label": "keyBy-enum",
+            "php": "$rows = [['k' => C32E_Str::B], ['k' => C32E_Str::A]]; gh203At($rows, Arr::keyBy($rows, 'k'))",
+            "value": [
+                [
+                    "B",
+                    0
+                ],
+                [
+                    "A",
+                    1
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-bool-and-float",
+            "php": "$rows = [['k' => true, 'id' => 0], ['k' => false, 'id' => 1], ['k' => 1.5, 'id' => 2]]; withDeprecations(fn () => gh203At($rows, Arr::keyBy($rows, 'k')))",
+            "value": {
+                "result": [
+                    [
+                        1,
+                        2
+                    ],
+                    [
+                        0,
+                        1
+                    ]
+                ],
+                "deprecations": [
+                    "Implicit conversion from float 1.5 to int loses precision"
+                ]
+            }
+        },
+        {
+            "label": "keyBy-stringable",
+            "php": "$rows = [['k' => new StringableProbe('s')]]; gh203At($rows, Arr::keyBy($rows, 'k'))",
+            "value": [
+                [
+                    "s",
+                    0
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-array-value",
+            "php": "Arr::keyBy([['k' => ['x']]], 'k')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "keyBy-object-value",
+            "php": "Arr::keyBy([['k' => new Gh203Item(1, 0)]], 'k')",
+            "threw": "Error",
+            "message": "Object of class Gh203Item could not be converted to string"
+        },
+        {
+            "label": "keyBy-callback-array",
+            "php": "Arr::keyBy([['k' => 'x']], fn () => ['x'])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "keyBy-mixed-rows",
+            "php": "$rows = [['k' => 'held'], null, 5, 'x']; gh203At($rows, Arr::keyBy($rows, 'k'))",
+            "value": [
+                [
+                    "held",
+                    0
+                ],
+                [
+                    "",
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "exists-array-key",
+            "php": "Arr::exists(['a' => 1], ['a'])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "exists-object-key",
+            "php": "Arr::exists(['a' => 1], new stdClass)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type stdClass on array"
+        },
+        {
+            "label": "exists-closure-key",
+            "php": "Arr::exists(['a' => 1], fn () => 'a')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "add-array-key",
+            "php": "Arr::add(['a' => 1], ['a'], 2)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "set-array-key",
+            "php": "$array = ['a' => 1]; Arr::set($array, ['a'], 2)",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, array given"
+        },
+        {
+            "label": "push-array-key",
+            "php": "$array = ['a' => 1]; withoutCallSite(fn () => Arr::push($array, ['a'], 2))",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, array given"
+        },
+        {
+            "label": "add-stringable-key",
+            "php": "Arr::add(['a' => ['c' => 1]], Str::of('a.b'), 2)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+        },
+        {
+            "label": "set-stringable-key",
+            "php": "$array = ['a' => ['c' => 1]]; Arr::set($array, Str::of('a.b'), 2); $array",
+            "value": {
+                "a": {
+                    "c": 1,
+                    "b": 2
+                }
+            }
+        },
+        {
+            "label": "push-stringable-key",
+            "php": "$array = ['a' => ['c' => 1]]; eval('\\Illuminate\\Support\\Arr::push($array, \\Illuminate\\Support\\Str::of(\"a.b\"), 2);'); $array",
+            "value": {
+                "a": {
+                    "c": 1,
+                    "b": [
+                        2
+                    ]
+                }
+            }
+        },
+        {
+            "label": "push-stringable-key-strict",
+            "php": "$array = ['a' => ['c' => 1]]; withoutCallSite(fn () => Arr::push($array, Str::of('a.b'), 2))",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, Illuminate\\Support\\Stringable given"
+        },
+        {
+            "label": "add-object-key",
+            "php": "Arr::add(['a' => ['c' => 1]], new D4Point(1), 2)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type D4Point on array"
+        },
+        {
+            "label": "set-object-key",
+            "php": "$array = ['a' => ['c' => 1]]; Arr::set($array, new D4Point(1), 2)",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, D4Point given"
+        },
+        {
+            "label": "push-object-key",
+            "php": "$array = ['a' => ['c' => 1]]; withoutCallSite(fn () => Arr::push($array, new D4Point(1), 2))",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, D4Point given"
+        },
+        {
+            "label": "set-closure-key",
+            "php": "$array = ['a' => 1]; Arr::set($array, fn () => 'a', 2)",
+            "threw": "TypeError",
+            "message": "explode(): Argument #2 ($string) must be of type string, Closure given"
+        },
+        {
+            "label": "push-closure-key",
+            "php": "$array = ['a' => 1]; withoutCallSite(fn () => Arr::push($array, fn () => 'a', 2))",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::push(): Argument #2 ($key) must be of type string|int|null, Closure given"
+        },
+        {
+            "label": "sortDesc-disjoint-arrays",
+            "php": "array_keys(Arr::sortDesc([['k' => ['a' => 1]], ['k' => ['b' => 1]]], 'k'))",
+            "value": [
+                0,
+                1
+            ]
+        }
+    ]
+}

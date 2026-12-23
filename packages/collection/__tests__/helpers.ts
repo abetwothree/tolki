@@ -27,3 +27,12 @@ export function expectShape<TCollection extends { all(): unknown }>(
 ): void {
     expect(Array.isArray(collection.all())).toBe(shape === "list");
 }
+
+/** Call a method through `Reflect.apply`, for a key, rows or a class the types reject. */
+export function call(
+    target: object,
+    method: string,
+    ...args: unknown[]
+): unknown {
+    return Reflect.apply(Reflect.get(target, method), target, args);
+}

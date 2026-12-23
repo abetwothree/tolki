@@ -330,7 +330,7 @@ interface DataAdd {
  * @param key - The key to add at
  * @param value - The value to add
  * @returns New data with the element added, matching the delegate's own result
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -486,6 +486,7 @@ function dataChunkWhileImpl(
  * @param data - The data to chunk
  * @param key - A path into each item, or a callback receiving the value and its key
  * @returns Chunked data
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -1362,14 +1363,18 @@ function dataJoinImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * when two items resolve to the same key, the one PHP reaches last is the one kept.
  *
  * @param data - The data to key
- * @param keyBy - Key or callback to key by; the callback receives each item and its key (a list's index)
+ * @param keyBy - Path (dot-notated or its segments) or callback to key by; a callback receives each item and its key
  * @returns Keyed data, matching the delegate's own result
+ * @throws TypeError for a key that is an array, a Map, or a plain object without its own `toString`, enum cases aside.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
  * dataKeyBy([{id: 1, name: 'John'}, {id: 2, name: 'Jane'}], 'id');
  * -> {1: {id: 1, name: 'John'}, 2: {id: 2, name: 'Jane'}}
  * dataKeyBy(new Map([[2, {id: 'r'}], [0, {id: 'p'}]]), 'id'); -> {r: {id: 'r'}, p: {id: 'p'}}
+ * dataKeyBy([{user: {id: 7}}], ['user', 'id']); -> {7: {user: {id: 7}}}
  */
 export const dataKeyBy = dataKeyByImpl as unknown as Dispatched<
     typeof arrKeyBy,
@@ -2090,8 +2095,8 @@ function dataShiftImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to set
  * @param value - The value to set
  * @returns Data with the value set, matching the delegate's own result
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function,
- * unless the data is a non-iterable class instance, such as a Date, which gives `{}`.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`, unless
+ * the data is a non-iterable class instance, such as a Date, which gives `{}`.
  *
  * @example
  *
@@ -2123,7 +2128,7 @@ function dataSetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to push to (for objects)
  * @param values - The values to push
  * @returns Data with pushed values, matching the delegate's own result
- * @throws TypeError `Cannot access offset of type Closure on array` when the key is a function.
+ * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
  *
@@ -2340,6 +2345,7 @@ function dataSoleImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to sort
  * @param callback - The value extractor callback or key to sort by
  * @returns Sorted data, matching the delegate's own result
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -2368,6 +2374,7 @@ function dataSortImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to sort
  * @param callback - The comparison callback or key to sort by
  * @returns Sorted data in descending order, matching the delegate's own result
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3110,6 +3117,7 @@ function dataLastImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to search
  * @param value - The value to search for or callback function
  * @returns True if the value exists, false otherwise
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3136,10 +3144,11 @@ function dataContainsImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * walks the array, and the keys PHP stores as one (`1` and `"1"`) hold only the last value.
  *
  * @param data - The data to search
- * @param key - The value to search for, a callback, or the dot path to compare when `value` is given; the path takes
- * no `*` wildcard, where PHP's `data_get` reads one
+ * @param key - The value to search for, a callback, or the dot path to compare when `value` is given; the path
+ * reads `*`, `{first}` and `{last}`, as PHP's `data_get` does
  * @param value - The value the path must strictly equal
  * @returns True if a match is found, false otherwise
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *
@@ -3386,6 +3395,7 @@ function dataDiffKeysUsingImpl(
  * @param value - The key path to pluck
  * @param key - Optional key path to use as keys in result
  * @returns Plucked values maintaining appropriate structure
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  *

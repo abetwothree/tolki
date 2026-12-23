@@ -807,6 +807,32 @@ describe("Path Functions", () => {
     });
 
     describe("pushWithPath", () => {
+        it("refuses an array key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [{ a: [1] }];
+            const run = () =>
+                Reflect.apply(Path.pushWithPath, null, [data, ["a", "b"], 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual([{ a: [1] }]);
+        });
+
+        it("refuses an object key without its own toString", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [{ a: [1] }];
+            const run = () =>
+                Reflect.apply(Path.pushWithPath, null, [data, new Point(), 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([{ a: [1] }]);
+        });
+
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
             // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
@@ -1550,7 +1576,46 @@ describe("Path Functions", () => {
         });
     });
 
+    describe("rejectIllegalKey", () => {
+        it("throws an array's error for a Map, which stands for a PHP array", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-array-key" and "push-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const error = new TypeError(
+                "Cannot access offset of type array on array",
+            );
+
+            expect(() => Path.rejectIllegalKey(new Map())).toThrow(error);
+            expect(() => Path.rejectIllegalKey(["a"])).toThrow(error);
+        });
+    });
+
     describe("setMixed", () => {
+        it("refuses an array key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [{ a: 1 }];
+            const run = () =>
+                Reflect.apply(Path.setMixed, null, [data, ["a", "b"], 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual([{ a: 1 }]);
+        });
+
+        it("refuses an object key without its own toString", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [{ a: 1 }];
+            const run = () =>
+                Reflect.apply(Path.setMixed, null, [data, new Point(), 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([{ a: 1 }]);
+        });
+
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
@@ -1945,6 +2010,47 @@ describe("Path Functions", () => {
     });
 
     describe("pushMixed", () => {
+        it("refuses an array key over a list and leaves it unchanged", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [["x"]];
+            const run = () =>
+                Reflect.apply(Path.pushMixed, null, [data, ["a", "b"], 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual([["x"]]);
+        });
+
+        it("refuses an object key without its own toString over a list", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [["x"]];
+            const run = () =>
+                Reflect.apply(Path.pushMixed, null, [data, new Point(), 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([["x"]]);
+        });
+
+        it("refuses a class key over a list", () => {
+            // docs/php-parity/Arr/class-values.json, "push-class-key-twice"
+            // JS-only: PHP appends under the class name; the port refuses the write and does not key on the name,
+            // because a minifier renames classes.
+            class Panel {}
+            const data = [["x"]];
+            const run = () =>
+                Reflect.apply(Path.pushMixed, null, [data, Panel, 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Closure on array"),
+            );
+            expect(data).toStrictEqual([["x"]]);
+        });
+
         it("pushes to root array when key is null", () => {
             const arr = ["a"];
             const result = Path.pushMixed(arr, null, "b", "c");
@@ -2200,6 +2306,40 @@ describe("Path Functions", () => {
     });
 
     describe("setMixedImmutable", () => {
+        it("refuses an array key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [{ a: 1 }];
+            const run = () =>
+                Reflect.apply(Path.setMixedImmutable, null, [
+                    data,
+                    ["a", "b"],
+                    2,
+                ]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual([{ a: 1 }]);
+        });
+
+        it("refuses an object key without its own toString", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = [{ a: 1 }];
+            const run = () =>
+                Reflect.apply(Path.setMixedImmutable, null, [
+                    data,
+                    new Point(),
+                    2,
+                ]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual([{ a: 1 }]);
+        });
+
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
@@ -2640,6 +2780,36 @@ describe("Path Functions", () => {
     });
 
     describe("setObjectValue", () => {
+        it("refuses an array key and leaves the input unchanged", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = { a: 1 };
+            const run = () =>
+                Reflect.apply(Path.setObjectValue, null, [data, ["a", "b"], 2]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual({ a: 1 });
+        });
+
+        it("refuses an object key without its own toString", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = { a: 1 };
+            const run = () =>
+                Reflect.apply(Path.setObjectValue, null, [
+                    data,
+                    new Point(),
+                    2,
+                ]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual({ a: 1 });
+        });
+
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
@@ -3760,7 +3930,7 @@ describe("a plain function key", () => {
         ["hasMixed", [nested, dotted], false],
         ["getObjectValue", [data, key, "none"], "none"],
         ["hasObjectKey", [data, key], false],
-        ["readPluckPath", [data, key], null],
+        ["readItemPath", [data, key], null],
     ])("%s finds nothing", (method, args, expected) => {
         expect(Reflect.apply(Reflect.get(Path, method), null, args)).toEqual(
             expected,
@@ -3774,5 +3944,24 @@ describe("a plain function key", () => {
         ).toThrow(
             new TypeError("Cannot access offset of type Closure on array"),
         );
+    });
+});
+
+describe("a Date key", () => {
+    it.each([
+        ["setObjectValue", { a: 1 }],
+        ["setMixed", [1]],
+        ["setMixedImmutable", [1]],
+        ["pushWithPath", [1]],
+        ["pushMixed", [1]],
+    ])("is refused by %s", (method, data) => {
+        // JS-only: a Date has a toString() of its own, where PHP's DateTime has no __toString().
+        expect(() =>
+            Reflect.apply(Reflect.get(Path, method) as () => unknown, null, [
+                data,
+                new Date(0),
+                2,
+            ]),
+        ).toThrow(new TypeError("Cannot access offset of type Date on array"));
     });
 });

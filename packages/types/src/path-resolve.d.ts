@@ -300,6 +300,73 @@ export type GetFieldType<
             : TDefault
         : TDefault;
 
+/** Whether a path still holds a `*` segment. */
+type HasWildcard<TPath> = TPath extends
+    | "*"
+    | `*.${string}`
+    | `${string}.*`
+    | `${string}.*.${string}`
+    ? true
+    : false;
+
+/** One level of `Arr::collapse()` over what a `*` read, which drops a result that is not a list. */
+type CollapsedPluck<T> = unknown extends T
+    ? unknown[]
+    : (T extends readonly (infer TElement)[] ? TElement : never)[];
+
+/**
+ * Resolves the value type produced by plucking `TPath` out of each element of
+ * an array. A `*` segment produces an array of the values found at that level,
+ * collapsed one level when another `*` follows. Non-literal paths resolve to `unknown`.
+ *
+ * The terminal (non-wildcard) arm maps `undefined` to `null`: at runtime,
+ * `itemPathReader` substitutes `null` for any segment that
+ * resolves to `undefined` — including an absent optional property — so an
+ * optional property's type must be `T | null`, never `T | undefined`, to
+ * match what `pluck` actually returns.
+ *
+ * The same mapping applies to intermediate segments: an optional or
+ * nullable intermediate makes the resolved type nullable, because
+ * `itemPathReader` short-circuits to `null` the moment any segment is
+ * null or undefined. Between two `*` it does not: collapsing the values
+ * drops every result that is not a list, a `null` included.
+ *
+ * @example
+ * ItemPathValue<{ name: string }, "name">                    // string
+ * ItemPathValue<{ user: { name: string } }, "user.name">     // string
+ * ItemPathValue<{ users: { first: string }[] }, "users.*.first"> // string[]
+ * ItemPathValue<{ a: { b: { c: string }[] }[] }, "a.*.b.*.c"> // string[]
+ * ItemPathValue<{ name: string }, string>                    // unknown
+ * ItemPathValue<{ name?: string }, "name">                   // string | null
+ * ItemPathValue<{ user?: { name: string } }, "user.name">    // string | null
+ */
+export type ItemPathValue<TItem, TPath> =
+    TPath extends `${infer Head}.${infer Rest}`
+        ? Head extends "*"
+            ? TItem extends readonly (infer TElement)[]
+                ? HasWildcard<Rest> extends true
+                    ? CollapsedPluck<ItemPathValue<TElement, Rest>>
+                    : ItemPathValue<TElement, Rest>[]
+                : unknown
+            : Head extends keyof TItem
+              ? null extends TItem[Head]
+                  ? ItemPathValue<NonNullable<TItem[Head]>, Rest> | null
+                  : undefined extends TItem[Head]
+                    ? ItemPathValue<NonNullable<TItem[Head]>, Rest> | null
+                    : ItemPathValue<TItem[Head], Rest>
+              : unknown
+        : TPath extends "*"
+          ? TItem extends readonly (infer TElement)[]
+              ? TElement[]
+              : unknown
+          : TPath extends keyof TItem
+            ? TItem[TPath] extends infer TResolved
+                ? TResolved extends undefined
+                    ? null
+                    : TResolved
+                : never
+            : unknown;
+
 /**
  * Resolves the value type produced by plucking `TPath` out of each element of
  * an array. A `*` segment produces an array of the values found at that level.
@@ -323,6 +390,9 @@ export type GetFieldType<
  * PluckValue<{ name: string }, string>                    // unknown
  * PluckValue<{ name?: string }, "name">                   // string | null
  * PluckValue<{ user?: { name: string } }, "user.name">    // string | null
+ *
+ * @deprecated Use {@link ItemPathValue}, which collapses the values of a second `*`. This type keeps nesting them,
+ * because released packages import it, and their code nests them too.
  */
 export type PluckValue<TItem, TPath> =
     TPath extends `${infer Head}.${infer Rest}`

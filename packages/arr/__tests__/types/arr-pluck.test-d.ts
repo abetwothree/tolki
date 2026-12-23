@@ -57,8 +57,8 @@ describe("arr pluck type tests", () => {
         });
 
         it("maps an optional property's undefined to null", () => {
-            // `resolvePluckPath` substitutes `null` for any segment that
-            // resolves to `undefined` (arr.ts), so an optional property
+            // `itemPathReader` substitutes `null` for any segment that
+            // resolves to `undefined`, so an optional property
             // must type as `T | null`, not `T | undefined` — the runtime
             // never actually produces `undefined` in the result.
             const data: { a?: string }[] = [{ a: "x" }, {}];
@@ -68,7 +68,7 @@ describe("arr pluck type tests", () => {
         });
 
         it("resolves through an optional intermediate as a nullable result", () => {
-            // `resolvePluckPath` returns null for the whole item when an
+            // `itemPathReader` returns null for the whole item when an
             // intermediate segment is undefined, so the value type is the
             // leaf type unioned with null — not unknown.
             const data: { user?: { name: string } }[] = [
@@ -119,6 +119,92 @@ describe("arr pluck type tests", () => {
             expectTypeOf(Arr.pluck(tagItems, "tags.*")).toEqualTypeOf<
                 string[][]
             >();
+        });
+    });
+
+    describe("nested wildcards", () => {
+        const rows: { items: { tags: { id: number }[] }[] }[] = [];
+
+        it("collapses a second wildcard before a field", () => {
+            const result = Arr.pluck(rows, "items.*.tags.*.id");
+
+            expectTypeOf(result).toEqualTypeOf<number[][]>();
+            expectTypeOf<number[][][]>().not.toExtend<typeof result>();
+        });
+
+        it("collapses a trailing second wildcard", () => {
+            const result = Arr.pluck(rows, "items.*.tags.*");
+
+            expectTypeOf(result).toEqualTypeOf<{ id: number }[][]>();
+            expectTypeOf<{ id: number }[][][]>().not.toExtend<typeof result>();
+        });
+
+        it("keeps one list per item behind a single wildcard", () => {
+            const result = Arr.pluck(rows, "items.*.tags");
+
+            expectTypeOf(result).toEqualTypeOf<{ id: number }[][][]>();
+            expectTypeOf<{ id: number }[][]>().not.toExtend<typeof result>();
+        });
+
+        it("drops a missing or null list under a second wildcard", () => {
+            const data: { items: { tags?: { id: number }[] | null }[] }[] = [];
+            const result = Arr.pluck(data, "items.*.tags.*.id");
+
+            expectTypeOf(result).toEqualTypeOf<number[][]>();
+            expectTypeOf<(number[] | null)[][]>().not.toExtend<typeof result>();
+        });
+
+        it("collapses every level of three wildcards", () => {
+            const data: { a: { b: { c: { d: string }[] }[] }[] }[] = [];
+            const result = Arr.pluck(data, "a.*.b.*.c.*.d");
+
+            expectTypeOf(result).toEqualTypeOf<string[][]>();
+            expectTypeOf<string[][][][]>().not.toExtend<typeof result>();
+        });
+
+        it("keeps the null of a list above the first wildcard", () => {
+            const data: { items: { tags: { id: number }[] }[] | null }[] = [];
+            const result = Arr.pluck(data, "items.*.tags.*.id");
+
+            expectTypeOf(result).toEqualTypeOf<(number[] | null)[]>();
+            expectTypeOf<(number[][] | null)[]>().not.toExtend<typeof result>();
+        });
+
+        it("collapses each member of a union of paths by itself", () => {
+            const path = "items.*.tags" as "items.*.tags.*.id" | "items.*.tags";
+            const result = Arr.pluck(rows, path);
+
+            expectTypeOf(result).toEqualTypeOf<
+                (number[] | { id: number }[][])[]
+            >();
+            expectTypeOf<number[][][]>().not.toExtend<typeof result>();
+        });
+
+        it("keeps a list where a second wildcard reads a Record", () => {
+            const data: {
+                items: { tags: Record<string, { id: number }> }[];
+            }[] = [];
+            const result = Arr.pluck(data, "items.*.tags.*.id");
+
+            expectTypeOf(result).toEqualTypeOf<unknown[][]>();
+            expectTypeOf<unknown>().not.toExtend<(typeof result)[number]>();
+        });
+
+        it("keeps a list for a missing field between two wildcards", () => {
+            const result = Arr.pluck(rows, "items.*.nope.*");
+
+            expectTypeOf(result).toEqualTypeOf<unknown[][]>();
+            expectTypeOf<unknown>().not.toExtend<(typeof result)[number]>();
+        });
+
+        it("falls back to unknown[] for a first segment and an escaped wildcard", () => {
+            const first = Arr.pluck(rows, "items.{first}.tags");
+            const escaped = Arr.pluck(rows, "\\*");
+
+            expectTypeOf(first).toEqualTypeOf<unknown[]>();
+            expectTypeOf(escaped).toEqualTypeOf<unknown[]>();
+            expectTypeOf<number>().not.toExtend<typeof first>();
+            expectTypeOf<number>().not.toExtend<typeof escaped>();
         });
     });
 

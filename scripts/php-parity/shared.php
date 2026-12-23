@@ -115,6 +115,100 @@ class Gh196UpperCasingCollection extends Collection
     }
 }
 
+/** A Collection whose constructor keys its rows by id, so keys() and values() key their lists again. */
+class Gh203KeyedRows extends Collection
+{
+    /** Key the items by id. */
+    public function __construct($items = [])
+    {
+        parent::__construct(collect($this->getArrayableItems($items))->keyBy('id')->all());
+    }
+}
+
+/** A model made from one row's attributes, or from whatever else it is handed. */
+class Gh203Model
+{
+    public $n;
+
+    /** Read the row's `n`, or hold the value itself. */
+    public function __construct($attributes)
+    {
+        $this->n = is_array($attributes) ? $attributes['n'] : $attributes;
+    }
+}
+
+/** A Collection whose constructor casts each item to a model, so keys() hands back models of its keys. */
+class Gh203Models extends Collection
+{
+    /** Cast each item, keeping its key. */
+    public function __construct($items = [])
+    {
+        parent::__construct(array_map(
+            fn ($item) => $item instanceof Gh203Model ? $item : new Gh203Model($item),
+            $this->getArrayableItems($items),
+        ));
+    }
+}
+
+/** A Collection whose all() hides the rows that are not live. */
+class Gh203Published extends Collection
+{
+    /** Keep the live rows, each under its key. */
+    public function all()
+    {
+        return array_filter($this->items, fn ($item) => $item['live']);
+    }
+}
+
+/** A Collection whose all() upper-cases each row's `n`. */
+class Gh203UpperCased extends Collection
+{
+    /** Upper-case each `n`, each row under its key. */
+    public function all()
+    {
+        return array_map(fn ($item) => ['n' => strtoupper($item['n'])], $this->items);
+    }
+}
+
+/** A Collection whose all() sorts its rows by key. */
+class Gh203KeySorted extends Collection
+{
+    /** Sort a copy of the items by key. */
+    public function all()
+    {
+        $items = $this->items;
+        ksort($items);
+
+        return $items;
+    }
+}
+
+/** A Collection whose has() records the type of each key and gives one answer for all of them. */
+class Gh203Has extends Collection
+{
+    public array $asked = [];
+
+    /** Hold the items and the answer has() gives. */
+    public function __construct($items = [], private mixed $answer = true)
+    {
+        parent::__construct($items);
+    }
+
+    /** Record the type of the key and give the answer. */
+    public function has($key)
+    {
+        $this->asked[] = get_debug_type($key);
+
+        return $this->answer;
+    }
+
+    /** Answer every key alike, so no key has to be stored. */
+    public function offsetGet($key): mixed
+    {
+        return 'read';
+    }
+}
+
 /** Rows that hold no key named after `Gh196Panel`. */
 function gh196Rows(): array
 {
@@ -843,4 +937,164 @@ function retryProbe(callable $retry, int $failures, string $error = RuntimeExcep
     }
 
     return $outcome + ['attempts' => $attempts, 'sleeps' => $sleeps];
+}
+
+// ---- GH-203: how data_get() reads an item's key -------------------------
+
+/** An object row with public properties `a` and `id`. */
+class Gh203Item
+{
+    /** Hold one row's value and index. */
+    public function __construct(public $a, public $id) {}
+}
+
+/** An IteratorAggregate whose public property is not among the items it iterates. */
+class Gh203Items implements IteratorAggregate
+{
+    public $own = 'own';
+
+    /** Hold the items to iterate. */
+    public function __construct(private array $items) {}
+
+    /** Iterate the items. */
+    public function getIterator(): Iterator
+    {
+        return new ArrayIterator($this->items);
+    }
+}
+
+/** An iterable ArrayAccess over a list of rows, with a public property that is not one of them. */
+class Gh203IterableAccess implements ArrayAccess, IteratorAggregate
+{
+    public $own = 'own';
+
+    /** Hold the rows to read and iterate. */
+    public function __construct(private array $items) {}
+
+    /** Iterate the rows. */
+    public function getIterator(): Iterator
+    {
+        return new ArrayIterator($this->items);
+    }
+
+    /** Determine whether an offset is held. */
+    public function offsetExists(mixed $offset): bool
+    {
+        return array_key_exists($offset, $this->items);
+    }
+
+    /** Get the row at an offset. */
+    public function offsetGet(mixed $offset): mixed
+    {
+        return $this->items[$offset];
+    }
+
+    /** Store a row at an offset. */
+    public function offsetSet(mixed $offset, mixed $value): void
+    {
+        $this->items[$offset] = $value;
+    }
+
+    /** Remove an offset. */
+    public function offsetUnset(mixed $offset): void
+    {
+        unset($this->items[$offset]);
+    }
+}
+
+/** An iterable ArrayAccess over two items that holds every key but "" and answers with the type of the key it gets. */
+class Gh203KeyTypes implements ArrayAccess, IteratorAggregate
+{
+    /** Iterate two items, under the keys 0 and 1. */
+    public function getIterator(): Iterator
+    {
+        return new ArrayIterator([10, 20]);
+    }
+
+    /** Determine whether an offset is held, which "" alone is not, so a null cast to it shows. */
+    public function offsetExists(mixed $offset): bool
+    {
+        return $offset !== '';
+    }
+
+    /** Get the type of the offset. */
+    public function offsetGet(mixed $offset): mixed
+    {
+        return get_debug_type($offset);
+    }
+
+    /** Store nothing. */
+    public function offsetSet(mixed $offset, mixed $value): void {}
+
+    /** Remove nothing. */
+    public function offsetUnset(mixed $offset): void {}
+}
+
+/** An Arrayable whose toArray() keys differ from its public property. */
+class Gh203Arrayable implements Arrayable
+{
+    public $p = 5;
+
+    /** Get the instance as an array. */
+    public function toArray(): array
+    {
+        return ['x' => 10, 'y' => 20];
+    }
+}
+
+/** Each kind of row GH-203 checks: [four rows whose key reads 3, 1, 1, 2, the key, the value contains() looks for]. */
+function gh203Kinds(): array
+{
+    $kind = fn (mixed $key, Closure $row, mixed $needle = 1): array => [
+        array_map($row, [3, 1, 1, 2], [0, 1, 2, 3]), $key, $needle,
+    ];
+
+    return [
+        'collection-item' => $kind('a', fn ($n, $id) => new Collection(['a' => $n, 'id' => $id])),
+        'instance' => $kind('a', fn ($n, $id) => new Gh203Item($n, $id)),
+        'access-item' => $kind('a', fn ($n, $id) => new C32D_Access(['a' => $n, 'id' => $id])),
+        'nested-collection' => $kind('c.a', fn ($n, $id) => ['c' => new Collection(['a' => $n]), 'id' => $id]),
+        'wildcard' => $kind('a.*.b', fn ($n, $id) => ['a' => [['b' => $n]], 'id' => $id], [1]),
+        'first' => $kind('a.{first}.b', fn ($n, $id) => ['a' => [['b' => $n], ['b' => 0]], 'id' => $id]),
+        'last' => $kind('a.{last}.b', fn ($n, $id) => ['a' => [['b' => 0], ['b' => $n]], 'id' => $id]),
+        'escaped-wildcard' => $kind('\*', fn ($n, $id) => ['*' => $n, 'id' => $id]),
+        'dotted-literal' => $kind('a.b', fn ($n, $id) => ['a.b' => $n, 'id' => $id]),
+        'array-path' => $kind(['a', 'b'], fn ($n, $id) => ['a' => ['b' => $n], 'id' => $id]),
+        'empty-key' => $kind('', fn ($n, $id) => ['' => $n, 'id' => $id]),
+        'integer-key' => $kind(0, fn ($n, $id) => [$n, $id]),
+        'null-key' => $kind(null, fn ($n) => $n),
+    ];
+}
+
+/** Each key of $result with the index of its row in $rows, since a row of objects encodes as {}. */
+function gh203At(array $rows, iterable $result): array
+{
+    $at = [];
+
+    foreach ($result as $key => $row) {
+        $at[] = [$key, array_search($row, $rows, true)];
+    }
+
+    return $at;
+}
+
+/** Run $run and return its result with the level and text of each notice it raises, such as ['E_NOTICE', '…']. */
+function gh203WithNotices(callable $run): array
+{
+    $levels = [E_NOTICE => 'E_NOTICE', E_WARNING => 'E_WARNING', E_DEPRECATED => 'E_DEPRECATED'];
+    $notices = [];
+
+    set_error_handler(function (int $level, string $message) use ($levels, &$notices): bool {
+        $notices[] = [$levels[$level] ?? $level, $message];
+
+        return true;
+    });
+
+    try {
+        $result = $run();
+    } finally {
+        restore_error_handler();
+    }
+
+    return ['result' => $result, 'notices' => $notices];
 }

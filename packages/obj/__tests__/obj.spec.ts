@@ -115,6 +115,59 @@ describe("Obj", () => {
     });
 
     describe("add", () => {
+        it("refuses an array key whose text the data holds", () => {
+            // docs/php-parity/Arr/item-keys.json, "add-array-key"
+            const data = { "a,b": 1 };
+            const run = () =>
+                Reflect.apply(Obj.add, null, [data, ["a", "b"], 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual({ "a,b": 1 });
+        });
+
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key and leaves the input unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "add-array-key"
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = { a: { c: 1 } };
+                const run = () => Reflect.apply(Obj.add, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual({ a: { c: 1 } });
+            },
+        );
+
+        it("refuses an object without its own toString as the key", () => {
+            // docs/php-parity/Arr/item-keys.json, "add-object-key"
+            class Point {}
+            const data = { a: { c: 1 } };
+            const run = () =>
+                Reflect.apply(Obj.add, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual({ a: { c: 1 } });
+        });
+
+        it("writes under an object with its own toString", () => {
+            // docs/php-parity/Arr/item-keys.json, "add-stringable-key"
+            // JS-only: PHP's add() throws because array_key_exists() refuses the object.
+            const key = { toString: () => "a.b" };
+
+            expect(
+                Reflect.apply(Obj.add, null, [{ a: { c: 1 } }, key, 2]),
+            ).toStrictEqual({ a: { c: 1, b: 2 } });
+        });
+
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "add-class-key-twice"
             // JS-only: PHP keeps the first value under the class name; the port refuses the write, because a minifier
@@ -4166,6 +4219,48 @@ describe("Obj", () => {
     });
 
     describe("set", () => {
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key and leaves the input unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "set-array-key"
+                // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = { a: { c: 1 } };
+                const run = () => Reflect.apply(Obj.set, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual({ a: { c: 1 } });
+            },
+        );
+
+        it("refuses an object without its own toString as the key", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            class Point {}
+            const data = { a: { c: 1 } };
+            const run = () =>
+                Reflect.apply(Obj.set, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual({ a: { c: 1 } });
+        });
+
+        it("writes under an object with its own toString", () => {
+            // docs/php-parity/Arr/item-keys.json, "set-stringable-key"
+            const key = { toString: () => "a.b" };
+
+            expect(
+                Reflect.apply(Obj.set, null, [{ a: { c: 1 } }, key, 2]),
+            ).toStrictEqual({ a: { c: 1, b: 2 } });
+        });
+
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "set-class-key"
             // JS-only: PHP writes under the class name; the port refuses the write and does not key on the name,
@@ -8816,6 +8911,61 @@ describe("Obj", () => {
     });
 
     describe("push", () => {
+        it("refuses an array key whose text the data holds", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-array-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            const data = { "a,b": 1 };
+            const run = () =>
+                Reflect.apply(Obj.push, null, [data, ["a", "b"], 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+            expect(data).toStrictEqual({ "a,b": 1 });
+        });
+
+        it.each(["names", "a class"])(
+            "refuses an array of %s as the key and leaves the input unchanged",
+            (kind) => {
+                // docs/php-parity/Arr/item-keys.json, "push-array-key"
+                // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+                class Panel {}
+                const key = kind === "names" ? ["a", "b"] : [Panel];
+                const data = { a: { c: 1 } };
+                const run = () => Reflect.apply(Obj.push, null, [data, key, 9]);
+
+                expect(run).toThrow(
+                    new TypeError(
+                        "Cannot access offset of type array on array",
+                    ),
+                );
+                expect(data).toStrictEqual({ a: { c: 1 } });
+            },
+        );
+
+        it("refuses an object without its own toString as the key", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-object-key"
+            // PHP throws a TypeError too, worded for explode() and push()'s parameter.
+            class Point {}
+            const data = { a: { c: 1 } };
+            const run = () =>
+                Reflect.apply(Obj.push, null, [data, new Point(), 9]);
+
+            expect(run).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+            expect(data).toStrictEqual({ a: { c: 1 } });
+        });
+
+        it("writes under an object with its own toString", () => {
+            // docs/php-parity/Arr/item-keys.json, "push-stringable-key"
+            const key = { toString: () => "a.b" };
+
+            expect(
+                Reflect.apply(Obj.push, null, [{ a: { c: 1 } }, key, 2]),
+            ).toStrictEqual({ a: { c: 1, b: [2] } });
+        });
+
         it("refuses a class key and leaves the input unchanged", () => {
             // docs/php-parity/Arr/class-values.json, "push-class-key-over-scalar"
             // JS-only: PHP throws its own error for the scalar there; the port refuses the class key first, because a
@@ -9664,13 +9814,11 @@ describe("Obj", () => {
                 expect(Object.keys(result)).toEqual(["user2", "user1"]);
             });
 
-            it("does not re-sort by an empty path after the natural sort", () => {
-                // The branches were if/if/if, so a falsy string ran the natural sort and then the field sort over it.
-                // The "" key sits second, so the natural walk (which reads "z" first) and the field walk disagree.
-                // PHP cannot arbitrate - Collection::sort("") throws TypeError.
+            it("sorts by an empty key, as Arr::sort does", () => {
+                // docs/php-parity/Arr/item-keys.json, "sort-empty-key"
                 const source = { a: { z: 1, "": 9 }, b: { z: 2, "": 8 } };
 
-                expect(Object.keys(Obj.sort(source, ""))).toEqual(["a", "b"]);
+                expect(Object.keys(Obj.sort(source, ""))).toEqual(["b", "a"]);
                 expect(Object.values(Obj.sort(source, ""))).toEqual(
                     Arr.sort(Object.values(source), ""),
                 );
@@ -10189,24 +10337,18 @@ describe("Obj", () => {
                 expect(Object.keys(result)).toEqual(["user1", "user2"]);
             });
 
-            it("treats a falsy callback as no callback, like sort does", () => {
-                // The mirror of sort's own row: "" left the object untouched while
-                // Arr.sortDesc sorted it. PHP can't arbitrate — Collection::sortDesc("")
-                // throws (docs/php-parity/Collection/sortDesc.json), so agreement decides.
+            it("reads a blank key, as Arr::sortDesc does", () => {
+                // docs/php-parity/Arr/item-keys.json, "sortDesc-scalars-empty-key"
+                // docs/php-parity/Arr/item-keys.json, "sort-space-key"
                 const source = { a: 3, b: 1, c: 2 };
-                const descending: [string, number][] = [
-                    ["a", 3],
-                    ["c", 2],
-                    ["b", 1],
-                ];
                 const values = Object.values(source);
 
-                for (const falsy of ["", "   "]) {
-                    expect(Object.entries(Obj.sortDesc(source, falsy))).toEqual(
-                        descending,
+                for (const blank of ["", "   "]) {
+                    expect(Object.entries(Obj.sortDesc(source, blank))).toEqual(
+                        Object.entries(source),
                     );
-                    expect(Object.values(Obj.sortDesc(source, falsy))).toEqual(
-                        Arr.sortDesc(values, falsy),
+                    expect(Object.values(Obj.sortDesc(source, blank))).toEqual(
+                        Arr.sortDesc(values, blank),
                     );
                 }
             });

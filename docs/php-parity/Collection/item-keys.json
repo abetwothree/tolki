@@ -1,0 +1,2155 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "contains-collection-item",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['collection-item']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-collection-item",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['collection-item']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-collection-item",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['collection-item']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-collection-item",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['collection-item']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-collection-item",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['collection-item']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-collection-item",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['collection-item']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-collection-item",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['collection-item']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-collection-item",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['collection-item']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-collection-item",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['collection-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-collection-item",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['collection-item']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-collection-item",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['collection-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-instance",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['instance']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-instance",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['instance']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-instance",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['instance']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-instance",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['instance']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-instance",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['instance']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-instance",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['instance']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-instance",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['instance']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-instance",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['instance']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-instance",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['instance']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-instance",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['instance']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-instance",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['instance']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-access-item",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['access-item']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-access-item",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['access-item']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-access-item",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['access-item']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-access-item",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['access-item']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-access-item",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['access-item']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-access-item",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['access-item']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-access-item",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['access-item']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-access-item",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['access-item']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-access-item",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['access-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-access-item",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['access-item']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-access-item",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['access-item']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-nested-collection",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['nested-collection']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-nested-collection",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['nested-collection']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-nested-collection",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['nested-collection']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-nested-collection",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['nested-collection']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-nested-collection",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['nested-collection']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-nested-collection",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['nested-collection']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-nested-collection",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['nested-collection']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-nested-collection",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['nested-collection']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-nested-collection",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['nested-collection']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-nested-collection",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['nested-collection']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-nested-collection",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['nested-collection']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-wildcard",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['wildcard']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-wildcard",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['wildcard']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-wildcard",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['wildcard']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-wildcard",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['wildcard']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-wildcard",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['wildcard']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-wildcard",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['wildcard']",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "groupBy-wildcard",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['wildcard']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-wildcard",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['wildcard']",
+            "value": [
+                [
+                    3
+                ],
+                [
+                    1
+                ],
+                [
+                    1
+                ],
+                [
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "sortBy-wildcard",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-wildcard",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['wildcard']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-wildcard",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-first",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['first']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-first",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['first']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-first",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['first']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-first",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['first']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-first",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['first']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-first",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['first']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-first",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['first']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-first",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['first']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-first",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['first']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-first",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['first']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-first",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['first']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-last",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['last']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-last",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['last']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-last",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['last']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-last",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['last']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-last",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['last']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-last",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['last']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-last",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['last']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-last",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['last']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-last",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['last']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-last",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['last']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-last",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['last']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-escaped-wildcard",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['escaped-wildcard']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-escaped-wildcard",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['escaped-wildcard']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-escaped-wildcard",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-escaped-wildcard",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-escaped-wildcard",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-escaped-wildcard",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-escaped-wildcard",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-escaped-wildcard",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-escaped-wildcard",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-escaped-wildcard",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-escaped-wildcard",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['escaped-wildcard']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-dotted-literal",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['dotted-literal']",
+            "value": false
+        },
+        {
+            "label": "containsStrict-dotted-literal",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['dotted-literal']",
+            "value": false
+        },
+        {
+            "label": "chunkBy-dotted-literal",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['dotted-literal']",
+            "value": [
+                4
+            ]
+        },
+        {
+            "label": "where-dotted-literal",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['dotted-literal']",
+            "value": []
+        },
+        {
+            "label": "unique-dotted-literal",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['dotted-literal']",
+            "value": [
+                [
+                    0,
+                    0
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-dotted-literal",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['dotted-literal']",
+            "value": [
+                [
+                    "",
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-dotted-literal",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['dotted-literal']",
+            "value": [
+                ""
+            ]
+        },
+        {
+            "label": "pluck-dotted-literal",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['dotted-literal']",
+            "value": [
+                null,
+                null,
+                null,
+                null
+            ]
+        },
+        {
+            "label": "sortBy-dotted-literal",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['dotted-literal']",
+            "value": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "label": "sortByDesc-dotted-literal",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['dotted-literal']",
+            "value": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "label": "sortBy-list-dotted-literal",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['dotted-literal']",
+            "value": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "label": "contains-array-path",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['array-path']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-array-path",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['array-path']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-array-path",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['array-path']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-array-path",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['array-path']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-array-path",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['array-path']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-array-path",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['array-path']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-array-path",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['array-path']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-array-path",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['array-path']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-array-path",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['array-path']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-empty-key",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['empty-key']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-empty-key",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['empty-key']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-empty-key",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['empty-key']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-empty-key",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['empty-key']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-empty-key",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['empty-key']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-empty-key",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['empty-key']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-empty-key",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['empty-key']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-empty-key",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['empty-key']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-empty-key",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['empty-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-empty-key",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['empty-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-empty-key",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['empty-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-integer-key",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['integer-key']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-integer-key",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['integer-key']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-integer-key",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['integer-key']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-integer-key",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['integer-key']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "unique-integer-key",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['integer-key']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-integer-key",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['integer-key']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    2
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-integer-key",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['integer-key']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-integer-key",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['integer-key']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-integer-key",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['integer-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-integer-key",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['integer-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-integer-key",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['integer-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "contains-null-key",
+            "php": "(new Collection($rows))->contains($key, $needle) for gh203Kinds()['null-key']",
+            "value": true
+        },
+        {
+            "label": "containsStrict-null-key",
+            "php": "(new Collection($rows))->containsStrict($key, $needle) for gh203Kinds()['null-key']",
+            "value": true
+        },
+        {
+            "label": "chunkBy-null-key",
+            "php": "(new Collection($rows))->chunkBy($key)->map->count()->all() for gh203Kinds()['null-key']",
+            "value": [
+                1,
+                2,
+                1
+            ]
+        },
+        {
+            "label": "where-null-key",
+            "php": "gh203At($rows, (new Collection($rows))->where($key, $needle)) for gh203Kinds()['null-key']",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    1
+                ]
+            ]
+        },
+        {
+            "label": "unique-null-key",
+            "php": "gh203At($rows, (new Collection($rows))->unique($key)) for gh203Kinds()['null-key']",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "keyBy-null-key",
+            "php": "gh203At($rows, (new Collection($rows))->keyBy($key)) for gh203Kinds()['null-key']",
+            "value": [
+                [
+                    3,
+                    0
+                ],
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-null-key",
+            "php": "(new Collection($rows))->groupBy($key)->keys()->all() for gh203Kinds()['null-key']",
+            "value": [
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "pluck-null-key",
+            "php": "(new Collection($rows))->pluck($key)->all() for gh203Kinds()['null-key']",
+            "value": [
+                3,
+                1,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-null-key",
+            "php": "(new Collection($rows))->sortBy($key)->keys()->all() for gh203Kinds()['null-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "sortByDesc-null-key",
+            "php": "(new Collection($rows))->sortByDesc($key)->keys()->all() for gh203Kinds()['null-key']",
+            "value": [
+                0,
+                3,
+                1,
+                2
+            ]
+        },
+        {
+            "label": "sortBy-list-null-key",
+            "php": "(new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all() for gh203Kinds()['null-key']",
+            "value": [
+                1,
+                2,
+                3,
+                0
+            ]
+        },
+        {
+            "label": "duplicates-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->duplicates($key)->all()",
+            "value": {
+                "2": 1
+            }
+        },
+        {
+            "label": "countBy-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->countBy($key)->all()",
+            "value": {
+                "3": 1,
+                "1": 2,
+                "2": 1
+            }
+        },
+        {
+            "label": "whereIn-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; gh203At($rows, (new Collection($rows))->whereIn($key, [1]))",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "whereNotIn-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; gh203At($rows, (new Collection($rows))->whereNotIn($key, [1]))",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "whereBetween-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; gh203At($rows, (new Collection($rows))->whereBetween($key, [2, 3]))",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    3,
+                    3
+                ]
+            ]
+        },
+        {
+            "label": "whereNotBetween-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; gh203At($rows, (new Collection($rows))->whereNotBetween($key, [2, 3]))",
+            "value": [
+                [
+                    1,
+                    1
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "firstWhere-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->firstWhere($key, 1)",
+            "value": {
+                "a": [
+                    {
+                        "b": 1
+                    },
+                    {
+                        "b": 0
+                    }
+                ],
+                "id": 1
+            }
+        },
+        {
+            "label": "sum-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->sum($key)",
+            "value": 7
+        },
+        {
+            "label": "max-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->max($key)",
+            "value": 3
+        },
+        {
+            "label": "min-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->min($key)",
+            "value": 1
+        },
+        {
+            "label": "median-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->median($key)",
+            "value": 1.5
+        },
+        {
+            "label": "mode-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->mode($key)",
+            "value": [
+                1
+            ]
+        },
+        {
+            "label": "implode-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->implode($key, ',')",
+            "value": "3,1,1,2"
+        },
+        {
+            "label": "partition-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; array_map(fn ($part) => gh203At($rows, $part), (new Collection($rows))->partition($key, 1)->all())",
+            "value": [
+                [
+                    [
+                        1,
+                        1
+                    ],
+                    [
+                        2,
+                        2
+                    ]
+                ],
+                [
+                    [
+                        0,
+                        0
+                    ],
+                    [
+                        3,
+                        3
+                    ]
+                ]
+            ]
+        },
+        {
+            "label": "every-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->every($key)",
+            "value": true
+        },
+        {
+            "label": "every-first-falsy",
+            "php": "$rows = [['a' => [['b' => 3], ['b' => 1]], 'id' => 0], ['a' => [['b' => 0], ['b' => 1]], 'id' => 1]]; collect($rows)->every('a.{first}.b')",
+            "value": false
+        },
+        {
+            "label": "unique-nested-wildcard",
+            "php": "$rows = [['t' => [['tags' => ['a', 'b']]]], ['t' => [['tags' => ['a']], ['tags' => ['b']]]], ['t' => [['tags' => ['c']]]]]; gh203At($rows, collect($rows)->unique('t.*.tags.*'))",
+            "value": [
+                [
+                    0,
+                    0
+                ],
+                [
+                    2,
+                    2
+                ]
+            ]
+        },
+        {
+            "label": "groupBy-wildcard-tags",
+            "php": "pairs(collect([['t' => ['a', 'b'], 'id' => 0], ['t' => ['b'], 'id' => 1], ['t' => [], 'id' => 2]])->groupBy('t.*')->map->pluck('id')->all())",
+            "value": [
+                [
+                    "a",
+                    [
+                        0
+                    ]
+                ],
+                [
+                    "b",
+                    [
+                        0,
+                        1
+                    ]
+                ]
+            ]
+        },
+        {
+            "label": "value-first",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->value($key)",
+            "value": null
+        },
+        {
+            "label": "value-first-default",
+            "php": "[$rows, $key] = gh203Kinds()['first']; (new Collection($rows))->value($key, 'none')",
+            "value": "none"
+        },
+        {
+            "label": "value-escaped-wildcard",
+            "php": "collect([['id' => 0], ['*' => 5]])->value('\\*', 'none')",
+            "value": "none"
+        },
+        {
+            "label": "value-real-wildcard-key",
+            "php": "collect([['id' => 0], ['*' => 5]])->value('*', 'none')",
+            "value": [
+                5
+            ]
+        },
+        {
+            "label": "unique-number-and-object",
+            "php": "$rows = [['v' => 1], ['v' => (object) ['n' => 1]]]; gh203WithNotices(fn () => gh203At($rows, collect($rows)->unique('v')))",
+            "value": {
+                "result": [
+                    [
+                        0,
+                        0
+                    ]
+                ],
+                "notices": [
+                    [
+                        "E_NOTICE",
+                        "Object of class stdClass could not be converted to int"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "chunkBy-number-and-object",
+            "php": "$rows = [['v' => 1], ['v' => (object) ['n' => 1]]]; gh203WithNotices(fn () => collect($rows)->chunkBy('v')->map->count()->all())",
+            "value": {
+                "result": [
+                    2
+                ],
+                "notices": [
+                    [
+                        "E_NOTICE",
+                        "Object of class stdClass could not be converted to int"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "contains-number-in-objects",
+            "php": "gh203WithNotices(fn () => collect([(object) ['n' => 1]])->contains(1))",
+            "value": {
+                "result": true,
+                "notices": [
+                    [
+                        "E_NOTICE",
+                        "Object of class stdClass could not be converted to int"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "whereIn-number-object",
+            "php": "$rows = [['v' => 1], ['v' => (object) ['n' => 1]]]; gh203WithNotices(fn () => gh203At($rows, collect($rows)->whereIn('v', [1])))",
+            "value": {
+                "result": [
+                    [
+                        0,
+                        0
+                    ],
+                    [
+                        1,
+                        1
+                    ]
+                ],
+                "notices": [
+                    [
+                        "E_NOTICE",
+                        "Object of class stdClass could not be converted to int"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "where-number-object",
+            "php": "$rows = [['v' => 1], ['v' => (object) ['n' => 1]]]; gh203WithNotices(fn () => gh203At($rows, collect($rows)->where('v', 1)))",
+            "value": {
+                "result": [
+                    [
+                        0,
+                        0
+                    ]
+                ],
+                "notices": []
+            }
+        },
+        {
+            "label": "where-overriding-valueRetriever",
+            "php": "(new Gh196UpperCasingCollection([['a' => 'x'], ['a' => 'X']]))->where('a', 'x')->all()",
+            "value": [
+                {
+                    "a": "x"
+                }
+            ]
+        },
+        {
+            "label": "handleError-notice",
+            "php": "(new HandleExceptions)->handleError(E_NOTICE, 'Object of class X could not be converted to int')",
+            "threw": "ErrorException",
+            "message": "Object of class X could not be converted to int"
+        },
+        {
+            "label": "value-null-property",
+            "php": "collect([new Gh203Item(null, 1)])->value('a', 'def')",
+            "value": "def"
+        },
+        {
+            "label": "value-null-item",
+            "php": "collect([['a' => null]])->value('a', 'def')",
+            "value": null
+        },
+        {
+            "label": "value-missing-key",
+            "php": "collect([['b' => 1]])->value('a', 'def')",
+            "value": "def"
+        },
+        {
+            "label": "value-first-reads-missing",
+            "php": "collect([['p' => (object) ['x' => null, '{first}' => 'spelled']]])->value('p.{first}', 'def')",
+            "value": "def"
+        },
+        {
+            "label": "pluck-first-keyed-rows",
+            "php": "collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-keyed-rows",
+            "php": "collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-keyed-rows",
+            "php": "collect([['g' => new Gh203KeyedRows([['id' => 9, 'n' => 'a'], ['id' => 3, 'n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "a",
+                    "b"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-models",
+            "php": "collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-models",
+            "php": "collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-models",
+            "php": "collect([['g' => new Gh203Models([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "a",
+                    "b"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-published",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true], 'z' => ['n' => 'c', 'live' => true]])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-published",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true], 'z' => ['n' => 'c', 'live' => true]])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-published",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true], 'z' => ['n' => 'c', 'live' => true]])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-published-unordered",
+            "php": "collect([['g' => new Gh203Published([9 => ['n' => 'a', 'live' => false], 7 => ['n' => 'b', 'live' => true], 3 => ['n' => 'c', 'live' => true]])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-published-unordered",
+            "php": "collect([['g' => new Gh203Published([9 => ['n' => 'a', 'live' => false], 7 => ['n' => 'b', 'live' => true], 3 => ['n' => 'c', 'live' => true]])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-published-unordered",
+            "php": "collect([['g' => new Gh203Published([9 => ['n' => 'a', 'live' => false], 7 => ['n' => 'b', 'live' => true], 3 => ['n' => 'c', 'live' => true]])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-upper-cased",
+            "php": "collect([['g' => new Gh203UpperCased([9 => ['n' => 'a'], 7 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-upper-cased",
+            "php": "collect([['g' => new Gh203UpperCased([9 => ['n' => 'a'], 7 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-upper-cased",
+            "php": "collect([['g' => new Gh203UpperCased([9 => ['n' => 'a'], 7 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "A",
+                    "B",
+                    "C"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted",
+            "php": "collect([['g' => new Gh203KeySorted(['z' => ['n' => 'a'], 'x' => ['n' => 'b'], 'y' => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted",
+            "php": "collect([['g' => new Gh203KeySorted(['z' => ['n' => 'a'], 'x' => ['n' => 'b'], 'y' => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted",
+            "php": "collect([['g' => new Gh203KeySorted(['z' => ['n' => 'a'], 'x' => ['n' => 'b'], 'y' => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-upper-cased-mixed",
+            "php": "collect([['g' => new Gh203UpperCased(['x' => ['n' => 'a'], 9 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-last-upper-cased-mixed",
+            "php": "collect([['g' => new Gh203UpperCased(['x' => ['n' => 'a'], 9 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-upper-cased-mixed",
+            "php": "collect([['g' => new Gh203UpperCased(['x' => ['n' => 'a'], 9 => ['n' => 'b'], 3 => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "A",
+                    "B",
+                    "C"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted-large",
+            "php": "collect([['g' => new Gh203KeySorted([30000000000 => ['n' => 'a'], 10000000000 => ['n' => 'b'], 20000000000 => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-large",
+            "php": "collect([['g' => new Gh203KeySorted([30000000000 => ['n' => 'a'], 10000000000 => ['n' => 'b'], 20000000000 => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-large",
+            "php": "collect([['g' => new Gh203KeySorted([30000000000 => ['n' => 'a'], 10000000000 => ['n' => 'b'], 20000000000 => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "c",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted-integers",
+            "php": "collect([['g' => new Gh203KeySorted([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-integers",
+            "php": "collect([['g' => new Gh203KeySorted([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-integers",
+            "php": "collect([['g' => new Gh203KeySorted([9 => ['n' => 'a'], 3 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-published-hidden-key",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true]])]])->pluck('g.x.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "where-published-hidden-key",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true]])]])->where('g.x.n', 'a')->count()",
+            "value": 1
+        },
+        {
+            "label": "value-published-hidden-key",
+            "php": "collect([['g' => new Gh203Published(['x' => ['n' => 'a', 'live' => false], 'y' => ['n' => 'b', 'live' => true]])]])->value('g.x.n', 'def')",
+            "value": "a"
+        },
+        {
+            "label": "value-leading-first",
+            "php": "collect([['a' => 1]])->value('{first}', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-leading-last",
+            "php": "collect([['a' => 1]])->value('{last}', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-leading-first-nested",
+            "php": "collect([['a' => 1]])->value('{first}.a', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-leading-first-empty",
+            "php": "collect([])->value('{first}', 'def')",
+            "threw": "InvalidArgumentException",
+            "message": "Items cannot be represented by a scalar value."
+        },
+        {
+            "label": "value-empty-array-path",
+            "php": "collect([['a' => 1]])->value([], 'def')",
+            "value": null
+        },
+        {
+            "label": "pluck-first-key-sorted-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967294 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967294 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967294 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted-past-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967295 => ['n' => 'b']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-past-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967295 => ['n' => 'b']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "a"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-past-index-limit",
+            "php": "collect([['g' => new Gh203KeySorted([10000000000 => ['n' => 'a'], 4294967295 => ['n' => 'b']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "pluck-first-key-sorted-decimal",
+            "php": "collect([['g' => new Gh203KeySorted(['1.5' => ['n' => 'a'], '0.5' => ['n' => 'b'], '2.5' => ['n' => 'c']])]])->pluck('g.{first}.n')->all()",
+            "value": [
+                "b"
+            ]
+        },
+        {
+            "label": "pluck-last-key-sorted-decimal",
+            "php": "collect([['g' => new Gh203KeySorted(['1.5' => ['n' => 'a'], '0.5' => ['n' => 'b'], '2.5' => ['n' => 'c']])]])->pluck('g.{last}.n')->all()",
+            "value": [
+                "c"
+            ]
+        },
+        {
+            "label": "pluck-wildcard-key-sorted-decimal",
+            "php": "collect([['g' => new Gh203KeySorted(['1.5' => ['n' => 'a'], '0.5' => ['n' => 'b'], '2.5' => ['n' => 'c']])]])->pluck('g.*.n')->all()",
+            "value": [
+                [
+                    "b",
+                    "a",
+                    "c"
+                ]
+            ]
+        }
+    ]
+}

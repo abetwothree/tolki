@@ -4,8 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 type Row = { age: number };
 
-// Stands in for the resolvers the packages inject: getNestedValue in
-// arr/obj, dataGet in collection.
+// Stands in for the resolver a released package injects.
 const readOwnKey = (item: unknown, key: PathKey) =>
     (item as Record<string, unknown>)[key as string];
 

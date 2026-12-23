@@ -266,6 +266,76 @@ describe("Utils", () => {
         });
     });
 
+    describe("phpItemKey", () => {
+        it("files an enum case under its value", () => {
+            // docs/php-parity/Arr/item-keys.json, "keyBy-enum"
+            expect(
+                Utils.phpItemKey({ name: "Second", value: "B", backed: true }),
+            ).toBe("B");
+        });
+
+        it("casts a bool and a float to an int", () => {
+            // docs/php-parity/Arr/item-keys.json, "keyBy-bool-and-float"
+            expect(Utils.phpItemKey(true)).toBe(1);
+            expect(Utils.phpItemKey(false)).toBe(0);
+            expect(Utils.phpItemKey(1.5)).toBe(1);
+        });
+
+        it("reads an object with its own toString as that string", () => {
+            class Label {
+                toString(): string {
+                    return "s";
+                }
+            }
+
+            // docs/php-parity/Arr/item-keys.json, "keyBy-stringable"
+            expect(Utils.phpItemKey(new Label())).toBe("s");
+        });
+
+        it("throws for an array", () => {
+            // docs/php-parity/Arr/item-keys.json, "keyBy-array-value"
+            expect(() => Utils.phpItemKey(["x"])).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
+
+        it("throws an array's error for a Map, which stands for a PHP array", () => {
+            // docs/php-parity/Arr/item-keys.json, "keyBy-array-value"
+            expect(() => Utils.phpItemKey(new Map([["a", 1]]))).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
+
+        it("throws for an object that cannot be a string", () => {
+            class Point {}
+
+            // docs/php-parity/Arr/item-keys.json, "keyBy-object-value"
+            expect(() => Utils.phpItemKey(new Point())).toThrow(
+                new Error(
+                    "Object of class Point could not be converted to string",
+                ),
+            );
+        });
+
+        it("throws for a class, as for a function", () => {
+            class Point {}
+
+            // JS-only: PHP keys by the class name; this port does not, because a minifier renames classes.
+            expect(() => Utils.phpItemKey(Point)).toThrow(
+                new Error(
+                    "Object of class Closure could not be converted to string",
+                ),
+            );
+        });
+
+        it("keeps a symbol as it is", () => {
+            const key = Symbol("key");
+
+            // JS-only: PHP has no symbols; arr and obj keyBy keep one as the key.
+            expect(Utils.phpItemKey(key)).toBe(key);
+        });
+    });
+
     describe("phpComputedKey", () => {
         it("casts a bool, null or float the way PHP stores an array key", () => {
             // docs/php-parity/Collection/pluck.json, "C32-E-pluck-key-path-casts" and
