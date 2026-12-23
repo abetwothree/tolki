@@ -234,6 +234,24 @@ describe("Utils", () => {
             }
         });
 
+        it.each([
+            [0, 0],
+            [-0, 0],
+            [7, 7],
+            [-7, -7],
+            [2 ** 53 - 1, 9007199254740991],
+            [-(2 ** 53 - 1), -9007199254740991],
+            [2 ** 53, "9007199254740992"],
+            [-(2 ** 53), "-9007199254740992"],
+            [1.5, 1],
+            [-1.5, -1],
+            [NaN, 0],
+            [Infinity, 0],
+        ])("casts the number %s to the key %s", (key, expected) => {
+            // JS-only: a JS number past the safe range keeps its digits as a string. toBe tells -0 from 0.
+            expect(Utils.phpArrayKey(key)).toBe(expected);
+        });
+
         it("keeps an integer string JS can't hold exactly", () => {
             // JS-only: no PHP analogue; pins that phpArrayKey keeps a string beyond safe-integer precision.
             expect(Utils.phpArrayKey("9007199254740993")).toBe(

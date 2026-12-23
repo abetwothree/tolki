@@ -133,6 +133,11 @@ export function phpArrayKey(key: unknown): string | number {
         return key ? 1 : 0;
     }
 
+    // The common case skips BigInt below; adding 0 turns -0 into the 0 PHP stores.
+    if (Number.isSafeInteger(key)) {
+        return (key as number) + 0;
+    }
+
     if (isNumber(key) || Number.isNaN(key)) {
         // PHP wraps a float past its int range into 64 bits; digits a JS number can't hold stay a string.
         const integer = Number.isFinite(key)
