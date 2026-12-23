@@ -332,7 +332,7 @@ function segmentKey(target: unknown, segment: string): string | undefined {
  * Get the keys of a value in order, as `Arr::from()` would store them.
  *
  * @param target - The value to list the keys of
- * @returns The keys
+ * @returns The keys; for an array only its first and last, the two a path can ask for
  * @throws InvalidArgumentException when the value is a scalar or null.
  */
 function storedKeys(target: unknown): string[] {
@@ -348,17 +348,23 @@ function storedKeys(target: unknown): string[] {
         return keyedEntries(target).map(([key]) => key);
     }
 
+    // Only the two ends are read: a long list is not walked, and a match array's `groups` is not a key.
+    if (isArray(target)) {
+        const held = (_: unknown, index: number) =>
+            Object.hasOwn(target, index);
+        const first = target.findIndex(held);
+
+        return first === -1
+            ? []
+            : [String(first), String(target.findLastIndex(held))];
+    }
+
     // Arr::from() lists what an iterable yields, not its fields. A JS iterator carries no keys, so these are indexes.
-    if (
-        !isArray(target) &&
-        !isPlainObject(target) &&
-        isObject(target) &&
-        isIterable(target)
-    ) {
+    if (!isPlainObject(target) && isObject(target) && isIterable(target)) {
         return Array.from(target, (_, index) => String(index));
     }
 
-    if (isArray(target) || isObject(target) || isFunction(target)) {
+    if (isObject(target) || isFunction(target)) {
         return Object.keys(target);
     }
 

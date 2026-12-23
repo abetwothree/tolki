@@ -413,6 +413,32 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader("*")(target)).toEqual([1, 2]);
             });
 
+            it.each([
+                ["{first}", "v1"],
+                ["{last}", "1"],
+            ])(
+                "reads %s of a match array from its indexes, not its groups",
+                (segment, value) => {
+                    // JS-only: a RegExp match is an array with named properties, which a PHP list never has.
+                    const item = { m: "v1".match(/v(\d)/) };
+
+                    expect(Path.itemPathReader(`m.${segment}`)(item)).toBe(
+                        value,
+                    );
+                },
+            );
+
+            it("skips a hole at either end of a list", () => {
+                // JS-only: PHP has no holes.
+                const list: string[] = new Array(4);
+                list[1] = "b";
+                list[2] = "c";
+
+                expect(Path.itemPathReader("{first}")(list)).toBe("b");
+                expect(Path.itemPathReader("{last}")(list)).toBe("c");
+                expect(Path.itemPathReader("{first}")(new Array(2))).toBeNull();
+            });
+
             it("takes the first and last key of a Map in insertion order", () => {
                 // docs/php-parity/Helpers/item-keys.json, "get-first-unordered-keys", "get-last-unordered-keys"
                 const item = { m: unordered };
