@@ -1,0 +1,138 @@
+/**
+ * A stand-in for a Collection: an Enumerable that hands out its items through `all()` and reads them
+ * through `offsetExists`, which treats a null item as absent, and `offsetGet`.
+ */
+export class ItemsTarget {
+    constructor(private readonly items: unknown[] | Record<string, unknown>) {}
+
+    all(): unknown[] | Record<string, unknown> {
+        return this.items;
+    }
+
+    offsetExists(key: string): boolean {
+        const value = this.offsetGet(key);
+
+        return value !== null && value !== undefined;
+    }
+
+    offsetGet(key: string): unknown {
+        return Object.hasOwn(this.items, key)
+            ? (this.items as Record<string, unknown>)[key]
+            : undefined;
+    }
+}
+
+/**
+ * An ArrayAccess that is not Enumerable, whose `offsetExists` is PHP's isset.
+ */
+export class AccessTarget {
+    constructor(private readonly items: Record<string, unknown>) {}
+
+    offsetExists(key: string): boolean {
+        const value = this.items[key];
+
+        return value !== null && value !== undefined;
+    }
+
+    offsetGet(key: string): unknown {
+        return this.items[key];
+    }
+}
+
+/**
+ * An instance whose fields are its keys.
+ */
+export class Item {
+    constructor(
+        readonly a: number,
+        readonly id: number,
+    ) {}
+}
+
+/** Four rows from which `key` reads 3, 1, 1 and 2, and what each method answers for them. */
+export interface ItemRows {
+    /** The end of the transcript labels: `sort-<slug>`, `pluck-<slug>` and so on. */
+    slug: string;
+    key: unknown;
+    rows: readonly unknown[];
+    /** What pluck() gives. */
+    values: readonly unknown[];
+    /** What contains() looks for, and whether a row holds it. */
+    needle: unknown;
+    found: boolean;
+    /** Row indexes, in sorted order. */
+    sorted: readonly number[];
+    sortedDesc: readonly number[];
+    /** How many rows each chunk of chunkBy() holds. */
+    chunks: readonly number[];
+    /** The index of the row keyBy() keeps under each key; null where it throws. */
+    keyed: Record<string, number> | null;
+}
+
+/**
+ * Build each kind of row whose key `data_get()` reads, with Laravel's answers for it.
+ *
+ * @param collection - Makes the package's collection from its items
+ * @returns One entry for each kind of row
+ */
+export function itemRows(
+    collection: (items: Record<string, unknown>) => unknown,
+): readonly ItemRows[] {
+    /**
+     * Build one kind of row.
+     *
+     * @param slug - The end of its transcript labels
+     * @param key - The key each row is read by
+     * @param row - Makes a row from its value and index
+     * @param differs - The answers that differ from those of a plain key
+     * @returns The kind of row
+     */
+    const kind = (
+        slug: string,
+        key: unknown,
+        row: (value: number, id: number) => unknown,
+        differs: Partial<ItemRows> = {},
+    ): ItemRows => ({
+        slug,
+        key,
+        rows: [3, 1, 1, 2].map(row),
+        values: [3, 1, 1, 2],
+        needle: 1,
+        found: true,
+        sorted: [1, 2, 3, 0],
+        sortedDesc: [0, 3, 1, 2],
+        chunks: [1, 2, 1],
+        keyed: { 1: 2, 2: 3, 3: 0 },
+        ...differs,
+    });
+
+    return [
+        kind("collection-item", "a", (a, id) => collection({ a, id })),
+        kind("instance", "a", (a, id) => new Item(a, id)),
+        kind("access-item", "a", (a, id) => new AccessTarget({ a, id })),
+        kind("nested-collection", "c.a", (a, id) => ({
+            c: collection({ a }),
+            id,
+        })),
+        kind("wildcard", "a.*.b", (b, id) => ({ a: [{ b }], id }), {
+            values: [[3], [1], [1], [2]],
+            needle: [1],
+            keyed: null,
+        }),
+        kind("first", "a.{first}.b", (b, id) => ({ a: [{ b }, { b: 0 }], id })),
+        kind("last", "a.{last}.b", (b, id) => ({ a: [{ b: 0 }, { b }], id })),
+        kind("escaped-wildcard", "\\*", (value, id) => ({ "*": value, id })),
+        kind("dotted-literal", "a.b", (value, id) => ({ "a.b": value, id }), {
+            values: [null, null, null, null],
+            found: false,
+            sorted: [0, 1, 2, 3],
+            sortedDesc: [0, 1, 2, 3],
+            chunks: [4],
+            keyed: { "": 3 },
+        }),
+        kind("array-path", ["a", "b"], (b, id) => ({ a: { b }, id })),
+        kind("empty-key", "", (value, id) => ({ "": value, id })),
+        kind("integer-key", 0, (value, id) => [value, id]),
+        kind("null-key", null, (value) => value),
+    ];
+}

@@ -1,0 +1,349 @@
+import {
+    InvalidArgumentException,
+    isArray,
+    isFunction,
+    isIllegalOffset,
+    isIterable,
+    isMap,
+    isNull,
+    isNumber,
+    isObject,
+    isPhpFalsy,
+    isPlainObject,
+    isUndefined,
+    keyedEntries,
+    phpArrayKey,
+    readMapKey,
+    useAsCallable,
+} from "@tolki/utils";
+
+/** What reading a key answers when the target does not hold it. */
+const absent = /* @__PURE__ */ Symbol("absent");
+
+/** The plain name each escaped segment stands for. A plain object would also answer for a field named `toString`. */
+const escapedNames = /* @__PURE__ */ new Map([
+    ["\\*", "*"],
+    ["\\{first}", "{first}"],
+    ["\\{last}", "{last}"],
+]);
+
+/**
+ * Get a value retrieving callback.
+ *
+ * @param value - A callback, or the path to read from each item
+ * @returns The callback itself, or a function that reads the path from an item
+ *
+ * @example
+ * itemReader((user) => user.name)({ name: "Ann" }); -> "Ann"
+ * itemReader("address.city")({ address: { city: "Oslo" } }); -> "Oslo"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function itemReader(value: unknown): (...args: unknown[]) => unknown {
+    return useAsCallable(value) ? value : itemPathReader(value);
+}
+
+/**
+ * Get a function that reads one path from any item, as `data_get()` does.
+ *
+ * @param path - A dot-separated path, its segments, or null for the item itself
+ * @returns A function that gives the value at the path, or null when the item does not hold it
+ * @throws InvalidArgumentException from the returned function, when `{first}` or `{last}` meets a scalar or null.
+ *
+ * @example
+ * itemPathReader("tags.*.id")({ tags: [{ id: 1 }, { id: 2 }] }); -> [1, 2]
+ * itemPathReader("tags.{last}.id")({ tags: [{ id: 1 }, { id: 2 }] }); -> 2
+ * itemPathReader("\\*")({ "*": 1 }); -> 1
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function itemPathReader(path: unknown): (item: unknown) => unknown {
+    const segments = pathSegments(path);
+    const end = segments.findIndex(
+        (segment) => isNull(segment) || isUndefined(segment),
+    );
+    const reached = end === -1 ? segments : segments.slice(0, end);
+
+    // Read as text, such a key would match a field that spells it.
+    if (reached.some(isIllegalOffset)) {
+        return () => null;
+    }
+
+    const names = reached.map(String);
+
+    return (item) => readSegments(item, names);
+}
+
+/**
+ * Get an item from an array or object using "dot" notation.
+ *
+ * @param item - The item to read from
+ * @param path - A dot-separated path, its segments, or null for the item itself
+ * @returns The value at the path, or null when the item does not hold it
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or null.
+ *
+ * @example
+ * readItemPath({ a: { b: 1 } }, "a.b"); -> 1
+ * readItemPath({ a: 1 }, "b"); -> null
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function readItemPath(item: unknown, path: unknown): unknown {
+    return itemPathReader(path)(item);
+}
+
+/**
+ * Determine if a key / property exists on an array or object using "dot" notation.
+ *
+ * @param item - The item to check
+ * @param path - A dot-separated path or its segments, each read as a plain name
+ * @returns True when the item holds the path, even when it holds null there
+ *
+ * @example
+ * itemHasPath({ a: { b: null } }, "a.b"); -> true
+ * itemHasPath({ a: [1] }, "a.*"); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function itemHasPath(item: unknown, path: unknown): boolean {
+    const segments = pathSegments(path);
+
+    if (segments.length === 0 || segments.some(isIllegalOffset)) {
+        return false;
+    }
+
+    let target = item;
+
+    for (const segment of segments) {
+        // PHP stores a null key as "", so a null segment does not end the path here.
+        target = readKey(target, String(segment ?? ""));
+
+        if (target === absent) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Read one key of a value, telling a key that holds null from a missing one.
+ *
+ * @param target - The value to read the key from
+ * @param key - The key, always a plain name
+ * @returns `[true, value]` when the target holds the key, else `[false, undefined]`
+ *
+ * @example
+ * readItemKey({ a: null }, "a"); -> [true, null]
+ * readItemKey({ a: null }, "b"); -> [false, undefined]
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function readItemKey(
+    target: unknown,
+    key: string,
+): [found: boolean, value: unknown] {
+    const value = readKey(target, key);
+
+    return value === absent ? [false, undefined] : [true, value];
+}
+
+/**
+ * Determine whether a value reads its entries through `offsetExists` and `offsetGet`, as PHP's ArrayAccess does.
+ *
+ * @param value - The value to test
+ * @returns True for an object other than a plain one with both methods; a plain object is data
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isArrayAccess(value: unknown): value is {
+    offsetExists(offset: string): unknown;
+    offsetGet(offset: string): unknown;
+} {
+    return (
+        isObject(value) &&
+        !isPlainObject(value) &&
+        isFunction(value["offsetExists"]) &&
+        isFunction(value["offsetGet"])
+    );
+}
+
+/**
+ * Determine whether a value hands out its items through `all()`, as a PHP Enumerable such as a Collection does.
+ *
+ * @param value - The value to test
+ * @returns True for an object other than a plain one with an `all` method; a plain object is data
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isEnumerable(value: unknown): value is { all(): unknown } {
+    return isObject(value) && !isPlainObject(value) && isFunction(value["all"]);
+}
+
+/**
+ * Split a path into its segments.
+ *
+ * @param path - A dot-separated path, its segments, or null for no path
+ * @returns The segments; none for no path
+ */
+function pathSegments(path: unknown): readonly unknown[] {
+    if (isNull(path) || isUndefined(path)) {
+        return [];
+    }
+
+    if (isArray(path)) {
+        return path;
+    }
+
+    return isFunction(path) ? [path] : String(path).split(".");
+}
+
+/**
+ * Read the value at a path's segments.
+ *
+ * @param item - The value to read from
+ * @param segments - The segments, wildcards and escapes included
+ * @returns The value, or null when a segment names nothing
+ */
+function readSegments(item: unknown, segments: readonly string[]): unknown {
+    let target = item;
+
+    for (const segment of segments) {
+        if (segment === "*") {
+            // The loop ends at the first `*`, so that is the one it is at.
+            return readEach(target, segments.slice(segments.indexOf("*") + 1));
+        }
+
+        const key = segmentKey(target, segment);
+        const value = isUndefined(key) ? absent : readKey(target, key);
+
+        if (value === absent || isUndefined(value)) {
+            return null;
+        }
+
+        target = value;
+    }
+
+    return target;
+}
+
+/**
+ * Read the rest of a path from each value a `*` expands.
+ *
+ * @param target - The value under the `*`
+ * @param segments - The segments after the `*`
+ * @returns What each value gives, collapsed one level when another `*` follows; null when nothing expands
+ */
+function readEach(target: unknown, segments: readonly string[]): unknown {
+    const values = expandedValues(target);
+
+    if (isNull(values)) {
+        return null;
+    }
+
+    const results = values.map((value) => readSegments(value, segments));
+
+    return segments.includes("*") ? results.filter(isArray).flat() : results;
+}
+
+/**
+ * Get the values a `*` expands, for what PHP's `is_iterable()` accepts.
+ *
+ * @param target - The value under the `*`
+ * @returns The values, or null when the target does not expand
+ */
+function expandedValues(target: unknown): unknown[] | null {
+    if (isEnumerable(target)) {
+        return expandedValues(target.all());
+    }
+
+    // A Map stands in for a PHP array, so it gives one value for each key PHP would store.
+    if (isMap(target)) {
+        return keyedEntries(target).map(([, value]) => value);
+    }
+
+    if (isPlainObject(target)) {
+        return Object.values(target);
+    }
+
+    return isIterable(target) ? Array.from(target) : null;
+}
+
+/**
+ * Get the key a segment names in a value.
+ *
+ * @param target - The value the segment is read from
+ * @param segment - The segment, not a `*`
+ * @returns The key, or undefined for the `{first}` or `{last}` of a value without keys
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or null.
+ */
+function segmentKey(target: unknown, segment: string): string | undefined {
+    if (segment === "{first}") {
+        return storedKeys(target).at(0);
+    }
+
+    if (segment === "{last}") {
+        return storedKeys(target).at(-1);
+    }
+
+    return escapedNames.get(segment) ?? segment;
+}
+
+/**
+ * Get the keys of a value in order, as `Arr::from()` would store them.
+ *
+ * @param target - The value to list the keys of
+ * @returns The keys
+ * @throws InvalidArgumentException when the value is a scalar or null.
+ */
+function storedKeys(target: unknown): string[] {
+    if (isEnumerable(target)) {
+        return storedKeys(target.all());
+    }
+
+    // A plain object would list integer keys in ascending order; PHP keeps the order they were stored in.
+    if (isMap(target)) {
+        return keyedEntries(target).map(([key]) => key);
+    }
+
+    if (isArray(target) || isObject(target) || isFunction(target)) {
+        return Object.keys(target);
+    }
+
+    throw new InvalidArgumentException(
+        "Items cannot be represented by a scalar value.",
+    );
+}
+
+/**
+ * Read one key of a value.
+ *
+ * @param target - The value to read the key from
+ * @param key - The key, always a plain name
+ * @returns The value under the key, or `absent` when the target does not hold it
+ */
+function readKey(target: unknown, key: string): unknown {
+    if (isArray(target)) {
+        const index = phpArrayKey(key);
+
+        return isNumber(index) && Object.hasOwn(target, index)
+            ? target[index]
+            : absent;
+    }
+
+    if (!isObject(target)) {
+        return absent;
+    }
+
+    // A Map stands in for a PHP array, so its key is cast as PHP casts one, and a stored null still exists.
+    if (isMap(target)) {
+        const entry = readMapKey(target, key);
+
+        return entry.found ? entry.value : absent;
+    }
+
+    // A miss reads no property, unlike data_get: JS cannot tell a public one from state such as a Collection's items.
+    if (isArrayAccess(target)) {
+        // An Enumerable answers with array_key_exists over its items, so an item holding null still exists.
+        const exists = isEnumerable(target)
+            ? readKey(target.all(), key) !== absent
+            : !isPhpFalsy(target.offsetExists(key));
+
+        return exists ? target.offsetGet(key) : absent;
+    }
+
+    return Object.hasOwn(target, key) ? target[key] : absent;
+}

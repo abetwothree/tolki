@@ -1,0 +1,745 @@
+import * as Path from "@tolki/path";
+import { InvalidArgumentException } from "@tolki/utils";
+import { describe, expect, it } from "vitest";
+
+import { AccessTarget, Item, itemRows, ItemsTarget } from "./item-rows.js";
+
+/** An item, the path to read from it, and the value at that path. */
+type ReadCase = [title: string, item: unknown, path: unknown, value: unknown];
+
+/** An item, the path to look for in it, and whether the item holds it. */
+type HasCase = [title: string, item: unknown, path: unknown, held: boolean];
+
+/**
+ * An iterable with a field that is not among the values it iterates.
+ */
+class IteratedTarget {
+    own = "own";
+
+    *[Symbol.iterator](): Generator<number> {
+        yield 1;
+        yield 2;
+    }
+}
+
+/**
+ * An object whose `toArray()` keys differ from its own field.
+ */
+class ArrayableTarget {
+    p = 5;
+
+    toArray(): Record<string, number> {
+        return { x: 10, y: 20 };
+    }
+}
+
+/**
+ * An ArrayAccess with a field that is not among its offsets.
+ */
+class FieldTarget extends AccessTarget {
+    a = "field";
+}
+
+/**
+ * An ArrayAccess whose `offsetExists` gives the same answer for every key.
+ */
+class AnsweringTarget {
+    constructor(private readonly answer: unknown) {}
+
+    offsetExists(): unknown {
+        return this.answer;
+    }
+
+    offsetGet(): unknown {
+        return "read";
+    }
+}
+
+/**
+ * An object with one own field that holds null.
+ */
+class Point {
+    p = null;
+}
+
+class Panel {}
+
+const closure = () => 1;
+
+/** Holds a field under the text of each key that no array can hold. */
+const spelled = {
+    [String(Panel)]: "class",
+    [String(closure)]: "closure",
+    "[object Object]": "object",
+    a: "array",
+};
+
+const illegalKeys: [title: string, key: unknown][] = [
+    // docs/php-parity/Helpers/item-keys.json, "get-class-segment"
+    ["a class", Panel],
+    // docs/php-parity/Helpers/item-keys.json, "get-closure-segment"
+    ["a function", closure],
+    // docs/php-parity/Helpers/item-keys.json, "get-array-segment"
+    ["an array", ["a"]],
+    // docs/php-parity/Helpers/item-keys.json, "get-object-segment"
+    ["an object", {}],
+];
+
+describe("Path Item Functions", () => {
+    describe("itemReader", () => {
+        it("hands a callback back as it is", () => {
+            const callback = (item: unknown) => item;
+
+            expect(Path.itemReader(callback)).toBe(callback);
+        });
+
+        it("reads a path", () => {
+            expect(Path.itemReader("a.b")({ a: { b: 1 } })).toBe(1);
+        });
+
+        it("reads a class as a path", () => {
+            // JS-only: PHP reads a key spelled like the class name; a minifier changes what a JS class spells.
+            expect(Path.itemReader(Panel)(spelled)).toBeNull();
+        });
+    });
+
+    describe("itemPathReader", () => {
+        // docs/php-parity/Arr/item-keys.json, "pluck-<slug>"
+        it.each(itemRows((items) => new ItemsTarget(items)))(
+            "reads $slug rows",
+            ({ key, rows, values }) => {
+                expect(rows.map(Path.itemPathReader(key))).toEqual(values);
+            },
+        );
+
+        describe("nested wildcards", () => {
+            const items = [
+                { tags: [{ id: 1 }, { id: 2 }] },
+                { tags: [{ id: 3 }] },
+            ];
+
+            it.each<ReadCase>([
+                // docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard"
+                [
+                    "a field behind two wildcards",
+                    { items },
+                    "items.*.tags.*.id",
+                    [1, 2, 3],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard-last"
+                [
+                    "a wildcard at the end",
+                    { items },
+                    "items.*.tags.*",
+                    [{ id: 1 }, { id: 2 }, { id: 3 }],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-wildcard"
+                ["two wildcards in a row", [[1, 2], [3]], "*.*", [1, 2, 3]],
+                // docs/php-parity/Helpers/item-keys.json, "get-three-wildcards"
+                [
+                    "three wildcards in a row",
+                    [[[1, 2], [3]], [[4]]],
+                    "*.*.*",
+                    [1, 2, 3, 4],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard-missing-branch"
+                [
+                    "nothing from a missing or null branch",
+                    { items: [{ tags: ["a"] }, { tags: null }, {}] },
+                    "items.*.tags.*",
+                    ["a"],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard-collections"
+                [
+                    "collections at each level",
+                    new ItemsTarget([
+                        new ItemsTarget({ tags: new ItemsTarget([1, 2]) }),
+                        new ItemsTarget({ tags: new ItemsTarget([3]) }),
+                    ]),
+                    "*.tags.*",
+                    [1, 2, 3],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard-list-leaves"
+                [
+                    "lists at the end, whole",
+                    [{ a: [[1], [2]] }, { a: [[3]] }],
+                    "*.a.*",
+                    [[1], [2], [3]],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-list-leaves"
+                [
+                    "lists behind one wildcard, whole",
+                    [{ a: [1, 2] }, { a: [3] }],
+                    "*.a",
+                    [[1, 2], [3]],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-empty"
+                ["an empty list", [], "*", []],
+                // docs/php-parity/Helpers/item-keys.json, "get-nested-wildcard-empty"
+                ["an empty list under two wildcards", [], "*.a.*", []],
+            ])("reads %s", (_title, item, path, value) => {
+                expect(Path.itemPathReader(path)(item)).toEqual(value);
+            });
+        });
+
+        describe("what a wildcard expands", () => {
+            it.each<ReadCase>([
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-keyed"
+                ["a plain object", { x: 1, y: 2 }, "*", [1, 2]],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-collection"
+                ["a collection", new ItemsTarget({ x: 1, y: 2 }), "*", [1, 2]],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-iterator"
+                ["an iterable", new IteratedTarget(), "*", [1, 2]],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-generator"
+                [
+                    "a generator",
+                    new IteratedTarget()[Symbol.iterator](),
+                    "*",
+                    [1, 2],
+                ],
+            ])("expands %s", (_title, item, path, value) => {
+                expect(Path.itemPathReader(path)(item)).toEqual(value);
+            });
+
+            it.each<ReadCase>([
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-object"
+                ["a class instance", new Item(1, 2), "*", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-arrayable"
+                ["an Arrayable", new ArrayableTarget(), "*", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-array-access"
+                ["an ArrayAccess", new AccessTarget({ x: 1 }), "*", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-string"
+                ["a string", "ab", "*", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-null"
+                ["null", null, "*", null],
+            ])("does not expand %s", (_title, item, path, value) => {
+                expect(Path.itemPathReader(path)(item)).toBe(value);
+            });
+
+            // JS-only: PHP has none of these types; a Map and a null-prototype object stand for arrays.
+            it("expands what JavaScript iterates", () => {
+                const read = Path.itemPathReader("*");
+
+                expect(
+                    read(
+                        new Map<unknown, string>([
+                            [1, "a"],
+                            ["1", "b"],
+                        ]),
+                    ),
+                ).toEqual(["b"]);
+                expect(read(new Set(["a", "b"]))).toEqual(["a", "b"]);
+                expect(
+                    read(Object.assign(Object.create(null), { a: 1 })),
+                ).toEqual([1]);
+                expect(read(new Date(0))).toBeNull();
+                expect(read(new Point())).toBeNull();
+            });
+        });
+
+        describe("{first} and {last}", () => {
+            it.each<ReadCase>([
+                // docs/php-parity/Helpers/item-keys.json, "get-first-list"
+                ["the first item of a list", ["a", "b", "c"], "{first}", "a"],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-list"
+                ["the last item of a list", ["a", "b", "c"], "{last}", "c"],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-keyed"
+                ["the first value of an object", { x: 1, y: 2 }, "{first}", 1],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-keyed"
+                ["the last value of an object", { x: 1, y: 2 }, "{last}", 2],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-collection"
+                [
+                    "the first item of a collection",
+                    new ItemsTarget({ x: 1, y: 2 }),
+                    "{first}",
+                    1,
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-collection"
+                [
+                    "the last item of a collection",
+                    new ItemsTarget({ x: 1, y: 2 }),
+                    "{last}",
+                    2,
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-object"
+                [
+                    "the first field of an instance",
+                    new Item(1, 2),
+                    "{first}",
+                    1,
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-object"
+                ["the last field of an instance", new Item(1, 2), "{last}", 2],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-behind-wildcard"
+                [
+                    "the first item of each list",
+                    [
+                        [1, 2],
+                        [3, 4],
+                    ],
+                    "*.{first}",
+                    [1, 3],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-behind-first"
+                [
+                    "each item of the first list",
+                    [
+                        [1, 2],
+                        [3, 4],
+                    ],
+                    "{first}.*",
+                    [1, 2],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-empty"
+                ["null from an empty list", [], "{first}", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-missing"
+                ["null behind a missing key", { a: 1 }, "b.{first}", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-closure"
+                ["null from a function", { v: closure }, "v.{first}", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-real-key"
+                [
+                    "the first value, not a key named {first}",
+                    { x: "other", "{first}": "real" },
+                    "{first}",
+                    "other",
+                ],
+            ])("reads %s", (_title, item, path, value) => {
+                expect(Path.itemPathReader(path)(item)).toEqual(value);
+            });
+
+            it("takes the first and last key of a Map in insertion order", () => {
+                // docs/php-parity/Helpers/item-keys.json, "get-first-unordered-keys"
+                const item = {
+                    m: new Map([
+                        [2, "c"],
+                        [0, "a"],
+                    ]),
+                };
+
+                expect(Path.itemPathReader("m.{first}")(item)).toBe("c");
+                expect(Path.itemPathReader("m.{last}")(item)).toBe("a");
+            });
+
+            it.each([
+                // docs/php-parity/Helpers/item-keys.json, "get-first-string"
+                ["a string", "abc"],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-number"
+                ["a number", 5],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-boolean"
+                ["a boolean", true],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-null"
+                ["null", null],
+            ])("throws for %s", (_title, v) => {
+                const error = new InvalidArgumentException(
+                    "Items cannot be represented by a scalar value.",
+                );
+
+                expect(() => Path.itemPathReader("v.{first}")({ v })).toThrow(
+                    error,
+                );
+                expect(() => Path.itemPathReader("v.{last}")({ v })).toThrow(
+                    error,
+                );
+            });
+        });
+
+        describe("escaped segments", () => {
+            it.each<ReadCase>([
+                // docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard"
+                ["a key named *", { "*": 1, b: 2 }, "\\*", 1],
+                // docs/php-parity/Helpers/item-keys.json, "get-escaped-wildcard-nested"
+                [
+                    "a key named * mid-path",
+                    { a: { "*": { b: 1 } } },
+                    "a.\\*.b",
+                    1,
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-escaped-first"
+                [
+                    "a key named {first}",
+                    { x: "other", "{first}": "real" },
+                    "\\{first}",
+                    "real",
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-escaped-last"
+                [
+                    "a key named {last}",
+                    { "{last}": "real", x: "other" },
+                    "\\{last}",
+                    "real",
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-key-spelled-escaped-wildcard"
+                [
+                    "a key named * before one spelled with the escape",
+                    { "\\*": "spelled", "*": "star" },
+                    "\\*",
+                    "star",
+                ],
+            ])("reads %s", (_title, item, path, value) => {
+                expect(Path.itemPathReader(path)(item)).toBe(value);
+            });
+        });
+
+        describe("array paths and nulls", () => {
+            const dotted = { "a.b": "literal", a: { b: "nested" } };
+
+            it.each<ReadCase>([
+                // docs/php-parity/Helpers/item-keys.json, "get-null-path"
+                ["the item for a null path", { a: 1 }, null, { a: 1 }],
+                // docs/php-parity/Helpers/item-keys.json, "get-null-segment"
+                ["the item for a null segment", { a: 1 }, [null], { a: 1 }],
+                // docs/php-parity/Helpers/item-keys.json, "get-null-segment-mid-path"
+                [
+                    "the value a null segment stops at",
+                    { a: { b: 1 } },
+                    ["a", null, "b"],
+                    { b: 1 },
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-null-segment"
+                [
+                    "each value a null segment stops at",
+                    [{ a: 1 }, { a: 2 }],
+                    ["*", null],
+                    [{ a: 1 }, { a: 2 }],
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-empty-array-path"
+                ["the item for an empty array", { a: 1 }, [], { a: 1 }],
+                // docs/php-parity/Helpers/item-keys.json, "get-empty-string"
+                ["an empty key", { "": "blank", a: 1 }, "", "blank"],
+                // docs/php-parity/Helpers/item-keys.json, "get-integer-segment"
+                ["an integer segment", ["x", "y"], [1], "y"],
+                // docs/php-parity/Helpers/item-keys.json, "get-dotted-segment"
+                ["a dotted segment as one key", dotted, ["a.b"], "literal"],
+                // docs/php-parity/Helpers/item-keys.json, "get-dotted-literal"
+                ["a dotted path as two keys", dotted, "a.b", "nested"],
+            ])("reads %s", (_title, item, path, value) => {
+                expect(Path.itemPathReader(path)(item)).toEqual(value);
+            });
+
+            it("reads undefined in a path as null", () => {
+                // JS-only: PHP has no undefined.
+                const item = { a: { b: 1 } };
+
+                expect(Path.itemPathReader(undefined)(item)).toBe(item);
+                expect(Path.itemPathReader(["a", undefined, "b"])(item)).toBe(
+                    item.a,
+                );
+            });
+        });
+
+        it.each(["constructor", "toString", "hasOwnProperty", "__proto__"])(
+            "reads a field named like an Object.prototype member: %s",
+            (name) => {
+                // docs/php-parity/Helpers/item-keys.json, "get-prototype-names"
+                const row = Object.create(null);
+                row[name] = "own";
+
+                expect(Path.itemPathReader(name)(row)).toBe("own");
+                expect(Path.itemPathReader(name)({ a: 1 })).toBeNull();
+            },
+        );
+
+        it("reads a stored undefined as null", () => {
+            // JS-only: PHP has no undefined; a path that reaches one answers null, as a missing key does.
+            expect(Path.itemPathReader("a")({ a: undefined })).toBeNull();
+        });
+
+        // JS-only: PHP reads the class name as a key and throws for the others; the port's types refuse all four.
+        describe("a key no array can hold", () => {
+            it.each(illegalKeys)(
+                "finds nothing for a key no array can hold: %s",
+                (_title, key) => {
+                    expect(Path.itemPathReader([key])(spelled)).toBeNull();
+                    expect(
+                        Path.itemPathReader(["*", key])([spelled]),
+                    ).toBeNull();
+                },
+            );
+
+            it("gives the item when a null segment ends the path first", () => {
+                expect(Path.itemPathReader([null, Panel])(spelled)).toBe(
+                    spelled,
+                );
+            });
+        });
+
+        describe("where the port differs from data_get()", () => {
+            it("reads a float segment by its text", () => {
+                // docs/php-parity/Helpers/item-keys.json, "get-float-segment"
+                // JS-only: PHP finds the key "1.5", then truncates the float and reads the key 1 instead.
+                expect(
+                    Path.itemPathReader([1.5])({ 1: "integer", "1.5": "text" }),
+                ).toBe("text");
+            });
+
+            it("reads no field when an ArrayAccess lacks the key", () => {
+                // docs/php-parity/Helpers/item-keys.json, "get-access-property-fallback"
+                // JS-only: JavaScript cannot tell a public property from private state, so the port reads neither.
+                expect(
+                    Path.itemPathReader("a")(new FieldTarget({ x: 1 })),
+                ).toBeNull();
+            });
+
+            it("takes the first field of an Arrayable", () => {
+                // docs/php-parity/Helpers/item-keys.json, "get-first-arrayable"
+                // JS-only: PHP takes the first key of toArray(), which the object itself usually does not hold.
+                expect(
+                    Path.itemPathReader("{first}")(new ArrayableTarget()),
+                ).toBe(5);
+            });
+
+            it("collapses nothing for a wildcard behind a null segment", () => {
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-null-wildcard"
+                // JS-only: PHP still collapses for a wildcard it never reads; the port ends the path at the null.
+                expect(
+                    Path.itemPathReader(["*", null, "*"])([[1, 2], [3]]),
+                ).toEqual([[1, 2], [3]]);
+            });
+        });
+    });
+
+    describe("readItemPath", () => {
+        it("reads one path from one item", () => {
+            expect(Path.readItemPath({ a: { b: 1 } }, "a.b")).toBe(1);
+        });
+
+        it("reads the item itself for a null path", () => {
+            // docs/php-parity/Helpers/item-keys.json, "get-null-path"
+            const item = { a: 1 };
+
+            expect(Path.readItemPath(item, null)).toBe(item);
+        });
+    });
+
+    describe("itemHasPath", () => {
+        it.each<HasCase>([
+            // docs/php-parity/Helpers/item-keys.json, "has-nested-wildcard"
+            ["a wildcard", { items: [{ tags: ["a"] }] }, "items.*.tags", false],
+            // docs/php-parity/Helpers/item-keys.json, "has-first"
+            ["{first}", { a: [1] }, "a.{first}", false],
+            // docs/php-parity/Helpers/item-keys.json, "has-escaped-wildcard"
+            ["an escaped wildcard", { "*": 1 }, "\\*", false],
+            // docs/php-parity/Helpers/item-keys.json, "has-real-wildcard-key"
+            ["a wildcard over a key named *", { "*": 1 }, "*", true],
+            // docs/php-parity/Helpers/item-keys.json, "has-null-path"
+            ["a null path", { a: 1 }, null, false],
+            // docs/php-parity/Helpers/item-keys.json, "has-null-segment"
+            ["a null segment", { a: 1 }, [null], false],
+            // docs/php-parity/Helpers/item-keys.json, "has-null-segment"
+            ["a null segment over an empty key", { "": 1 }, [null], true],
+            // docs/php-parity/Helpers/item-keys.json, "has-null-segment-mid-path"
+            [
+                "a null segment mid-path",
+                { a: { b: 1 } },
+                ["a", null, "b"],
+                false,
+            ],
+            // docs/php-parity/Helpers/item-keys.json, "has-null-segment-mid-path"
+            [
+                "a null segment mid-path over an empty key",
+                { a: { "": { b: 1 } } },
+                ["a", null, "b"],
+                true,
+            ],
+            // docs/php-parity/Helpers/item-keys.json, "has-empty-array-path"
+            ["an empty array", { a: 1 }, [], false],
+        ])("reads %s as plain names", (_title, item, path, held) => {
+            expect(Path.itemHasPath(item, path)).toBe(held);
+        });
+
+        it("finds a key that holds null", () => {
+            // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
+            expect(Path.itemHasPath({ a: null }, "a")).toBe(true);
+            expect(Path.itemHasPath({ a: null }, "b")).toBe(false);
+        });
+
+        it("finds a key a collection holds, even when it holds null", () => {
+            // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-collection-target"
+            expect(Path.itemHasPath(new ItemsTarget({ v: null }), "v")).toBe(
+                true,
+            );
+        });
+
+        it("finds nothing behind a scalar", () => {
+            // docs/php-parity/Collection/item-paths.json, "C32-D-item-paths-by-backing":
+            // value('a.b', 'miss') over ['a.b' => 1] finds no item, since 'a' holds no array.
+            expect(Path.itemHasPath({ "a.b": 1 }, "a.b")).toBe(false);
+        });
+
+        // JS-only: PHP reads the class name as a key and throws for the others; the port's types refuse all four.
+        it.each(illegalKeys)(
+            "finds nothing for a key no array can hold: %s",
+            (_title, key) => {
+                expect(Path.itemHasPath(spelled, [key])).toBe(false);
+                expect(Path.itemHasPath({ "": spelled }, [null, key])).toBe(
+                    false,
+                );
+            },
+        );
+    });
+
+    describe("readItemKey", () => {
+        it("tells a key that holds null from a missing one", () => {
+            // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
+            expect(Path.readItemKey({ a: null }, "a")).toEqual([true, null]);
+            expect(Path.readItemKey({ a: 1 }, "b")).toEqual([false, undefined]);
+            expect(Path.readItemKey(new Point(), "p")).toEqual([true, null]);
+            expect(Path.readItemKey(new Point(), "q")).toEqual([
+                false,
+                undefined,
+            ]);
+        });
+
+        it("reads a wildcard as a plain name", () => {
+            // docs/php-parity/Helpers/item-keys.json, "has-real-wildcard-key"
+            expect(Path.readItemKey({ "*": 1 }, "*")).toEqual([true, 1]);
+        });
+
+        it("reads a list by the integer keys PHP stores", () => {
+            // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
+            expect(Path.readItemKey([10, 20], "1")).toEqual([true, 20]);
+            expect(Path.readItemKey([10], "01")).toEqual([false, undefined]);
+            expect(Path.readItemKey([10], "length")).toEqual([
+                false,
+                undefined,
+            ]);
+        });
+
+        it("reads a Map's entries, as the array it stands for", () => {
+            // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
+            const target = new Map<unknown, unknown>([
+                [1, null],
+                ["01", "zero-one"],
+            ]);
+
+            expect(Path.readItemKey(target, "1")).toEqual([true, null]);
+            expect(Path.readItemKey(target, "01")).toEqual([true, "zero-one"]);
+            expect(Path.readItemKey(target, "size")).toEqual([
+                false,
+                undefined,
+            ]);
+        });
+
+        it("reads an Enumerable's items, never its own fields", () => {
+            // docs/php-parity/Helpers/data_get.json, "C32-D-data-get-collection-target"
+            const target = new ItemsTarget({ a: 1, n: null });
+
+            expect(Path.readItemKey(target, "a")).toEqual([true, 1]);
+            expect(Path.readItemKey(target, "n")).toEqual([true, null]);
+            expect(Path.readItemKey(target, "items")).toEqual([
+                false,
+                undefined,
+            ]);
+        });
+
+        it("reads an ArrayAccess that is not Enumerable through offsetExists", () => {
+            // docs/php-parity/Helpers/data_get.json, "C32-D-data-get-arrayaccess-target"
+            const target = new AccessTarget({ a: 1, n: null });
+
+            expect(Path.readItemKey(target, "a")).toEqual([true, 1]);
+            expect(Path.readItemKey(target, "n")).toEqual([false, undefined]);
+        });
+
+        it("judges an ArrayAccess's offsetExists answer by PHP truthiness", () => {
+            // docs/php-parity/Helpers/data_get.json, "C32-D-data-get-offset-exists-php-truthiness"
+            const found = ["0", [], new Date(0), "x"].map(
+                (answer) =>
+                    Path.readItemKey(new AnsweringTarget(answer), "a")[0],
+            );
+
+            expect(found).toEqual([false, false, true, true]);
+        });
+
+        it("reads a plain object's own keys, whatever members it has", () => {
+            // docs/php-parity/Collection/collapse.json, "C32-E-array-item-all-member-is-data"
+            const target = {
+                all: () => ({ b: "from all" }),
+                offsetExists: () => true,
+                offsetGet: () => "from offsetGet",
+                a: "own",
+            };
+
+            expect(Path.readItemKey(target, "a")).toEqual([true, "own"]);
+            expect(Path.readItemKey(target, "b")).toEqual([false, undefined]);
+        });
+
+        it("finds nothing in a scalar", () => {
+            // docs/php-parity/Collection/item-paths.json, "C32-D-item-paths-by-backing"
+            expect(Path.readItemKey("abc", "length")).toEqual([
+                false,
+                undefined,
+            ]);
+            expect(Path.readItemKey(null, "a")).toEqual([false, undefined]);
+        });
+    });
+
+    describe("isArrayAccess", () => {
+        it("accepts an object with offsetExists and offsetGet", () => {
+            // docs/php-parity/Helpers/data_get.json, "C32-D-data-get-arrayaccess-target"
+            expect(Path.isArrayAccess(new AccessTarget({}))).toBe(true);
+        });
+
+        it("refuses an object that lacks either method", () => {
+            // JS-only: PHP's interface requires both methods; JavaScript has to look for each.
+            class ExistsOnly {
+                offsetExists() {
+                    return true;
+                }
+            }
+
+            class GetOnly {
+                offsetGet() {
+                    return 1;
+                }
+            }
+
+            expect(Path.isArrayAccess(new ExistsOnly())).toBe(false);
+            expect(Path.isArrayAccess(new GetOnly())).toBe(false);
+        });
+
+        it("refuses a plain object, whose members are data", () => {
+            // docs/php-parity/Collection/collapse.json, "C32-E-array-item-all-member-is-data"
+            expect(
+                Path.isArrayAccess({
+                    offsetExists: () => true,
+                    offsetGet: () => 1,
+                }),
+            ).toBe(false);
+        });
+
+        it("refuses a value that is no object", () => {
+            // JS-only: a type guard over unknown; PHP's instanceof answers false for these too.
+            expect([null, "a", [1]].map(Path.isArrayAccess)).toEqual([
+                false,
+                false,
+                false,
+            ]);
+        });
+    });
+
+    describe("isEnumerable", () => {
+        it("accepts an object with an all method", () => {
+            // docs/php-parity/Helpers/data_get.json, "C32-D-data-get-collection-target"
+            expect(Path.isEnumerable(new ItemsTarget([]))).toBe(true);
+        });
+
+        it("refuses an object without one", () => {
+            // docs/php-parity/Helpers/data_get.json, "C32-D-data-get-arrayaccess-target"
+            expect(Path.isEnumerable(new AccessTarget({}))).toBe(false);
+        });
+
+        it("refuses a plain object, whose members are data", () => {
+            // docs/php-parity/Collection/collapse.json, "C32-E-array-item-all-member-is-data"
+            expect(Path.isEnumerable({ all: () => [] })).toBe(false);
+        });
+
+        it("refuses a value that is no object", () => {
+            // JS-only: a type guard over unknown; PHP's instanceof answers false for these too.
+            expect([null, "a", [1]].map(Path.isEnumerable)).toEqual([
+                false,
+                false,
+                false,
+            ]);
+        });
+    });
+});

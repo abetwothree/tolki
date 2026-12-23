@@ -1,46 +1,7 @@
 import * as Path from "@tolki/path";
 import { describe, expect, it } from "vitest";
 
-/**
- * A stand-in for a Collection: an Enumerable that hands out its items through `all()` and reads them
- * through `offsetExists`, which treats a null item as absent, and `offsetGet`.
- */
-class ItemsTarget {
-    constructor(private readonly items: unknown[] | Record<string, unknown>) {}
-
-    all(): unknown[] | Record<string, unknown> {
-        return this.items;
-    }
-
-    offsetExists(key: string): boolean {
-        const value = this.offsetGet(key);
-
-        return value !== null && value !== undefined;
-    }
-
-    offsetGet(key: string): unknown {
-        return Object.hasOwn(this.items, key)
-            ? (this.items as Record<string, unknown>)[key]
-            : undefined;
-    }
-}
-
-/**
- * An ArrayAccess that is not Enumerable, whose `offsetExists` is PHP's isset.
- */
-class AccessTarget {
-    constructor(private readonly items: Record<string, unknown>) {}
-
-    offsetExists(key: string): boolean {
-        const value = this.items[key];
-
-        return value !== null && value !== undefined;
-    }
-
-    offsetGet(key: string): unknown {
-        return this.items[key];
-    }
-}
+import { AccessTarget, ItemsTarget } from "./item-rows.js";
 
 /**
  * An ArrayAccess whose `offsetExists` gives the same answer for every key.

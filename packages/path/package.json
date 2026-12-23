@@ -43,6 +43,10 @@
                 "types": "./dist/index.d.ts",
                 "default": "./dist/index.js"
             },
+            "./item": {
+                "types": "./dist/item.d.ts",
+                "default": "./dist/item.js"
+            },
             "./path": {
                 "types": "./dist/path.d.ts",
                 "default": "./dist/path.js"

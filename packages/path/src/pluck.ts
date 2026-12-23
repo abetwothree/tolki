@@ -6,12 +6,13 @@ import {
     isNumber,
     isObject,
     isPhpFalsy,
-    isPlainObject,
     isUndefined,
     keyedEntries,
     phpArrayKey,
     readMapKey,
 } from "@tolki/utils";
+
+import { isArrayAccess, isEnumerable } from "./item.js";
 
 /** What reading a segment answers when the target holds no such key. */
 const absent = /* @__PURE__ */ Symbol("absent");
@@ -216,34 +217,4 @@ function readSegment(target: unknown, segment: string): unknown {
     }
 
     return Object.hasOwn(target, segment) ? target[segment] : absent;
-}
-
-/**
- * Determine whether a value reads its entries through `offsetExists` and `offsetGet`, as PHP's ArrayAccess does.
- *
- * @param value - The value to test.
- * @returns True for an object other than a plain one with both methods; a plain object is data.
- */
-/* @__NO_SIDE_EFFECTS__ */
-export function isArrayAccess(value: unknown): value is {
-    offsetExists(offset: string): unknown;
-    offsetGet(offset: string): unknown;
-} {
-    return (
-        isObject(value) &&
-        !isPlainObject(value) &&
-        isFunction(value["offsetExists"]) &&
-        isFunction(value["offsetGet"])
-    );
-}
-
-/**
- * Determine whether a value hands out its items through `all()`, as a PHP Enumerable such as a Collection does.
- *
- * @param value - The value to test.
- * @returns True for an object other than a plain one with an `all` method; a plain object is data.
- */
-/* @__NO_SIDE_EFFECTS__ */
-export function isEnumerable(value: unknown): value is { all(): unknown } {
-    return isObject(value) && !isPlainObject(value) && isFunction(value["all"]);
 }
