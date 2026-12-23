@@ -306,14 +306,14 @@ export type GetFieldType<
  * Non-literal paths resolve to `unknown`.
  *
  * The terminal (non-wildcard) arm maps `undefined` to `null`: at runtime,
- * `resolvePluckPath` (arr.ts) substitutes `null` for any segment that
+ * `itemPathReader` (arr.ts) substitutes `null` for any segment that
  * resolves to `undefined` — including an absent optional property — so an
  * optional property's type must be `T | null`, never `T | undefined`, to
  * match what `pluck` actually returns.
  *
  * The same mapping applies to intermediate segments: an optional or
  * nullable intermediate makes the whole resolved type nullable, because
- * `resolvePluckPath` short-circuits to `null` the moment any segment is
+ * `itemPathReader` short-circuits to `null` the moment any segment is
  * null or undefined.
  *
  * @example

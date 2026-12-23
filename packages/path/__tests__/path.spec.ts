@@ -3760,7 +3760,7 @@ describe("a plain function key", () => {
         ["hasMixed", [nested, dotted], false],
         ["getObjectValue", [data, key, "none"], "none"],
         ["hasObjectKey", [data, key], false],
-        ["readPluckPath", [data, key], null],
+        ["readItemPath", [data, key], null],
     ])("%s finds nothing", (method, args, expected) => {
         expect(Reflect.apply(Reflect.get(Path, method), null, args)).toEqual(
             expected,
