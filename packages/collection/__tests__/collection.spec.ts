@@ -14450,7 +14450,7 @@ describe("Collection", () => {
                 c: 3,
             });
 
-            // docs/php-parity/Collection/sortKeys.json, "sortKeys-keeps-every-key"
+            // docs/php-parity/Collection/integer-key-order.json, "sortKeys-three-keys"
             const data2 = collect({ "3": "three", "1": "one", "2": "two" });
             expect(data2.sortKeys().all()).toEqual({
                 "1": "one",
@@ -14527,7 +14527,7 @@ describe("Collection", () => {
 
             // docs/php-parity/Collection/sortKeysUsing.json, "C32-G-sortKeysUsing-int-keys-desc"
             expect(sorted.values().all()).toEqual(["z", "e", "b"]);
-            // docs/php-parity/Collection/sortKeysUsing.json, "sortKeysUsing-keeps-every-key"
+            // docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-three-keys"
             expect(sorted.keys().all()).toEqual([9, 5, 2]);
             expect(sorted.all()).toEqual({ 9: "z", 5: "e", 2: "b" });
         });

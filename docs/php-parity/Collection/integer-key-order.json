@@ -1265,6 +1265,48 @@
             }
         },
         {
+            "label": "sortKeys-three-keys",
+            "php": "new Collection([3 => 'three', 1 => 'one', 2 => 'two'])->sortKeys()",
+            "value": {
+                "all": {
+                    "1": "one",
+                    "2": "two",
+                    "3": "three"
+                },
+                "values": [
+                    "one",
+                    "two",
+                    "three"
+                ],
+                "keys": [
+                    1,
+                    2,
+                    3
+                ]
+            }
+        },
+        {
+            "label": "sortKeysUsing-three-keys",
+            "php": "new Collection([5 => 'e', 2 => 'b', 9 => 'z'])->sortKeysUsing(fn ($a, $b) => $b <=> $a)",
+            "value": {
+                "all": {
+                    "9": "z",
+                    "5": "e",
+                    "2": "b"
+                },
+                "values": [
+                    "z",
+                    "e",
+                    "b"
+                ],
+                "keys": [
+                    9,
+                    5,
+                    2
+                ]
+            }
+        },
+        {
             "label": "sort-callback-ties",
             "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sort(fn ($a, $b) => $a <=> $b)",
             "value": {
@@ -2139,6 +2181,102 @@
             }
         },
         {
+            "label": "dot-special-keys",
+            "php": "new Collection([5 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 3 => ['x' => 'd'], 0 => 'a'])->dot()",
+            "value": {
+                "all": {
+                    "5": "c",
+                    "-1": "n",
+                    "01": "z",
+                    "4294967295": "b",
+                    "3.x": "d",
+                    "0": "a"
+                },
+                "values": [
+                    "c",
+                    "n",
+                    "z",
+                    "b",
+                    "d",
+                    "a"
+                ],
+                "keys": [
+                    5,
+                    -1,
+                    "01",
+                    4294967295,
+                    "3.x",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "dot-special-key-last",
+            "php": "new Collection(['x', ['z' => 1], 'y', $key => 'k'])->dot() for $key of -1, '01' and 4294967295",
+            "value": [
+                {
+                    "all": {
+                        "0": "x",
+                        "1.z": 1,
+                        "2": "y",
+                        "-1": "k"
+                    },
+                    "values": [
+                        "x",
+                        1,
+                        "y",
+                        "k"
+                    ],
+                    "keys": [
+                        0,
+                        "1.z",
+                        2,
+                        -1
+                    ]
+                },
+                {
+                    "all": {
+                        "0": "x",
+                        "1.z": 1,
+                        "2": "y",
+                        "01": "k"
+                    },
+                    "values": [
+                        "x",
+                        1,
+                        "y",
+                        "k"
+                    ],
+                    "keys": [
+                        0,
+                        "1.z",
+                        2,
+                        "01"
+                    ]
+                },
+                {
+                    "all": {
+                        "0": "x",
+                        "1.z": 1,
+                        "2": "y",
+                        "4294967295": "k"
+                    },
+                    "values": [
+                        "x",
+                        1,
+                        "y",
+                        "k"
+                    ],
+                    "keys": [
+                        0,
+                        "1.z",
+                        2,
+                        4294967295
+                    ]
+                }
+            ]
+        },
+        {
             "label": "undot-keys",
             "php": "new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4])->undot()",
             "value": {
@@ -2166,6 +2304,47 @@
                     5,
                     3,
                     1
+                ]
+            }
+        },
+        {
+            "label": "undot-special-keys",
+            "php": "new Collection(['5.b' => 1, '-1.x' => 2, '01.y' => 3, 4294967295 => 4, 3 => 5, '5.a' => 6])->undot()",
+            "value": {
+                "all": {
+                    "5": {
+                        "b": 1,
+                        "a": 6
+                    },
+                    "-1": {
+                        "x": 2
+                    },
+                    "01": {
+                        "y": 3
+                    },
+                    "4294967295": 4,
+                    "3": 5
+                },
+                "values": [
+                    {
+                        "b": 1,
+                        "a": 6
+                    },
+                    {
+                        "x": 2
+                    },
+                    {
+                        "y": 3
+                    },
+                    4,
+                    5
+                ],
+                "keys": [
+                    5,
+                    -1,
+                    "01",
+                    4294967295,
+                    3
                 ]
             }
         },
@@ -2241,6 +2420,33 @@
                     0,
                     "x",
                     1
+                ]
+            }
+        },
+        {
+            "label": "collapse-special-keys",
+            "php": "new Collection([[2 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 0 => 'a']])->collapse()",
+            "value": {
+                "all": {
+                    "0": "c",
+                    "1": "n",
+                    "01": "z",
+                    "2": "b",
+                    "3": "a"
+                },
+                "values": [
+                    "c",
+                    "n",
+                    "z",
+                    "b",
+                    "a"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    "01",
+                    2,
+                    3
                 ]
             }
         },

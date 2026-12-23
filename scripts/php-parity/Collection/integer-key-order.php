@@ -30,14 +30,18 @@ $table = [
     'diffKeys' => ['->diffKeys([])', fn () => d8Views($c()->diffKeys([]))],
     'except' => ['->except([])', fn () => d8Views($c()->except([]))],
     'filter' => ['->filter(fn () => true)', fn () => d8Views($c()->filter(fn () => true))],
-    'groupBy' => ["->groupBy(fn () => 'g', true), the views of each part", fn () => gh209Parts($c()->groupBy(fn () => 'g', true))],
+    'groupBy' => ["->groupBy(fn () => 'g', true), the views of each part", fn () => gh209Parts(
+        $c()->groupBy(fn () => 'g', true),
+    )],
     'intersect' => ["->intersect(['a', 'b', 'c'])", fn () => d8Views($c()->intersect(['a', 'b', 'c']))],
     'intersectByKeys' => ['->intersectByKeys([0 => 1, 1 => 1, 2 => 1])', fn () => d8Views(
         $c()->intersectByKeys([0 => 1, 1 => 1, 2 => 1]),
     )],
     'map' => ['->map(fn ($v) => $v)', fn () => d8Views($c()->map(fn ($v) => $v))],
     'only' => ['->only([0, 1, 2])', fn () => d8Views($c()->only([0, 1, 2]))],
-    'partition' => ['->partition(fn () => true), the views of each part', fn () => gh209Parts($c()->partition(fn () => true))],
+    'partition' => ['->partition(fn () => true), the views of each part', fn () => gh209Parts(
+        $c()->partition(fn () => true),
+    )],
     'reject' => ['->reject(fn () => false)', fn () => d8Views($c()->reject(fn () => false))],
     'reverse' => ['->reverse()', fn () => d8Views($c()->reverse())],
     'takeWhile' => ['->takeWhile(fn () => true)', fn () => d8Views($c()->takeWhile(fn () => true))],
@@ -87,15 +91,18 @@ probe('sortByDesc-integer-keys', "{$sorted}->sortByDesc(fn (\$v) => \$v)", fn ()
 ));
 probe('sortKeys-integer-keys', "{$sorted}->sortKeys()", fn () => d8Views($s()->sortKeys()));
 probe('sortKeysDesc-integer-keys', "{$sorted}->sortKeysDesc()", fn () => d8Views($s()->sortKeysDesc()));
-probe('sortKeysUsing-integer-keys', "{$sorted}->sortKeysUsing(fn (\$a, \$b) => (\$a % 7) <=> (\$b % 7))", fn () => d8Views(
-    $s()->sortKeysUsing(fn ($a, $b) => ($a % 7) <=> ($b % 7)),
-));
+probe(
+    'sortKeysUsing-integer-keys',
+    "{$sorted}->sortKeysUsing(fn (\$a, \$b) => (\$a % 7) <=> (\$b % 7))",
+    fn () => d8Views($s()->sortKeysUsing(fn ($a, $b) => ($a % 7) <=> ($b % 7))),
+);
 probe('reverse-integer-keys', "{$sorted}->reverse()", fn () => d8Views($s()->reverse()));
 
 // What a sort callback receives.
 probe(
     'sort-callback-arguments',
-    'new Collection([5 => 3, 7 => 1, 3 => 2])->sort(fn (...$args) => $args[0] <=> $args[1]), the arguments of each call',
+    'new Collection([5 => 3, 7 => 1, 3 => 2])->sort(fn (...$args) => $args[0] <=> $args[1]), '
+        . 'the arguments of each call',
     function () {
         $calls = [];
         (new Collection([5 => 3, 7 => 1, 3 => 2]))->sort(function (...$args) use (&$calls) {
@@ -164,7 +171,17 @@ $dg = fn () => new Collection(['x' => 'a', '10.5' => 'b', '9a' => 'c', '9.5' => 
 
 probe('sortKeys-digit-strings', "{$digits}->sortKeys()", fn () => d8Views($dg()->sortKeys()));
 probe('sortKeysDesc-digit-strings', "{$digits}->sortKeysDesc()", fn () => d8Views($dg()->sortKeysDesc()));
-probe('sortKeys-list', 'new Collection([3, 1, 2])->sortKeys()', fn () => d8Views((new Collection([3, 1, 2]))->sortKeys()));
+probe('sortKeys-list', 'new Collection([3, 1, 2])->sortKeys()', fn () => d8Views(
+    (new Collection([3, 1, 2]))->sortKeys(),
+));
+probe('sortKeys-three-keys', "new Collection([3 => 'three', 1 => 'one', 2 => 'two'])->sortKeys()", fn () => d8Views(
+    (new Collection([3 => 'three', 1 => 'one', 2 => 'two']))->sortKeys(),
+));
+probe(
+    'sortKeysUsing-three-keys',
+    "new Collection([5 => 'e', 2 => 'b', 9 => 'z'])->sortKeysUsing(fn (\$a, \$b) => \$b <=> \$a)",
+    fn () => d8Views((new Collection([5 => 'e', 2 => 'b', 9 => 'z']))->sortKeysUsing(fn ($a, $b) => $b <=> $a)),
+);
 
 // Equal items, which only their keys tell apart.
 $tied = 'new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])';
@@ -195,7 +212,9 @@ $single = [
 ];
 
 foreach ($single as $method => [$call, $run]) {
-    probe("{$method}-one-item", "new Collection([5 => 'a']){$call}", fn () => d8Views($run(new Collection([5 => 'a']))));
+    probe("{$method}-one-item", "new Collection([5 => 'a']){$call}", fn () => d8Views(
+        $run(new Collection([5 => 'a'])),
+    ));
 }
 
 // Reading and writing after a sort.
@@ -209,7 +228,8 @@ probe('sort-then-forget-put', "{$sorted}->sort()->forget(7)->put(7, 1)", fn () =
 ));
 probe(
     'keyBy-sortBy-get',
-    "new Collection([['id' => 3, 'name' => 'Bob'], ['id' => 7, 'name' => 'Alice']])->keyBy('id')->sortBy('name')->get(7)",
+    "new Collection([['id' => 3, 'name' => 'Bob'], ['id' => 7, 'name' => 'Alice']])"
+        . "->keyBy('id')->sortBy('name')->get(7)",
     fn () => (new Collection([['id' => 3, 'name' => 'Bob'], ['id' => 7, 'name' => 'Alice']]))
         ->keyBy('id')->sortBy('name')->get(7),
 );
@@ -311,17 +331,48 @@ probe('dot-keyed', "new Collection([2 => 'c', 0 => ['z' => 'a'], 1 => 'b'])->dot
 probe('dot-depth', "new Collection([2 => ['x' => ['y' => 'c']], 0 => 'a'])->dot(1)", fn () => d8Views(
     (new Collection([2 => ['x' => ['y' => 'c']], 0 => 'a']))->dot(1),
 ));
-probe('dot-repeated-path', "new Collection(['1.a' => 'x', 5 => 'f', 1 => ['a' => 'y', 'b' => 'z']])->dot()", fn () => d8Views(
-    (new Collection(['1.a' => 'x', 5 => 'f', 1 => ['a' => 'y', 'b' => 'z']]))->dot(),
-));
+probe(
+    'dot-repeated-path',
+    "new Collection(['1.a' => 'x', 5 => 'f', 1 => ['a' => 'y', 'b' => 'z']])->dot()",
+    fn () => d8Views((new Collection(['1.a' => 'x', 5 => 'f', 1 => ['a' => 'y', 'b' => 'z']]))->dot()),
+);
+probe(
+    'dot-special-keys',
+    "new Collection([5 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 3 => ['x' => 'd'], 0 => 'a'])->dot()",
+    fn () => d8Views((new Collection([
+        5 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 3 => ['x' => 'd'], 0 => 'a',
+    ]))->dot()),
+);
+probe(
+    'dot-special-key-last',
+    "new Collection(['x', ['z' => 1], 'y', \$key => 'k'])->dot() for \$key of -1, '01' and 4294967295",
+    fn () => array_map(
+        fn ($key) => d8Views((new Collection(['x', ['z' => 1], 'y', $key => 'k']))->dot()),
+        [-1, '01', 4294967295],
+    ),
+);
 probe('undot-keys', "new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4])->undot()", fn () => d8Views(
     (new Collection(['5.b' => 1, 3 => 2, '5.a' => 3, '1.x' => 4]))->undot(),
 ));
+probe(
+    'undot-special-keys',
+    "new Collection(['5.b' => 1, '-1.x' => 2, '01.y' => 3, 4294967295 => 4, 3 => 5, '5.a' => 6])->undot()",
+    fn () => d8Views((new Collection([
+        '5.b' => 1, '-1.x' => 2, '01.y' => 3, 4294967295 => 4, 3 => 5, '5.a' => 6,
+    ]))->undot()),
+);
 probe('pad-right', "{$base}->pad(5, 'z')", fn () => d8Views($c()->pad(5, 'z')));
 probe('pad-left', "{$base}->pad(-5, 'z')", fn () => d8Views($c()->pad(-5, 'z')));
 probe('collapse-mixed-keys', "new Collection([[5 => 'e', 'x' => 1, 3 => 'd']])->collapse()", fn () => d8Views(
     (new Collection([[5 => 'e', 'x' => 1, 3 => 'd']]))->collapse(),
 ));
+probe(
+    'collapse-special-keys',
+    "new Collection([[2 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 0 => 'a']])->collapse()",
+    fn () => d8Views((new Collection([
+        [2 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 0 => 'a'],
+    ]))->collapse()),
+);
 probe(
     'collapse-collections',
     "new Collection([{$base}, new Collection([9 => 'z', 8 => 'y'])])->collapse()",
@@ -338,9 +389,11 @@ probe(
     fn () => d8Views((new Collection([1, 2]))
         ->flatMap(fn ($v) => $v === 1 ? [5 => 'e', 'x' => 1] : [3 => 'd', 'y' => 2])),
 );
-probe('duplicates-keys', "new Collection([5 => 'a', 7 => 'b', 3 => 'a', 9 => 'b', 1 => 'a'])->duplicates()", fn () => d8Views(
-    (new Collection([5 => 'a', 7 => 'b', 3 => 'a', 9 => 'b', 1 => 'a']))->duplicates(),
-));
+probe(
+    'duplicates-keys',
+    "new Collection([5 => 'a', 7 => 'b', 3 => 'a', 9 => 'b', 1 => 'a'])->duplicates()",
+    fn () => d8Views((new Collection([5 => 'a', 7 => 'b', 3 => 'a', 9 => 'b', 1 => 'a']))->duplicates()),
+);
 
 $four = "new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b'])";
 $f = fn () => new Collection([5 => 'a', 2 => 'a', 9 => 'b', 0 => 'b']);
@@ -395,8 +448,11 @@ probe(
 );
 
 // Keeping some of the items, and cutting rows down.
-$repeated = "new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']])";
-$i = fn () => new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b']]);
+$repeated = "new Collection([2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], "
+    . "1 => ['id' => 1, 'n' => 'b']])";
+$i = fn () => new Collection([
+    2 => ['id' => 1, 'n' => 'c'], 0 => ['id' => 2, 'n' => 'a'], 1 => ['id' => 1, 'n' => 'b'],
+]);
 
 probe('partition-halves', "{$base}->partition(fn (\$v) => \$v === 'b'), the views of each part", fn () => gh209Parts(
     $c()->partition(fn ($v) => $v === 'b'),
@@ -438,9 +494,11 @@ probe('collapse-subclass-hiding', "new Collection([{$hiding}])->collapse()", fn 
 probe('collapse-subclass-hiding-beside-array', "new Collection([['x' => 1], {$hiding}])->collapse()", fn () => d8Views(
     (new Collection([['x' => 1], $h()]))->collapse(),
 ));
-probe('zip-subclass-hiding', "new Collection(['x', 'y', 'z'])->zip({$hiding}), the views of each part", fn () => gh209Parts(
-    (new Collection(['x', 'y', 'z']))->zip($h()),
-));
+probe(
+    'zip-subclass-hiding',
+    "new Collection(['x', 'y', 'z'])->zip({$hiding}), the views of each part",
+    fn () => gh209Parts((new Collection(['x', 'y', 'z']))->zip($h())),
+);
 probe('crossJoin-subclass-hiding', "new Collection(['x'])->crossJoin({$hiding})", fn () => d8Views(
     (new Collection(['x']))->crossJoin($h()),
 ));
@@ -465,7 +523,8 @@ foreach (['takeWhile', 'skipUntil', 'partition', 'unique', 'filter', 'map'] as $
 
     probe(
         "{$method}-while-forgetting",
-        "\$c = {$base}; \$c->{$method}(function (\$v, \$k) use (\$c) { \$c->forget(\$k); return \$v; }); {$shown}, then \$c",
+        "\$c = {$base}; \$c->{$method}(function (\$v, \$k) use (\$c) { \$c->forget(\$k); return \$v; }); "
+            . "{$shown}, then \$c",
         function () use ($c, $method, $views) {
             $items = $c();
             $result = $items->{$method}(function ($v, $k) use ($items) {
@@ -479,7 +538,8 @@ foreach (['takeWhile', 'skipUntil', 'partition', 'unique', 'filter', 'map'] as $
     );
     probe(
         "{$method}-while-putting-back",
-        "\$c = {$ascending}; \$c->{$method}(function (\$v) use (\$c) { \$c->forget(5)->put(5, 'a'); return \$v; }); {$shown}, then \$c",
+        "\$c = {$ascending}; \$c->{$method}(function (\$v) use (\$c) { \$c->forget(5)->put(5, 'a'); return \$v; }); "
+            . "{$shown}, then \$c",
         function () use ($method, $views) {
             $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
             $result = $items->{$method}(function ($v) use ($items) {
@@ -497,7 +557,8 @@ foreach (['takeWhile', 'skipUntil', 'partition', 'unique', 'filter', 'map'] as $
 foreach (['skipWhile', 'takeUntil'] as $method) {
     probe(
         "{$method}-while-putting-back",
-        "\$c = {$ascending}; \$c->{$method}(function () use (\$c) { \$c->forget(5)->put(5, 'a'); return false; }); the result, then \$c",
+        "\$c = {$ascending}; \$c->{$method}(function () use (\$c) { \$c->forget(5)->put(5, 'a'); return false; }); "
+            . 'the result, then $c',
         function () use ($method) {
             $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
             $result = $items->{$method}(function () use ($items) {
@@ -513,7 +574,12 @@ foreach (['skipWhile', 'takeUntil'] as $method) {
 
 // Sort callbacks that edit the collection they sort. Each answers 0, so the items keep the order the sort read.
 $edits = [
-    'putting-back' => [$ascending, [5 => 'a', 7 => 'b', 9 => 'c'], "forget(5)->put(5, 'a')", fn ($c) => $c->forget(5)->put(5, 'a')],
+    'putting-back' => [
+        $ascending,
+        [5 => 'a', 7 => 'b', 9 => 'c'],
+        "forget(5)->put(5, 'a')",
+        fn ($c) => $c->forget(5)->put(5, 'a'),
+    ],
     'putting-a-key' => ['new Collection([3, 1, 2])', [3, 1, 2], "put('x', 9)", fn ($c) => $c->put('x', 9)],
 ];
 
@@ -543,7 +609,8 @@ foreach ($edits as $edit => [$from, $start, $call, $write]) {
 
 probe(
     'diffUsing-while-putting-back',
-    "\$c = {$ascending}; \$c->diffUsing(['z'], function (\$a, \$b) use (\$c) { \$c->forget(5)->put(5, 'a'); return \$a <=> \$b; }); "
+    "\$c = {$ascending}; "
+        . "\$c->diffUsing(['z'], function (\$a, \$b) use (\$c) { \$c->forget(5)->put(5, 'a'); return \$a <=> \$b; }); "
         . 'the result, then $c',
     function () {
         $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
@@ -559,7 +626,8 @@ probe(
 probe(
     'mapSpread-while-putting-back',
     "\$c = new Collection([5 => ['a'], 7 => ['b'], 9 => ['c']]); "
-        . "\$c->mapSpread(function (\$v) use (\$c) { \$c->forget(5)->put(5, ['a']); return \$v; }); the result, then \$c",
+        . "\$c->mapSpread(function (\$v) use (\$c) { \$c->forget(5)->put(5, ['a']); return \$v; }); "
+        . 'the result, then $c',
     function () {
         $items = new Collection([5 => ['a'], 7 => ['b'], 9 => ['c']]);
         $result = $items->mapSpread(function ($v) use ($items) {
@@ -592,7 +660,8 @@ foreach (['chunkWhile', 'chunkBy'] as $method) {
 
 probe(
     'random-count-putting-back',
-    "\$c = {$ascending}; \$c->random(function (\$c) { \$c->forget(5)->put(5, 'a'); return 3; }, true); the result, then \$c",
+    "\$c = {$ascending}; \$c->random(function (\$c) { \$c->forget(5)->put(5, 'a'); return 3; }, true); "
+        . 'the result, then $c',
     function () {
         $items = new Collection([5 => 'a', 7 => 'b', 9 => 'c']);
         $result = $items->random(function ($items) {
@@ -608,8 +677,10 @@ probe(
 // A callback that writes to the first chunk it was given, while that chunk grows and after it is complete.
 probe(
     'chunkWhile-writing-to-a-chunk',
-    "\$kept = []; new Collection([5 => 'a', 2 => 'b', 9 => 'c', 0 => 'd'])->chunkWhile(function (\$v, \$k, \$chunk) use (&\$kept) "
-        . "{ \$kept[] = \$chunk; \$kept[0]->put(\"k{\$k}\", 'z'); return \$k === 2; }); the views of each part, then \$kept[0]",
+    "\$kept = []; new Collection([5 => 'a', 2 => 'b', 9 => 'c', 0 => 'd'])"
+        . '->chunkWhile(function ($v, $k, $chunk) use (&$kept) '
+        . "{ \$kept[] = \$chunk; \$kept[0]->put(\"k{\$k}\", 'z'); return \$k === 2; }); "
+        . 'the views of each part, then $kept[0]',
     function () {
         $kept = [];
         $parts = (new Collection([5 => 'a', 2 => 'b', 9 => 'c', 0 => 'd']))
@@ -626,7 +697,8 @@ probe(
 
 probe(
     'chunkWhile-writing-to-an-ascending-chunk',
-    "{$ascending}->chunkWhile(function (\$v, \$k, \$chunk) { \$chunk->put(\"k{\$k}\", 'z'); return \$k === 7; }); the views of each part",
+    "{$ascending}->chunkWhile(function (\$v, \$k, \$chunk) { \$chunk->put(\"k{\$k}\", 'z'); return \$k === 7; }); "
+        . 'the views of each part',
     fn () => gh209Parts((new Collection([5 => 'a', 7 => 'b', 9 => 'c']))->chunkWhile(function ($v, $k, $chunk) {
         $chunk->put("k{$k}", 'z');
 
@@ -639,7 +711,8 @@ $keyed = "new Collection(['x' => 'a', 'y' => 'b'])";
 
 probe(
     'replace-while-pushing',
-    "\$c = {$keyed}; \$c->replace((function () use (\$c) { \$c->push('p'); yield 'q'; yield 'r'; })()); the result, then \$c",
+    "\$c = {$keyed}; \$c->replace((function () use (\$c) { \$c->push('p'); yield 'q'; yield 'r'; })()); "
+        . 'the result, then $c',
     function () {
         $items = new Collection(['x' => 'a', 'y' => 'b']);
         $result = $items->replace((function () use ($items) {
@@ -666,7 +739,8 @@ probe(
 );
 probe(
     'replace-while-putting-back-empty',
-    "\$c = {$keyed}; \$c->replace((function () use (\$c) { \$c->forget('x')->put('x', 'a'); yield from []; })()); the result, then \$c",
+    "\$c = {$keyed}; \$c->replace((function () use (\$c) { \$c->forget('x')->put('x', 'a'); yield from []; })()); "
+        . 'the result, then $c',
     function () {
         $items = new Collection(['x' => 'a', 'y' => 'b']);
         $result = $items->replace((function () use ($items) {
@@ -680,7 +754,8 @@ probe(
 
 probe(
     'zip-while-pushing',
-    "\$c = {$keyed}; \$c->zip((function () use (\$c) { \$c->push('p'); yield 'q'; })()); the views of each part of the result, then \$c",
+    "\$c = {$keyed}; \$c->zip((function () use (\$c) { \$c->push('p'); yield 'q'; })()); "
+        . 'the views of each part of the result, then $c',
     function () {
         $items = new Collection(['x' => 'a', 'y' => 'b']);
         $result = $items->zip((function () use ($items) {
