@@ -3634,6 +3634,8 @@ export function sole<TValue>(
  * @param keyOf - Gets the key of a value from it and its index.
  * @param compare - Compares two keys.
  * @returns A new sorted array.
+ * @throws InvalidArgumentException when `compare` reads `{first}` or `{last}` from a scalar or a null that is not an
+ * instance's field, as a sort list's comparator does.
  */
 function sortByKey<TValue, TSortKey>(
     values: readonly TValue[],
