@@ -2,7 +2,7 @@ import type * as Exported from "@tolki/collection";
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import * as Data from "@tolki/data";
 import * as Str from "@tolki/str";
-import type { Arrayable, MapArrayKey, PathKey } from "@tolki/types";
+import type { Arrayable, DataItems, MapArrayKey, PathKey } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
 import { expectShape, type ItemsOf } from "../helpers.js";
@@ -1843,6 +1843,69 @@ describe("collection foundation type tests", () => {
             }
 
             expectTypeOf(new Wrong([1])).toExtend<object>();
+        });
+    });
+
+    describe("orderedItems", () => {
+        it("types the Map it gives a subclass when an order is stored", () => {
+            class Reader extends Collection<number, "a"> {
+                read() {
+                    return this.orderedItems();
+                }
+            }
+
+            const held = new Reader({ a: 1 }).read();
+
+            expectTypeOf(held).toEqualTypeOf<
+                DataItems<number, "a"> | Map<"a", number>
+            >();
+            // Negative control: the items alone would hide the Map, whose Object.values() gives nothing.
+            expectTypeOf(held).not.toEqualTypeOf<DataItems<number, "a">>();
+        });
+    });
+
+    describe("inKeyOrder", () => {
+        it("types the record and the Map it gives a subclass", () => {
+            class Reader extends Collection<number, "a"> {
+                read() {
+                    return this.inKeyOrder({ a: 1 }, this.orderedItems());
+                }
+            }
+
+            const kept = new Reader({ a: 1 }).read();
+
+            expectTypeOf(kept).toEqualTypeOf<
+                DataItems<unknown> | Map<PropertyKey, unknown>
+            >();
+            // Negative control: a keyed collection without a stored order gives a record, not a list or a Map.
+            expectTypeOf(kept).not.toEqualTypeOf<
+                unknown[] | Map<PropertyKey, unknown>
+            >();
+        });
+    });
+
+    describe("inMergedOrder", () => {
+        it("types the record and the Map it gives a subclass", () => {
+            class Reader extends Collection<number, "a"> {
+                read() {
+                    return this.inMergedOrder(
+                        { a: 1 },
+                        this.orderedItems(),
+                        ["a"],
+                        [],
+                    );
+                }
+            }
+
+            const merged = new Reader({ a: 1 }).read();
+
+            expectTypeOf(merged).toEqualTypeOf<
+                DataItems<unknown> | Map<PropertyKey, unknown>
+            >();
+            // Negative control: a merge with no items gives a record, not a list or a Map.
+            expectTypeOf(merged).not.toEqualTypeOf<
+                unknown[] | Map<PropertyKey, unknown>
+            >();
         });
     });
 

@@ -4092,8 +4092,9 @@ export class Collection<
         value: TValue | ((item: TValue, key: TKey) => unknown),
         strict: boolean = false,
     ): TKey | number | false {
+        // Cast here, in before() and in after(): @tolki/data reads a Map as a record, though these types name no Map.
         return dataSearch(
-            this.orderedItems(),
+            this.orderedItems() as DataItems<TValue, TKey>,
             this.needleFor(value, strict),
             strict,
         );
@@ -4121,7 +4122,7 @@ export class Collection<
         strict: boolean = false,
     ): TValue | null {
         return dataBefore(
-            this.orderedItems(),
+            this.orderedItems() as DataItems<TValue, TKey>,
             this.needleFor(value, strict),
             strict,
         );
@@ -4150,7 +4151,7 @@ export class Collection<
         strict: boolean = false,
     ): TValue | null {
         return dataAfter(
-            this.orderedItems(),
+            this.orderedItems() as DataItems<TValue, TKey>,
             this.needleFor(value, strict),
             strict,
         );
@@ -8079,13 +8080,10 @@ export class Collection<
      *
      * @returns A new Map when an order is stored, without any symbol key; otherwise the items themselves, not a copy
      */
-    protected orderedItems(): DataItems<TValue, TKey> {
+    protected orderedItems(): DataItems<TValue, TKey> | Map<TKey, TValue> {
         const ordered = this.orderedEntries();
 
-        // The @tolki/data functions read a Map as they read a record, though their types name no Map.
-        return ordered
-            ? (new Map(ordered) as unknown as DataItems<TValue, TKey>)
-            : this.items;
+        return ordered ? new Map(ordered) : this.items;
     }
 
     /**
@@ -8572,10 +8570,10 @@ export class Collection<
      */
     protected inKeyOrder(
         result: unknown,
-        held: DataItems<TValue, TKey>,
-    ): unknown[] | Map<PropertyKey, unknown> {
+        held: DataItems<TValue, TKey> | Map<TKey, TValue>,
+    ): DataItems<unknown> | Map<PropertyKey, unknown> {
         if (!isMap<PropertyKey, unknown>(held)) {
-            return handOver(result as unknown[]);
+            return handOver(result as DataItems<unknown>);
         }
 
         const values = result as Record<PropertyKey, unknown>;
@@ -8599,10 +8597,10 @@ export class Collection<
      */
     protected inMergedOrder(
         result: unknown,
-        held: DataItems<TValue, TKey>,
+        held: DataItems<TValue, TKey> | Map<TKey, TValue>,
         keys: string[],
         operand: Array<[PropertyKey, unknown]>,
-    ): unknown[] | Map<PropertyKey, unknown> {
+    ): DataItems<unknown> | Map<PropertyKey, unknown> {
         const values = result as Record<PropertyKey, unknown>;
         const stored = isMap<PropertyKey, unknown>(held);
 
@@ -8616,7 +8614,7 @@ export class Collection<
                 ) &&
                 Object.getOwnPropertySymbols(values).length === 0)
         ) {
-            return handOver(result as unknown[]);
+            return handOver(result as DataItems<unknown>);
         }
 
         const own = stored ? held.keys() : keys.map((key) => phpArrayKey(key));
