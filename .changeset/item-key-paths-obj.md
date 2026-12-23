@@ -2,17 +2,19 @@
 "@tolki/obj": minor
 ---
 
-Functions that look inside each item by key now read that key the way Laravel's `data_get()` does. `*`, `{first}`, `{last}` and lists of keys work in `chunkBy()`, `contains()`, `containsStrict()`, `keyBy()`, `pluck()`, `sort()` and `sortDesc()`.
+Functions that look inside each item by key now read that key the way Laravel's `data_get()` does. `*`, `{first}` and `{last}` work in `chunkBy()`, `contains()`, `containsStrict()`, `keyBy()`, `pluck()`, `sort()` and `sortDesc()`.
 
 - **Breaking:** a second `*` in a `pluck()` path flattens the result by one level. `pluck(shops, "shelves.*.books.*.id")` gives one list of ids per shop, not one per shelf, so remove a `.flat()` that you added for this. The result type changes the same way.
 - **Breaking:** a `*` over a class instance finds nothing, unless the instance can be looped over. Pass a callback to read its fields.
 - **Breaking:** `{first}` and `{last}` in a key read the first and last item, and throw an `InvalidArgumentException` on text, a number, a boolean or `null`. Write `"\\{first}"` or `"\\{last}"` for a key that is spelled that way.
 - **Breaking:** `sort()`, `sortDesc()` and `keyBy()` read `"a.b"` as the key `b` inside `a`, and no longer match a key that is spelled `"a.b"`. Pass a callback to read such a key.
 - **Breaking:** `sort(data, "")` and `sortDesc(data, "")` read the key `""`. Leave the key out to compare whole items.
-- **Breaking:** `keyBy()` throws for an item whose key is an array, a class, or an object without its own `toString()`. Pass a callback that returns text or a number.
-- **Breaking:** `add()`, `set()` and `push()` throw a `TypeError` for an array as the key, instead of storing the value under `"a,b"`. Write the path as text, such as `"a.b"`.
+- **Breaking:** `keyBy()` throws for an item whose key is an array, a class, a `Date`, or another object without its own `toString()`. Pass a callback that returns text or a number.
+- **Breaking:** `add()`, `set()` and `push()` throw a `TypeError` for an array, a `Date`, or another object without its own `toString()`, as the key, instead of storing the value under its text, such as `"a,b"`. Write the path as text, such as `"a.b"`.
 - `exists()` is `false` for a function, an array or an object as the key, instead of matching a key that is spelled like it.
 - A key can go through a collection or an object that answers like one, such as `contains(orders, "items.total", 5)` where `items` is a collection.
 - `keyBy()` accepts a list of keys, such as `keyBy(orders, ["customer", "id"])`.
+- TypeScript accepts a `keyBy()` callback that returns an enum case or an object with its own `toString()`.
 - `"\\*"` reads a key that is spelled `*`.
+- A `*` over a keyed collection gives its items in the order they were stored, not sorted by a numeric key.
 - `sort()` and `sortDesc()` by a key are faster on large objects, because they read each item's key once.
