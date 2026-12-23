@@ -1,0 +1,92 @@
+<?php
+
+/**
+ * Ground truth for data_get() and data_has() reading a key path.
+ */
+
+declare(strict_types=1);
+
+require __DIR__ . '/../bootstrap.php';
+
+probe('get-nested-wildcard', 'data_get([\'items\' => [[\'tags\' => [[\'id\' => 1], [\'id\' => 2]]], [\'tags\' => [[\'id\' => 3]]]]], \'items.*.tags.*.id\')', fn () => data_get(['items' => [['tags' => [['id' => 1], ['id' => 2]]], ['tags' => [['id' => 3]]]]], 'items.*.tags.*.id'));
+probe('get-nested-wildcard-last', 'data_get([\'items\' => [[\'tags\' => [[\'id\' => 1], [\'id\' => 2]]], [\'tags\' => [[\'id\' => 3]]]]], \'items.*.tags.*\')', fn () => data_get(['items' => [['tags' => [['id' => 1], ['id' => 2]]], ['tags' => [['id' => 3]]]]], 'items.*.tags.*'));
+probe('get-wildcard-wildcard', 'data_get([[1, 2], [3]], \'*.*\')', fn () => data_get([[1, 2], [3]], '*.*'));
+probe('get-three-wildcards', 'data_get([[[1, 2], [3]], [[4]]], \'*.*.*\')', fn () => data_get([[[1, 2], [3]], [[4]]], '*.*.*'));
+probe('get-nested-wildcard-missing-branch', 'data_get([\'items\' => [[\'tags\' => [\'a\']], [\'tags\' => null], []]], \'items.*.tags.*\')', fn () => data_get(['items' => [['tags' => ['a']], ['tags' => null], []]], 'items.*.tags.*'));
+probe('get-nested-wildcard-collections', 'data_get(collect([collect([\'tags\' => collect([1, 2])]), collect([\'tags\' => collect([3])])]), \'*.tags.*\')', fn () => data_get(collect([collect(['tags' => collect([1, 2])]), collect(['tags' => collect([3])])]), '*.tags.*'));
+probe('get-nested-wildcard-list-leaves', 'data_get([[\'a\' => [[1], [2]]], [\'a\' => [[3]]]], \'*.a.*\')', fn () => data_get([['a' => [[1], [2]]], ['a' => [[3]]]], '*.a.*'));
+probe('get-wildcard-list-leaves', 'data_get([[\'a\' => [1, 2]], [\'a\' => [3]]], \'*.a\')', fn () => data_get([['a' => [1, 2]], ['a' => [3]]], '*.a'));
+probe('get-wildcard-empty', 'data_get([], \'*\')', fn () => data_get([], '*'));
+probe('get-nested-wildcard-empty', 'data_get([], \'*.a.*\')', fn () => data_get([], '*.a.*'));
+
+probe('get-wildcard-keyed', 'data_get([\'x\' => 1, \'y\' => 2], \'*\', \'none\')', fn () => data_get(['x' => 1, 'y' => 2], '*', 'none'));
+probe('get-wildcard-collection', 'data_get(collect([\'x\' => 1, \'y\' => 2]), \'*\', \'none\')', fn () => data_get(collect(['x' => 1, 'y' => 2]), '*', 'none'));
+probe('get-wildcard-iterator', 'data_get(new Gh203Items([\'x\' => 1, \'y\' => 2]), \'*\', \'none\')', fn () => data_get(new Gh203Items(['x' => 1, 'y' => 2]), '*', 'none'));
+probe('get-wildcard-generator', 'data_get(traversable(), \'*\', \'none\')', fn () => data_get(traversable(), '*', 'none'));
+probe('get-wildcard-object', 'data_get(new Gh203Item(1, 2), \'*\', \'none\')', fn () => data_get(new Gh203Item(1, 2), '*', 'none'));
+probe('get-wildcard-arrayable', 'data_get(new Gh203Arrayable, \'*\', \'none\')', fn () => data_get(new Gh203Arrayable, '*', 'none'));
+probe('get-wildcard-array-access', 'data_get(new C32D_Access([\'x\' => 1]), \'*\', \'none\')', fn () => data_get(new C32D_Access(['x' => 1]), '*', 'none'));
+probe('get-wildcard-string', 'data_get(\'ab\', \'*\', \'none\')', fn () => data_get('ab', '*', 'none'));
+probe('get-wildcard-null', 'data_get(null, \'*\', \'none\')', fn () => data_get(null, '*', 'none'));
+
+probe('get-first-list', 'data_get([\'a\', \'b\', \'c\'], \'{first}\')', fn () => data_get(['a', 'b', 'c'], '{first}'));
+probe('get-last-list', 'data_get([\'a\', \'b\', \'c\'], \'{last}\')', fn () => data_get(['a', 'b', 'c'], '{last}'));
+probe('get-first-keyed', 'data_get([\'x\' => 1, \'y\' => 2], \'{first}\')', fn () => data_get(['x' => 1, 'y' => 2], '{first}'));
+probe('get-last-keyed', 'data_get([\'x\' => 1, \'y\' => 2], \'{last}\')', fn () => data_get(['x' => 1, 'y' => 2], '{last}'));
+probe('get-first-unordered-keys', 'data_get([2 => \'c\', 0 => \'a\'], \'{first}\')', fn () => data_get([2 => 'c', 0 => 'a'], '{first}'));
+probe('get-first-collection', 'data_get(collect([\'x\' => 1, \'y\' => 2]), \'{first}\')', fn () => data_get(collect(['x' => 1, 'y' => 2]), '{first}'));
+probe('get-last-collection', 'data_get(collect([\'x\' => 1, \'y\' => 2]), \'{last}\')', fn () => data_get(collect(['x' => 1, 'y' => 2]), '{last}'));
+probe('get-first-object', 'data_get(new Gh203Item(1, 2), \'{first}\')', fn () => data_get(new Gh203Item(1, 2), '{first}'));
+probe('get-last-object', 'data_get(new Gh203Item(1, 2), \'{last}\')', fn () => data_get(new Gh203Item(1, 2), '{last}'));
+probe('get-first-behind-wildcard', 'data_get([[1, 2], [3, 4]], \'*.{first}\')', fn () => data_get([[1, 2], [3, 4]], '*.{first}'));
+probe('get-wildcard-behind-first', 'data_get([[1, 2], [3, 4]], \'{first}.*\')', fn () => data_get([[1, 2], [3, 4]], '{first}.*'));
+probe('get-first-empty', 'data_get([], \'{first}\', \'none\')', fn () => data_get([], '{first}', 'none'));
+probe('get-first-missing', 'data_get([\'a\' => 1], \'b.{first}\', \'none\')', fn () => data_get(['a' => 1], 'b.{first}', 'none'));
+probe('get-first-real-key', 'data_get([\'x\' => \'other\', \'{first}\' => \'real\'], \'{first}\')', fn () => data_get(['x' => 'other', '{first}' => 'real'], '{first}'));
+
+probe('get-first-string', 'data_get([\'v\' => \'abc\'], \'v.{first}\', \'none\')', fn () => data_get(['v' => 'abc'], 'v.{first}', 'none'));
+probe('get-first-number', 'data_get([\'v\' => 5], \'v.{first}\', \'none\')', fn () => data_get(['v' => 5], 'v.{first}', 'none'));
+probe('get-first-boolean', 'data_get([\'v\' => true], \'v.{first}\', \'none\')', fn () => data_get(['v' => true], 'v.{first}', 'none'));
+probe('get-first-null', 'data_get([\'v\' => null], \'v.{first}\', \'none\')', fn () => data_get(['v' => null], 'v.{first}', 'none'));
+probe('get-first-closure', 'data_get([\'v\' => fn () => 1], \'v.{first}\', \'none\')', fn () => data_get(['v' => fn () => 1], 'v.{first}', 'none'));
+
+probe('get-escaped-wildcard', 'data_get([\'*\' => 1, \'b\' => 2], \'\\*\')', fn () => data_get(['*' => 1, 'b' => 2], '\*'));
+probe('get-escaped-wildcard-nested', 'data_get([\'a\' => [\'*\' => [\'b\' => 1]]], \'a.\\*.b\')', fn () => data_get(['a' => ['*' => ['b' => 1]]], 'a.\*.b'));
+probe('get-escaped-first', 'data_get([\'x\' => \'other\', \'{first}\' => \'real\'], \'\\{first}\')', fn () => data_get(['x' => 'other', '{first}' => 'real'], '\{first}'));
+probe('get-escaped-last', 'data_get([\'{last}\' => \'real\', \'x\' => \'other\'], \'\\{last}\')', fn () => data_get(['{last}' => 'real', 'x' => 'other'], '\{last}'));
+probe('get-key-spelled-escaped-wildcard', 'data_get([\'\\*\' => \'spelled\', \'*\' => \'star\'], \'\\*\')', fn () => data_get(['\*' => 'spelled', '*' => 'star'], '\*'));
+
+probe('get-null-path', 'data_get([\'a\' => 1], null)', fn () => data_get(['a' => 1], null));
+probe('get-null-segment', 'data_get([\'a\' => 1], [null])', fn () => data_get(['a' => 1], [null]));
+probe('get-null-segment-mid-path', 'data_get([\'a\' => [\'b\' => 1]], [\'a\', null, \'b\'])', fn () => data_get(['a' => ['b' => 1]], ['a', null, 'b']));
+probe('get-wildcard-null-segment', 'data_get([[\'a\' => 1], [\'a\' => 2]], [\'*\', null])', fn () => data_get([['a' => 1], ['a' => 2]], ['*', null]));
+probe('get-empty-array-path', 'data_get([\'a\' => 1], [])', fn () => data_get(['a' => 1], []));
+probe('get-empty-string', 'data_get([\'\' => \'blank\', \'a\' => 1], \'\')', fn () => data_get(['' => 'blank', 'a' => 1], ''));
+probe('get-integer-segment', 'data_get([\'x\', \'y\'], [1])', fn () => data_get(['x', 'y'], [1]));
+probe('get-dotted-segment', 'data_get([\'a.b\' => \'literal\', \'a\' => [\'b\' => \'nested\']], [\'a.b\'])', fn () => data_get(['a.b' => 'literal', 'a' => ['b' => 'nested']], ['a.b']));
+probe('get-dotted-literal', 'data_get([\'a.b\' => \'literal\', \'a\' => [\'b\' => \'nested\']], \'a.b\')', fn () => data_get(['a.b' => 'literal', 'a' => ['b' => 'nested']], 'a.b'));
+probe('get-prototype-names', '$row = [\'constructor\' => \'c\', \'toString\' => \'t\', \'__proto__\' => \'p\']; [data_get($row, \'constructor\'), data_get($row, \'toString\'), data_get($row, \'__proto__\')]', function () {
+    $row = ['constructor' => 'c', 'toString' => 't', '__proto__' => 'p'];
+
+    return [data_get($row, 'constructor'), data_get($row, 'toString'), data_get($row, '__proto__')];
+});
+
+probe('has-nested-wildcard', 'data_has([\'items\' => [[\'tags\' => [\'a\']]]], \'items.*.tags\')', fn () => data_has(['items' => [['tags' => ['a']]]], 'items.*.tags'));
+probe('has-first', 'data_has([\'a\' => [1]], \'a.{first}\')', fn () => data_has(['a' => [1]], 'a.{first}'));
+probe('has-escaped-wildcard', 'data_has([\'*\' => 1], \'\\*\')', fn () => data_has(['*' => 1], '\*'));
+probe('has-real-wildcard-key', 'data_has([\'*\' => 1], \'*\')', fn () => data_has(['*' => 1], '*'));
+probe('has-null-path', 'data_has([\'a\' => 1], null)', fn () => data_has(['a' => 1], null));
+probe('has-null-segment', 'withDeprecations(fn () => [data_has([\'a\' => 1], [null]), data_has([\'\' => 1], [null])])', fn () => withDeprecations(fn () => [data_has(['a' => 1], [null]), data_has(['' => 1], [null])]));
+probe('has-null-segment-mid-path', 'withDeprecations(fn () => [data_has([\'a\' => [\'b\' => 1]], [\'a\', null, \'b\']), data_has([\'a\' => [\'\' => [\'b\' => 1]]], [\'a\', null, \'b\'])])', fn () => withDeprecations(fn () => [data_has(['a' => ['b' => 1]], ['a', null, 'b']), data_has(['a' => ['' => ['b' => 1]]], ['a', null, 'b'])]));
+probe('has-empty-array-path', 'data_has([\'a\' => 1], [])', fn () => data_has(['a' => 1], []));
+
+probe('get-float-segment', 'withDeprecations(fn () => data_get([1 => \'integer\', \'1.5\' => \'text\'], [1.5]))', fn () => withDeprecations(fn () => data_get([1 => 'integer', '1.5' => 'text'], [1.5])));
+probe('get-array-segment', 'data_get([\'a\' => 1], [[\'a\']])', fn () => data_get(['a' => 1], [['a']]));
+probe('get-object-segment', 'data_get([\'a\' => 1], [new stdClass])', fn () => data_get(['a' => 1], [new stdClass]));
+probe('get-closure-segment', 'data_get([\'a\' => 1], [fn () => \'a\'])', fn () => data_get(['a' => 1], [fn () => 'a']));
+probe('get-class-segment', 'data_get([Gh203Item::class => \'held\'], [Gh203Item::class])', fn () => data_get([Gh203Item::class => 'held'], [Gh203Item::class]));
+probe('get-access-property-fallback', 'data_get(new C32D_SelectAccess([\'x\' => 1]), \'a\')', fn () => data_get(new C32D_SelectAccess(['x' => 1]), 'a'));
+probe('get-first-arrayable', 'data_get(new Gh203Arrayable, \'{first}\', \'none\')', fn () => data_get(new Gh203Arrayable, '{first}', 'none'));
+probe('get-wildcard-null-wildcard', 'data_get([[1, 2], [3]], [\'*\', null, \'*\'])', fn () => data_get([[1, 2], [3]], ['*', null, '*']));
+
+emit();

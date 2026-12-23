@@ -844,3 +844,96 @@ function retryProbe(callable $retry, int $failures, string $error = RuntimeExcep
 
     return $outcome + ['attempts' => $attempts, 'sleeps' => $sleeps];
 }
+
+// ---- GH-203: how data_get() reads an item's key -------------------------
+
+/** An object row with public properties `a` and `id`. */
+class Gh203Item
+{
+    /** Hold one row's value and index. */
+    public function __construct(public $a, public $id) {}
+}
+
+/** An IteratorAggregate whose public property is not among the items it iterates. */
+class Gh203Items implements IteratorAggregate
+{
+    public $own = 'own';
+
+    /** Hold the items to iterate. */
+    public function __construct(private array $items) {}
+
+    /** Iterate the items. */
+    public function getIterator(): Iterator
+    {
+        return new ArrayIterator($this->items);
+    }
+}
+
+/** An Arrayable whose toArray() keys differ from its public property. */
+class Gh203Arrayable implements Arrayable
+{
+    public $p = 5;
+
+    /** Get the instance as an array. */
+    public function toArray(): array
+    {
+        return ['x' => 10, 'y' => 20];
+    }
+}
+
+/** Each kind of row GH-203 checks: [four rows whose key reads 3, 1, 1, 2, the key, the value contains() looks for]. */
+function gh203Kinds(): array
+{
+    $kind = fn (mixed $key, Closure $row, mixed $needle = 1): array => [
+        array_map($row, [3, 1, 1, 2], [0, 1, 2, 3]), $key, $needle,
+    ];
+
+    return [
+        'collection-item' => $kind('a', fn ($n, $id) => new Collection(['a' => $n, 'id' => $id])),
+        'instance' => $kind('a', fn ($n, $id) => new Gh203Item($n, $id)),
+        'access-item' => $kind('a', fn ($n, $id) => new C32D_Access(['a' => $n, 'id' => $id])),
+        'nested-collection' => $kind('c.a', fn ($n, $id) => ['c' => new Collection(['a' => $n]), 'id' => $id]),
+        'wildcard' => $kind('a.*.b', fn ($n, $id) => ['a' => [['b' => $n]], 'id' => $id], [1]),
+        'first' => $kind('a.{first}.b', fn ($n, $id) => ['a' => [['b' => $n], ['b' => 0]], 'id' => $id]),
+        'last' => $kind('a.{last}.b', fn ($n, $id) => ['a' => [['b' => 0], ['b' => $n]], 'id' => $id]),
+        'escaped-wildcard' => $kind('\*', fn ($n, $id) => ['*' => $n, 'id' => $id]),
+        'dotted-literal' => $kind('a.b', fn ($n, $id) => ['a.b' => $n, 'id' => $id]),
+        'array-path' => $kind(['a', 'b'], fn ($n, $id) => ['a' => ['b' => $n], 'id' => $id]),
+        'empty-key' => $kind('', fn ($n, $id) => ['' => $n, 'id' => $id]),
+        'integer-key' => $kind(0, fn ($n, $id) => [$n, $id]),
+        'null-key' => $kind(null, fn ($n) => $n),
+    ];
+}
+
+/** Each key of $result with the index of its row in $rows, since a row of objects encodes as {}. */
+function gh203At(array $rows, iterable $result): array
+{
+    $at = [];
+
+    foreach ($result as $key => $row) {
+        $at[] = [$key, array_search($row, $rows, true)];
+    }
+
+    return $at;
+}
+
+/** Run $run and return its result with the level and text of each notice it raises, such as ['E_NOTICE', '…']. */
+function gh203WithNotices(callable $run): array
+{
+    $levels = [E_NOTICE => 'E_NOTICE', E_WARNING => 'E_WARNING', E_DEPRECATED => 'E_DEPRECATED'];
+    $notices = [];
+
+    set_error_handler(function (int $level, string $message) use ($levels, &$notices): bool {
+        $notices[] = [$levels[$level] ?? $level, $message];
+
+        return true;
+    });
+
+    try {
+        $result = $run();
+    } finally {
+        restore_error_handler();
+    }
+
+    return ['result' => $result, 'notices' => $notices];
+}

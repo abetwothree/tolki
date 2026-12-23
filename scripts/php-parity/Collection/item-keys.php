@@ -1,0 +1,152 @@
+<?php
+
+/**
+ * Ground truth for how Collection's methods read an item's key.
+ */
+
+declare(strict_types=1);
+
+require __DIR__ . '/../bootstrap.php';
+
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
+use Illuminate\Support\Collection;
+
+foreach (gh203Kinds() as $slug => [$rows, $key, $needle]) {
+    $kind = "gh203Kinds()['{$slug}']";
+
+    probe("contains-{$slug}", "(new Collection(\$rows))->contains(\$key, \$needle) for {$kind}", fn () => (new Collection($rows))->contains($key, $needle));
+    probe("containsStrict-{$slug}", "(new Collection(\$rows))->containsStrict(\$key, \$needle) for {$kind}", fn () => (new Collection($rows))->containsStrict($key, $needle));
+    probe("chunkBy-{$slug}", "(new Collection(\$rows))->chunkBy(\$key)->map->count()->all() for {$kind}", fn () => (new Collection($rows))->chunkBy($key)->map->count()->all());
+    probe("where-{$slug}", "gh203At(\$rows, (new Collection(\$rows))->where(\$key, \$needle)) for {$kind}", fn () => gh203At($rows, (new Collection($rows))->where($key, $needle)));
+    probe("unique-{$slug}", "gh203At(\$rows, (new Collection(\$rows))->unique(\$key)) for {$kind}", fn () => gh203At($rows, (new Collection($rows))->unique($key)));
+    probe("keyBy-{$slug}", "gh203At(\$rows, (new Collection(\$rows))->keyBy(\$key)) for {$kind}", fn () => gh203At($rows, (new Collection($rows))->keyBy($key)));
+    probe("groupBy-{$slug}", "(new Collection(\$rows))->groupBy(\$key)->keys()->all() for {$kind}", fn () => (new Collection($rows))->groupBy($key)->keys()->all());
+    probe("pluck-{$slug}", "(new Collection(\$rows))->pluck(\$key)->all() for {$kind}", fn () => (new Collection($rows))->pluck($key)->all());
+
+    if (! is_array($key)) {
+        probe("sortBy-{$slug}", "(new Collection(\$rows))->sortBy(\$key)->keys()->all() for {$kind}", fn () => (new Collection($rows))->sortBy($key)->keys()->all());
+        probe("sortByDesc-{$slug}", "(new Collection(\$rows))->sortByDesc(\$key)->keys()->all() for {$kind}", fn () => (new Collection($rows))->sortByDesc($key)->keys()->all());
+    }
+
+    probe("sortBy-list-{$slug}", "(new Collection(\$rows))->sortBy([[\$key, 'asc']])->keys()->all() for {$kind}", fn () => (new Collection($rows))->sortBy([[$key, 'asc']])->keys()->all());
+}
+
+probe('duplicates-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->duplicates($key)->all()', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->duplicates($key)->all();
+});
+probe('countBy-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->countBy($key)->all()', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->countBy($key)->all();
+});
+probe('whereIn-first', '[$rows, $key] = gh203Kinds()[\'first\']; gh203At($rows, (new Collection($rows))->whereIn($key, [1]))', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return gh203At($rows, (new Collection($rows))->whereIn($key, [1]));
+});
+probe('whereNotIn-first', '[$rows, $key] = gh203Kinds()[\'first\']; gh203At($rows, (new Collection($rows))->whereNotIn($key, [1]))', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return gh203At($rows, (new Collection($rows))->whereNotIn($key, [1]));
+});
+probe('whereBetween-first', '[$rows, $key] = gh203Kinds()[\'first\']; gh203At($rows, (new Collection($rows))->whereBetween($key, [2, 3]))', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return gh203At($rows, (new Collection($rows))->whereBetween($key, [2, 3]));
+});
+probe('whereNotBetween-first', '[$rows, $key] = gh203Kinds()[\'first\']; gh203At($rows, (new Collection($rows))->whereNotBetween($key, [2, 3]))', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return gh203At($rows, (new Collection($rows))->whereNotBetween($key, [2, 3]));
+});
+probe('firstWhere-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->firstWhere($key, 1)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->firstWhere($key, 1);
+});
+probe('sum-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->sum($key)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->sum($key);
+});
+probe('max-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->max($key)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->max($key);
+});
+probe('min-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->min($key)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->min($key);
+});
+probe('median-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->median($key)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->median($key);
+});
+probe('mode-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->mode($key)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->mode($key);
+});
+probe('implode-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->implode($key, \',\')', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->implode($key, ',');
+});
+probe('partition-first', '[$rows, $key] = gh203Kinds()[\'first\']; array_map(fn ($part) => gh203At($rows, $part), (new Collection($rows))->partition($key, 1)->all())', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return array_map(fn ($part) => gh203At($rows, $part), (new Collection($rows))->partition($key, 1)->all());
+});
+probe('every-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->every($key)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->every($key);
+});
+
+probe('unique-nested-wildcard', '$rows = [[\'t\' => [[\'tags\' => [\'a\', \'b\']]]], [\'t\' => [[\'tags\' => [\'a\']], [\'tags\' => [\'b\']]]], [\'t\' => [[\'tags\' => [\'c\']]]]]; gh203At($rows, collect($rows)->unique(\'t.*.tags.*\'))', function () {
+    $rows = [['t' => [['tags' => ['a', 'b']]]], ['t' => [['tags' => ['a']], ['tags' => ['b']]]], ['t' => [['tags' => ['c']]]]];
+
+    return gh203At($rows, collect($rows)->unique('t.*.tags.*'));
+});
+probe('groupBy-wildcard-tags', 'pairs(collect([[\'t\' => [\'a\', \'b\'], \'id\' => 0], [\'t\' => [\'b\'], \'id\' => 1], [\'t\' => [], \'id\' => 2]])->groupBy(\'t.*\')->map->pluck(\'id\')->all())', fn () => pairs(collect([['t' => ['a', 'b'], 'id' => 0], ['t' => ['b'], 'id' => 1], ['t' => [], 'id' => 2]])->groupBy('t.*')->map->pluck('id')->all()));
+probe('value-first', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->value($key)', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->value($key);
+});
+probe('value-first-default', '[$rows, $key] = gh203Kinds()[\'first\']; (new Collection($rows))->value($key, \'none\')', function () {
+    [$rows, $key] = gh203Kinds()['first'];
+
+    return (new Collection($rows))->value($key, 'none');
+});
+probe('value-escaped-wildcard', 'collect([[\'id\' => 0], [\'*\' => 5]])->value(\'\\*\', \'none\')', fn () => collect([['id' => 0], ['*' => 5]])->value('\*', 'none'));
+probe('value-real-wildcard-key', 'collect([[\'id\' => 0], [\'*\' => 5]])->value(\'*\', \'none\')', fn () => collect([['id' => 0], ['*' => 5]])->value('*', 'none'));
+
+probe('unique-number-and-object', '$rows = [[\'v\' => 1], [\'v\' => (object) [\'n\' => 1]]]; gh203WithNotices(fn () => gh203At($rows, collect($rows)->unique(\'v\')))', function () {
+    $rows = [['v' => 1], ['v' => (object) ['n' => 1]]];
+
+    return gh203WithNotices(fn () => gh203At($rows, collect($rows)->unique('v')));
+});
+probe('chunkBy-number-and-object', '$rows = [[\'v\' => 1], [\'v\' => (object) [\'n\' => 1]]]; gh203WithNotices(fn () => collect($rows)->chunkBy(\'v\')->map->count()->all())', function () {
+    $rows = [['v' => 1], ['v' => (object) ['n' => 1]]];
+
+    return gh203WithNotices(fn () => collect($rows)->chunkBy('v')->map->count()->all());
+});
+probe('contains-number-in-objects', 'gh203WithNotices(fn () => collect([(object) [\'n\' => 1]])->contains(1))', fn () => gh203WithNotices(fn () => collect([(object) ['n' => 1]])->contains(1)));
+probe('whereIn-number-object', '$rows = [[\'v\' => 1], [\'v\' => (object) [\'n\' => 1]]]; gh203WithNotices(fn () => gh203At($rows, collect($rows)->whereIn(\'v\', [1])))', function () {
+    $rows = [['v' => 1], ['v' => (object) ['n' => 1]]];
+
+    return gh203WithNotices(fn () => gh203At($rows, collect($rows)->whereIn('v', [1])));
+});
+probe('where-number-object', '$rows = [[\'v\' => 1], [\'v\' => (object) [\'n\' => 1]]]; gh203WithNotices(fn () => gh203At($rows, collect($rows)->where(\'v\', 1)))', function () {
+    $rows = [['v' => 1], ['v' => (object) ['n' => 1]]];
+
+    return gh203WithNotices(fn () => gh203At($rows, collect($rows)->where('v', 1)));
+});
+probe('handleError-notice', '(new HandleExceptions)->handleError(E_NOTICE, \'Object of class X could not be converted to int\')', fn () => (new HandleExceptions)->handleError(E_NOTICE, 'Object of class X could not be converted to int'));
+
+emit();
