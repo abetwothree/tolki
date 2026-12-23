@@ -2322,6 +2322,8 @@ export class Collection<
      * @param keyByValue - The path or callback giving each item's key, cast as PHP casts an array key
      * @returns A new collection with keyed items
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
+     * @throws TypeError when an item's key is an array
+     * @throws Error when an item's key is a function or another object without its own `toString`, a `Date` included
      *
      * @example
      *
@@ -2898,6 +2900,7 @@ export class Collection<
      * @param key - The key path or callback giving each value's key, or null to list the values
      * @returns A new collection with plucked values: a list without a key, else keyed by each item's key
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
+     * @throws TypeError when an item's key is an array, a function or another object without its own `toString`
      *
      * @example
      *

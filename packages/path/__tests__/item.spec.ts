@@ -281,6 +281,20 @@ describe("Path Item Functions", () => {
                 expect(Path.itemPathReader("*")(item)).toBeNull();
             });
 
+            it("expands nothing from a subclass instance whose class has an isPrototypeOf method", () => {
+                // JS-only: only another realm's Object.prototype may own isPrototypeOf and pass for a plain object.
+                class Base {
+                    a = 1;
+                }
+                class Child extends Base {
+                    isPrototypeOf(): boolean {
+                        return false;
+                    }
+                }
+
+                expect(Path.itemPathReader("*")(new Child())).toBeNull();
+            });
+
             it("expands a plain object of another realm", () => {
                 // JS-only: PHP has one kind of array, where each JavaScript realm has its own Object.prototype.
                 const item: unknown = vm.runInNewContext(

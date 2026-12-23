@@ -3933,3 +3933,22 @@ describe("a plain function key", () => {
         );
     });
 });
+
+describe("a Date key", () => {
+    it.each([
+        ["setObjectValue", { a: 1 }],
+        ["setMixed", [1]],
+        ["setMixedImmutable", [1]],
+        ["pushWithPath", [1]],
+        ["pushMixed", [1]],
+    ])("is refused by %s", (method, data) => {
+        // JS-only: a Date has a toString() of its own, where PHP's DateTime has no __toString().
+        expect(() =>
+            Reflect.apply(Reflect.get(Path, method) as () => unknown, null, [
+                data,
+                new Date(0),
+                2,
+            ]),
+        ).toThrow(new TypeError("Cannot access offset of type Date on array"));
+    });
+});
