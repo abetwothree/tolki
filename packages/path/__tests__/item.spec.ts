@@ -44,14 +44,36 @@ class FieldTarget extends AccessTarget {
  * An ArrayAccess whose `offsetExists` gives the same answer for every key.
  */
 class AnsweringTarget {
-    constructor(private readonly answer: unknown) {}
+    constructor(
+        private readonly answer: unknown,
+        private readonly value: unknown,
+    ) {}
 
     offsetExists(): unknown {
         return this.answer;
     }
 
     offsetGet(): unknown {
-        return "read";
+        return this.value;
+    }
+}
+
+/**
+ * A collection over a Map, which keeps integer keys in the order they were stored.
+ */
+class MapItemsTarget {
+    constructor(private readonly items: ReadonlyMap<number, unknown>) {}
+
+    all(): ReadonlyMap<number, unknown> {
+        return this.items;
+    }
+
+    offsetExists(key: string): boolean {
+        return this.items.has(Number(key));
+    }
+
+    offsetGet(key: string): unknown {
+        return this.items.get(Number(key));
     }
 }
 
@@ -63,6 +85,11 @@ class Point {
 }
 
 class Panel {}
+
+const unordered = new Map([
+    [2, "c"],
+    [0, "a"],
+]);
 
 const closure = () => 1;
 
@@ -188,6 +215,13 @@ describe("Path Item Functions", () => {
                 ["a plain object", { x: 1, y: 2 }, "*", [1, 2]],
                 // docs/php-parity/Helpers/item-keys.json, "get-wildcard-collection"
                 ["a collection", new ItemsTarget({ x: 1, y: 2 }), "*", [1, 2]],
+                // docs/php-parity/Helpers/item-keys.json, "get-wildcard-unordered-collection"
+                [
+                    "a collection in the order its keys were stored",
+                    new MapItemsTarget(unordered),
+                    "*",
+                    ["c", "a"],
+                ],
                 // docs/php-parity/Helpers/item-keys.json, "get-wildcard-iterator"
                 ["an iterable", new IteratedTarget(), "*", [1, 2]],
                 // docs/php-parity/Helpers/item-keys.json, "get-wildcard-generator"
@@ -261,6 +295,13 @@ describe("Path Item Functions", () => {
                     "{last}",
                     2,
                 ],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-unordered-collection"
+                [
+                    "the item a collection stored first",
+                    new MapItemsTarget(unordered),
+                    "{first}",
+                    "c",
+                ],
                 // docs/php-parity/Helpers/item-keys.json, "get-first-object"
                 [
                     "the first field of an instance",
@@ -294,6 +335,20 @@ describe("Path Item Functions", () => {
                 ["null from an empty list", [], "{first}", null],
                 // docs/php-parity/Helpers/item-keys.json, "get-first-missing"
                 ["null behind a missing key", { a: 1 }, "b.{first}", null],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-null-property"
+                [
+                    "null behind an instance's null field",
+                    new Point(),
+                    "p.{first}",
+                    null,
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-null-property"
+                [
+                    "null behind an instance's null field, from the end",
+                    new Point(),
+                    "p.{last}",
+                    null,
+                ],
                 // docs/php-parity/Helpers/item-keys.json, "get-first-closure"
                 ["null from a function", { v: closure }, "v.{first}", null],
                 // docs/php-parity/Helpers/item-keys.json, "get-first-real-key"
@@ -308,37 +363,55 @@ describe("Path Item Functions", () => {
             });
 
             it("takes the first and last key of a Map in insertion order", () => {
-                // docs/php-parity/Helpers/item-keys.json, "get-first-unordered-keys"
-                const item = {
-                    m: new Map([
-                        [2, "c"],
-                        [0, "a"],
-                    ]),
-                };
+                // docs/php-parity/Helpers/item-keys.json, "get-first-unordered-keys", "get-last-unordered-keys"
+                const item = { m: unordered };
 
                 expect(Path.itemPathReader("m.{first}")(item)).toBe("c");
                 expect(Path.itemPathReader("m.{last}")(item)).toBe("a");
             });
 
-            it.each([
+            it.each<[title: string, item: unknown, path: string]>([
                 // docs/php-parity/Helpers/item-keys.json, "get-first-string"
-                ["a string", "abc"],
+                ["a string under {first}", { v: "abc" }, "v.{first}"],
                 // docs/php-parity/Helpers/item-keys.json, "get-first-number"
-                ["a number", 5],
+                ["a number under {first}", { v: 5 }, "v.{first}"],
                 // docs/php-parity/Helpers/item-keys.json, "get-first-boolean"
-                ["a boolean", true],
+                ["a boolean under {first}", { v: true }, "v.{first}"],
                 // docs/php-parity/Helpers/item-keys.json, "get-first-null"
-                ["null", null],
-            ])("throws for %s", (_title, v) => {
-                const error = new InvalidArgumentException(
-                    "Items cannot be represented by a scalar value.",
-                );
-
-                expect(() => Path.itemPathReader("v.{first}")({ v })).toThrow(
-                    error,
-                );
-                expect(() => Path.itemPathReader("v.{last}")({ v })).toThrow(
-                    error,
+                ["null under {first}", { v: null }, "v.{first}"],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-string"
+                ["a string under {last}", { v: "abc" }, "v.{last}"],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-number"
+                ["a number under {last}", { v: 5 }, "v.{last}"],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-boolean"
+                ["a boolean under {last}", { v: true }, "v.{last}"],
+                // docs/php-parity/Helpers/item-keys.json, "get-last-null"
+                ["null under {last}", { v: null }, "v.{last}"],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-null-in-collection"
+                [
+                    "null in a collection",
+                    new ItemsTarget({ v: null }),
+                    "v.{first}",
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-null-in-access"
+                [
+                    "null in an ArrayAccess",
+                    new AnsweringTarget(true, null),
+                    "v.{first}",
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-null"
+                [
+                    "null in a Map, as the array it stands for",
+                    new Map([["v", null]]),
+                    "v.{first}",
+                ],
+                // docs/php-parity/Helpers/item-keys.json, "get-first-null"
+                ["null in a list", [null], "0.{first}"],
+            ])("throws for %s", (_title, item, path) => {
+                expect(() => Path.itemPathReader(path)(item)).toThrow(
+                    new InvalidArgumentException(
+                        "Items cannot be represented by a scalar value.",
+                    ),
                 );
             });
         });
@@ -430,7 +503,7 @@ describe("Path Item Functions", () => {
         it.each(["constructor", "toString", "hasOwnProperty", "__proto__"])(
             "reads a field named like an Object.prototype member: %s",
             (name) => {
-                // docs/php-parity/Helpers/item-keys.json, "get-prototype-names"
+                // docs/php-parity/Helpers/item-keys.json, "get-prototype-names", "get-own-property-name"
                 const row = Object.create(null);
                 row[name] = "own";
 
@@ -598,23 +671,32 @@ describe("Path Item Functions", () => {
         it("reads a list by the integer keys PHP stores", () => {
             // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
             expect(Path.readItemKey([10, 20], "1")).toEqual([true, 20]);
-            expect(Path.readItemKey([10], "01")).toEqual([false, undefined]);
-            expect(Path.readItemKey([10], "length")).toEqual([
-                false,
-                undefined,
-            ]);
+        });
+
+        it.each([
+            ["01", [10, 20]],
+            ["", [10]],
+            ["-1", [10]],
+        ])("finds no key %j in a list", (key, target) => {
+            // docs/php-parity/Helpers/item-keys.json, "has-list-keys"
+            expect(Path.readItemKey(target, key)).toEqual([false, undefined]);
         });
 
         it("reads a Map's entries, as the array it stands for", () => {
             // docs/php-parity/Helpers/data_has.json, "C32-D-data-has-array-and-object-targets"
-            const target = new Map<unknown, unknown>([
-                [1, null],
-                ["01", "zero-one"],
-            ]);
+            const target = new Map([[1, null]]);
 
             expect(Path.readItemKey(target, "1")).toEqual([true, null]);
-            expect(Path.readItemKey(target, "01")).toEqual([true, "zero-one"]);
-            expect(Path.readItemKey(target, "size")).toEqual([
+            expect(Path.readItemKey(target, "01")).toEqual([false, undefined]);
+        });
+
+        it("reads no member of a list or a Map", () => {
+            // JS-only: a PHP array has no members beside its keys.
+            expect(Path.readItemKey([10], "length")).toEqual([
+                false,
+                undefined,
+            ]);
+            expect(Path.readItemKey(new Map(), "size")).toEqual([
                 false,
                 undefined,
             ]);
@@ -644,7 +726,7 @@ describe("Path Item Functions", () => {
             // docs/php-parity/Helpers/data_get.json, "C32-D-data-get-offset-exists-php-truthiness"
             const found = ["0", [], new Date(0), "x"].map(
                 (answer) =>
-                    Path.readItemKey(new AnsweringTarget(answer), "a")[0],
+                    Path.readItemKey(new AnsweringTarget(answer, 1), "a")[0],
             );
 
             expect(found).toEqual([false, false, true, true]);

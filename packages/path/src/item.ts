@@ -8,6 +8,7 @@ import {
     isNull,
     isNumber,
     isObject,
+    isPhpAccessible,
     isPhpFalsy,
     isPlainObject,
     isUndefined,
@@ -47,7 +48,8 @@ export function itemReader(value: unknown): (...args: unknown[]) => unknown {
  *
  * @param path - A dot-separated path, its segments, or null for the item itself
  * @returns A function that gives the value at the path, or null when the item does not hold it
- * @throws InvalidArgumentException from the returned function, when `{first}` or `{last}` meets a scalar or null.
+ * @throws InvalidArgumentException from the returned function, when `{first}` or `{last}` meets a scalar or a null
+ * that is not an instance's field.
  *
  * @example
  * itemPathReader("tags.*.id")({ tags: [{ id: 1 }, { id: 2 }] }); -> [1, 2]
@@ -78,7 +80,7 @@ export function itemPathReader(path: unknown): (item: unknown) => unknown {
  * @param item - The item to read from
  * @param path - A dot-separated path, its segments, or null for the item itself
  * @returns The value at the path, or null when the item does not hold it
- * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or null.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
  * readItemPath({ a: { b: 1 } }, "a.b"); -> 1
@@ -211,6 +213,15 @@ function readSegments(item: unknown, segments: readonly string[]): unknown {
         const value = isUndefined(key) ? absent : readKey(target, key);
 
         if (value === absent || isUndefined(value)) {
+            return null;
+        }
+
+        // data_get() steps into a property with isset(), so a null one is missing; a null array item is not.
+        if (
+            isNull(value) &&
+            !isPhpAccessible(target) &&
+            !isArrayAccess(target)
+        ) {
             return null;
         }
 
