@@ -248,10 +248,14 @@ describe("pluck over a Collection subclass", () => {
 
     /** Casts each item to a model, so a new instance made from its keys holds models of them. */
     class Models extends Collection<unknown> {
-        constructor(items?: unknown) {
+        constructor(items: Map<number, unknown> | unknown[] = []) {
+            // A Map hands the stored order on, as PHP's array_map keeps it.
             super(
-                collect(items as Map<number, unknown>).map((item) =>
-                    item instanceof Model ? item : new Model(item),
+                new Map(
+                    Array.from(items.entries(), ([key, item]) => [
+                        key,
+                        item instanceof Model ? item : new Model(item),
+                    ]),
                 ),
             );
         }
