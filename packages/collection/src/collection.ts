@@ -6123,9 +6123,26 @@ export class Collection<
      * @example
      *
      * new Collection([1, 2, 3]).dump('one', 'two'); -> logs [1, 2, 3] 'one' 'two'
+     * new Collection({3: 'Bo', 7: 'Al'}).sort().dump(); -> logs Map {7 => 'Al', 3 => 'Bo'}
      */
     dump(...args: unknown[]) {
-        console.log(this.all(), ...args);
+        const items: unknown = this.all();
+        let dumped = items;
+
+        if (this.keyOrder && isPlainObject(items)) {
+            // Only the order comes from the stored keys: a subclass's all() may hide or add an item.
+            const ordered = valuesInOrder(items, [
+                ...this.keyOrder,
+                ...Object.keys(items).map((key) => phpArrayKey(key)),
+            ]);
+
+            // A plain object would show its integer keys from low to high.
+            if (reordersKeys(ordered.keys())) {
+                dumped = withSymbolItems(ordered, items);
+            }
+        }
+
+        console.log(dumped, ...args);
 
         return this;
     }

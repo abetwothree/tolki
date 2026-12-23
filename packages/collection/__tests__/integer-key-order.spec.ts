@@ -4216,6 +4216,146 @@ describe("toJSON", () => {
     });
 });
 
+/** What dump() logs for a collection, call by call. */
+const logged = <
+    TValue,
+    TKey extends PropertyKey,
+    TShape extends CollectionShape,
+>(
+    collection: Collection<TValue, TKey, TShape>,
+    ...args: unknown[]
+) => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    try {
+        collection.dump(...args);
+
+        return log.mock.calls;
+    } finally {
+        log.mockRestore();
+    }
+};
+
+/** The entries of the Map that dump() logs for a collection, as toStrictEqual() ignores the order of a Map. */
+const loggedEntries = <
+    TValue,
+    TKey extends PropertyKey,
+    TShape extends CollectionShape,
+>(
+    collection: Collection<TValue, TKey, TShape>,
+) => {
+    const [[items] = []] = logged(collection);
+
+    return items instanceof Map ? [...items] : items;
+};
+
+describe("dump", () => {
+    it("logs a sorted collection as a Map in its order, each key as PHP stores it", () => {
+        const sorted = collect({ 3: "Bo", 7: "Al" }).sort();
+        const map = new Map([
+            [7, "Al"],
+            [3, "Bo"],
+        ]);
+
+        // docs/php-parity/Collection/integer-key-order.json, "sort-then-dump"
+        expect(logged(sorted, "sorted")).toStrictEqual([[map, "sorted"]]);
+        expect(loggedEntries(sorted)).toStrictEqual([...map]);
+    });
+
+    it.each<[string, () => unknown, unknown]>([
+        ["a list", () => logged(collect(["b", "a"]).sort()), ["a", "b"]],
+        [
+            "text keys",
+            () => logged(collect({ b: 2, a: 1 }).sort()),
+            { a: 1, b: 2 },
+        ],
+        [
+            "ascending ids",
+            () => logged(collect({ 3: "a", 7: "b" })),
+            { 3: "a", 7: "b" },
+        ],
+        [
+            "ids stored in ascending order",
+            () =>
+                logged(
+                    collect<Record<number, string>>({}).put(1, "a").put(2, "b"),
+                ),
+            { 1: "a", 2: "b" },
+        ],
+    ])("logs the items as all() gives them for %s", (_, dump, items) => {
+        // JS-only: a Map is logged only where a plain object cannot list the keys in PHP's order.
+        expect(dump()).toStrictEqual([[items]]);
+    });
+
+    it("leaves out an item that a subclass's all() hides", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "dump-subclass-hiding"
+        expect(loggedEntries(hidingOutOfOrder())).toStrictEqual([
+            [2, "c"],
+            [1, "b"],
+        ]);
+    });
+
+    it("logs a plain object when all() hides the only item out of order", () => {
+        const collection = new Hiding(
+            new Map([
+                [1, "a"],
+                [0, "b"],
+                [2, "c"],
+            ]),
+        );
+
+        // JS-only: a Map is logged only where a plain object cannot list the keys in PHP's order.
+        expect(logged(collection)).toStrictEqual([[{ 1: "a", 2: "c" }]]);
+    });
+
+    it("logs the list that a subclass's all() gives", () => {
+        class Listed extends Collection<string, number, "keyed"> {
+            override all(): never {
+                return ["x", "y"] as never;
+            }
+        }
+        const collection = new Listed(
+            new Map([
+                [1, "b"],
+                [0, "a"],
+            ]),
+        );
+
+        // JS-only: PHP's list holds its own order, which the stored order of the keys must not change.
+        expect(logged(collection)).toStrictEqual([[["x", "y"]]]);
+    });
+
+    it("logs a key written through all() last", () => {
+        const collection = numbersOutOfOrder();
+        collection.all()["w"] = 3;
+
+        // JS-only: all() hands out the items themselves, so a key can arrive that the stored order does not know.
+        expect(loggedEntries(collection)).toStrictEqual([
+            [7, 1],
+            [5, 2],
+            ["w", 3],
+        ]);
+    });
+
+    it("logs an item under a symbol key beside a stored order", () => {
+        // JS-only: PHP has no symbol key; the log must not lose what keys() leaves out.
+        expect(loggedEntries(symbolBesideOrder())).toStrictEqual([
+            [2, "c"],
+            [0, "a"],
+            [marker, "s"],
+        ]);
+    });
+
+    it("reads all() once", () => {
+        const collection = outOfOrder();
+        const all = vi.spyOn(collection, "all");
+        logged(collection);
+
+        // JS-only: a subclass's all() may do work, and Laravel's dump() calls it once.
+        expect(all).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("dataFlatten", () => {
     it("reads a collection in the order it holds its items", () => {
         // docs/php-parity/Arr/nested-collection-order.json, "flatten-direct"

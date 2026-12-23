@@ -1179,6 +1179,23 @@ function gh209Held(Collection $collection): array
     ];
 }
 
+/** A collection of the items dump() hands to VarDumper, caught by a handler so that nothing is printed. */
+function gh209Dumped(Collection $collection): Collection
+{
+    $dumped = null;
+    VarDumper::setHandler(function (mixed $value) use (&$dumped) {
+        $dumped = $value;
+    });
+
+    try {
+        $collection->dump();
+
+        return new Collection($dumped);
+    } finally {
+        VarDumper::setHandler(null);
+    }
+}
+
 /** The outer keys of a collection of collections, and the views of each part in order. */
 function gh209Parts(Collection $parts): array
 {

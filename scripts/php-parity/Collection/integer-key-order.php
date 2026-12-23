@@ -226,6 +226,11 @@ foreach ($single as $method => [$call, $run]) {
 probe('sort-then-get', "{$sorted}->sort()->get(7)", fn () => $s()->sort()->get(7));
 probe('sort-then-first', "{$sorted}->sort()->first()", fn () => $s()->sort()->first());
 probe('sort-then-toJson', "{$sorted}->sort()->toJson()", fn () => $s()->sort()->toJson());
+probe(
+    'sort-then-dump',
+    "new Collection([3 => 'Bo', 7 => 'Al'])->sort()->dump(), the views of what it dumps",
+    fn () => d8Views(gh209Dumped((new Collection([3 => 'Bo', 7 => 'Al']))->sort())),
+);
 probe('sort-then-values-toJson', "{$sorted}->sort()->values()->toJson()", fn () => $s()->sort()->values()->toJson());
 probe('sort-then-put', "{$sorted}->sort()->put(1, 0)", fn () => d8Views($s()->sort()->put(1, 0)));
 probe('sort-then-forget-put', "{$sorted}->sort()->forget(7)->put(7, 1)", fn () => d8Views(
@@ -497,6 +502,7 @@ probe('diff-subclass-hiding', "{$hiding}->diff([]), iterated", fn () => gh209Hel
 probe('takeWhile-subclass-hiding', "{$hiding}->takeWhile(fn () => true), iterated", fn () => gh209Held(
     $h()->takeWhile(fn () => true),
 ));
+probe('dump-subclass-hiding', "{$hiding}->dump(), the views of what it dumps", fn () => d8Views(gh209Dumped($h())));
 probe('flatten-subclass-hiding', "new Collection([{$hiding}])->flatten()", fn () => d8Views(
     (new Collection([$h()]))->flatten(),
 ));
