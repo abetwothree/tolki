@@ -152,6 +152,44 @@ probe('sortKeys-leading-zero', "{$zero}->sortKeys()", fn () => d8Views($z()->sor
 probe('sortKeysDesc-leading-zero', "{$zero}->sortKeysDesc()", fn () => d8Views($z()->sortKeysDesc()));
 probe('sort-list', 'new Collection([3, 1, 2])->sort()', fn () => d8Views((new Collection([3, 1, 2]))->sort()));
 
+$numeric = "new Collection([2 => 'a', -1 => 'b', '1.5' => 'c', -3 => 'd', 0 => 'e'])";
+$n = fn () => new Collection([2 => 'a', -1 => 'b', '1.5' => 'c', -3 => 'd', 0 => 'e']);
+
+probe('sortKeys-numeric-keys', "{$numeric}->sortKeys()", fn () => d8Views($n()->sortKeys()));
+probe('sortKeysDesc-numeric-keys', "{$numeric}->sortKeysDesc()", fn () => d8Views($n()->sortKeysDesc()));
+
+// Equal items, which only their keys tell apart.
+$tied = 'new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])';
+$t = fn () => new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1]);
+$tiedRows = "new Collection([5 => ['n' => 2], 3 => ['n' => 1], 9 => ['n' => 2], 1 => ['n' => 1]])";
+$tr = fn () => new Collection([5 => ['n' => 2], 3 => ['n' => 1], 9 => ['n' => 2], 1 => ['n' => 1]]);
+
+probe('sort-callback-ties', "{$tied}->sort(fn (\$a, \$b) => \$a <=> \$b)", fn () => d8Views(
+    $t()->sort(fn ($a, $b) => $a <=> $b),
+));
+probe('sortDesc-ties', "{$tied}->sortDesc()", fn () => d8Views($t()->sortDesc()));
+probe('sortBy-ties', "{$tied}->sortBy(fn (\$v) => \$v)", fn () => d8Views($t()->sortBy(fn ($v) => $v)));
+probe('sortByDesc-ties', "{$tied}->sortByDesc(fn (\$v) => \$v)", fn () => d8Views($t()->sortByDesc(fn ($v) => $v)));
+probe('sortBy-list-ties', "{$tiedRows}->sortBy([['n', 'asc']])", fn () => d8Views($tr()->sortBy([['n', 'asc']])));
+probe('sortByDesc-list-ties', "{$tiedRows}->sortByDesc(['n'])", fn () => d8Views($tr()->sortByDesc(['n'])));
+probe('sortKeysUsing-ties', "{$tied}->sortKeysUsing(fn () => 0)", fn () => d8Views($t()->sortKeysUsing(fn () => 0)));
+
+// One item, which has nothing to move past.
+$single = [
+    'sort' => ['->sort()', fn (Collection $one) => $one->sort()],
+    'sortDesc' => ['->sortDesc()', fn (Collection $one) => $one->sortDesc()],
+    'sortBy' => ['->sortBy(fn ($v) => $v)', fn (Collection $one) => $one->sortBy(fn ($v) => $v)],
+    'sortByDesc' => ['->sortByDesc(fn ($v) => $v)', fn (Collection $one) => $one->sortByDesc(fn ($v) => $v)],
+    'sortKeys' => ['->sortKeys()', fn (Collection $one) => $one->sortKeys()],
+    'sortKeysDesc' => ['->sortKeysDesc()', fn (Collection $one) => $one->sortKeysDesc()],
+    'sortKeysUsing' => ['->sortKeysUsing(fn () => 0)', fn (Collection $one) => $one->sortKeysUsing(fn () => 0)],
+    'reverse' => ['->reverse()', fn (Collection $one) => $one->reverse()],
+];
+
+foreach ($single as $method => [$call, $run]) {
+    probe("{$method}-one-item", "new Collection([5 => 'a']){$call}", fn () => d8Views($run(new Collection([5 => 'a']))));
+}
+
 // Reading and writing after a sort.
 probe('sort-then-get', "{$sorted}->sort()->get(7)", fn () => $s()->sort()->get(7));
 probe('sort-then-first', "{$sorted}->sort()->first()", fn () => $s()->sort()->first());
@@ -463,6 +501,36 @@ foreach (['skipWhile', 'takeUntil'] as $method) {
             return ['result' => d8Views($result), 'after' => d8Views($items)];
         },
     );
+}
+
+// Sort callbacks that edit the collection they sort. Each answers 0, so the items keep the order the sort read.
+$edits = [
+    'putting-back' => [$ascending, [5 => 'a', 7 => 'b', 9 => 'c'], "forget(5)->put(5, 'a')", fn ($c) => $c->forget(5)->put(5, 'a')],
+    'putting-a-key' => ['new Collection([3, 1, 2])', [3, 1, 2], "put('x', 9)", fn ($c) => $c->put('x', 9)],
+];
+
+foreach ($edits as $edit => [$from, $start, $call, $write]) {
+    foreach (['sort', 'sortBy', 'sortBy-list', 'sortKeysUsing'] as $label) {
+        $method = explode('-', $label)[0];
+        $callback = "function () use (\$c) { \$c->{$call}; return 0; }";
+        $argument = $label === 'sortBy-list' ? "[{$callback}]" : $callback;
+
+        probe(
+            "{$label}-while-{$edit}",
+            "\$c = {$from}; \$c->{$method}({$argument}); the result, then \$c",
+            function () use ($start, $write, $label, $method) {
+                $items = new Collection($start);
+                $callback = function () use ($items, $write) {
+                    $write($items);
+
+                    return 0;
+                };
+                $result = $items->{$method}($label === 'sortBy-list' ? [$callback] : $callback);
+
+                return ['result' => d8Views($result), 'after' => d8Views($items)];
+            },
+        );
+    }
 }
 
 probe(

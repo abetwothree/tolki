@@ -1130,6 +1130,380 @@
             }
         },
         {
+            "label": "sortKeys-numeric-keys",
+            "php": "new Collection([2 => 'a', -1 => 'b', '1.5' => 'c', -3 => 'd', 0 => 'e'])->sortKeys()",
+            "value": {
+                "all": {
+                    "-3": "d",
+                    "-1": "b",
+                    "0": "e",
+                    "1.5": "c",
+                    "2": "a"
+                },
+                "values": [
+                    "d",
+                    "b",
+                    "e",
+                    "c",
+                    "a"
+                ],
+                "keys": [
+                    -3,
+                    -1,
+                    0,
+                    "1.5",
+                    2
+                ]
+            }
+        },
+        {
+            "label": "sortKeysDesc-numeric-keys",
+            "php": "new Collection([2 => 'a', -1 => 'b', '1.5' => 'c', -3 => 'd', 0 => 'e'])->sortKeysDesc()",
+            "value": {
+                "all": {
+                    "2": "a",
+                    "1.5": "c",
+                    "0": "e",
+                    "-1": "b",
+                    "-3": "d"
+                },
+                "values": [
+                    "a",
+                    "c",
+                    "e",
+                    "b",
+                    "d"
+                ],
+                "keys": [
+                    2,
+                    "1.5",
+                    0,
+                    -1,
+                    -3
+                ]
+            }
+        },
+        {
+            "label": "sort-callback-ties",
+            "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sort(fn ($a, $b) => $a <=> $b)",
+            "value": {
+                "all": {
+                    "3": 1,
+                    "1": 1,
+                    "5": 2,
+                    "9": 2
+                },
+                "values": [
+                    1,
+                    1,
+                    2,
+                    2
+                ],
+                "keys": [
+                    3,
+                    1,
+                    5,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "sortDesc-ties",
+            "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sortDesc()",
+            "value": {
+                "all": {
+                    "5": 2,
+                    "9": 2,
+                    "3": 1,
+                    "1": 1
+                },
+                "values": [
+                    2,
+                    2,
+                    1,
+                    1
+                ],
+                "keys": [
+                    5,
+                    9,
+                    3,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "sortBy-ties",
+            "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sortBy(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "3": 1,
+                    "1": 1,
+                    "5": 2,
+                    "9": 2
+                },
+                "values": [
+                    1,
+                    1,
+                    2,
+                    2
+                ],
+                "keys": [
+                    3,
+                    1,
+                    5,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "sortByDesc-ties",
+            "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sortByDesc(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "5": 2,
+                    "9": 2,
+                    "3": 1,
+                    "1": 1
+                },
+                "values": [
+                    2,
+                    2,
+                    1,
+                    1
+                ],
+                "keys": [
+                    5,
+                    9,
+                    3,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "sortBy-list-ties",
+            "php": "new Collection([5 => ['n' => 2], 3 => ['n' => 1], 9 => ['n' => 2], 1 => ['n' => 1]])->sortBy([['n', 'asc']])",
+            "value": {
+                "all": {
+                    "3": {
+                        "n": 1
+                    },
+                    "1": {
+                        "n": 1
+                    },
+                    "5": {
+                        "n": 2
+                    },
+                    "9": {
+                        "n": 2
+                    }
+                },
+                "values": [
+                    {
+                        "n": 1
+                    },
+                    {
+                        "n": 1
+                    },
+                    {
+                        "n": 2
+                    },
+                    {
+                        "n": 2
+                    }
+                ],
+                "keys": [
+                    3,
+                    1,
+                    5,
+                    9
+                ]
+            }
+        },
+        {
+            "label": "sortByDesc-list-ties",
+            "php": "new Collection([5 => ['n' => 2], 3 => ['n' => 1], 9 => ['n' => 2], 1 => ['n' => 1]])->sortByDesc(['n'])",
+            "value": {
+                "all": {
+                    "5": {
+                        "n": 2
+                    },
+                    "9": {
+                        "n": 2
+                    },
+                    "3": {
+                        "n": 1
+                    },
+                    "1": {
+                        "n": 1
+                    }
+                },
+                "values": [
+                    {
+                        "n": 2
+                    },
+                    {
+                        "n": 2
+                    },
+                    {
+                        "n": 1
+                    },
+                    {
+                        "n": 1
+                    }
+                ],
+                "keys": [
+                    5,
+                    9,
+                    3,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "sortKeysUsing-ties",
+            "php": "new Collection([5 => 2, 3 => 1, 9 => 2, 1 => 1])->sortKeysUsing(fn () => 0)",
+            "value": {
+                "all": {
+                    "5": 2,
+                    "3": 1,
+                    "9": 2,
+                    "1": 1
+                },
+                "values": [
+                    2,
+                    1,
+                    2,
+                    1
+                ],
+                "keys": [
+                    5,
+                    3,
+                    9,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "sort-one-item",
+            "php": "new Collection([5 => 'a'])->sort()",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sortDesc-one-item",
+            "php": "new Collection([5 => 'a'])->sortDesc()",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sortBy-one-item",
+            "php": "new Collection([5 => 'a'])->sortBy(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sortByDesc-one-item",
+            "php": "new Collection([5 => 'a'])->sortByDesc(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sortKeys-one-item",
+            "php": "new Collection([5 => 'a'])->sortKeys()",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sortKeysDesc-one-item",
+            "php": "new Collection([5 => 'a'])->sortKeysDesc()",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
+            "label": "sortKeysUsing-one-item",
+            "php": "new Collection([5 => 'a'])->sortKeysUsing(fn () => 0)",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
+            "label": "reverse-one-item",
+            "php": "new Collection([5 => 'a'])->reverse()",
+            "value": {
+                "all": {
+                    "5": "a"
+                },
+                "values": [
+                    "a"
+                ],
+                "keys": [
+                    5
+                ]
+            }
+        },
+        {
             "label": "sort-then-get",
             "php": "new Collection([5 => 3, 7 => 1, 3 => 2, 9 => 4])->sort()->get(7)",
             "value": 1
@@ -3242,6 +3616,338 @@
                         7,
                         9,
                         5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sort-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->sort(function () use ($c) { $c->forget(5)->put(5, 'a'); return 0; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sortBy-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->sortBy(function () use ($c) { $c->forget(5)->put(5, 'a'); return 0; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sortBy-list-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->sortBy([function () use ($c) { $c->forget(5)->put(5, 'a'); return 0; }]); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sortKeysUsing-while-putting-back",
+            "php": "$c = new Collection([5 => 'a', 7 => 'b', 9 => 'c']); $c->sortKeysUsing(function () use ($c) { $c->forget(5)->put(5, 'a'); return 0; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": {
+                        "5": "a",
+                        "7": "b",
+                        "9": "c"
+                    },
+                    "values": [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    "keys": [
+                        5,
+                        7,
+                        9
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "7": "b",
+                        "9": "c",
+                        "5": "a"
+                    },
+                    "values": [
+                        "b",
+                        "c",
+                        "a"
+                    ],
+                    "keys": [
+                        7,
+                        9,
+                        5
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sort-while-putting-a-key",
+            "php": "$c = new Collection([3, 1, 2]); $c->sort(function () use ($c) { $c->put('x', 9); return 0; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "values": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "0": 3,
+                        "1": 1,
+                        "2": 2,
+                        "x": 9
+                    },
+                    "values": [
+                        3,
+                        1,
+                        2,
+                        9
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2,
+                        "x"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sortBy-while-putting-a-key",
+            "php": "$c = new Collection([3, 1, 2]); $c->sortBy(function () use ($c) { $c->put('x', 9); return 0; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "values": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "0": 3,
+                        "1": 1,
+                        "2": 2,
+                        "x": 9
+                    },
+                    "values": [
+                        3,
+                        1,
+                        2,
+                        9
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2,
+                        "x"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sortBy-list-while-putting-a-key",
+            "php": "$c = new Collection([3, 1, 2]); $c->sortBy([function () use ($c) { $c->put('x', 9); return 0; }]); the result, then $c",
+            "value": {
+                "result": {
+                    "all": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "values": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "0": 3,
+                        "1": 1,
+                        "2": 2,
+                        "x": 9
+                    },
+                    "values": [
+                        3,
+                        1,
+                        2,
+                        9
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2,
+                        "x"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sortKeysUsing-while-putting-a-key",
+            "php": "$c = new Collection([3, 1, 2]); $c->sortKeysUsing(function () use ($c) { $c->put('x', 9); return 0; }); the result, then $c",
+            "value": {
+                "result": {
+                    "all": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "values": [
+                        3,
+                        1,
+                        2
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2
+                    ]
+                },
+                "after": {
+                    "all": {
+                        "0": 3,
+                        "1": 1,
+                        "2": 2,
+                        "x": 9
+                    },
+                    "values": [
+                        3,
+                        1,
+                        2,
+                        9
+                    ],
+                    "keys": [
+                        0,
+                        1,
+                        2,
+                        "x"
                     ]
                 }
             }
