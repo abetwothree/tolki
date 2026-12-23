@@ -4458,7 +4458,7 @@ Get one value from the first item that holds the key.
 
 Laravel: [`value()`](https://laravel.com/docs/collections#method-value)
 
-The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. You also get the default when the first item that holds the key is a class instance whose field is `null`; a `null` in a plain object is returned as it is. A `null` key always gives `null`. Unlike [pluck](#pluck), `value()` reads `*`, `{first}` and `{last}` as plain names when it looks for an item that holds the key, so a wildcard path usually finds nothing.
+The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). Items that lack the key are skipped. When no item holds it, you get the default, which may be a function that returns it, or `null` if you pass none. You also get the default when the first item that holds the key has `undefined` there, or is a class instance whose field is `null`; a `null` in a plain object is returned as it is. A `null` key always gives `null`. Unlike [pluck](#pluck), `value()` reads `*`, `{first}` and `{last}` as plain names when it looks for an item that holds the key, so a wildcard path usually finds nothing.
 
 <!-- docs/php-parity/Collection/value.json, "C32-C-value-null-key"; docs/php-parity/Collection/item-keys.json, "value-first", "value-null-property", "value-null-item" -->
 
