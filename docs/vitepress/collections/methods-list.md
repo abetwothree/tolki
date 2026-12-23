@@ -2200,7 +2200,7 @@ collect([]).join(", ", " and ");
 
 Get the items in a form that `JSON.stringify` can encode.
 
-A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. Nested collections are converted too. See [Keys and order](./differences.md#keys-and-order) for how a keyed collection holds integer keys.
+A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. Nested collections are converted too. See [Keys and order](./differences.md#keys-and-order) for how a keyed collection holds integer keys, and for why a copy of the result can list them in another order.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3733,10 +3733,10 @@ Laravel: [`reverse()`](https://laravel.com/docs/collections#method-reverse)
 
 It returns a new collection. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#reverse).
 
-<!-- docs/php-parity/Collection/reverse.json, "reverse over the same fixture" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "reverse-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4186,10 +4186,10 @@ Laravel: [`sort()`](https://laravel.com/docs/collections#method-sort)
 
 It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#sort).
 
-<!-- docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4223,10 +4223,10 @@ Laravel: [`sortBy()`](https://laravel.com/docs/collections#method-sortby)
 
 A key may be a [dot-notation](../arrays-objects/dot-notation.md) path. Pass `true` as the second argument to sort in descending order. To sort by several fields, pass a list of `[key, direction]` pairs, where the direction is `"asc"` or `"desc"`, or a list of callbacks that compare two items. PHP's sort flags are not supported (see [Not portable](./differences.md#not-portable)).
 
-<!-- docs/php-parity/Collection/sortBy.json, "sortBy-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortBy-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4295,10 +4295,10 @@ Laravel: [`sortByDesc()`](https://laravel.com/docs/collections#method-sortbydesc
 
 It takes the same first argument as [sortBy](#sortby) and sorts in the opposite order. When that argument is a list of `[key, direction]` pairs or callbacks, each one sorts descending.
 
-<!-- docs/php-parity/Collection/sortByDesc.json, "sortByDesc-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortByDesc-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4333,10 +4333,10 @@ Laravel: [`sortDesc()`](https://laravel.com/docs/collections#method-sortdesc)
 
 It is the opposite of [sort](#sort). Unlike `sort`, it takes no callback. To use your own order, call `sort` and invert the comparison. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#sortdesc).
 
-<!-- docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortDesc-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4361,10 +4361,10 @@ Laravel: [`sortKeys()`](https://laravel.com/docs/collections#method-sortkeys)
 
 Pass `true` to sort in descending order. See [sortKeysDesc](#sortkeysdesc) and [sortKeysUsing](#sortkeysusing).
 
-<!-- docs/php-parity/Collection/sortKeys.json, "sortKeys-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortKeys-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4377,7 +4377,7 @@ collect({ id: 22345, first: "John", last: "Doe" }).sortKeys(true).all();
 // => { last: "Doe", id: 22345, first: "John" }
 
 collect({ 5: "e", 2: "b", 9: "z" }).sortKeys().all();
-// => { 0: "b", 1: "e", 2: "z" }
+// => { 2: "b", 5: "e", 9: "z" }
 ```
 
 <FnTry label="collect(items).sortKeys(descending)" :fn="(items, descending) => collect(items).sortKeys(descending).all()" :args="[
@@ -4393,10 +4393,10 @@ Laravel: [`sortKeysDesc()`](https://laravel.com/docs/collections#method-sortkeys
 
 It has the same signature as [sortKeys](#sortkeys) and sorts in the opposite order.
 
-<!-- docs/php-parity/Collection/sortKeysDesc.json, "sortKeysDesc-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysDesc-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4405,8 +4405,8 @@ import { collect } from "@tolki/collection";
 collect({ id: 22345, first: "John", last: "Doe" }).sortKeysDesc().all();
 // => { last: "Doe", id: 22345, first: "John" }
 
-collect({ 5: "e", 2: "b", 9: "z" }).sortKeysDesc().all();
-// => { 0: "z", 1: "e", 2: "b" }
+collect({ 5: "e", 2: "b", 9: "z" }).sortKeysDesc().keys().all();
+// => [9, 5, 2]
 ```
 
 <FnTry label="collect(items).sortKeysDesc()" :fn="(items) => collect(items).sortKeysDesc().all()" :args="[
@@ -4421,10 +4421,10 @@ Laravel: [`sortKeysUsing()`](https://laravel.com/docs/collections#method-sortkey
 
 The callback takes two keys and returns a number below, equal to or above zero.
 
-<!-- docs/php-parity/Collection/sortKeysUsing.json, "sortKeysUsing-keeps-every-key" -->
+<!-- docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-integer-keys" -->
 
 ::: info
-Integer keys are renumbered from 0 in the new order and string keys are kept, where Laravel keeps every key. See [Keys and order](./differences.md#keys-and-order).
+A list is numbered again from 0. A keyed collection keeps its keys, as in Laravel: add `.values()` when you want a plain list. See [Keys and order](./differences.md#keys-and-order).
 :::
 
 ```js
@@ -4944,7 +4944,7 @@ collect({ a: 1 }).toJson(null, 2);
 
 Give `JSON.stringify()` the items to encode.
 
-`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and [toJson](#tojson) is the method to call yourself when you want the string. See [JavaScript-only additions](./differences.md#javascript-only-additions).
+`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and [toJson](#tojson) is the method to call yourself when you want the string. A copy of the result can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order). See also [JavaScript-only additions](./differences.md#javascript-only-additions).
 
 ```js
 import { collect } from "@tolki/collection";
