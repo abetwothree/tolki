@@ -374,6 +374,23 @@
             "message": "preg_replace(): Compilation failed"
         },
         {
+            "label": "null-pattern",
+            "php": "gh203WithNotices(fn () => Str::replaceMatches(null, 'X', 'ab'))",
+            "value": {
+                "result": null,
+                "notices": [
+                    [
+                        "E_DEPRECATED",
+                        "preg_replace(): Passing null to parameter #1 ($pattern) of type array|string is deprecated"
+                    ],
+                    [
+                        "E_WARNING",
+                        "preg_replace(): Empty regular expression"
+                    ]
+                ]
+            }
+        },
+        {
             "label": "stringable-replacement",
             "php": "Str::replaceMatches('/(a)/', Str::of('<$1>'), 'a')",
             "value": "<a>"

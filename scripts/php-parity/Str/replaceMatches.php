@@ -106,6 +106,7 @@ probe('string-subject-with-a-broken-pattern', "gh203WithNotices(fn () => Str::re
 probe('list-subject-with-a-broken-pattern', "gh203WithNotices(fn () => Str::replaceMatches('/(/', 'X', ['a', 'b']))", fn () => gh203WithNotices(fn () => Str::replaceMatches('/(/', 'X', ['a', 'b'])));
 probe('keyed-subject-with-a-broken-pattern', "gh203WithNotices(fn () => Str::replaceMatches('/(/', 'X', ['x' => 'a']))", fn () => gh203WithNotices(fn () => Str::replaceMatches('/(/', 'X', ['x' => 'a'])));
 probe('handleError-warning', "(new HandleExceptions)->handleError(E_WARNING, 'preg_replace(): Compilation failed')", fn () => (new HandleExceptions)->handleError(E_WARNING, 'preg_replace(): Compilation failed'));
+probe('null-pattern', "gh203WithNotices(fn () => Str::replaceMatches(null, 'X', 'ab'))", fn () => gh203WithNotices(fn () => Str::replaceMatches(null, 'X', 'ab')));
 
 // PHP casts a replacement and a callback's answer to a string, and Laravel passes both on as they are.
 $x = new DateTime('@0');

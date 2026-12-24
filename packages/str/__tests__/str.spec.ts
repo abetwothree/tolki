@@ -4467,7 +4467,7 @@ describe("Str tests", () => {
         });
 
         it("gives null for null as the pattern", () => {
-            // JS-only: PHP reads null as an empty pattern, which is no valid one, and gives null as well.
+            // docs/php-parity/Str/replaceMatches.json, "null-pattern"
             expect(
                 Reflect.apply(Str.replaceMatches, undefined, [null, "X", "ab"]),
             ).toBeNull();
