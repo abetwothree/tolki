@@ -92,6 +92,32 @@ export async function nextVersions(root: string): Promise<Map<string, string>> {
 }
 
 /**
+ * Writes its next version into each packed package, so TypeScript does not read it as an older copy of that version.
+ *
+ * @param folders - Package name to its packed folder, a throwaway copy.
+ * @param next - Package name to next version.
+ * @throws When a `package.json` cannot be read or written.
+ * @example stampVersions(new Map([["@tolki/types", "/tmp/x/types"]]), await nextVersions("/repo"));
+ */
+export function stampVersions(
+    folders: ReadonlyMap<string, string>,
+    next: ReadonlyMap<string, string>,
+): void {
+    for (const [name, folder] of folders) {
+        const version = next.get(name);
+
+        if (version === undefined) {
+            continue;
+        }
+
+        const path = join(folder, "package.json");
+        const manifest = JSON.parse(readFileSync(path, "utf8")) as PackageJson;
+
+        writeFileSync(path, JSON.stringify({ ...manifest, version }));
+    }
+}
+
+/**
  * Tells whether an install with this range picks up the next version.
  *
  * @param range - A published dependency range.

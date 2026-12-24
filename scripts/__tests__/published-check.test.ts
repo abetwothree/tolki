@@ -1,6 +1,7 @@
 import {
     mkdirSync,
     mkdtempSync,
+    readFileSync,
     realpathSync,
     rmSync,
     writeFileSync,
@@ -29,6 +30,7 @@ import {
     judgeBreaks,
     nextVersions,
     relevantVersions,
+    stampVersions,
     unreadImports,
 } from "../lib/published.ts";
 
@@ -754,5 +756,84 @@ describe("declarationErrors", () => {
         expect(() => declarationErrors(new Map(), [])).toThrow(
             "published:check found nothing to check",
         );
+    });
+});
+
+describe("stampVersions", () => {
+    /**
+     * A throwaway package that holds one declaration file.
+     *
+     * @param name - The package name.
+     * @param version - Its version.
+     * @param declarations - The text of `index.d.ts`.
+     * @returns The package folder.
+     * @example built("@tolki/types", "1.0.0", "export type A = string;");
+     */
+    function built(name: string, version: string, declarations: string) {
+        const exports = { ".": { types: "./index.d.ts" } };
+        const manifest = { name, version, type: "module", exports };
+
+        return folderWith({
+            "package.json": JSON.stringify(manifest),
+            "index.d.ts": declarations,
+        });
+    }
+
+    it("keeps a pending major apart from the older copy nested beside it", () => {
+        const types = built(
+            "@tolki/types",
+            "1.0.0",
+            "export type New = string;",
+        );
+        const folders = new Map([
+            [
+                "@tolki/arr",
+                built(
+                    "@tolki/arr",
+                    "1.0.0",
+                    [
+                        'import type { Old } from "@tolki/types";',
+                        'import type { P } from "@tolki/path";',
+                        "export declare const a: Old;",
+                        "export declare const p: P;",
+                    ].join("\n"),
+                ),
+            ],
+            [
+                "@tolki/path",
+                built(
+                    "@tolki/path",
+                    "1.0.0",
+                    'import type { New } from "@tolki/types";\nexport type P = New;',
+                ),
+            ],
+            ["@tolki/types", types],
+            [
+                "@tolki/arr/node_modules/@tolki/types",
+                built("@tolki/types", "1.0.0", "export type Old = number;"),
+            ],
+        ]);
+
+        // TypeScript reads two copies of one name and version as one package.
+        expect(declarationErrors(folders, ["@tolki/arr"])).toEqual([
+            expect.stringContaining("'New'"),
+        ]);
+
+        stampVersions(
+            new Map([["@tolki/types", types]]),
+            new Map([["@tolki/types", "2.0.0"]]),
+        );
+
+        expect(declarationErrors(folders, ["@tolki/arr"])).toEqual([]);
+    });
+
+    it("leaves a package that has no next version as it is", () => {
+        const folder = built("@tolki/all", "0.0.0", "");
+
+        stampVersions(new Map([["@tolki/all", folder]]), new Map());
+
+        expect(
+            JSON.parse(readFileSync(join(folder, "package.json"), "utf8")),
+        ).toHaveProperty("version", "0.0.0");
     });
 });

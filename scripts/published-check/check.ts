@@ -1,6 +1,7 @@
 /**
  * Fails when the next release drops a name or an entry that a published `@tolki/*` version imports and still accepts,
- * or breaks the declarations of the newest published arr, obj, data and collection.
+ * or breaks the declarations of the newest published arr, obj, data, collection, str, num, enum, ts and support.
+ * lang is left out: its `./client` entry holds ambient declarations only, which `import * as` cannot import.
  */
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,6 +27,7 @@ import {
     judgeBreaks,
     nextVersions,
     relevantVersions,
+    stampVersions,
     unreadImports,
 } from "../lib/published.ts";
 import { downloadVersion } from "../lib/registry.ts";
@@ -40,6 +42,11 @@ const DECLARATION_ROOTS = [
     "@tolki/obj",
     "@tolki/data",
     "@tolki/collection",
+    "@tolki/str",
+    "@tolki/num",
+    "@tolki/enum",
+    "@tolki/ts",
+    "@tolki/support",
 ];
 const NEXT_DECLARATIONS = ["@tolki/types", "@tolki/path", "@tolki/utils"];
 const USAGE = "usage: published:check";
@@ -100,6 +107,11 @@ async function publishedVersions(name: string): Promise<PublishedVersion[]> {
     );
 
     if (response.status === 404) {
+        // npm also answers this when it fails to find a package it has, so the run says what it left out.
+        console.log(
+            `UNPUBLISHED ${name}: npm has no such package, so none of its versions is checked`,
+        );
+
         return [];
     }
 
@@ -197,6 +209,9 @@ async function check(dir: string): Promise<number> {
     const breaks = findBreaks(imports, folders);
     const { unaccepted, stale } = judgeBreaks(breaks, accepted);
     const manifests = workspacePackages(ROOT);
+
+    stampVersions(folders, next);
+
     const errors = declarationErrors(
         new Map(
             [...install].map(([path, one]) => [
