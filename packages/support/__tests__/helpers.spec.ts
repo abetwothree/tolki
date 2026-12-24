@@ -628,6 +628,25 @@ describe("pregReplaceArray", () => {
         ).toBe("1|1||1.5");
     });
 
+    it("writes a class by its source", () => {
+        // docs/php-parity/Helpers/preg_replace_array-class-name.json, "preg-replace-array-class-name"
+        // JS-only: PHP writes the class name, which a minifier changes here.
+        class Panel {}
+
+        expect(pregReplaceArray(/%s/, [Panel], "Hi, %s")).toBe(
+            `Hi, ${String(Panel)}`,
+        );
+    });
+
+    it("throws for a function in the list", () => {
+        // docs/php-parity/Helpers/preg_replace_array-class-name.json, "preg-replace-array-closure"
+        expect(() => pregReplaceArray(/%s/, [() => "x"], "%s")).toThrow(
+            new Error(
+                "Object of class Closure could not be converted to string",
+            ),
+        );
+    });
+
     it("replaces every match whatever the pattern's flags or lastIndex", () => {
         // JS-only: a RegExp carries flags and lastIndex that a PHP pattern string does not
         expect(pregReplaceArray(/:\w+/, ["a", "b"], ":x :y")).toBe("a b");

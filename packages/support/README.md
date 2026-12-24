@@ -205,11 +205,11 @@ optional(null, (n) => n * 2);
 
 #### pregReplaceArray
 
-Replace each match of a pattern with the next value of an array, in order. A match past the last value becomes `""`. Values are turned into text as PHP does. A replacement is used as written, so `$&` and `$1` are not expanded. A hole in a sparse array is skipped. After an empty match, PCRE retries a non-empty match at the same place, while JavaScript moves on, so a pattern that can match empty may replace differently.
+Replace each match of a pattern with the next value of an array, in order. A match past the last value becomes `""`. Values are turned into text as PHP does, except that a class becomes its source code, where PHP writes its name, which a minifier changes. A callback or another function in the list throws. A replacement is used as written, so `$&` and `$1` are not expanded. A hole in a sparse array is skipped. After an empty match, PCRE retries a non-empty match at the same place, while JavaScript moves on, so a pattern that can match empty may replace differently.
 
 The pattern's flags are kept, and `g` is added. A sticky `y` pattern stops at the first gap between matches.
 
-<!-- docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-more-replacements", "preg-replace-array-sparse-keys", "preg-replace-array-dollar-sequences" -->
+<!-- docs/php-parity/Helpers/preg_replace_array.json, "preg-replace-array-more-replacements", "preg-replace-array-sparse-keys", "preg-replace-array-dollar-sequences"; docs/php-parity/Helpers/preg_replace_array-class-name.json, "preg-replace-array-class-name", "preg-replace-array-closure" -->
 
 ```js
 import { pregReplaceArray } from "@tolki/support";

@@ -1,0 +1,20 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "preg-replace-array-class-name",
+            "php": "preg_replace_array('/%s/', [Gh196Panel::class], 'Hi, %s')",
+            "value": "Hi, Gh196Panel"
+        },
+        {
+            "label": "preg-replace-array-closure",
+            "php": "preg_replace_array('/%s/', [fn () => 'x'], '%s')",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        }
+    ]
+}
