@@ -3801,6 +3801,80 @@ describe("Str tests", () => {
             // Pattern /abc/ - empty providedFlags (false branch)
             expect(Str.replaceMatches("/abc/", "XYZ", "abc")).toBe("XYZ");
         });
+
+        it("replaces in each value of an object and keeps its keys", () => {
+            // docs/php-parity/Str/replaceMatches-subjects.json, "keyed-subject"
+            expect(Str.replaceMatches("/1/", "2", { b: "1" })).toEqual({
+                b: "2",
+            });
+        });
+
+        it("replaces in each item of a list", () => {
+            // docs/php-parity/Str/replaceMatches-subjects.json, "list-subject"
+            expect(Str.replaceMatches("/a/", "b", ["a", "ca"])).toEqual([
+                "b",
+                "cb",
+            ]);
+        });
+
+        it("replaces in each value of a Map and gives a Map", () => {
+            // JS-only: a Map stands for a PHP array and keeps the order of its keys.
+            expect(
+                Str.replaceMatches(
+                    "/a/",
+                    "b",
+                    new Map([
+                        [2, "a"],
+                        [1, "ca"],
+                    ]),
+                ),
+            ).toEqual(
+                new Map([
+                    [2, "b"],
+                    [1, "cb"],
+                ]),
+            );
+        });
+
+        it("hands a callback the matches in each value of an object", () => {
+            // docs/php-parity/Str/replaceMatches-subjects.json, "keyed-subject-with-a-callback"
+            expect(
+                Str.replaceMatches("/a/", (match) => match[0]!.toUpperCase(), {
+                    x: "aa",
+                    y: "b",
+                }),
+            ).toEqual({ x: "AA", y: "b" });
+        });
+
+        it("counts the limit anew for each value of an object", () => {
+            // docs/php-parity/Str/replaceMatches-subjects.json, "keyed-subject-with-a-limit"
+            expect(
+                Str.replaceMatches("/a/", "b", { x: "aa", y: "aaa" }, 1),
+            ).toEqual({ x: "ba", y: "baa" });
+        });
+
+        it("reads a value that is not a string as PHP casts it", () => {
+            // docs/php-parity/Str/replaceMatches-subjects.json, "keyed-subject-with-other-types"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/1/",
+                    "2",
+                    { a: 1, b: null, c: 1.5 },
+                ]),
+            ).toEqual({ a: "2", b: "", c: "2.5" });
+        });
+
+        it("replaces in what a collection holds, and in the items of an iterable", () => {
+            // JS-only: Laravel changes a collection's JSON and throws for an iterator, as the rows
+            //   "collection-subject" and "iterator-subject" of docs/php-parity/Str/replaceMatches-subjects.json
+            //   show; this port reads both as replace() does.
+            expect(
+                Str.replaceMatches("/a/", "b", new FakeCollection({ x: "a" })),
+            ).toEqual({ x: "b" });
+            expect(Str.replaceMatches("/a/", "b", new Set(["a", "c"]))).toEqual(
+                ["b", "c"],
+            );
+        });
     });
 
     describe("stripTags", () => {

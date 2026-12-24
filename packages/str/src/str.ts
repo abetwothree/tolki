@@ -1965,9 +1965,9 @@ export function replaceEnd(
  *
  * @param pattern - The regex pattern or patterns to search for
  * @param replace - The replacement string, array of strings, or closure
- * @param subject - The string or array of strings to perform replacements on
- * @param limit - The maximum number of replacements per pattern (-1 for no limit)
- * @returns The resulting string, array of strings, or null on error
+ * @param subject - The string, or the strings in a list, object, Map, collection or iterable
+ * @param limit - The maximum number of replacements per pattern in each string (-1 for no limit)
+ * @returns The resulting string, the strings in the subject's shape as replace() gives them, or null on error
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replacematches
  */
@@ -1983,19 +1983,19 @@ export function replaceMatches(
     subject: string[],
     limit?: number,
 ): string[] | null;
-export function replaceMatches(
+export function replaceMatches<TSubject extends StringSubject<TSubject>>(
     pattern: string | string[] | RegExp | RegExp[],
     replace: string | string[] | ((match: string[]) => string),
-    subject: string | string[],
+    subject: TSubject,
     limit?: number,
-): string | string[] | null;
+): StringSubjectResult<TSubject> | null;
 /* @__NO_SIDE_EFFECTS__ */
 export function replaceMatches(
     pattern: string | string[] | RegExp | RegExp[],
     replace: string | string[] | ((match: string[]) => string),
-    subject: string | string[],
+    subject: unknown,
     limit = -1,
-): string | string[] | null {
+): unknown {
     // Laravel parity notes:
     // - Accept single or array of patterns; each pattern is applied sequentially.
     // - Patterns may be PCRE style strings with delimiters (e.g. /foo/i) or plain strings.
@@ -2098,11 +2098,7 @@ export function replaceMatches(
         return result;
     };
 
-    if (isArray(subject)) {
-        return subject.map(applyToString);
-    }
-
-    return applyToString(subject);
+    return mapSubject(subject, applyToString);
 }
 
 /**

@@ -677,6 +677,58 @@ describe("str type tests", () => {
                 );
             });
         });
+
+        describe("subject shapes", () => {
+            it("returns the subject's shape, as replace() does, or null", () => {
+                const labels: Labels = { title: "Foo" };
+                const collection = new FakeCollection(["a"]);
+
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", new Map([["x", "Foo"]])),
+                ).toEqualTypeOf<Map<string, string> | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", { x: "Foo", y: "Boo" }),
+                ).toEqualTypeOf<{ x: string; y: string } | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", labels),
+                ).toEqualTypeOf<{ title: string } | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", ["a"] as readonly string[]),
+                ).toEqualTypeOf<string[] | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", new Set(["a"])),
+                ).toEqualTypeOf<string[] | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", collection),
+                ).toEqualTypeOf<string[] | { [x: string]: string } | null>();
+            });
+
+            it("returns string | null for a subject of a generic string type", () => {
+                const mask = <T extends string>(subject: T): string | null => {
+                    return Str.replaceMatches("/o/", "0", subject);
+                };
+                const maskEach = <T extends string[]>(
+                    subject: T,
+                ): string[] | null => {
+                    return Str.replaceMatches("/o/", "0", subject);
+                };
+
+                expectTypeOf(mask("foo")).toEqualTypeOf<string | null>();
+                expectTypeOf(maskEach(["foo"])).toEqualTypeOf<
+                    string[] | null
+                >();
+            });
+
+            it("rejects a subject that holds anything but strings", () => {
+                // @ts-expect-error - a number is no subject
+                Str.replaceMatches("/o/", "0", 5);
+                // @ts-expect-error - a list of numbers is no subject
+                Str.replaceMatches("/o/", "0", [1, 2]);
+                const mixed: Mixed = { x: "Foo", y: 1 };
+                // @ts-expect-error - an object with a number value is no subject
+                Str.replaceMatches("/o/", "0", mixed);
+            });
+        });
     });
 
     describe("substrReplace", () => {

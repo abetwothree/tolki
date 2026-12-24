@@ -1339,7 +1339,7 @@ const result = replaceMatches(
 // result is "My numbers are number 123 and number 456."
 ```
 
-#The closure gets the whole match, then the text of each group. A group that took no part in the match is `""`, and such groups at the end are left out. <!-- docs/php-parity/Str/replaceMatches.json, "callback-group-missing-in-the-middle", "callback-group-missing-at-the-end" -->
+The closure gets the whole match, then the text of each group. A group that took no part in the match is `""`, and such groups at the end are left out. <!-- docs/php-parity/Str/replaceMatches.json, "callback-group-missing-in-the-middle", "callback-group-missing-at-the-end" -->
 
 ```javascript
 import { replaceMatches } from "@tolki/str";
@@ -1382,12 +1382,22 @@ replaceMatches([/a/g, /b/g, /c/g], "X", "abc");
 // => "XXX"
 ```
 
+The subject can also be a list, an object or a `Map` of strings, and the result keeps its shape and keys. <!-- docs/php-parity/Str/replaceMatches-subjects.json, "list-subject", "keyed-subject" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/o/g, "0", { first: "Foo", last: "Boo" });
+// => { first: "F00", last: "B00" }
+```
+
 These results differ from Laravel's:
 
 - A closure finds a named group, such as `(?<word>a)`, under its number only. Laravel adds it under its name too. <!-- docs/php-parity/Str/replaceMatches.json, "callback-named-group" -->
 - A group inside a repeat, such as `(?:(a)|b)+`, gives no text when the last round of the repeat did not use it. Laravel gives the text it matched in an earlier round. <!-- docs/php-parity/Str/replaceMatches-differences.json, "repeated-group-keeps-its-text" -->
 - One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches-differences.json, "one-pattern-with-a-list" -->
 - A class passed as the replacement is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/closure-replacements.json, "replaceMatches-class-name" -->
+- A collection gives back what its `all()` holds, and any other iterable gives a list, with each text changed. Laravel changes the JSON text of a collection, and throws a `TypeError` for an iterator. <!-- docs/php-parity/Str/replaceMatches-subjects.json, "collection-subject", "iterator-subject" -->
 
 ```javascript
 import { replaceMatches } from "@tolki/str";
