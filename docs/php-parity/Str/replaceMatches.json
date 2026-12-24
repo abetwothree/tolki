@@ -654,6 +654,31 @@
             "php": "Str::replaceMatches([new DateTime('@0')], 'X', 'ab')",
             "threw": "Error",
             "message": "Object of class DateTime could not be converted to string"
+        },
+        {
+            "label": "lazy-empty-matches",
+            "php": "Str::replaceMatches('/a*?/', 'x', 'aaa')",
+            "value": "xxxxxxx"
+        },
+        {
+            "label": "end-before-a-final-line-break",
+            "php": "Str::replaceMatches('/a$/', 'x', \"a\\n\")",
+            "value": "x\n"
+        },
+        {
+            "label": "extended-flag",
+            "php": "Str::replaceMatches('/a b/x', 'X', 'ab a b')",
+            "value": "X a b"
+        },
+        {
+            "label": "other-delimiter",
+            "php": "Str::replaceMatches('#a#', 'x', 'a#a#')",
+            "value": "x#x#"
+        },
+        {
+            "label": "possessive-quantifier",
+            "php": "Str::replaceMatches('/a++/', 'x', 'aa')",
+            "value": "x"
         }
     ]
 }

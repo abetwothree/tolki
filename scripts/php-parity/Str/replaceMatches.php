@@ -160,4 +160,11 @@ probe('scalar-subjects', "Str::replaceMatches('/1/', '2', \$subject) for true, f
 probe('stringable-patterns', "Str::replaceMatches(Str::of('/(a)/'), '<\$1>', 'ab') and Str::replaceMatches([Str::of('/a/'), '/b/'], ['X', 'Y'], 'ab')", fn () => [Str::replaceMatches(Str::of('/(a)/'), '<$1>', 'ab'), Str::replaceMatches([Str::of('/a/'), '/b/'], ['X', 'Y'], 'ab')]);
 probe('pattern-list-with-an-object', "Str::replaceMatches([new DateTime('@0')], 'X', 'ab')", fn () => Str::replaceMatches([$x], 'X', 'ab'));
 
+// A pattern is PCRE's, with its own delimiters, flags and quantifiers.
+$replace('lazy-empty-matches', "'/a*?/', 'x', 'aaa'", '/a*?/', 'x', 'aaa');
+$replace('end-before-a-final-line-break', "'/a\$/', 'x', \"a\\n\"", '/a$/', 'x', "a\n");
+$replace('extended-flag', "'/a b/x', 'X', 'ab a b'", '/a b/x', 'X', 'ab a b');
+$replace('other-delimiter', "'#a#', 'x', 'a#a#'", '#a#', 'x', 'a#a#');
+$replace('possessive-quantifier', "'/a++/', 'x', 'aa'", '/a++/', 'x', 'aa');
+
 emit();
