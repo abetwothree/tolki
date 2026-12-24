@@ -307,7 +307,8 @@ export function optional<TValue, TReturn>(
  * @param replacements - The values, cast as PHP casts them, a class as its source; a match past the last one becomes ""
  * @param subject - The text to search
  * @returns The subject with each match replaced
- * @throws Error `Object of class X could not be converted to string` for a function or an object without a text
+ * @throws Error `Object of class X could not be converted to string` for a function other than a class
+ *   or an object without a text
  *
  * @example
  * pregReplaceArray(/:\w+/, ["8:30", "9:00"], ":start to :end"); -> "8:30 to 9:00"
