@@ -1,0 +1,152 @@
+<?php
+
+/**
+ * Ground truth for whether each Collection method reads a subclass through its all() or its stored items.
+ */
+
+declare(strict_types=1);
+
+require __DIR__ . '/../bootstrap.php';
+
+use Illuminate\Support\Collection;
+
+// Gh201PublicUser hides `secret` from all(), so `all` below shows what it lets out, and `values` what it holds.
+$user = "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])";
+$u = fn () => new Gh201PublicUser(['id' => 1, 'secret' => 'x']);
+
+// The collection itself, read.
+// A bare name that a comment elsewhere quotes as a word would fail the citation guard as a label, so it gets a suffix.
+$receivers = [
+    'toJson' => ['->toJson()', fn () => $u()->toJson()],
+    'toPrettyJson' => ['->toPrettyJson()', fn () => $u()->toPrettyJson()],
+    'jsonSerialize' => ['->jsonSerialize()', fn () => $u()->jsonSerialize()],
+    '__toString' => ['->__toString()', fn () => $u()->__toString()],
+    'toArray' => ['->toArray()', fn () => $u()->toArray()],
+    'dot-subclass' => ['->dot()', fn () => $u()->dot()],
+    'combine' => ["->combine(['v'])", fn () => $u()->combine(['v'])],
+    'collect' => ['->collect()', fn () => $u()->collect()],
+    'toBase' => ['->toBase()', fn () => $u()->toBase()],
+    'count' => ['->count()', fn () => $u()->count()],
+    'flip' => ['->flip()', fn () => $u()->flip()],
+    'implode' => ["->implode(',')", fn () => $u()->implode(',')],
+    'merge-receiver' => ["->merge(['b' => 2])", fn () => $u()->merge(['b' => 2])],
+    'concat-receiver' => ['->concat([2])', fn () => $u()->concat([2])],
+];
+
+foreach ($receivers as $label => [$call, $run]) {
+    probe($label, $user . $call, fn () => gh201Shown($run()));
+}
+
+probe('json_encode', "json_encode({$user})", fn () => json_encode($u()));
+probe('undot', "new Gh201PublicUser(['a.b' => 1, 'secret' => 'x'])->undot()", fn () => gh201Shown(
+    (new Gh201PublicUser(['a.b' => 1, 'secret' => 'x']))->undot(),
+));
+probe('first', "new Gh201PublicUser(['secret' => 'x', 'id' => 1])->first()", fn () => (new Gh201PublicUser(
+    ['secret' => 'x', 'id' => 1],
+))->first());
+probe('last-subclass', "{$user}->last()", fn () => $u()->last());
+probe('make', "Collection::make({$user})", fn () => gh201Shown(Collection::make($u())));
+probe('unwrap', "Collection::unwrap({$user})", fn () => gh201Shown(Collection::unwrap($u())));
+
+$callbacks = [
+    'each' => ['->each(fn () => null)', fn () => null, fn ($f) => $u()->each($f)],
+    'map-subclass' => ['->map(fn ($v) => $v)', fn ($v) => $v, fn ($f) => $u()->map($f)],
+    'transform' => ['->transform(fn ($v) => $v)', fn ($v) => $v, fn ($f) => $u()->transform($f)],
+];
+
+foreach ($callbacks as $label => [$call, $answer, $run]) {
+    probe($label, "{$user}{$call}, its result and the arguments of each call", fn () => gh201WithCalls($answer, $run));
+}
+
+// The collection handed to a method of another one.
+$operands = [
+    'merge' => ["new Collection(['a' => 0])->merge", fn ($user) => (new Collection(['a' => 0]))->merge($user)],
+    'mergeRecursive' => [
+        "new Collection(['a' => 0])->mergeRecursive",
+        fn ($user) => (new Collection(['a' => 0]))->mergeRecursive($user),
+    ],
+    'union' => ["new Collection(['a' => 0])->union", fn ($user) => (new Collection(['a' => 0]))->union($user)],
+    'replace-subclass' => [
+        "new Collection(['a' => 0])->replace",
+        fn ($user) => (new Collection(['a' => 0]))->replace($user),
+    ],
+    'replaceRecursive' => [
+        "new Collection(['a' => 0])->replaceRecursive",
+        fn ($user) => (new Collection(['a' => 0]))->replaceRecursive($user),
+    ],
+    'concat' => ['new Collection([0])->concat', fn ($user) => (new Collection([0]))->concat($user)],
+    'zip' => ['new Collection([1, 2])->zip', fn ($user) => (new Collection([1, 2]))->zip($user)],
+    'crossJoin' => ['new Collection([1])->crossJoin', fn ($user) => (new Collection([1]))->crossJoin($user)],
+    'diff' => ["new Collection([1, 'x'])->diff", fn ($user) => (new Collection([1, 'x']))->diff($user)],
+    'diffAssoc' => [
+        "new Collection(['id' => 1, 'secret' => 'x'])->diffAssoc",
+        fn ($user) => (new Collection(['id' => 1, 'secret' => 'x']))->diffAssoc($user),
+    ],
+    'diffKeys' => [
+        "new Collection(['id' => 1, 'secret' => 'x'])->diffKeys",
+        fn ($user) => (new Collection(['id' => 1, 'secret' => 'x']))->diffKeys($user),
+    ],
+    'intersect' => ["new Collection([1, 'x'])->intersect", fn ($user) => (new Collection([1, 'x']))->intersect($user)],
+    'intersectAssoc' => [
+        "new Collection(['id' => 1, 'secret' => 'x'])->intersectAssoc",
+        fn ($user) => (new Collection(['id' => 1, 'secret' => 'x']))->intersectAssoc($user),
+    ],
+    'intersectByKeys' => [
+        "new Collection(['id' => 1, 'secret' => 'x'])->intersectByKeys",
+        fn ($user) => (new Collection(['id' => 1, 'secret' => 'x']))->intersectByKeys($user),
+    ],
+    'combine-operand' => ["new Collection(['k'])->combine", fn ($user) => (new Collection(['k']))->combine($user)],
+];
+
+foreach ($operands as $label => [$call, $run]) {
+    probe($label, "{$call}({$user})", fn () => gh201Shown($run($u())));
+}
+
+probe('splice', "new Collection([1, 2])->splice(0, 1, {$user}), its result and what is left", fn () => gh201Mutated(
+    new Collection([1, 2]),
+    fn ($c) => $c->splice(0, 1, $u()),
+));
+
+// The collection as an item of another one.
+$items = [
+    'toJson-item' => ["new Collection([{$user}])->toJson()", fn () => (new Collection([$u()]))->toJson()],
+    'toJson-nested' => [
+        "new Collection([['user' => {$user}]])->toJson()",
+        fn () => (new Collection([['user' => $u()]]))->toJson(),
+    ],
+    'toArray-item' => ["new Collection([{$user}])->toArray()", fn () => (new Collection([$u()]))->toArray()],
+    'flatten-item' => ["new Collection([{$user}])->flatten()", fn () => (new Collection([$u()]))->flatten()],
+    'collapse-item' => ["new Collection([{$user}])->collapse()", fn () => (new Collection([$u()]))->collapse()],
+    'collapseWithKeys-item' => [
+        "new Collection([{$user}])->collapseWithKeys()",
+        fn () => (new Collection([$u()]))->collapseWithKeys(),
+    ],
+];
+
+foreach ($items as $label => [$call, $run]) {
+    probe($label, $call, fn () => gh201Shown($run()));
+}
+
+// Gh201FirstTwo shows two items of three, and the callback gets the item's key last.
+foreach (['mapSpread', 'eachSpread'] as $method) {
+    probe(
+        $method,
+        "new Collection([new Gh201FirstTwo([1, 2, 3])])->{$method}(fn (...\$args) => null), the arguments of each call",
+        fn () => gh201WithCalls(
+            fn () => null,
+            fn ($f) => (new Collection([new Gh201FirstTwo([1, 2, 3])]))->$method($f),
+        )['calls'],
+    );
+}
+
+// Integer keys out of order, with `secret` hidden among them.
+$unordered = "new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b'])";
+$o = fn () => new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b']);
+
+probe('out-of-order-toJson', "{$unordered}->toJson()", fn () => $o()->toJson());
+probe('out-of-order-dot', "{$unordered}->dot()", fn () => gh201Shown($o()->dot()));
+probe('out-of-order-merge', "new Collection(['a' => 0])->merge({$unordered})", fn () => gh201Shown(
+    (new Collection(['a' => 0]))->merge($o()),
+));
+
+emit();

@@ -1254,3 +1254,136 @@ function gh209Arguments(array $arguments): array
 {
     return array_map(fn (mixed $argument) => ['value' => $argument, 'type' => gettype($argument)], $arguments);
 }
+
+// GH-201
+
+/** A Collection whose all() leaves out the key `secret`. */
+class Gh201PublicUser extends Collection
+{
+    /** Drop the secret from a copy of the items. */
+    public function all()
+    {
+        return array_diff_key($this->items, ['secret' => true]);
+    }
+}
+
+/** A Collection whose all() gives only its first two items. */
+class Gh201FirstTwo extends Collection
+{
+    /** Cut a copy of the items to the first two, each under its key. */
+    public function all()
+    {
+        return array_slice($this->items, 0, 2, true);
+    }
+}
+
+/** A JsonSerializable that leaves its public token out of its JSON. */
+class Gh201User implements JsonSerializable
+{
+    public string $token = 't';
+
+    /** Hold the user's id. */
+    public function __construct(public int $id) {}
+
+    /** Give the fields without the token. */
+    public function jsonSerialize(): mixed
+    {
+        return ['id' => $this->id];
+    }
+}
+
+/** A user whose only way to leave the token out is toArray(). */
+class Gh201ArrayableUser implements Arrayable
+{
+    public string $token = 't';
+
+    /** Hold the user's id. */
+    public function __construct(public int $id) {}
+
+    /** Give the fields without the token. */
+    public function toArray(): array
+    {
+        return ['id' => $this->id];
+    }
+}
+
+/** A user whose only way to leave the token out is toJson(). */
+class Gh201JsonableUser implements Jsonable
+{
+    public string $token = 't';
+
+    /** Hold the user's id. */
+    public function __construct(public int $id) {}
+
+    /** Give the fields without the token, as JSON. */
+    public function toJson($options = 0)
+    {
+        return json_encode(['id' => $this->id], $options);
+    }
+}
+
+/** The views of an array or a collection, or of each part when every item is a collection; else the value itself. */
+function gh201Shown(mixed $value): mixed
+{
+    if (is_array($value)) {
+        return d8Views(new Collection($value));
+    }
+
+    if (! $value instanceof Collection) {
+        return $value;
+    }
+
+    $holdsCollections = $value->isNotEmpty() && $value->every(fn (mixed $item) => $item instanceof Collection);
+
+    return $holdsCollections ? gh209Parts($value) : d8Views($value);
+}
+
+/** What $call answers when it is handed a callback that answers through $answer, and the arguments of each call. */
+function gh201WithCalls(Closure $answer, Closure $call): array
+{
+    $calls = [];
+
+    // The arguments are shown at once, since chunkWhile() adds to its chunk after the call.
+    $result = $call(function (mixed ...$arguments) use ($answer, &$calls): mixed {
+        $calls[] = array_map(
+            fn (mixed $argument) => $argument instanceof Collection ? gh201Shown($argument) : $argument,
+            $arguments,
+        );
+
+        return $answer(...$arguments);
+    });
+
+    return ['result' => gh201Shown($result), 'calls' => $calls];
+}
+
+/** What $call answers when it is handed <=>, and the distinct values it compared, sorted, since PHP picks the pairs. */
+function gh201WithCompared(Closure $call): array
+{
+    $compared = [];
+    $result = $call(function (mixed $a, mixed $b) use (&$compared): int {
+        array_push($compared, $a, $b);
+
+        return $a <=> $b;
+    });
+    sort($compared);
+
+    return ['result' => gh201Shown($result), 'compared' => array_values(array_unique($compared))];
+}
+
+/** What $mutate answers on a collection or an array of $items, and what is left in it after. */
+function gh201Mutated(array|Collection $items, Closure $mutate): array
+{
+    $returned = $mutate($items);
+
+    return ['returned' => gh201Shown($returned), 'after' => gh201Shown($items)];
+}
+
+/** Name the class of each object in $value, since emit() would write the object through its own jsonSerialize(). */
+function gh201Objects(mixed $value): mixed
+{
+    return match (true) {
+        is_object($value) => 'object(' . $value::class . ')',
+        is_array($value) => array_map(gh201Objects(...), $value),
+        default => $value,
+    };
+}

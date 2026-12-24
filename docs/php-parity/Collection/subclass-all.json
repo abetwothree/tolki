@@ -1,0 +1,785 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "toJson",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->toJson()",
+            "value": "{\"id\":1}"
+        },
+        {
+            "label": "toPrettyJson",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->toPrettyJson()",
+            "value": "{\n    \"id\": 1\n}"
+        },
+        {
+            "label": "jsonSerialize",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->jsonSerialize()",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "__toString",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->__toString()",
+            "value": "{\"id\":1}"
+        },
+        {
+            "label": "toArray",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->toArray()",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "dot-subclass",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->dot()",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "combine",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->combine(['v'])",
+            "value": {
+                "all": {
+                    "1": "v"
+                },
+                "values": [
+                    "v"
+                ],
+                "keys": [
+                    1
+                ]
+            }
+        },
+        {
+            "label": "collect",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->collect()",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "toBase",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->toBase()",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "count",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->count()",
+            "value": 2
+        },
+        {
+            "label": "flip",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->flip()",
+            "value": {
+                "all": {
+                    "1": "id",
+                    "x": "secret"
+                },
+                "values": [
+                    "id",
+                    "secret"
+                ],
+                "keys": [
+                    1,
+                    "x"
+                ]
+            }
+        },
+        {
+            "label": "implode",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->implode(',')",
+            "value": "1,x"
+        },
+        {
+            "label": "merge-receiver",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->merge(['b' => 2])",
+            "value": {
+                "all": {
+                    "id": 1,
+                    "b": 2
+                },
+                "values": [
+                    1,
+                    "x",
+                    2
+                ],
+                "keys": [
+                    "id",
+                    "secret",
+                    "b"
+                ]
+            }
+        },
+        {
+            "label": "concat-receiver",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->concat([2])",
+            "value": {
+                "all": {
+                    "id": 1,
+                    "0": 2
+                },
+                "values": [
+                    1,
+                    2
+                ],
+                "keys": [
+                    "id",
+                    0
+                ]
+            }
+        },
+        {
+            "label": "json_encode",
+            "php": "json_encode(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": "{\"id\":1}"
+        },
+        {
+            "label": "undot",
+            "php": "new Gh201PublicUser(['a.b' => 1, 'secret' => 'x'])->undot()",
+            "value": {
+                "all": {
+                    "a": {
+                        "b": 1
+                    }
+                },
+                "values": [
+                    {
+                        "b": 1
+                    }
+                ],
+                "keys": [
+                    "a"
+                ]
+            }
+        },
+        {
+            "label": "first",
+            "php": "new Gh201PublicUser(['secret' => 'x', 'id' => 1])->first()",
+            "value": "x"
+        },
+        {
+            "label": "last-subclass",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->last()",
+            "value": "x"
+        },
+        {
+            "label": "make",
+            "php": "Collection::make(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "unwrap",
+            "php": "Collection::unwrap(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "each",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->each(fn () => null), its result and the arguments of each call",
+            "value": {
+                "result": {
+                    "all": {
+                        "id": 1
+                    },
+                    "values": [
+                        1,
+                        "x"
+                    ],
+                    "keys": [
+                        "id",
+                        "secret"
+                    ]
+                },
+                "calls": [
+                    [
+                        1,
+                        "id"
+                    ],
+                    [
+                        "x",
+                        "secret"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "map-subclass",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->map(fn ($v) => $v), its result and the arguments of each call",
+            "value": {
+                "result": {
+                    "all": {
+                        "id": 1
+                    },
+                    "values": [
+                        1,
+                        "x"
+                    ],
+                    "keys": [
+                        "id",
+                        "secret"
+                    ]
+                },
+                "calls": [
+                    [
+                        1,
+                        "id"
+                    ],
+                    [
+                        "x",
+                        "secret"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "transform",
+            "php": "new Gh201PublicUser(['id' => 1, 'secret' => 'x'])->transform(fn ($v) => $v), its result and the arguments of each call",
+            "value": {
+                "result": {
+                    "all": {
+                        "id": 1
+                    },
+                    "values": [
+                        1
+                    ],
+                    "keys": [
+                        "id"
+                    ]
+                },
+                "calls": [
+                    [
+                        1,
+                        "id"
+                    ],
+                    [
+                        "x",
+                        "secret"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "merge",
+            "php": "new Collection(['a' => 0])->merge(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "a": 0,
+                    "id": 1
+                },
+                "values": [
+                    0,
+                    1
+                ],
+                "keys": [
+                    "a",
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "mergeRecursive",
+            "php": "new Collection(['a' => 0])->mergeRecursive(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "a": 0,
+                    "id": 1
+                },
+                "values": [
+                    0,
+                    1
+                ],
+                "keys": [
+                    "a",
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "union",
+            "php": "new Collection(['a' => 0])->union(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "a": 0,
+                    "id": 1
+                },
+                "values": [
+                    0,
+                    1
+                ],
+                "keys": [
+                    "a",
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "replace-subclass",
+            "php": "new Collection(['a' => 0])->replace(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "a": 0,
+                    "id": 1
+                },
+                "values": [
+                    0,
+                    1
+                ],
+                "keys": [
+                    "a",
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "replaceRecursive",
+            "php": "new Collection(['a' => 0])->replaceRecursive(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "a": 0,
+                    "id": 1
+                },
+                "values": [
+                    0,
+                    1
+                ],
+                "keys": [
+                    "a",
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "concat",
+            "php": "new Collection([0])->concat(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": [
+                    0,
+                    1,
+                    "x"
+                ],
+                "values": [
+                    0,
+                    1,
+                    "x"
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "zip",
+            "php": "new Collection([1, 2])->zip(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "keys": [
+                    0,
+                    1
+                ],
+                "parts": [
+                    {
+                        "all": [
+                            1,
+                            1
+                        ],
+                        "values": [
+                            1,
+                            1
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    },
+                    {
+                        "all": [
+                            2,
+                            null
+                        ],
+                        "values": [
+                            2,
+                            null
+                        ],
+                        "keys": [
+                            0,
+                            1
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "label": "crossJoin",
+            "php": "new Collection([1])->crossJoin(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": [
+                    [
+                        1,
+                        1
+                    ]
+                ],
+                "values": [
+                    [
+                        1,
+                        1
+                    ]
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff",
+            "php": "new Collection([1, 'x'])->diff(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "1": "x"
+                },
+                "values": [
+                    "x"
+                ],
+                "keys": [
+                    1
+                ]
+            }
+        },
+        {
+            "label": "diffAssoc",
+            "php": "new Collection(['id' => 1, 'secret' => 'x'])->diffAssoc(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "secret": "x"
+                },
+                "values": [
+                    "x"
+                ],
+                "keys": [
+                    "secret"
+                ]
+            }
+        },
+        {
+            "label": "diffKeys",
+            "php": "new Collection(['id' => 1, 'secret' => 'x'])->diffKeys(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "secret": "x"
+                },
+                "values": [
+                    "x"
+                ],
+                "keys": [
+                    "secret"
+                ]
+            }
+        },
+        {
+            "label": "intersect",
+            "php": "new Collection([1, 'x'])->intersect(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": [
+                    1
+                ],
+                "values": [
+                    1
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "intersectAssoc",
+            "php": "new Collection(['id' => 1, 'secret' => 'x'])->intersectAssoc(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "intersectByKeys",
+            "php": "new Collection(['id' => 1, 'secret' => 'x'])->intersectByKeys(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "combine-operand",
+            "php": "new Collection(['k'])->combine(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "k": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "k"
+                ]
+            }
+        },
+        {
+            "label": "splice",
+            "php": "new Collection([1, 2])->splice(0, 1, new Gh201PublicUser(['id' => 1, 'secret' => 'x'])), its result and what is left",
+            "value": {
+                "returned": {
+                    "all": [
+                        1
+                    ],
+                    "values": [
+                        1
+                    ],
+                    "keys": [
+                        0
+                    ]
+                },
+                "after": {
+                    "all": [
+                        1,
+                        2
+                    ],
+                    "values": [
+                        1,
+                        2
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "label": "toJson-item",
+            "php": "new Collection([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])->toJson()",
+            "value": "[{\"id\":1}]"
+        },
+        {
+            "label": "toJson-nested",
+            "php": "new Collection([['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])]])->toJson()",
+            "value": "[{\"user\":{\"id\":1}}]"
+        },
+        {
+            "label": "toArray-item",
+            "php": "new Collection([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])->toArray()",
+            "value": {
+                "all": [
+                    {
+                        "id": 1
+                    }
+                ],
+                "values": [
+                    {
+                        "id": 1
+                    }
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "flatten-item",
+            "php": "new Collection([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])->flatten()",
+            "value": {
+                "all": [
+                    1
+                ],
+                "values": [
+                    1
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "collapse-item",
+            "php": "new Collection([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])->collapse()",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "collapseWithKeys-item",
+            "php": "new Collection([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])->collapseWithKeys()",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "mapSpread",
+            "php": "new Collection([new Gh201FirstTwo([1, 2, 3])])->mapSpread(fn (...$args) => null), the arguments of each call",
+            "value": [
+                [
+                    1,
+                    2,
+                    3,
+                    0
+                ]
+            ]
+        },
+        {
+            "label": "eachSpread",
+            "php": "new Collection([new Gh201FirstTwo([1, 2, 3])])->eachSpread(fn (...$args) => null), the arguments of each call",
+            "value": [
+                [
+                    1,
+                    2,
+                    3,
+                    0
+                ]
+            ]
+        },
+        {
+            "label": "out-of-order-toJson",
+            "php": "new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b'])->toJson()",
+            "value": "{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}"
+        },
+        {
+            "label": "out-of-order-dot",
+            "php": "new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b'])->dot()",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "out-of-order-merge",
+            "php": "new Collection(['a' => 0])->merge(new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b']))",
+            "value": {
+                "all": {
+                    "a": 0,
+                    "0": "c",
+                    "1": "a",
+                    "2": "b"
+                },
+                "values": [
+                    0,
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    "a",
+                    0,
+                    1,
+                    2
+                ]
+            }
+        }
+    ]
+}
