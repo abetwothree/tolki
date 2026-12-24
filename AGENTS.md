@@ -27,7 +27,7 @@ The `@tolki` monorepo is a collection of packages that provide a JavaScript/Type
   - Details: [docs/features/treeshake-check.md](docs/features/treeshake-check.md)
 - Run `pnpm run package:check` after `pnpm run build` to type-check, attw-check and load the packed packages as consumers do
   - Details: [docs/features/package-check.md](docs/features/package-check.md)
-- Run `pnpm run published:check` after `pnpm run build` when you remove or rename an export of `@tolki/path`, `@tolki/utils` or `@tolki/types`
+- Run `pnpm run published:check` after `pnpm run build` when you remove or rename an export of any published package
   - When it fails, keep the export and mark it `@deprecated` with one line that names its replacement, or ask the owner to accept the break
   - Only the owner adds an entry to `scripts/published-breaks.json`
   - Details: [docs/features/published-check.md](docs/features/published-check.md)

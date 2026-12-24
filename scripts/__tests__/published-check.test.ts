@@ -129,6 +129,14 @@ describe("unreadImports", () => {
         ]);
     });
 
+    it("names a namespace that is re-exported under a name", () => {
+        const source = 'export * as ns from "@tolki/path";';
+
+        expect(unreadImports(importsOf("x", source))).toEqual([
+            "x imports @tolki/path (.)",
+        ]);
+    });
+
     it("names nothing that needs only the entry", () => {
         const source = 'export * from "@tolki/path";\nimport "@tolki/path";';
 

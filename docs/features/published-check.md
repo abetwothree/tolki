@@ -15,14 +15,15 @@ Two checks compare the sides:
 
 ## Reading a failure
 
-| Line                 | Meaning                                                                                                                                            |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BREAK`              | The next release drops a name, or a whole entry, that the listed published versions import.                                                        |
-| `STALE`              | An accepted break that no published import needs any more. Remove it from the list.                                                                |
-| `DECLARATION`        | A TypeScript error from compiling the published declarations against the next build.                                                               |
-| `published:check: …` | The check could not run: npm cannot be reached after three tries, nothing was found to check, an accepted break has no reason, or a similar error. |
+| Line                                 | Meaning                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BREAK`                              | The next release drops a name, or a whole entry, that the listed published versions import.                                                                                                |
+| `STALE`                              | An accepted break that no published import needs any more. Remove it from the list.                                                                                                        |
+| `DECLARATION`                        | A TypeScript error from compiling the published declarations against the next build.                                                                                                       |
+| `published:check: <n> relevant of …` | The summary of a completed run, passing or failing: versions, imports, accepted and unaccepted breaks, stale entries and declaration errors.                                               |
+| `published:check: <error>`           | Any other text after the prefix is the error that stopped the run: npm cannot be reached after three tries, nothing was found to check, an accepted break has no reason, or a similar one. |
 
-The last line counts the versions, imports, breaks, stale entries and declaration errors. Exit code 0 means that nothing breaks, 1 a break or a failed run, and 2 a usage error.
+Exit code 0 means that nothing fails. Exit code 1 means a `BREAK`, `STALE` or `DECLARATION` line, or a run that stopped with an error. Exit code 2 is a usage error.
 
 To fix a `BREAK`, keep the export and mark it `@deprecated`, with one line that names its replacement.
 
@@ -45,8 +46,9 @@ Only the owner accepts a break, by adding an entry to [`scripts/published-breaks
 
 - A function that keeps its name and changes its behaviour.
 - A method removed from a class.
-- The names taken by a dynamic `import()`, or by `const { a } = ns` on a namespace import. Each is printed as `UNVERIFIABLE`, and only the entry is checked.
-- The names that pass through a bare `export * from "@tolki/x"`. Only the entry is checked.
+- The names taken by a dynamic `import()`, by `const { a } = ns` on a namespace import, or through `export * as ns from "@tolki/x"`. Each is printed as `UNVERIFIABLE`, and only the entry is checked.
+- The names that pass through a bare `export * from "@tolki/x"`. Only the entry is checked, and nothing is printed.
+- A dynamic `import()` whose module name is not a plain string, such as a variable. It is not seen at all.
 
 ## Running
 

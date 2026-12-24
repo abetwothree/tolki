@@ -238,7 +238,10 @@ export function importsOf(importer: string, source: string): PublishedImport[] {
                           (element) =>
                               (element.propertyName ?? element.name).text,
                       )
-                    : [],
+                    : // `* as ns` passes every name on; a bare `*` names none, so only its entry is needed.
+                      clause
+                      ? [null]
+                      : [],
             );
         } else if (
             ts.isImportTypeNode(node) &&
