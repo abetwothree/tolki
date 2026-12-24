@@ -98,7 +98,7 @@ c.all().a;
   ```
 
   `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When one of those integer keys comes after a larger one, or after a negative or string key, their result is not an ordinary object:
-  - `structuredClone()` and `postMessage()` throw on it. They also throw when an item of the collection gives such keys: another collection, or an object whose own `toJson()`, `jsonSerialize()` or `toArray()` gives them.
+  - `structuredClone()` and `postMessage()` throw on it. They also throw when an item of the collection gives such keys: another collection, or an object whose own `toJson()`, `toJSON()`, `jsonSerialize()` or `toArray()` gives them.
   - Pass them `JSON.parse(collection.toJson())` instead. This copy holds plain objects, so it lists those keys from low to high: `3`, then `7` here. To keep the order, send the text from `collection.toJson()` and read it with `Collection.fromJson()` on the other side. That keeps the order of the top-level keys.
   - As in any JSON, a `Date` becomes text, a `Map` becomes `{}`, and an `undefined` field is left out. A `BigInt` makes `toJson()` throw.
   - `toArray()` keeps those values, but it also keeps a field that an item's `jsonSerialize()` leaves out, such as a password. It leaves a collection inside a plain array or object as it is, and `structuredClone()` then copies that collection's internal fields, with no error. `structuredClone()` still throws on the result when an item's own `toArray()` returns the `jsonSerialize()` of a collection with such keys.
