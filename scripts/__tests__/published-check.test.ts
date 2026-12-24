@@ -160,9 +160,10 @@ describe("importsOf", () => {
     it.each(["use({ ns });", "export { ns };", "export { ns as other };"])(
         "needs the whole entry when a namespace leaves through %s",
         (use) => {
-            const source = `import * as ns from "@tolki/path";\n${use}`;
+            const source = `import * as ns from "@tolki/path";\nns.a();\n${use}`;
 
             expect(importsOf("x", source).map(({ name }) => name)).toEqual([
+                "a",
                 null,
             ]);
         },
