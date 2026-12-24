@@ -5754,7 +5754,7 @@ export class Collection<
             throw accessOffset(phpDebugType(key));
         }
 
-        const ownKey = this.ownKey(key);
+        const ownKey = this.existingKey(key);
 
         if (isUndefined(ownKey)) {
             return undefined;
@@ -8313,7 +8313,12 @@ export class Collection<
             throw arrayKeyExistsError();
         }
 
-        return this.ownKey(key ?? "");
+        const phpKey = phpArrayKey(key);
+
+        // Vue tracks `in`, but not Object.hasOwn(), so a view would miss a later write to the key it asked for.
+        return phpKey in this.items && holdsKey(this.items, phpKey)
+            ? phpKey
+            : undefined;
     }
 
     /**
@@ -8325,12 +8330,7 @@ export class Collection<
     protected ownKey(key: unknown): string | number | undefined {
         const phpKey = phpArrayKey(key);
 
-        // A list's entries are its indexes alone; its `length` and its methods are no items.
-        if (isArray(this.items) && !isNumber(phpKey)) {
-            return undefined;
-        }
-
-        return Object.hasOwn(this.items, phpKey) ? phpKey : undefined;
+        return holdsKey(this.items, phpKey) ? phpKey : undefined;
     }
 
     /**
@@ -8862,6 +8862,20 @@ function valuesInOrder(
     }
 
     return ordered;
+}
+
+/**
+ * Whether a backing holds an entry of its own under a key, as `phpArrayKey()` casts it.
+ *
+ * @param items - The backing to look in
+ * @param phpKey - The cast key to look up
+ * @returns True if the backing holds an entry under the key
+ */
+function holdsKey(items: object, phpKey: string | number): boolean {
+    // A list's entries are its indexes alone; its `length` and its methods are no items.
+    return (
+        (isNumber(phpKey) || !isArray(items)) && Object.hasOwn(items, phpKey)
+    );
 }
 
 /**

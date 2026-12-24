@@ -113,6 +113,79 @@ const ordersHeard = (
     return heard;
 };
 
+/**
+ * The answers a view gives: its first, and another when a write touches what it read. Like Vue's, the proxy hears a
+ * read, an `in` and a listing of the keys, but not Object.hasOwn().
+ */
+const viewAnswers = (
+    collection: Numbers,
+    read: (watched: Numbers) => unknown,
+    write: (watched: Numbers) => unknown,
+): unknown[] => {
+    const listing = Symbol("listing");
+    const asked = new Set<PropertyKey>();
+    const touched = new Set<PropertyKey>();
+    const wrap = <TTarget extends object>(target: TTarget): TTarget =>
+        new Proxy(target, {
+            get: (object, key, receiver) => {
+                asked.add(key);
+                const value: unknown = Reflect.get(object, key, receiver);
+
+                return key === "items" ? wrap(value as object) : value;
+            },
+            has: (object, key) => {
+                asked.add(key);
+
+                return Reflect.has(object, key);
+            },
+            ownKeys: (object) => {
+                asked.add(listing);
+
+                return Reflect.ownKeys(object);
+            },
+            set: (object, key, value) => {
+                touched.add(key);
+
+                if (!Object.hasOwn(object, key)) {
+                    touched.add(listing);
+                }
+
+                return Reflect.set(object, key, value);
+            },
+            deleteProperty: (object, key) => {
+                touched.add(key).add(listing);
+
+                return Reflect.deleteProperty(object, key);
+            },
+        });
+    const watched = wrap(collection);
+    const first = read(watched);
+    const tracked = [...asked];
+    touched.clear();
+    write(watched);
+
+    return tracked.some((key) => touched.has(key))
+        ? [first, read(collection)]
+        : [first];
+};
+
+/** Each method that answers for one key, whether or not the collection holds it. */
+const lookups: Array<[string, (collection: Numbers, key: number) => unknown]> =
+    [
+        ["has", (collection, key) => collection.has(key)],
+        ["hasAny", (collection, key) => collection.hasAny(key)],
+        ["get", (collection, key) => collection.get(key)],
+        ["offsetExists", (collection, key) => collection.offsetExists(key)],
+        ["offsetGet", (collection, key) => collection.offsetGet(key)],
+    ];
+
+/** Writes to numbersOutOfOrder() that remove or add the key beside them. */
+const keyWrites: Array<[string, number, (collection: Numbers) => unknown]> = [
+    ["pop()", 5, (collection) => collection.pop()],
+    ["forget()", 5, (collection) => collection.forget(5)],
+    ["put() of a missing key", 9, (collection) => collection.put(9, 3)],
+];
+
 /** Call back while two names on Object.prototype refuse an assignment to an object that lacks them. */
 const withReadOnlyPrototype = <TResult>(callback: () => TResult): TResult => {
     const setWritable = (writable: boolean) => {
@@ -1176,6 +1249,57 @@ describe("offsetSet", () => {
         expect(heard).toContainEqual(after);
         expect([before, after]).toEqual(expect.arrayContaining(heard));
     });
+});
+
+describe("every method that looks up one key", () => {
+    it.each(
+        lookups.flatMap(([name, look]) =>
+            keyWrites.map(
+                ([write, key, run]) => [name, write, look, key, run] as const,
+            ),
+        ),
+    )("lets a view that calls %s() hear %s", (_, _write, look, key, run) => {
+        const plain = numbersOutOfOrder();
+        const before = look(plain, key);
+        run(plain);
+        const answers = viewAnswers(
+            numbersOutOfOrder(),
+            (watched) => look(watched, key),
+            run,
+        );
+
+        // JS-only: PHP has no reactive proxy, whose view stays as it is when the write touches nothing it asked for.
+        expect(answers).toStrictEqual([before, look(plain, key)]);
+        expect(answers[0]).not.toBe(answers[1]);
+    });
+
+    it.each<[string, (collection: Numbers, key: number) => unknown]>([
+        ["forget", (collection, key) => collection.forget(key)],
+        ["offsetUnset", (collection, key) => collection.offsetUnset(key)],
+    ])("does not let %s() depend on the key it removes", (_, remove) => {
+        const answers = viewAnswers(
+            numbersOutOfOrder(),
+            (watched) => remove(watched, 5),
+            (watched) => watched.put(5, 2),
+        );
+
+        // JS-only: a reactive effect that only removes a key would run again, and remove an item put back under it.
+        expect(answers).toHaveLength(1);
+    });
+
+    it.each(["toString", "constructor", "__proto__"])(
+        "misses %s, which a plain object inherits",
+        (name) => {
+            const record = collect<Record<string, number>>({ a: 1 });
+
+            // JS-only: PHP's array inherits no key.
+            expect(record.has(name)).toBe(false);
+            expect(record.hasAny(name)).toBe(false);
+            expect(record.get(name, "none")).toBe("none");
+            expect(record.offsetExists(name)).toBe(false);
+            expect(record.offsetGet(name)).toBeUndefined();
+        },
+    );
 });
 
 describe("every method that writes one item at a time", () => {
