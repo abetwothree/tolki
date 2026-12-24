@@ -956,6 +956,9 @@ export function collect(items?: unknown): unknown {
     return new (Collection as CollectionClass<unknown, PropertyKey>)(items);
 }
 
+/** The key under which every copy of the package marks its collections, which another copy's instanceof misses. */
+const COLLECTION_MARK = /* @__PURE__ */ Symbol.for("@tolki/collection");
+
 /**
  * Laravel-style Collection class for JavaScript/TypeScript.
  * Provides a fluent interface for working with arrays and objects.
@@ -1033,6 +1036,16 @@ export class Collection<
     );
     constructor(items?: unknown) {
         this.items = this.adoptRawItems(items);
+    }
+
+    /**
+     * Mark this as a collection for another copy of the package.
+     *
+     * @returns Always true
+     */
+    // The key is cast to never and the getter protected, so that no type and no list of members shows it.
+    protected get [COLLECTION_MARK as never](): true {
+        return true;
     }
 
     /**
@@ -1249,7 +1262,7 @@ export class Collection<
 
             nested.push(held);
 
-            if (item instanceof Collection) {
+            if (isCollection(item)) {
                 parts.push(renumberedItems(held));
             } else {
                 // dataCollapse() would skip this Map, as it skips any item that is itself one. A record lists integer
@@ -3234,12 +3247,11 @@ export class Collection<
         for (const [key, value] of this.entriesInOrder()) {
             const result = callback(value, key);
             // PHP's foreach walks a collection by its items, never by its own fields; a Map stands for an array.
-            const pairs: Array<[unknown, unknown]> =
-                result instanceof Collection
-                    ? result.entriesInOrder()
-                    : isMap(result)
-                      ? [...result]
-                      : Object.entries(result);
+            const pairs: Array<[unknown, unknown]> = isCollection(result)
+                ? collectionEntries(result)
+                : isMap(result)
+                  ? [...result]
+                  : Object.entries(result);
 
             for (const [newKey, newValue] of pairs) {
                 map.set(newKey as PropertyKey, newValue);
@@ -5920,7 +5932,7 @@ export class Collection<
 
         // Arr::wrap leaves an array as it is and makes null empty; a plain object and a Map stand in for arrays.
         if (
-            value instanceof Collection ||
+            isCollection(value) ||
             isPhpAccessible(value) ||
             isNull(value) ||
             isUndefined(value)
@@ -5953,7 +5965,7 @@ export class Collection<
     ): CollectionItems<TUnwrapValue, TUnwrapKey, TUnwrapShape>;
     static unwrap<TUnwrapValue>(value: TUnwrapValue): Unwrapped<TUnwrapValue>;
     static unwrap(value: unknown): unknown {
-        if (value instanceof Collection) {
+        if (isCollection(value)) {
             return value.all();
         }
 
@@ -7710,7 +7722,7 @@ export class Collection<
             return null;
         }
 
-        if (first instanceof Collection) {
+        if (isCollection(first)) {
             return first.values().all() as PathKey[];
         }
 
@@ -8099,7 +8111,7 @@ export class Collection<
      *
      * @returns The ordered entries, or undefined when the items hold the order themselves
      */
-    // @tolki/path and readInOrder() know a collection by this name, so a rename must change it in both places too.
+    // @tolki/path and isCollection() know a collection by this name, so a rename must change it in both places too.
     protected orderedEntries(): Array<[TKey, TValue]> | undefined {
         // A list holds its own order; a subclass may assign one to the items after an order was stored.
         if (!this.keyOrder || isArray(this.items)) {
@@ -8163,7 +8175,7 @@ export class Collection<
      *
      * @returns The ordered view's entries, or the backing's own entries with their keys cast
      */
-    // readInOrder() knows another copy's Collection by this name, so a rename must change it there too.
+    // isCollection() knows a published copy's collection by this name, so a rename must change it there too.
     protected entriesInOrder(): Array<[TKey, TValue]> {
         return (
             this.orderedEntries() ??
@@ -8551,12 +8563,12 @@ export class Collection<
 
         // A list holds its own order, whether a subclass's all() hands it back or a subclass assigned it to the items.
         if (
-            items instanceof Collection &&
+            isOwnCollection(items) &&
             items.keyOrder &&
             !isArray(adopted) &&
             !isArray(items.items)
         ) {
-            const order = new Set(items.keyOrder);
+            const order = new Set(items.keyOrder as Set<TKey>);
 
             // A key that all() added has no place in the source's order, so a later put() would land before it.
             for (const key of Object.keys(adopted)) {
@@ -8578,7 +8590,8 @@ export class Collection<
     protected getRawItems(items: unknown): DataItems<TValue, TKey> {
         items = readInOrder(items);
 
-        if (items instanceof Collection) {
+        // readInOrder() has read a collection of another copy already.
+        if (isOwnCollection(items)) {
             return this.castToItems(items.all());
         }
 
@@ -8614,11 +8627,11 @@ export class Collection<
      * @returns A collection's or a Map's entries in their insertion order, otherwise the operand's own entries
      */
     protected operandEntries(items: unknown): Array<[PropertyKey, unknown]> {
-        items = readInOrder(items);
-
-        if (items instanceof Collection) {
-            return items.entriesInOrder();
+        if (isCollection(items)) {
+            return collectionEntries(items);
         }
+
+        items = readInOrder(items);
 
         // getRawItems reads a Map into a record, which lists its integer keys ascending; PHP has no symbol key.
         if (isMap(items)) {
@@ -8639,10 +8652,9 @@ export class Collection<
      */
     protected operandValues(items: unknown): unknown[] {
         // PHP reads a collection through all(), which a subclass may override; its entriesInOrder() would not follow.
-        const held =
-            items instanceof Collection
-                ? enumerableItems(items)
-                : readInOrder(items);
+        const held = isCollection(items)
+            ? enumerableItems(items)
+            : readInOrder(items);
 
         return isMap(held)
             ? this.operandEntries(held).map(([, value]) => value)
@@ -9384,6 +9396,61 @@ function topLevelKeys(json: string): string[] {
 }
 
 /**
+ * Determine whether a value is a collection of this copy of the package, whose protected members can be read.
+ *
+ * @param value - The value to test
+ * @returns True for an instance of this copy's Collection or of a subclass, behind a proxy too
+ */
+function isOwnCollection(
+    value: unknown,
+): value is Collection<unknown, PropertyKey> {
+    return value instanceof Collection;
+}
+
+/**
+ * Determine whether a value is a collection, from this copy of the package or from another one the app has loaded.
+ *
+ * @param value - The value to test
+ * @returns True for a collection of any copy, of which only the public methods can be called; a plain object is data
+ */
+function isCollection(
+    value: unknown,
+): value is Collection<unknown, PropertyKey> {
+    if (isOwnCollection(value)) {
+        return true;
+    }
+
+    // Every collection has a toArray() and few other values do, so `in` looks for it first. Versions 1.0.0 to 1.0.5
+    // carry no mark, so two method names tell them: both, as a class of another kind may use one.
+    return (
+        isObject(value) &&
+        "toArray" in value &&
+        isEnumerable(value) &&
+        (value[COLLECTION_MARK] === true ||
+            ("orderedEntries" in value && "entriesInOrder" in value))
+    );
+}
+
+/**
+ * Get the entries that a loop over a collection sees, in the order it holds them.
+ *
+ * @param value - A collection of any copy of the package
+ * @returns The entries, each key cast as PHP casts an array key; what all() gives when another copy made the collection
+ */
+function collectionEntries(
+    value: Collection<unknown, PropertyKey>,
+): Array<[PropertyKey, unknown]> {
+    if (isOwnCollection(value)) {
+        return value["entriesInOrder"]();
+    }
+
+    return keyedEntries(enumerableItems(value) as object).map(([key, item]) => [
+        phpArrayKey(key),
+        item,
+    ]);
+}
+
+/**
  * Read a value whose items come from a method, in the order the method lists them: another copy's collection through
  * all(), an Arrayable through toArray(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(),
  * each as Arr::from() does.
@@ -9402,17 +9469,12 @@ function readInOrder(items: unknown): unknown {
             "jsonSerialize" in items
         ) ||
         isPlainObject(items as unknown) ||
-        items instanceof Collection
+        isOwnCollection(items)
     ) {
         return items;
     }
 
-    // Another copy's Collection fails instanceof. Both names are asked for, as a class of another kind may use one.
-    if (
-        "orderedEntries" in items &&
-        "entriesInOrder" in items &&
-        isEnumerable(items)
-    ) {
+    if (isCollection(items)) {
         return enumerableItems(items);
     }
 
@@ -9653,7 +9715,7 @@ function pullPath(
 ): [unknown, unknown] {
     const [segment, ...rest] = path;
 
-    if (target instanceof Collection) {
+    if (isCollection(target)) {
         if (!target.has(segment)) {
             return [resolveDefault(defaultValue), target];
         }

@@ -1488,6 +1488,17 @@ describe("collection foundation type tests", () => {
         });
     });
 
+    describe("the mark for another copy of the package", () => {
+        it("shows in no type", () => {
+            type Symbols = Extract<keyof Collection<number>, symbol>;
+
+            expectTypeOf<Symbols>().toEqualTypeOf<
+                typeof Symbol.iterator | typeof Symbol.toPrimitive
+            >();
+            expectTypeOf<Symbols>().not.toEqualTypeOf<symbol>();
+        });
+    });
+
     describe("shape", () => {
         it("tells a list from a keyed collection", () => {
             expectTypeOf(collect([1, 2, 3])).toEqualTypeOf<
