@@ -57,7 +57,7 @@ const boundsOutOfOrder = () =>
         ]),
     );
 
-/** Wrap a collection in a proxy that hears each assignment to it or to its items. */
+/** Wrap a collection in a proxy that hears each assignment to it or to its items, and each deletion. */
 const watch = <TTarget extends object>(
     target: TTarget,
     heard: () => void,
@@ -73,6 +73,12 @@ const watch = <TTarget extends object>(
             heard();
 
             return written;
+        },
+        deleteProperty: (object, key) => {
+            const deleted = Reflect.deleteProperty(object, key);
+            heard();
+
+            return deleted;
         },
     });
 
@@ -1242,6 +1248,33 @@ describe("pop", () => {
 
         // JS-only: PHP has no symbol key; replacing the items must not lose what keys() leaves out.
         expect(collection.all()).toStrictEqual({ 2: "c", [marker]: "s" });
+    });
+
+    it("removes one item without rebuilding the others", () => {
+        const collection = outOfOrder();
+        const held = collection.all();
+        collection.pop();
+
+        // JS-only: a rebuild on every call would make a loop that empties a large collection block the page.
+        expect(collection.all()).toBe(held);
+    });
+
+    it("keeps the place of an item that a listener puts back", () => {
+        const collection = numbersOutOfOrder();
+        let heard = false;
+        const watched = watch(collection, () => {
+            if (!heard) {
+                heard = true;
+                collection.put(5, 2);
+            }
+        });
+        watched.pop();
+
+        // JS-only: a reactive proxy can run a listener while the item is removed, which PHP's array has no way to do.
+        expect(order(collection.put(9, 3))).toStrictEqual({
+            keys: [7, 5, 9],
+            values: [1, 2, 3],
+        });
     });
 
     it("gives null once every key is forgotten", () => {

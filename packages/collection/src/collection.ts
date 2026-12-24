@@ -3583,6 +3583,20 @@ export class Collection<
 
         const ordered = this.orderedEntries();
 
+        if (ordered && count === 1) {
+            const last = ordered.at(-1);
+
+            if (!last) {
+                return null;
+            }
+
+            // array_pop takes the last entry written, not the highest key. It goes in place, as a rebuild for each item
+            // would make a loop that empties a large collection slow.
+            this.unsetOwnKeys(new Set([last[0] as string | number]));
+
+            return last[1] ?? null;
+        }
+
         if (ordered) {
             const taken = resolveTakeCount(count, ordered.length);
             const kept = ordered.slice(0, ordered.length - taken);
@@ -3593,10 +3607,6 @@ export class Collection<
 
             // array_pop takes the last entry written, not the highest key, and renumbers nothing.
             this.setOrderedItems(kept, false);
-
-            if (count === 1) {
-                return removed[0] ?? null;
-            }
 
             return this.newInstance<TValue, number, "list">(handOver(removed));
         }
@@ -8320,7 +8330,11 @@ export class Collection<
 
         for (const key of ownKeys) {
             delete (this.items as Record<PropertyKey, TValue>)[key];
-            this.keyOrder?.delete(key as TKey);
+
+            // A listener that heard the deletion may have put the key back, which gave it a new place.
+            if (!Object.hasOwn(this.items, key)) {
+                this.keyOrder?.delete(key as TKey);
+            }
         }
     }
 
