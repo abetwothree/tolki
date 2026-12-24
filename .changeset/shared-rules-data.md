@@ -2,7 +2,7 @@
 "@tolki/data": minor
 ---
 
-An object from another frame, such as an iframe, is read like one of your own page.
+A plain object, a `Date` or a class instance from another frame, such as an iframe, is read like one of your own page.
 
 - **Breaking:** `dataJoin()` and `dataKeyBy()` throw for a `Date` from an iframe, or for an instance from one whose class has no `toString()`. They used its text, such as `[object Object]`. Turn the value into text first, for example with `toISOString()`.
 - **Breaking:** `dataKeyBy()` throws a `TypeError` when the key of an item holds a plain object from an iframe. It filed the item under `[object Object]`.

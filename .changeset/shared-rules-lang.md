@@ -2,7 +2,7 @@
 "@tolki/lang": minor
 ---
 
-`choice()` counts the keys of a plain object, as Laravel counts an array's, and `makeReplacements()` uses a class as text. An object from another frame, such as an iframe, is read like one of your own page.
+`choice()` counts the keys of a plain object, as Laravel counts an array's, and `makeReplacements()` uses a class as text. A plain object, a `Date` or a class instance from another frame, such as an iframe, is read like one of your own page.
 
 - **Breaking:** `choice("apples", { count: () => 3 })` counts one key instead of three items. Pass the number itself, or an instance of a class with a `count()` method.
 - **Breaking:** `get()`, `choice()` and `makeReplacements()` throw a `TypeError` for a replacement value that is a `Date`, a plain object or an instance without a `toString()` from an iframe. They wrote its text, such as `[object Object]`. Turn the value into text first.

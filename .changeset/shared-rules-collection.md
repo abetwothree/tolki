@@ -2,7 +2,7 @@
 "@tolki/collection": minor
 ---
 
-An object from another frame, such as an iframe, is read like one of your own page.
+A plain object, a `Date` or a class instance from another frame, such as an iframe, is read like one of your own page.
 
 - **Breaking:** `join()`, `implode()` and `keyBy()` throw when they have to write a `Date` from an iframe as text, or an instance from one whose class has no `toString()`. They used a text such as `[object Object]`. Turn the value into text first, for example with `toISOString()`.
 - **Breaking:** `groupBy()` throws a `TypeError` when the key of an item holds such a date or instance. Pass a callback that gives its text.
