@@ -3033,8 +3033,8 @@ describe("Str tests", () => {
             expect(Str.replace("1", "2", other)).toEqual({ b: "2" });
         });
 
-        it("gives a list for an object literal with an iterator, whatever its all key holds", () => {
-            // JS-only: a PHP array has no iterator of its own; the types promise a list for any iterable.
+        it("gives a list for an object literal with an iterator, or what its all() holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types ask for all() before an iterator.
             const items = {
                 *[Symbol.iterator](): Generator<string> {
                     yield "Foo";
@@ -3047,8 +3047,8 @@ describe("Str tests", () => {
                 Str.replace("O", "0", { ...items, all: "Zoo" }, false),
             ).toStrictEqual(["F00", "B00"]);
             expect(
-                Str.replace("o", "0", { ...items, all: () => ["Zoo"] }),
-            ).toStrictEqual(["F00", "B00"]);
+                Str.replace("o", "0", { ...items, all: () => ({ a: "Zoo" }) }),
+            ).toStrictEqual({ a: "Z00" });
         });
 
         it.each([true, false])(
@@ -3215,6 +3215,22 @@ describe("Str tests", () => {
                 ).toBe("x");
             },
         );
+
+        it("writes a class in the lists of search texts and replacements by its source", () => {
+            // JS-only: PHP writes the class name, which a minifier changes here.
+            class Panel {}
+
+            expect(
+                Reflect.apply(Str.replace, undefined, [["a"], [Panel], "a b"]),
+            ).toBe(`${String(Panel)} b`);
+            expect(
+                Reflect.apply(Str.replace, undefined, [
+                    [Panel],
+                    ["b"],
+                    `${String(Panel)} b`,
+                ]),
+            ).toBe("b b");
+        });
     });
 
     describe("replaceFirst", () => {
@@ -4044,8 +4060,8 @@ describe("Str tests", () => {
             );
         });
 
-        it("gives a list for an object literal with an iterator, whatever its all key holds", () => {
-            // JS-only: a PHP array has no iterator of its own; the types promise a list for any iterable.
+        it("gives a list for an object literal with an iterator, or what its all() holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types ask for all() before an iterator.
             const items = {
                 *[Symbol.iterator](): Generator<string> {
                     yield "a";
@@ -4058,8 +4074,11 @@ describe("Str tests", () => {
                 "cb",
             ]);
             expect(
-                Str.replaceMatches("/a/", "b", { ...items, all: () => ["a"] }),
-            ).toStrictEqual(["b", "cb"]);
+                Str.replaceMatches("/a/", "b", {
+                    ...items,
+                    all: () => ({ x: "a" }),
+                }),
+            ).toStrictEqual({ x: "b" });
         });
 
         it("hands a callback the matches in each value of an object", () => {
@@ -4592,8 +4611,8 @@ describe("Str tests", () => {
             );
         });
 
-        it("gives a list for an object literal with an iterator, whatever its all key holds", () => {
-            // JS-only: a PHP array has no iterator of its own; the types promise a list for any iterable.
+        it("gives a list for an object literal with an iterator, or what its all() holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types ask for all() before an iterator.
             const items = {
                 *[Symbol.iterator](): Generator<string> {
                     yield "Foo";
@@ -4603,8 +4622,8 @@ describe("Str tests", () => {
 
             expect(Str.remove("o", items)).toStrictEqual(["F", "B"]);
             expect(
-                Str.remove("o", { ...items, all: () => ["Zoo"] }),
-            ).toStrictEqual(["F", "B"]);
+                Str.remove("o", { ...items, all: () => ({ a: "Zoo" }) }),
+            ).toStrictEqual({ a: "Z" });
         });
 
         it("reads a Set and a generator as lists", () => {

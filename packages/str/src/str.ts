@@ -1775,10 +1775,6 @@ function mapSubject(
         return transform(castToText(item));
     };
 
-    const mapItems = (items: Iterable<unknown>): string[] => {
-        return Array.from(items, (item) => change(item));
-    };
-
     const mapOwnValues = (items: object): Record<string, string> => {
         // fromEntries defines a __proto__ key as an own key, where assigning it would set the prototype
         return Object.fromEntries(
@@ -1803,9 +1799,9 @@ function mapSubject(
         );
     }
 
-    // A plain object models a PHP array, so an all key in it is data, not a collection's method
-    if (isPlainObject(subject)) {
-        return isIterable(subject) ? mapItems(subject) : mapOwnValues(subject);
+    // A plain object models a PHP array, so an all key in it is data; one with an iterator is no PHP array.
+    if (isPlainObject(subject) && !isIterable(subject)) {
+        return mapOwnValues(subject);
     }
 
     if (isObject(subject) && isFunction(subject["all"])) {
@@ -1813,7 +1809,7 @@ function mapSubject(
     }
 
     if (isIterable(subject)) {
-        return mapItems(subject);
+        return Array.from(subject, (item) => change(item));
     }
 
     // PHP casts a Stringable subject that is not Traversable to a string
