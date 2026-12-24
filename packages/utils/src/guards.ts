@@ -115,7 +115,8 @@ export function isBuiltInToString(value: unknown): boolean {
 }
 
 /**
- * Check if a value is a `Date` of any realm, such as an iframe's or a Node `vm`'s.
+ * Check if a value is a `Date` of any realm, such as an iframe's or a Node `vm`'s. Another realm's subclass that sets
+ * its own `Symbol.toStringTag` is not recognised.
  *
  * @param value - The value to check
  * @returns True if the value is a `Date`

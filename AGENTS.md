@@ -204,7 +204,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array, Map, Set or plain object); undefined otherwise
   - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `null` or the `Object.prototype` of any realm (an iframe's or a Node `vm`'s too); an array, a class instance and a built-in such as `Date` or `Map` are not
   - `isBuiltInToString(variable)` - checks if the variable is the `toString` every plain object inherits, of any realm; compare with it instead of `Object.prototype.toString`
-  - `isDate(variable)` - checks if the variable is a `Date` of any realm; use it instead of `instanceof Date`
+  - `isDate(variable)` - checks if the variable is a `Date` of any realm, except another realm's subclass with its own `Symbol.toStringTag`; use it instead of `instanceof Date`
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not
   - `isObjectAny(variable)` - checks if the variable is a object (including arrays, null)
   - `isTruthyObject(variable)` - checks if the variable is a non-null non-undefined object (including arrays)
