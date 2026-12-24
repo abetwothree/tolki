@@ -447,7 +447,13 @@ function entryFile(
     let star = "";
 
     if (!match) {
-        match = entries.find(({ subpath }) => {
+        // Node takes the pattern with the longest text before its `*`.
+        const patterns = entries.toSorted(
+            (first, second) =>
+                second.subpath.indexOf("*") - first.subpath.indexOf("*"),
+        );
+
+        match = patterns.find(({ subpath }) => {
             const [before = "", after] = subpath.split("*");
 
             if (after === undefined || !entry.startsWith(before)) {

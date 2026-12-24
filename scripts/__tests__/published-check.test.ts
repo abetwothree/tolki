@@ -324,6 +324,21 @@ describe("exportsOf", () => {
         );
     });
 
+    it("takes the pattern with the longest text before its star", () => {
+        const root = folderWith({
+            "package.json": JSON.stringify({
+                exports: {
+                    "./*": "./generic/*.js",
+                    "./feature/*": "./specific/*.js",
+                },
+            }),
+            "generic/feature/a.js": "export const generic = 1;",
+            "specific/a.js": "export const specific = 1;",
+        });
+
+        expect(exportsOf(root, "./feature/a")).toEqual(new Set(["specific"]));
+    });
+
     it("answers null for an entry that names a folder", () => {
         expect(
             exportsOf(join(FIXTURES, "next/folder-entry"), "./src"),
