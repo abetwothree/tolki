@@ -3033,6 +3033,24 @@ describe("Str tests", () => {
             expect(Str.replace("1", "2", other)).toEqual({ b: "2" });
         });
 
+        it("gives a list for an object literal with an iterator, whatever its all key holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types promise a list for any iterable.
+            const items = {
+                *[Symbol.iterator](): Generator<string> {
+                    yield "Foo";
+                    yield "Boo";
+                },
+            };
+
+            expect(Str.replace("o", "0", items)).toStrictEqual(["F00", "B00"]);
+            expect(
+                Str.replace("O", "0", { ...items, all: "Zoo" }, false),
+            ).toStrictEqual(["F00", "B00"]);
+            expect(
+                Str.replace("o", "0", { ...items, all: () => ["Zoo"] }),
+            ).toStrictEqual(["F00", "B00"]);
+        });
+
         it.each([true, false])(
             "casts each item of the subject to its text, with case sensitivity %s",
             (caseSensitive) => {
@@ -4026,6 +4044,24 @@ describe("Str tests", () => {
             );
         });
 
+        it("gives a list for an object literal with an iterator, whatever its all key holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types promise a list for any iterable.
+            const items = {
+                *[Symbol.iterator](): Generator<string> {
+                    yield "a";
+                    yield "ca";
+                },
+            };
+
+            expect(Str.replaceMatches("/a/", "b", items)).toStrictEqual([
+                "b",
+                "cb",
+            ]);
+            expect(
+                Str.replaceMatches("/a/", "b", { ...items, all: () => ["a"] }),
+            ).toStrictEqual(["b", "cb"]);
+        });
+
         it("hands a callback the matches in each value of an object", () => {
             // docs/php-parity/Str/replaceMatches.json, "keyed-subject-with-a-callback"
             expect(
@@ -4539,6 +4575,21 @@ describe("Str tests", () => {
                     "Object of class Closure could not be converted to string",
                 ),
             );
+        });
+
+        it("gives a list for an object literal with an iterator, whatever its all key holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types promise a list for any iterable.
+            const items = {
+                *[Symbol.iterator](): Generator<string> {
+                    yield "Foo";
+                    yield "Boo";
+                },
+            };
+
+            expect(Str.remove("o", items)).toStrictEqual(["F", "B"]);
+            expect(
+                Str.remove("o", { ...items, all: () => ["Zoo"] }),
+            ).toStrictEqual(["F", "B"]);
         });
 
         it("reads a Set and a generator as lists", () => {

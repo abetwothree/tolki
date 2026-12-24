@@ -11,6 +11,7 @@
 - **Breaking:** TypeScript refuses a function as the subject of `replace()` and `remove()`. It passed as an object of strings, so a call with its arguments in the wrong order compiled. Pass the subject as the third argument, or as the second for `remove()`.
 - **Breaking:** `finish()` and `start()` throw for a `Date` from an iframe, or for an instance from one whose class has no `toString()`. They used its text, such as `[object Object]`. Turn the value into text first.
 - `replace()` and `remove()` change each text in a plain object from an iframe and give an object back. They gave `[object Object]`.
+- `replace()` and `remove()` give a list of the changed texts for an object literal with a `Symbol.iterator` method. They gave an object without them.
 - A callback gets `""` instead of `undefined` for a group that took no part in the match, and such groups at the end are left out.
 - A replacement that is not a string is turned into text the same way. A number works instead of throwing, and `$1` in a `Stringable` from `of()` is replaced.
 - `replaceMatches()` reads a plain object or a `Map` as the list of its values, for the patterns and for the replacements.
