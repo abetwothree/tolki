@@ -8561,15 +8561,16 @@ export class Collection<
             return items as DataItems<TValue, TKey>;
         }
 
-        const adopted = this.getRawItems(items);
+        if (!isOwnCollection(items)) {
+            return this.getRawItems(items);
+        }
+
+        const given: unknown = items.all();
+        const adopted = this.castToItems(given);
 
         // A list holds its own order, whether a subclass's all() hands it back or a subclass assigned it to the items.
-        if (
-            isOwnCollection(items) &&
-            items.keyOrder &&
-            !isArray(adopted) &&
-            !isArray(items.items)
-        ) {
+        // Ask what all() gave, as a list with a missing index is a record by now.
+        if (items.keyOrder && !isArray(given) && !isArray(items.items)) {
             const order = new Set(items.keyOrder as Set<TKey>);
 
             // A key that all() added has no place in the source's order, so a later put() would land before it.
@@ -8734,7 +8735,7 @@ export class Collection<
      *
      * @param value - The value to cast
      * @returns No items for null, a copy of an array or of an object's own fields, else the value wrapped; a record of
-     * the items for a list with a missing index
+     * the items for a list with a missing index before one of them
      */
     protected castToItems(value: unknown): DataItems<TValue, TKey> {
         if (isNull(value) || isUndefined(value)) {
@@ -8744,13 +8745,16 @@ export class Collection<
         if (isArray<TValue>(value)) {
             const list = value.slice();
 
-            // A missing index is not an item, as in a PHP array, and only a record can leave out its key.
-            return hasGap(list)
-                ? (Object.fromEntries(listEntries(list)) as Record<
-                      TKey,
-                      TValue
-                  >)
-                : list;
+            if (!hasGap(list)) {
+                return list;
+            }
+
+            // A missing index is not an item, as in a PHP array. The keys left are a list's own unless one is skipped.
+            const entries = listEntries(list);
+
+            return isListOrder(entries.map(([index]) => index))
+                ? entries.map(([, item]) => item)
+                : (Object.fromEntries(entries) as Record<TKey, TValue>);
         }
 
         // A spread defines each own key, "__proto__" included, where an assignment would run a setter.

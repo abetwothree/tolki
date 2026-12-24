@@ -813,19 +813,54 @@ describe("a list with a missing index", () => {
         const collection = collect(new Array(3));
 
         // JS-only: PHP has no array that holds only missing indexes.
+        expect(collection.all()).toStrictEqual([]);
         expect(collection.count()).toBe(0);
         expect(collection.isEmpty()).toBe(true);
         expect(collection.toJson()).toBe("[]");
     });
 
-    it("leaves out a missing index at either end", () => {
-        // docs/php-parity/Collection/missing-index.json, "first"
-        expect(shown(collect(listOf({ 1: 1, 2: 3 })))).toStrictEqual(
-            held([1, 2], [1, 3]),
-        );
-        // JS-only: PHP has no missing index after the last item, which only a JavaScript list's length can show.
+    // JS-only: PHP has no missing index after the last item, so what is left is a list, which stays one.
+    it.each<[name: string, items: () => number[], left: number[]]>([
+        ["[1, , ]", () => Object.assign(new Array<number>(2), [1]), [1]],
+        ["new Array(3)", () => new Array<number>(3), []],
+    ])("stays a list when it is %s", (_, items, left) => {
+        expect(collect(items()).all()).toStrictEqual(left);
+        expect(collect(items()).push(9).all()).toStrictEqual([...left, 9]);
         expect(
-            shown(collect(Object.assign(new Array<number>(3), [1]))),
-        ).toStrictEqual(one);
+            collect(items())
+                .map((value) => value)
+                .all(),
+        ).toStrictEqual(left);
+        expect(collect(items()).pad(3, 0).all()).toStrictEqual([
+            ...left,
+            ...[0, 0, 0].slice(left.length),
+        ]);
+    });
+
+    it("keeps the keys of the items that a missing index comes before", () => {
+        // docs/php-parity/Collection/missing-index.json, "first"
+        expect(collect(listOf({ 1: 1, 2: 3 })).all()).toStrictEqual({
+            1: 1,
+            2: 3,
+        });
+        // JS-only: PHP has no missing index after the last item, and one more there changes no key.
+        expect(
+            collect(Object.assign(new Array<number>(4), { 0: 1, 2: 3 })).all(),
+        ).toStrictEqual({ 0: 1, 2: 3 });
+    });
+
+    it("holds its own order when a collection with another one gives it", () => {
+        const source = new Sparse(
+            new Map([
+                [2, 9],
+                [0, 7],
+            ]),
+        );
+        const all = vi.spyOn(source, "all");
+
+        // JS-only: PHP's array holds its own order, so all() of the subclass leaves nothing of the stored one.
+        expect(shown(collect(source))).toStrictEqual(both);
+        // JS-only: a subclass's all() may do work, and Laravel's constructor calls it once.
+        expect(all).toHaveBeenCalledTimes(1);
     });
 });
