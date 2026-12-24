@@ -86,6 +86,20 @@ describe("fetchWithRetries", () => {
         expect(get).toHaveBeenCalledTimes(2);
     });
 
+    it("tries again when the body is cut short", async () => {
+        const cut = new ReadableStream({
+            start: (stream) => stream.error(new Error("cut")),
+        });
+        const get = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(new Response(cut))
+            .mockResolvedValue(new Response("answer"));
+        const response = await fetchWithRetries("u", get, [0]);
+
+        expect(await response.text()).toBe("answer");
+        expect(get).toHaveBeenCalledTimes(2);
+    });
+
     it("retries a server error and hands back a 404", async () => {
         const get = vi
             .fn<typeof fetch>()
@@ -113,7 +127,9 @@ describe("fetchWithRetries", () => {
             expect(get).toHaveBeenCalledTimes(1);
             await vi.advanceTimersByTimeAsync(1);
             expect(get).toHaveBeenCalledTimes(2);
-            await vi.advanceTimersByTimeAsync(4000);
+            await vi.advanceTimersByTimeAsync(3999);
+            expect(get).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(1);
             await failed;
             expect(get).toHaveBeenCalledTimes(3);
             expect(timeout).toHaveBeenCalledWith(30_000);
@@ -199,11 +215,25 @@ describe("unpackTarball", () => {
         expect(readdirSync(scratch)).toEqual(["é.js"]);
     });
 
+    it("takes the last path of a pax header, an equals sign included", () => {
+        unpackTarball(
+            tarball([
+                ["pax", "21 path=package/b.js\n23 path=package/c=d.js\n", "x"],
+                ["package/a.js", "a"],
+            ]),
+            scratch,
+        );
+
+        expect(readdirSync(scratch)).toEqual(["c=d.js"]);
+    });
+
     it.each([
         ["with too long a length", "99 path=package/b.js\n"],
         ["with too short a length", "5 path=package/b.js\n"],
         ["with no length", "path=package/b.js\n"],
         ["with no key", "8 value\n"],
+        ["whose length is no plain number", "1e1 uid=5\n"],
+        ["that ends inside its value", "11 path=a/b9 x=yyyy\n"],
         ["that is a long run of digits", "1".repeat(2_000_000)],
     ])("refuses a pax record %s", (_, record) => {
         expect(() =>

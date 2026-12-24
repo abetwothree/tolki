@@ -326,6 +326,25 @@ describe("exportsOf", () => {
         );
     });
 
+    it("takes another package's subpath through a star export", () => {
+        const manifest = JSON.stringify({
+            type: "module",
+            exports: { ".": "./index.js", "./vite": "./vite.js" },
+        });
+        const root = folderWith({
+            "node_modules/@tolki/ts/package.json": manifest,
+            "node_modules/@tolki/ts/index.js":
+                'export * from "@tolki/enum/vite";',
+            "node_modules/@tolki/enum/package.json": manifest,
+            "node_modules/@tolki/enum/index.js": "export const a = 1;",
+            "node_modules/@tolki/enum/vite.js": "export const b = 1;",
+        });
+
+        expect(exportsOf(join(root, "node_modules/@tolki/ts"), ".")).toEqual(
+            new Set(["b"]),
+        );
+    });
+
     it("takes the pattern with the longest text before its star", () => {
         const root = folderWith({
             "package.json": JSON.stringify({
@@ -354,6 +373,23 @@ describe("exportsOf", () => {
         });
 
         expect(exportsOf(root, "./a/x.js")).toEqual(new Set(["specific"]));
+    });
+
+    it("takes a longer text before the star over a longer pattern", () => {
+        const root = folderWith({
+            "package.json": JSON.stringify({
+                exports: {
+                    "./*.production.js": "./generic/*.js",
+                    "./feature/*": "./specific/*",
+                },
+            }),
+            "generic/feature/a.js": "export const generic = 1;",
+            "specific/a.production.js": "export const specific = 1;",
+        });
+
+        expect(exportsOf(root, "./feature/a.production.js")).toEqual(
+            new Set(["specific"]),
+        );
     });
 
     it("answers null for an entry that names a folder", () => {
@@ -609,8 +645,44 @@ describe("declarationInstall", () => {
             ["@tolki/obj", "@tolki/str", "@tolki/utils"],
         );
 
+        const arr = "@tolki/arr/node_modules/@tolki";
+
+        expect([...install.keys()]).toEqual([
+            "@tolki/arr",
+            "@tolki/obj",
+            "@tolki/str",
+            "@tolki/utils",
+            `${arr}/obj`,
+            `${arr}/str`,
+            `${arr}/obj/node_modules/@tolki/utils`,
+            `${arr}/str/node_modules/@tolki/utils`,
+        ]);
+    });
+
+    it("does not show a top-level package what its importer nests", () => {
+        const utils = { "@tolki/utils": "^1.0.0" };
+        const install = declarationInstall(
+            [
+                release(
+                    "@tolki/arr",
+                    "1.0.0",
+                    { "@tolki/str": "^1.0.0", ...utils },
+                    true,
+                ),
+                release("@tolki/str", "1.0.0", utils, true),
+                release("@tolki/utils", "1.0.0", {}, true),
+            ],
+            new Map([
+                ["@tolki/arr", "1.0.0"],
+                ["@tolki/str", "1.0.0"],
+                ["@tolki/utils", "2.0.0"],
+            ]),
+            ["@tolki/arr"],
+            ["@tolki/utils"],
+        );
+
         expect([...install.keys()]).toContain(
-            "@tolki/arr/node_modules/@tolki/str/node_modules/@tolki/utils",
+            "@tolki/str/node_modules/@tolki/utils",
         );
     });
 
