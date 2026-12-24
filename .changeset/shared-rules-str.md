@@ -16,8 +16,6 @@
 - `replaceMatches()` accepts an object, a `Map`, a collection or an iterable of strings as the subject, as `replace()` does.
 - `replaceMatches()` keeps the flags of a `RegExp` from an iframe, such as `i`.
 - `ulid()` takes a `Date` from an iframe. It threw an error.
-- `replaceMatches()` also takes values that TypeScript refuses. They matter if you call it from plain JavaScript or with data that has no types:
-  - A replacement that is not a string is turned into text as PHP does. A number works instead of throwing, and `$1` in a `Stringable` from `of()` is replaced.
-  - A class as the replacement becomes its source code, instead of throwing `Class constructor Panel cannot be invoked without 'new'`.
-  - A `Stringable` from `of()` works as a pattern.
-  - A plain object or a `Map` is read as the list of its values, for the patterns and for the replacements.
+- `replaceMatches()` turns a replacement that is not a string into text as PHP does. A number works instead of throwing, and `$1` in a `Stringable` from `of()` is replaced. TypeScript refuses such a replacement, so this matters in plain JavaScript or for data without types.
+- `replaceMatches()` writes a class passed as the replacement as its source code, instead of throwing `Class constructor Panel cannot be invoked without 'new'`. TypeScript refuses a class there, so this matters in plain JavaScript or for data without types.
+- `replaceMatches()` takes a `Stringable` from `of()` as a pattern, and reads a plain object or a `Map` as the list of its values, for the patterns and for the replacements. TypeScript refuses these values, so this matters in plain JavaScript or for data without types.
