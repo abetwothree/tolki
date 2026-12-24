@@ -520,6 +520,24 @@ probe(
     "(new Gh209Editing([2 => 'c', 0 => 'a']))->transform(fn (\$v) => \$v)->put(1, 'q'), iterated",
     fn () => gh209Held((new Gh209Editing([2 => 'c', 0 => 'a']))->transform(fn ($v) => $v)->put(1, 'q')),
 );
+
+// A copy takes what all() gives, so the item it adds holds a place of its own there.
+$editing = "new Gh209Editing([2 => 'c', 0 => 'a'])";
+$e = fn () => new Gh209Editing([2 => 'c', 0 => 'a']);
+$copies = [
+    'constructor' => ["(new Collection({$editing}))", fn () => new Collection($e())],
+    'toBase' => ["({$editing})->toBase()", fn () => $e()->toBase()],
+    'collect' => ["({$editing})->collect()", fn () => $e()->collect()],
+];
+
+foreach ($copies as $way => [$call, $copy]) {
+    probe("copy-subclass-editing-{$way}", "{$call}->put(1, 'q'), iterated, then ->pop()", function () use ($copy) {
+        $copied = $copy()->put(1, 'q');
+
+        return ['held' => gh209Held($copied), 'popped' => $copied->pop()];
+    });
+}
+
 probe(
     'transform-subclass-map',
     "(new Gh209Trimming([5 => 'b', 9 => 'a']))->sort()->transform(fn (\$v) => \$v . ' ')",

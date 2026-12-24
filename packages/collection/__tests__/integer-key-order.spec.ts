@@ -780,6 +780,40 @@ describe("constructor", () => {
         expect(order(source).keys).toStrictEqual([2, 0, 1]);
     });
 
+    it.each([
+        // docs/php-parity/Collection/integer-key-order.json, "copy-subclass-editing-constructor"
+        ["collect(x)", () => collect(editingOutOfOrder())],
+        // docs/php-parity/Collection/integer-key-order.json, "copy-subclass-editing-toBase"
+        ["x.toBase()", () => editingOutOfOrder().toBase()],
+        // docs/php-parity/Collection/integer-key-order.json, "copy-subclass-editing-collect"
+        ["x.collect()", () => editingOutOfOrder().collect()],
+    ])(
+        "keeps an item that a subclass's all() adds before a new one in %s",
+        (_, copy) => {
+            const collection = copy().put(1, "q");
+
+            expect(iterated(collection)).toStrictEqual({
+                keys: [2, 0, 9, 1],
+                values: ["C", "a", "z", "q"],
+            });
+            expect(collection.pop()).toBe("q");
+        },
+    );
+
+    it("keeps an item written through all() before a new one in a copy", () => {
+        const source: Collection<string, number, "keyed"> = outOfOrder();
+        source.all()[9] = "z";
+        const copy = collect(source).put(5, "q");
+
+        // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+        expect(order(copy)).toStrictEqual({
+            keys: [2, 0, 1, 9, 5],
+            values: ["c", "a", "b", "z", "q"],
+        });
+        expect(copy.pop()).toBe("q");
+        expect(order(source).keys).toStrictEqual([2, 0, 1, 9]);
+    });
+
     it("carries the order into a subclass and back", () => {
         class Named extends Collection<string, number, "keyed"> {}
         const named = new Named(outOfOrder());

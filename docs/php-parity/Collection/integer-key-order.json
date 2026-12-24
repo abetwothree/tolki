@@ -3333,6 +3333,69 @@
             }
         },
         {
+            "label": "copy-subclass-editing-constructor",
+            "php": "(new Collection(new Gh209Editing([2 => 'c', 0 => 'a'])))->put(1, 'q'), iterated, then ->pop()",
+            "value": {
+                "held": {
+                    "values": [
+                        "C",
+                        "a",
+                        "z",
+                        "q"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        9,
+                        1
+                    ]
+                },
+                "popped": "q"
+            }
+        },
+        {
+            "label": "copy-subclass-editing-toBase",
+            "php": "(new Gh209Editing([2 => 'c', 0 => 'a']))->toBase()->put(1, 'q'), iterated, then ->pop()",
+            "value": {
+                "held": {
+                    "values": [
+                        "C",
+                        "a",
+                        "z",
+                        "q"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        9,
+                        1
+                    ]
+                },
+                "popped": "q"
+            }
+        },
+        {
+            "label": "copy-subclass-editing-collect",
+            "php": "(new Gh209Editing([2 => 'c', 0 => 'a']))->collect()->put(1, 'q'), iterated, then ->pop()",
+            "value": {
+                "held": {
+                    "values": [
+                        "C",
+                        "a",
+                        "z",
+                        "q"
+                    ],
+                    "keys": [
+                        2,
+                        0,
+                        9,
+                        1
+                    ]
+                },
+                "popped": "q"
+            }
+        },
+        {
             "label": "transform-subclass-map",
             "php": "(new Gh209Trimming([5 => 'b', 9 => 'a']))->sort()->transform(fn ($v) => $v . ' ')",
             "value": {

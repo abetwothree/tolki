@@ -8552,10 +8552,18 @@ export class Collection<
         // A list holds its own order, whether a subclass's all() hands it back or a subclass assigned it to the items.
         if (
             items instanceof Collection &&
+            items.keyOrder &&
             !isArray(adopted) &&
             !isArray(items.items)
         ) {
-            this.setKeyOrder(items.keyOrder && new Set(items.keyOrder));
+            const order = new Set(items.keyOrder);
+
+            // A key that all() added has no place in the source's order, so a later put() would land before it.
+            for (const key of Object.keys(adopted)) {
+                order.add(phpArrayKey(key) as TKey);
+            }
+
+            this.setKeyOrder(order);
         }
 
         return adopted;
