@@ -95,6 +95,36 @@ describe("fetchWithRetries", () => {
         expect(response.status).toBe(404);
         expect(get).toHaveBeenCalledTimes(2);
     });
+
+    it("waits 1 and 4 seconds, refuses redirects and sets a time limit", async () => {
+        vi.useFakeTimers();
+
+        try {
+            const get = vi
+                .fn<typeof fetch>()
+                .mockRejectedValue(new Error("down"));
+            const failed = expect(fetchWithRetries("u", get)).rejects.toThrow(
+                "down",
+            );
+
+            await vi.advanceTimersByTimeAsync(999);
+            expect(get).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(get).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(4000);
+            await failed;
+            expect(get).toHaveBeenCalledTimes(3);
+            expect(get).toHaveBeenCalledWith(
+                "u",
+                expect.objectContaining({
+                    redirect: "error",
+                    signal: expect.any(AbortSignal) as AbortSignal,
+                }),
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
 
 describe("unpackTarball", () => {
@@ -147,6 +177,24 @@ describe("unpackTarball", () => {
 
         expect(() => unpackTarball(cut, scratch)).toThrow(/refusing/);
     });
+
+    it.each([
+        ["x", "27 path=package/../../o.js\n"],
+        ["L", "package/../../o.js"],
+    ])(
+        "refuses a long name of type %s that leaves the folder",
+        (type, name) => {
+            expect(() =>
+                unpackTarball(
+                    tarball([
+                        ["long", name, type],
+                        ["package/a.js", "a"],
+                    ]),
+                    scratch,
+                ),
+            ).toThrow(/refusing the archive entry package/);
+        },
+    );
 
     it.each([
         ["package/../../out.js", "0"],
@@ -221,6 +269,18 @@ describe("downloadVersion", () => {
             ),
         ).rejects.toThrow(/refusing/);
         expect(readdirSync(scratch)).toEqual([]);
+    });
+
+    it.each([
+        [{ tarball: "http://registry.npmjs.org/a.tgz" }, /is not on/],
+        [{ integrity: "sha1-AAAA" }, /no sha512/],
+    ])("refuses the version data %o", async (change, message) => {
+        const get = serving(bytes);
+
+        await expect(
+            downloadVersion(scratch, { ...dist, ...change }, get),
+        ).rejects.toThrow(message);
+        expect(get).not.toHaveBeenCalled();
     });
 
     it("asks no host but the npm registry", async () => {
