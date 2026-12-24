@@ -4,7 +4,6 @@ import {
     hasOwnToString,
     isArray,
     isClassConstructor,
-    isFunction,
     isIterable,
     isMap,
     isNumber,
