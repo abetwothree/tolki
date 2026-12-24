@@ -1,6 +1,7 @@
 import {
     isArray,
     isBoolean,
+    isClassConstructor,
     isFiniteNumber,
     isFunction,
     isIterable,
@@ -479,4 +480,22 @@ export function phpStringCast(value: unknown): string {
     }
 
     return toPhpKeyString(value);
+}
+
+/**
+ * Cast a value to its text as PHP's `(string)` cast does, except that a class becomes its source.
+ *
+ * @param value - The value to cast
+ * @returns The source of a class, else what phpStringCast() gives
+ * @throws Error `Object of class X could not be converted to string` for any other function or object without a text
+ *
+ * @example
+ * castToText(class {}); -> "class {}"
+ * castToText(true); -> "1"
+ * castToText(() => 1); -> throws Error("Object of class Closure could not be converted to string")
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function castToText(value: unknown): string {
+    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
+    return isClassConstructor(value) ? String(value) : phpStringCast(value);
 }

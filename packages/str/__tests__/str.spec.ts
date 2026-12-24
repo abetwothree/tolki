@@ -3790,6 +3790,31 @@ describe("Str tests", () => {
             ).toBe(`x${String(Panel)}`);
         });
 
+        it("does not read the source of a class as a replacement text", () => {
+            // JS-only: PHP writes a class's name, which holds no reference to a group.
+            class Price {
+                cost(): string {
+                    return String.raw`$1 \1 ${0} \\`;
+                }
+            }
+
+            expect(String(Price)).toContain("$1 \\1 ${0} \\\\");
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    /(a)/,
+                    Price,
+                    "a",
+                ]),
+            ).toBe(String(Price));
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [/(n)/, /(b)/],
+                    [Price, "x"],
+                    "bn",
+                ]),
+            ).toBe(`x${String(Price)}`);
+        });
+
         it("calls a closure with each match", () => {
             // docs/php-parity/Str/replaceMatches.json, "replaceMatches-closure"
             expect(

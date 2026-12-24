@@ -18,5 +18,6 @@ probe('choice-counts-a-countable', "langTranslator(['en' => ['one|many' => 'one|
 // A closure rewrites its tag and fills no placeholder; a class name is text, so it does the opposite.
 probe('get-class-name-replacement', "langTranslator([])->get('<b>hi</b> :b :B', ['b' => 'DateTime'])", fn () => langTranslator([])->get('<b>hi</b> :b :B', ['b' => 'DateTime']));
 probe('get-closure-replacement', "langTranslator([])->get('<b>hi</b> :b :B', ['b' => fn (\$text) => strtoupper(\$text)])", fn () => langTranslator([])->get('<b>hi</b> :b :B', ['b' => fn ($text) => strtoupper($text)]));
+probe('get-closure-gives-a-class-name', "langTranslator([])->get('<b>hi</b>', ['b' => fn () => 'DateTime'])", fn () => langTranslator([])->get('<b>hi</b>', ['b' => fn () => 'DateTime']));
 
 emit();

@@ -34,6 +34,11 @@
             "label": "get-closure-replacement",
             "php": "langTranslator([])->get('<b>hi</b> :b :B', ['b' => fn ($text) => strtoupper($text)])",
             "value": "HI :b :B"
+        },
+        {
+            "label": "get-closure-gives-a-class-name",
+            "php": "langTranslator([])->get('<b>hi</b>', ['b' => fn () => 'DateTime'])",
+            "value": "DateTime"
         }
     ]
 }

@@ -1,6 +1,7 @@
 import { swap, ucfirst, upper } from "@tolki/str";
 import type { Replacements, StringableHandlers } from "@tolki/types";
 import {
+    castToText,
     hasOwnToString,
     isBoolean,
     isClassConstructor,
@@ -31,18 +32,14 @@ function castReplacement(value: unknown): string {
         return value;
     }
 
-    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
-    if (isClassConstructor(value)) {
-        return String(value);
-    }
-
     // typeOf() keeps NaN, which PHP prints as NAN, where isNumber() would leave it to throw.
     if (
         typeOf(value) === "number" ||
         isBoolean(value) ||
+        isClassConstructor(value) ||
         hasOwnToString(value)
     ) {
-        return phpStringCast(value);
+        return castToText(value);
     }
 
     throw new TypeError(
@@ -90,7 +87,7 @@ export function makeReplacements(
 
             result = result.replace(
                 new RegExp(`<${escaped}>([^\\n]*?)</${escaped}>`, "g"),
-                (_match, children: string) => phpStringCast(entry(children)),
+                (_match, children: string) => castToText(entry(children)),
             );
 
             continue;

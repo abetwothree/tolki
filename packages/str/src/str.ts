@@ -1,5 +1,6 @@
 import type { StringSubject, StringSubjectResult } from "@tolki/types";
 import {
+    castToText,
     hasOwnToString,
     isArray,
     isClassConstructor,
@@ -2065,9 +2066,11 @@ export function replaceMatches(
     const replacements = valuesOfArray(replace);
     // A list holds one text for each pattern; a plain string serves every pattern.
     const textFor = (index: number): string => {
-        return castToText(
-            isArray(replacements) ? replacements[index] : replacements,
-        );
+        const item = isArray(replacements) ? replacements[index] : replacements;
+        const text = castToText(item);
+
+        // The source of a class is code, so a $1 in it is no reference to a group.
+        return isClassConstructor(item) ? text.replace(/[\\$]/g, "\\$&") : text;
     };
 
     const applyToString = (input: string): string => {
@@ -2112,18 +2115,6 @@ function valuesOfArray(value: unknown): unknown {
     }
 
     return isPlainObject(value) ? Object.values(value) : value;
-}
-
-/**
- * Cast a value to its text as PHP does.
- *
- * @param value - A pattern, a search text, a replacement, a callback's answer or an item of a subject
- * @returns The text, which is the source of a class
- * @throws Error `Object of class X could not be converted to string` for any other function or object without a text
- */
-function castToText(value: unknown): string {
-    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
-    return isClassConstructor(value) ? String(value) : phpStringCast(value);
 }
 
 /**

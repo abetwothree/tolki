@@ -422,6 +422,38 @@ describe("Utils", () => {
         });
     });
 
+    describe("castToText", () => {
+        it("gives the source of a class", () => {
+            // docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name"
+            // JS-only: PHP writes the class name; a JS class turns into its source text.
+            class Panel {}
+
+            expect(Utils.castToText(Panel)).toBe(String(Panel));
+            expect(Utils.castToText(Panel)).toMatch(/^class Panel\b/);
+        });
+
+        it("casts any other value as PHP's (string) cast does", () => {
+            // docs/php-parity/Str/replaceMatches.json, "replacement-list-with-other-types",
+            //   "replacement-list-with-an-array", "replacement-list-with-an-object", "replacement-list-with-a-closure"
+            expect(
+                ["x", 5, null, true, 1.5, ["x"]].map((value) =>
+                    Utils.castToText(value),
+                ),
+            ).toEqual(["x", "5", "", "1", "1.5", "Array"]);
+
+            for (const [value, type] of [
+                [new Date(0), "Date"],
+                [(): string => "x", "Closure"],
+            ] as const) {
+                expect(() => Utils.castToText(value)).toThrow(
+                    new Error(
+                        `Object of class ${type} could not be converted to string`,
+                    ),
+                );
+            }
+        });
+    });
+
     describe("phpIntCast", () => {
         it("drops a fraction, keeps a number past PHP's int range to its low 64 bits, and reads NAN or INF as 0", () => {
             // docs/php-parity/Php/int-cast.json, "C32-G-int-cast-past-int-range": the row
