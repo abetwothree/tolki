@@ -1804,7 +1804,7 @@ function mapSubject(
         return mapOwnValues(subject);
     }
 
-    if (isObject(subject) && isFunction(subject["all"])) {
+    if (isObject(subject) && useAsCallable(subject["all"])) {
         return mapSubject(subject["all"](), transform);
     }
 

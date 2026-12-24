@@ -3049,6 +3049,9 @@ describe("Str tests", () => {
             expect(
                 Str.replace("o", "0", { ...items, all: () => ({ a: "Zoo" }) }),
             ).toStrictEqual({ a: "Z00" });
+            expect(
+                Str.replace("o", "0", { ...items, all: class {} }),
+            ).toStrictEqual(["F00", "B00"]);
         });
 
         it.each([true, false])(
@@ -4079,6 +4082,9 @@ describe("Str tests", () => {
                     all: () => ({ x: "a" }),
                 }),
             ).toStrictEqual({ x: "b" });
+            expect(
+                Str.replaceMatches("/a/", "b", { ...items, all: class {} }),
+            ).toStrictEqual(["b", "cb"]);
         });
 
         it("hands a callback the matches in each value of an object", () => {
@@ -4624,6 +4630,10 @@ describe("Str tests", () => {
             expect(
                 Str.remove("o", { ...items, all: () => ({ a: "Zoo" }) }),
             ).toStrictEqual({ a: "Z" });
+            expect(Str.remove("o", { ...items, all: class {} })).toStrictEqual([
+                "F",
+                "B",
+            ]);
         });
 
         it("reads a Set and a generator as lists", () => {
