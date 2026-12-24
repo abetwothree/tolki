@@ -404,7 +404,7 @@ function storedEntries(
     // Only the order comes from the stored entries: a subclass's all() may hide, change or add items. An order all()
     // gives to array indexes is lost, as a plain object lists them ascending either way.
     const keys = new Set([
-        ...(stored as [unknown, unknown][]).map(([key]) => String(key)),
+        ...stored.map(([key]) => String(key)),
         ...Object.keys(held),
     ]);
 

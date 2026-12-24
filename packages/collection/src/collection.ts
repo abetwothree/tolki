@@ -199,8 +199,8 @@ type ItemsParts<TItems> = TItems extends readonly (infer TItemValue)[]
       : [ObjectValue<TItems>, ObjectKey<TItems>, "keyed"];
 
 /**
- * The value, key and shape the constructor gives one member of an input. The arms follow the order getRawItems() reads
- * in, and a collection is read through toBase(), whose base-class return stays inferable from a subclass.
+ * The value, key and shape the constructor gives one member of an input. The arms follow the order readInOrder() and
+ * getRawItems() read in, and a collection is read through toBase(), whose return stays inferable from a subclass.
  */
 type CollectParts<TInput> = unknown extends TInput
     ? [unknown, PropertyKey, CollectionShape]
@@ -300,9 +300,9 @@ type Unwrapped<TValue> = TValue extends {
 type Operand = object | null | undefined;
 
 /**
- * The values, keys and shape an operand hands over, and whether it may hide a string key, in getRawItems()'s order: a
- * collection's through toBase(), which a subclass still infers from. A plain object with a toArray, toJson or
- * jsonSerialize member is typed like a class, though it is data. Null names no shape, so a result takes the other's.
+ * The values, keys and shape an operand hands over, and whether it may hide a string key, in the order readInOrder()
+ * and getRawItems() read: a collection's through toBase(), which a subclass still infers from. A plain object with a
+ * toArray, toJson or jsonSerialize member is typed like a class, though it is data. Null takes the other side's shape.
  */
 type OperandParts<TOperand> =
     // `0 extends 1 & TOperand` misses an any argument here, where TOperand has a constraint; this check does not.
@@ -1411,11 +1411,7 @@ export class Collection<
 
         // Routes through dataContains's strict flag rather than `===`, so an array or plain
         // object key matches by value, the way PHP's `in_array($key, $items, true)` does.
-        return dataContains(
-            this.orderedItems(),
-            this.needleFor(key, true),
-            true,
-        );
+        return dataContains(this.items, this.needleFor(key, true), true);
     }
 
     /**
