@@ -258,10 +258,14 @@ describe("relevantVersions", () => {
 });
 
 describe("checkedImports", () => {
-    const one = release("@tolki/arr", "1.0.0", { "@tolki/path": "^1.0.0" });
+    const one = release("@tolki/arr", "1.0.0", {
+        "@tolki/path": "^1.0.0",
+        "@tolki/types": "^1.0.0",
+    });
     const next = new Map([
         ["@tolki/arr", "1.0.1"],
         ["@tolki/path", "2.0.0"],
+        ["@tolki/types", "1.4.0"],
         ["@tolki/utils", "1.9.0"],
     ]);
     const source = [
@@ -269,14 +273,15 @@ describe("checkedImports", () => {
         'import { b } from "@tolki/utils";',
         'import { c } from "@tolki/arr";',
         'import { d } from "@tolki/gone";',
+        'import type { e } from "@tolki/types";',
     ].join("\n");
 
-    it("keeps an undeclared import and drops an out-of-range, own or unknown one", () => {
+    it("keeps an in-range or undeclared import and drops an out-of-range, own or unknown one", () => {
         const imports = importsOf("@tolki/arr@1.0.0", source);
 
         expect(
             checkedImports(one, imports, next).map(({ name }) => name),
-        ).toEqual(["b"]);
+        ).toEqual(["b", "e"]);
     });
 });
 
@@ -417,6 +422,18 @@ describe("exportsOf", () => {
         expect(exportsOf(root, "./multi/a")).toEqual(new Set(["multi"]));
     });
 
+    it("takes a `$` in the text of a star as it is", () => {
+        const root = folderWith({
+            "package.json": JSON.stringify({
+                exports: { "./money/*": "./money/*.js" },
+            }),
+            "money/a$$b.js": "export const price = 1;",
+        });
+
+        // JS-only: `$$` in a replacement text means one `$`.
+        expect(exportsOf(root, "./money/a$$b")).toEqual(new Set(["price"]));
+    });
+
     it("answers null for an entry that names a folder", () => {
         expect(
             exportsOf(join(FIXTURES, "next/folder-entry"), "./src"),
@@ -460,6 +477,24 @@ describe("findBreaks", () => {
                 importers: ["@tolki/arr@1.0.0"],
             },
         ]);
+    });
+
+    it("fails when an entry that is only passed on is gone", () => {
+        const passedOn = (entry: string) =>
+            findBreaks(
+                importsOf("x", `export * from "@tolki/${entry}";`),
+                NEXT,
+            );
+
+        expect(passedOn("utils/keys")).toEqual([
+            {
+                package: "@tolki/utils",
+                entry: "./keys",
+                name: null,
+                importers: ["x"],
+            },
+        ]);
+        expect(passedOn("utils")).toEqual([]);
     });
 
     it("tells a runtime import of a type from a type import", () => {
@@ -591,6 +626,24 @@ describe("declarationInstall", () => {
         expect(
             installFor("2.0.0").get("@tolki/arr/node_modules/@tolki/types"),
         ).toBe(published[1]);
+    });
+
+    it("nests what a second root needs", () => {
+        const types = { "@tolki/types": "^1.0.0" };
+        const install = declarationInstall(
+            [...published, release("@tolki/str", "1.0.0", types, true)],
+            new Map([
+                ["@tolki/arr", "1.0.0"],
+                ["@tolki/str", "1.0.0"],
+                ["@tolki/types", "2.0.0"],
+            ]),
+            ["@tolki/arr", "@tolki/str"],
+            ["@tolki/types"],
+        );
+
+        expect(install.get("@tolki/str/node_modules/@tolki/types")).toBe(
+            published[1],
+        );
     });
 
     it("compiles cleanly when only a major drops the type", () => {
@@ -750,6 +803,33 @@ describe("declarationErrors", () => {
         expect(errorsAgainst("types-dropped")).toEqual([
             expect.stringContaining("Item"),
         ]);
+    });
+
+    it("compiles every entry of every root", () => {
+        const built = (name: string, vite: string) =>
+            folderWith({
+                "package.json": JSON.stringify({
+                    name,
+                    version: "1.0.0",
+                    type: "module",
+                    exports: {
+                        ".": { types: "./index.d.ts" },
+                        "./vite": { types: "./vite.d.ts" },
+                    },
+                }),
+                "index.d.ts": "export {};",
+                "vite.d.ts": vite,
+            });
+        const gone = 'export type { Gone } from "@tolki/types";';
+        const folders = new Map([
+            ["@tolki/arr", built("@tolki/arr", "export {};")],
+            ["@tolki/enum", built("@tolki/enum", gone)],
+            ["@tolki/types", join(FIXTURES, "types-kept")],
+        ]);
+
+        expect(
+            declarationErrors(folders, ["@tolki/arr", "@tolki/enum"]),
+        ).toEqual([expect.stringContaining("'Gone'")]);
     });
 
     it("refuses to compile no entry", () => {
