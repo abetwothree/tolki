@@ -71,6 +71,7 @@ import type {
     DataItems,
     DataIterableItems,
     DotReach,
+    EnumerableItems,
     FlattenItemReach,
     ItemPathValue,
     Jsonable,
@@ -648,6 +649,16 @@ type SkippedItem =
     | Promise<unknown>;
 
 /**
+ * An item as collapse(), collapseWithKeys() and flatMap() read it: one of another class through its all(). A collection
+ * stays as it is, since the types below read it through toBase().
+ */
+type CollapseRead<TItem> = TItem extends {
+    toBase(): Collection<infer _TItemValue, infer _TItemKey, infer _TItemShape>;
+}
+    ? TItem
+    : EnumerableItems<TItem>;
+
+/**
  * The values one item hands collapse(): a list's or a collection's items, or an object's values; any other item none.
  * A collection is read through toBase(), whose base-class return stays inferable from a subclass.
  */
@@ -1219,9 +1230,9 @@ export class Collection<
      * new Collection({a: [1, 2], b: [3]}).collapse(); -> new Collection([1, 2, 3])
      */
     collapse(): Collection<
-        CollapseValue<TValue>,
-        CollapseKey<TValue>,
-        CollapseShape<TValue>
+        CollapseValue<CollapseRead<TValue>>,
+        CollapseKey<CollapseRead<TValue>>,
+        CollapseShape<CollapseRead<TValue>>
     >;
     collapse(): unknown {
         const nested: object[] = [];
@@ -1286,9 +1297,9 @@ export class Collection<
      * new Collection([new Collection({a: 1, b: 2}), {b: 3}]).collapseWithKeys(); -> new Collection({a: 1, b: 3})
      */
     collapseWithKeys(): Collection<
-        CollapseValue<TValue>,
-        CollapseWithKeysKey<TValue>,
-        CollapseWithKeysShape<TValue>
+        CollapseValue<CollapseRead<TValue>>,
+        CollapseWithKeysKey<CollapseRead<TValue>>,
+        CollapseWithKeysShape<CollapseRead<TValue>>
     >;
     collapseWithKeys(): unknown {
         if (this.isEmpty()) {
@@ -6517,9 +6528,9 @@ export class Collection<
     flatMap<TFlatMapItems extends object>(
         callback: (value: TValue, key: TKey) => TFlatMapItems,
     ): Collection<
-        CollapseValue<TFlatMapItems>,
-        CollapseKey<TFlatMapItems>,
-        CollapseShape<TFlatMapItems>
+        CollapseValue<CollapseRead<TFlatMapItems>>,
+        CollapseKey<CollapseRead<TFlatMapItems>>,
+        CollapseShape<CollapseRead<TFlatMapItems>>
     > {
         return this.map(callback).collapse();
     }
