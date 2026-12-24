@@ -19721,6 +19721,18 @@ describe("Collection", () => {
                 "keyed",
             );
         });
+
+        it("compares dates of another realm by their time", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            const rows = [1, 2, 3].map((time) => ({
+                time,
+                at: vm.runInNewContext(`new Date(${time})`) as Date,
+            }));
+
+            expect(
+                collect(rows).where("at", ">", new Date(1)).pluck("time").all(),
+            ).toEqual([2, 3]);
+        });
     });
 
     describe("whereNull", () => {

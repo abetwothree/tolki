@@ -634,6 +634,19 @@ describe("Utils", () => {
             );
             expect(Utils.hasOwnToString(new Stamp(0))).toBe(false);
         });
+
+        it("answers true for a class with its own toString() that takes the name of a Date", () => {
+            // JS-only: PHP has no Symbol.toStringTag for a class to set.
+            class Label {
+                readonly [Symbol.toStringTag] = "Date";
+
+                toString(): string {
+                    return "label";
+                }
+            }
+
+            expect(Utils.hasOwnToString(new Label())).toBe(true);
+        });
     });
 
     describe("keyedEntries", () => {

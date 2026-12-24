@@ -7509,6 +7509,15 @@ describe("Arr", () => {
                 1, 2,
             ]);
         });
+
+        it("sorts dates of another realm by their time", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            const dates = vm.runInNewContext(
+                "[3, 1, 2].map((time) => new Date(time))",
+            ) as Date[];
+
+            expect(Arr.sort([...dates]).map(Number)).toEqual([1, 2, 3]);
+        });
     });
 
     describe("sort by many", () => {

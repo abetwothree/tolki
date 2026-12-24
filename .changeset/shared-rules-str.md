@@ -12,3 +12,4 @@
 - A callback gets `""` instead of `undefined` for a group that took no part in the match, and such groups at the end are left out.
 - A class passed as the replacement becomes its source code, instead of throwing `Class constructor Panel cannot be invoked without 'new'`.
 - `replaceMatches()` accepts an object, a `Map`, a collection or an iterable of strings as the subject, as `replace()` does.
+- `ulid()` takes a `Date` from an iframe. It threw an error.

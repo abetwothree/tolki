@@ -517,6 +517,51 @@ describe("Utils", () => {
         });
     });
 
+    describe("isDate", () => {
+        it("is true for a Date, an invalid one and one of a subclass", () => {
+            // JS-only: PHP has a DateTime in place of a Date.
+            class Day extends Date {
+                get [Symbol.toStringTag](): string {
+                    return "Day";
+                }
+            }
+
+            expect(Utils.isDate(new Date(0))).toBe(true);
+            expect(Utils.isDate(new Date(Number.NaN))).toBe(true);
+            expect(Utils.isDate(new Day(0))).toBe(true);
+        });
+
+        it("is true for a Date of another realm", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            expect(Utils.isDate(vm.runInNewContext("new Date(0)"))).toBe(true);
+            expect(
+                Utils.isDate(vm.runInNewContext("new (class extends Date {})")),
+            ).toBe(true);
+        });
+
+        it("is false for an object that only takes the name of a Date", () => {
+            // JS-only: any class can set Symbol.toStringTag, but only a Date has a time to read.
+            expect(Utils.isDate({ [Symbol.toStringTag]: "Date" })).toBe(false);
+        });
+
+        it("is false for every other value", () => {
+            // JS-only: PHP has a DateTime in place of a Date.
+            expect(
+                [
+                    0,
+                    "2026-01-01",
+                    true,
+                    null,
+                    undefined,
+                    Date,
+                    [],
+                    {},
+                    new Map(),
+                ].map((value) => Utils.isDate(value)),
+            ).toEqual(Array.from({ length: 9 }, () => false));
+        });
+    });
+
     describe("isIterable", () => {
         it("returns true for iterable values", () => {
             expect(Utils.isIterable([1, 2, 3])).toBe(true);

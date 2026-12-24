@@ -2,6 +2,7 @@ import {
     isArray,
     isBoolean,
     isBuiltInToString,
+    isDate,
     isFunction,
     isNull,
     isNumber,
@@ -180,6 +181,25 @@ function comparePhpValues(
     b: unknown,
     visited: VisitedPairs | undefined,
 ): number {
+    // Two objects come first: no rule below takes such a pair, and sorting dates is slower with this one further down.
+    if (
+        typeof a === "object" &&
+        typeof b === "object" &&
+        a !== null &&
+        b !== null
+    ) {
+        // PHP compares two DateTime objects chronologically rather than by their
+        // property tables, so a Date pair must not fall into the array rule below.
+        if (isDate(a) && isDate(b)) {
+            const left = a.getTime();
+            const right = b.getTime();
+
+            return left < right ? -1 : left > right ? 1 : 0;
+        }
+
+        return comparePhpArrays(a, b, visited ?? new Map());
+    }
+
     // PHP takes the null-against-string arm before the boolean one, so null
     // compares as "" there and ends up below "0" rather than tying it.
     if (isNullish(a) && isString(b)) {
@@ -195,19 +215,6 @@ function comparePhpValues(
         const right = toPhpBool(b);
 
         return left === right ? 0 : left ? 1 : -1;
-    }
-
-    // PHP compares two DateTime objects chronologically rather than by their
-    // property tables, so a Date pair must not fall into the array rule below.
-    if (a instanceof Date && b instanceof Date) {
-        const left = a.getTime();
-        const right = b.getTime();
-
-        return left < right ? -1 : left > right ? 1 : 0;
-    }
-
-    if (typeof a === "object" && typeof b === "object") {
-        return comparePhpArrays(a, b, visited ?? new Map());
     }
 
     const scalars =

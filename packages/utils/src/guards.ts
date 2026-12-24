@@ -115,6 +115,48 @@ export function isBuiltInToString(value: unknown): boolean {
 }
 
 /**
+ * Check if a value is a `Date` of any realm, such as an iframe's or a Node `vm`'s.
+ *
+ * @param value - The value to check
+ * @returns True if the value is a `Date`
+ *
+ * @example
+ *
+ * isDate(new Date()); -> true
+ * isDate("2026-01-01"); -> false
+ * isDate({ [Symbol.toStringTag]: "Date" }); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isDate(value: unknown): value is Date {
+    // Sorting dates asks this twice for each pair, so the rare case has a function of its own.
+    return value instanceof Date || isForeignDate(value);
+}
+
+/**
+ * Check if a value is a `Date` that `instanceof` does not know, as it comes from another realm.
+ *
+ * @param value - The value to check
+ * @returns True if the value is a `Date`
+ */
+function isForeignDate(value: unknown): boolean {
+    // The tag tells most objects apart without an exception, but any class can set it.
+    if (
+        !isObject(value) ||
+        Object.prototype.toString.call(value) !== "[object Date]"
+    ) {
+        return false;
+    }
+
+    try {
+        Date.prototype.getTime.call(value);
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Check if a value is an `@tolki/enum` case, the shape `from()` and `cases()` build.
  *
  * @param value - The value to check

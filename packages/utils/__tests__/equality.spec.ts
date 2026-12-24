@@ -176,6 +176,18 @@ describe("Utils", () => {
 
             expect(Utils.compareValues(leftObject, rightObject)).toBe(0);
         });
+
+        it("compares dates of another realm by their time", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            const [earlier, later] = vm.runInNewContext(
+                "[new Date(1), new Date(2)]",
+            ) as [Date, Date];
+
+            expect(Utils.compareValues(earlier, later)).toBe(-1);
+            expect(Utils.compareValues(later, earlier)).toBe(1);
+            expect(Utils.compareValues(new Date(2), earlier)).toBe(1);
+            expect(Utils.compareValues(new Date(1), earlier)).toBe(0);
+        });
     });
 
     describe("compareValues follows PHP 8's comparison rules", () => {

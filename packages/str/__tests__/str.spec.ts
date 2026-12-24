@@ -5237,6 +5237,15 @@ describe("Str tests", () => {
             expect(Str.ulid(new Date().getTime())).toHaveLength(26);
             expect(Str.isUlid(Str.ulid(new Date().getTime()))).toBe(true);
         });
+
+        it("reads the time of a Date of another realm", () => {
+            // JS-only: PHP has no realms, so the date comes from Node's vm. The first ten characters hold the time.
+            const date = vm.runInNewContext("new Date(1e12)") as Date;
+
+            expect(Str.ulid(date).slice(0, 10)).toBe(
+                Str.ulid(1e12).slice(0, 10),
+            );
+        });
     });
 
     describe("createUlidsUsingSequence", () => {

@@ -2,6 +2,7 @@ import {
     isArray,
     isBoolean,
     isBuiltInToString,
+    isDate,
     isEnumCase,
     isFunction,
     isInteger,
@@ -274,20 +275,6 @@ export function hasOwnToString(
         isFunction(value["toString"]) &&
         !isBuiltInToString(value["toString"]) &&
         !isDate(value)
-    );
-}
-
-/**
- * Tell whether a value is a `Date` of any realm.
- *
- * @param value - The value to test
- * @returns True for a `Date`
- */
-function isDate(value: object): boolean {
-    // The tag names a Date of another realm; instanceof, one whose tag a Proxy or a subclass hides.
-    return (
-        value instanceof Date ||
-        Object.prototype.toString.call(value) === "[object Date]"
     );
 }
 
