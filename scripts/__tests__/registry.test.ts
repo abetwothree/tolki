@@ -98,6 +98,7 @@ describe("fetchWithRetries", () => {
 
     it("waits 1 and 4 seconds, refuses redirects and sets a time limit", async () => {
         vi.useFakeTimers();
+        const timeout = vi.spyOn(AbortSignal, "timeout");
 
         try {
             const get = vi
@@ -114,6 +115,7 @@ describe("fetchWithRetries", () => {
             await vi.advanceTimersByTimeAsync(4000);
             await failed;
             expect(get).toHaveBeenCalledTimes(3);
+            expect(timeout).toHaveBeenCalledWith(30_000);
             expect(get).toHaveBeenCalledWith(
                 "u",
                 expect.objectContaining({
@@ -122,6 +124,7 @@ describe("fetchWithRetries", () => {
                 }),
             );
         } finally {
+            timeout.mockRestore();
             vi.useRealTimers();
         }
     });
