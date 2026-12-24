@@ -55,6 +55,55 @@
             "php": "Str::replaceMatches('/a/', 'b', new ArrayIterator(['x' => 'a']))",
             "threw": "TypeError",
             "message": "preg_replace(): Argument #3 ($subject) must be of type array|string, ArrayIterator given"
+        },
+        {
+            "label": "string-subject-with-a-broken-pattern",
+            "php": "gh203WithNotices(fn () => Str::replaceMatches('/(/', 'X', 'a'))",
+            "value": {
+                "result": null,
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "preg_replace(): Compilation failed: missing closing parenthesis at offset 1"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "list-subject-with-a-broken-pattern",
+            "php": "gh203WithNotices(fn () => Str::replaceMatches('/(/', 'X', ['a', 'b']))",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "preg_replace(): Compilation failed: missing closing parenthesis at offset 1"
+                    ],
+                    [
+                        "E_WARNING",
+                        "preg_replace(): Compilation failed: missing closing parenthesis at offset 1"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "keyed-subject-with-a-broken-pattern",
+            "php": "gh203WithNotices(fn () => Str::replaceMatches('/(/', 'X', ['x' => 'a']))",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "preg_replace(): Compilation failed: missing closing parenthesis at offset 1"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "handleError-warning",
+            "php": "(new HandleExceptions)->handleError(E_WARNING, 'preg_replace(): Compilation failed')",
+            "threw": "ErrorException",
+            "message": "preg_replace(): Compilation failed"
         }
     ]
 }

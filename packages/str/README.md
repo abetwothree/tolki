@@ -1398,6 +1398,7 @@ These results differ from Laravel's:
 - One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches-differences.json, "one-pattern-with-a-list" -->
 - A class passed as the replacement is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/closure-replacements.json, "replaceMatches-class-name" -->
 - A collection gives back what its `all()` holds, and any other iterable gives a list, with each text changed. Laravel changes the JSON text of a collection, and throws a `TypeError` for an iterator. <!-- docs/php-parity/Str/replaceMatches-subjects.json, "collection-subject", "iterator-subject" -->
+- A pattern that is not a valid regular expression gives `null`, also for a list or an object of texts. Laravel gives `[]` for those after a PHP warning, which a full Laravel app turns into an exception. <!-- docs/php-parity/Str/replaceMatches-subjects.json, "string-subject-with-a-broken-pattern", "list-subject-with-a-broken-pattern", "keyed-subject-with-a-broken-pattern", "handleError-warning" -->
 
 ```javascript
 import { replaceMatches } from "@tolki/str";
@@ -1415,6 +1416,9 @@ class Panel {}
 
 replaceMatches(/a/g, Panel, "a") === String(Panel);
 // => true
+
+replaceMatches("/(/", "X", ["a", "b"]);
+// => null
 ```
 
 #### replaceStart
