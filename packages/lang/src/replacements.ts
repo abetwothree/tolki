@@ -3,8 +3,8 @@ import type { Replacements, StringableHandlers } from "@tolki/types";
 import {
     hasOwnToString,
     isBoolean,
+    isClassConstructor,
     isEnumCase,
-    isFunction,
     isNull,
     isObject,
     isString,
@@ -12,6 +12,7 @@ import {
     phpDebugType,
     phpStringCast,
     typeOf,
+    useAsCallable,
 } from "@tolki/utils";
 
 /**
@@ -28,6 +29,11 @@ function castReplacement(value: unknown): string {
 
     if (isString(value)) {
         return value;
+    }
+
+    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
+    if (isClassConstructor(value)) {
+        return String(value);
     }
 
     // typeOf() keeps NaN, which PHP prints as NAN, where isNumber() would leave it to throw.
@@ -78,7 +84,7 @@ export function makeReplacements(
     >;
 
     for (const [key, entry] of entries) {
-        if (isFunction(entry)) {
+        if (useAsCallable(entry)) {
             // PCRE's dot stops only at a newline, and a key is literal text.
             const escaped = key.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 

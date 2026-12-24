@@ -3444,6 +3444,49 @@ describe("Str tests", () => {
             expect(Str.replaceMatches(["/a/", "/b/"], [], "ab")).toBe("");
         });
 
+        it("uses a class as replacement text instead of calling it", () => {
+            class Panel {}
+
+            // docs/php-parity/Str/closure-replacements.json, "replaceMatches-class-name"
+            // JS-only: PHP writes the class name; a JS class turns into its source text.
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [/a/, Panel, "a"]),
+            ).toBe(String(Panel));
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    /a/,
+                    Panel,
+                    "a",
+                    1,
+                ]),
+            ).toBe(String(Panel));
+        });
+
+        it("uses a class in a list of replacements as text", () => {
+            class Panel {}
+
+            // docs/php-parity/Str/closure-replacements.json, "replaceMatches-class-name-in-a-list"
+            // JS-only: PHP writes the class name; a JS class turns into its source text.
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [/n/, /b/],
+                    [Panel, "x"],
+                    "bn",
+                ]),
+            ).toBe(`x${String(Panel)}`);
+        });
+
+        it("calls a closure with each match", () => {
+            // docs/php-parity/Str/closure-replacements.json, "replaceMatches-closure"
+            expect(
+                Str.replaceMatches(
+                    "/a/",
+                    (match) => match.join("").toUpperCase(),
+                    "banana",
+                ),
+            ).toBe("bAnAnA");
+        });
+
         it("replaceMatches with RegExp that already has 'g' flag", () => {
             // RegExp object with g flag already present
             expect(Str.replaceMatches(/abc/g, "X", "abc")).toBe("X");

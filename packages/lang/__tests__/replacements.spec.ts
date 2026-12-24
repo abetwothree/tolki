@@ -258,6 +258,26 @@ describe("makeReplacements", () => {
         ).toBe("HI");
     });
 
+    // docs/php-parity/Translator/countable-and-closures.json, "get-class-name-replacement"
+    // JS-only: PHP writes the class name; a JS class turns into its source text.
+    it("uses a class as replacement text instead of calling it", () => {
+        class Panel {}
+
+        expect(makeReplacements("<b>hi</b>", { b: Panel })).toBe("<b>hi</b>");
+        expect(makeReplacements("<b>hi</b> :b :B", { b: Panel })).toBe(
+            `<b>hi</b> ${String(Panel)} ${String(Panel).toUpperCase()}`,
+        );
+    });
+
+    // docs/php-parity/Translator/countable-and-closures.json, "get-closure-replacement"
+    it("calls a closure for its tag and fills no placeholder with it", () => {
+        expect(
+            makeReplacements("<b>hi</b> :b :B", {
+                b: (text) => text.toUpperCase(),
+            }),
+        ).toBe("HI :b :B");
+    });
+
     // docs/php-parity/Translator/get.json,
     //   "get-group-leaves-cast-with-replacements", "get-group-leaves-keep-type-without-replacements"
     it("casts a line that is not a string", () => {

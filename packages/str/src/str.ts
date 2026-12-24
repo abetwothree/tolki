@@ -2,6 +2,7 @@ import type { StringSubject, StringSubjectResult } from "@tolki/types";
 import {
     hasOwnToString,
     isArray,
+    isClassConstructor,
     isFunction,
     isIterable,
     isMap,
@@ -17,6 +18,7 @@ import {
     phpStringCast,
     phpTrim,
     toLower,
+    useAsCallable,
 } from "@tolki/utils";
 
 import { title, upper } from "./convertcase/index.js";
@@ -2062,9 +2064,12 @@ export function replaceMatches(
         patternsCompiled.push(r);
     }
 
-    const isFunctionReplace = isFunction(replace);
+    const isFunctionReplace = useAsCallable(replace);
+    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
     const replacementArray = !isFunctionReplace
-        ? toArray(replace as string | string[])
+        ? toArray(replace as string | string[]).map((text) => {
+              return isClassConstructor(text) ? String(text) : text;
+          })
         : [];
 
     const applyToString = (input: string): string => {
