@@ -9,12 +9,14 @@
         "scripts/lib",
         "scripts/package-check",
         "scripts/published-check",
-        "scripts/__tests__/package-check.test.ts",
-        "scripts/__tests__/published-check.test.ts",
-        "scripts/__tests__/registry.test.ts",
-        "scripts/__tests__/workspace.test.ts",
-        "scripts/__tests__/pack.test.ts",
-        "scripts/__tests__/manifest.test.ts"
+        "scripts/__tests__"
     ],
-    "exclude": ["scripts/**/fixtures"]
+    "exclude": [
+        "scripts/**/fixtures",
+        "scripts/__tests__/docs-coverage.test.ts",
+        "scripts/__tests__/php-parity.test.ts",
+        "scripts/__tests__/stub-citations.test.ts",
+        "scripts/__tests__/treeshake-bundlers.test.ts",
+        "scripts/__tests__/treeshake-checks.test.ts"
+    ]
 }
