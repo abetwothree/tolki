@@ -1194,6 +1194,26 @@ class Gh209Hiding extends Collection
     }
 }
 
+/** A Collection whose all() changes the key 2 and adds the key 9. */
+class Gh209Editing extends Collection
+{
+    /** Edit a copy of the items, where the key 2 keeps its place. */
+    public function all()
+    {
+        return array_replace($this->items, [2 => 'C', 9 => 'z']);
+    }
+}
+
+/** A Collection whose map() trims what the callback gives. */
+class Gh209Trimming extends Collection
+{
+    /** Run a map over each of the items. */
+    public function map(callable $callback)
+    {
+        return parent::map(fn ($value, $key) => trim($callback($value, $key)));
+    }
+}
+
 /** The keys and values a collection holds, iterated, since a subclass's all() can hide some of them. */
 function gh209Held(Collection $collection): array
 {

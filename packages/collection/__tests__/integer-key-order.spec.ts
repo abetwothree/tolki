@@ -230,6 +230,30 @@ const hidingOutOfOrder = () =>
         ]),
     );
 
+/** A subclass whose `all()` changes the key 2 and adds the key 9. */
+class Editing extends Collection<string, number, "keyed"> {
+    override all() {
+        return { ...super.all(), 2: "C", 9: "z" };
+    }
+}
+
+const editingOutOfOrder = () =>
+    new Editing(
+        new Map([
+            [2, "c"],
+            [0, "a"],
+        ]),
+    );
+
+/** The keys and values a collection holds, iterated, as a subclass's all() can hide some of them or add others. */
+const iterated = <
+    TValue,
+    TKey extends PropertyKey,
+    TShape extends CollectionShape,
+>(
+    collection: Collection<TValue, TKey, TShape>,
+) => ({ keys: [...collection.keys()], values: [...collection.values()] });
+
 /** Bounds from 4 to 8, after which a subclass holds a 3 that its `all()` hides. */
 const hidingBounds = () =>
     new Hiding<number>(
@@ -1540,6 +1564,138 @@ describe("transform", () => {
             keys: [2, 0, 1],
             values: ["C", "A", "B"],
         });
+    });
+
+    it("runs a subclass's own map() over a stored order", () => {
+        class Trimming extends Collection<string, number, "keyed"> {
+            override map<TMapValue>(
+                callback: (value: string, key: number) => TMapValue,
+            ) {
+                return super.map(
+                    (value, key) =>
+                        String(callback(value, key)).trim() as TMapValue,
+                );
+            }
+        }
+        const sorted = new Trimming({ 5: "b", 9: "a" }).sort();
+
+        // docs/php-parity/Collection/integer-key-order.json, "transform-subclass-map"
+        expect(order(sorted.transform((value) => `${value} `))).toStrictEqual({
+            keys: [9, 5],
+            values: ["a", "b"],
+        });
+    });
+
+    it("drops an item that a subclass's all() hides", () => {
+        const collection = hidingOutOfOrder().transform((value) => value);
+
+        // docs/php-parity/Collection/integer-key-order.json, "transform-subclass-hiding"
+        expect(iterated(collection)).toStrictEqual({
+            keys: [2, 1],
+            values: ["c", "b"],
+        });
+        // docs/php-parity/Collection/integer-key-order.json, "transform-subclass-hiding-put-back"
+        expect(iterated(collection.put(0, "z"))).toStrictEqual({
+            keys: [2, 1, 0],
+            values: ["c", "b", "z"],
+        });
+    });
+
+    it("drops the old place of the item that a subclass's all() hides", () => {
+        const copy = collect(hidingOutOfOrder().transform((value) => value));
+        copy.all()[0] = "z";
+
+        // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+        expect(order(copy)).toStrictEqual({
+            keys: [2, 1, 0],
+            values: ["c", "b", "z"],
+        });
+    });
+
+    it("keeps an item that a subclass's all() adds after the others", () => {
+        const collection = editingOutOfOrder().transform((value) => value);
+
+        // docs/php-parity/Collection/integer-key-order.json, "transform-subclass-editing"
+        expect(iterated(collection.put(1, "q"))).toStrictEqual({
+            keys: [2, 0, 9, 1],
+            values: ["C", "a", "z", "q"],
+        });
+    });
+
+    it("keeps the order when a subclass's map() changes the items in place", () => {
+        class InPlace extends Collection<string, number, "keyed"> {
+            override map(callback: (value: string, key: number) => unknown) {
+                for (const [key, value] of this.orderedEntries() ?? []) {
+                    this.put(key, callback(value, key) as string);
+                }
+
+                return this as never;
+            }
+        }
+        const collection = new InPlace(outOfOrder()).transform((value) =>
+            value.toUpperCase(),
+        );
+
+        // JS-only: the order is stored beside the items, and both sides share it here; PHP's array holds its own.
+        expect(order(collection.put(9, "Z"))).toStrictEqual({
+            keys: [2, 0, 1, 9],
+            values: ["C", "A", "B", "Z"],
+        });
+    });
+
+    it.each<[string, () => Collection<string, number, "keyed">]>([
+        ["a stored order", outOfOrder],
+        ["no stored order", () => collect(new Map([[3, "c"]]))],
+    ])(
+        "leaves a collection that a subclass's map() keeps alone, with %s",
+        (_, make) => {
+            const kept = make();
+            const before = order(kept);
+
+            class Remembering extends Collection<string, number, "keyed"> {
+                override map() {
+                    return kept as never;
+                }
+            }
+            new Remembering({ 5: "x" }).transform(String).put(9, "z").pull(2);
+
+            // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+            expect(order(kept)).toStrictEqual(before);
+        },
+    );
+
+    it("reads what a subclass's map() gives from another copy of the package in its order", async () => {
+        const copy = await loadAnotherCopy();
+
+        class Foreign extends Collection<string, number, "keyed"> {
+            override map() {
+                return copy.collect({ 3: "b", 7: "a" }).sort() as never;
+            }
+        }
+
+        // JS-only: two copies of the package have two Collection classes, so instanceof fails between them.
+        expect(
+            order(new Foreign({ 1: "x" }).transform(String).put(0, "z")),
+        ).toStrictEqual({ keys: [7, 3, 0], values: ["a", "b", "z"] });
+    });
+
+    it("reads a Map from the all() of what a subclass's map() gives", () => {
+        class Foreign extends Collection<string, number, "keyed"> {
+            override map() {
+                return {
+                    all: () =>
+                        new Map([
+                            ["7", "a"],
+                            ["3", "b"],
+                        ]),
+                } as never;
+            }
+        }
+
+        // JS-only: a Map stands for a PHP array, which casts these keys to integers.
+        expect(
+            order(new Foreign({ 1: "x" }).transform(String).put(0, "z")),
+        ).toStrictEqual({ keys: [7, 3, 0], values: ["a", "b", "z"] });
     });
 
     it("lets a listener hear only the new order after its callback moved a key", () => {

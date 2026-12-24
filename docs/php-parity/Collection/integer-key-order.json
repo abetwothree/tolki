@@ -3285,6 +3285,72 @@
             }
         },
         {
+            "label": "transform-subclass-hiding",
+            "php": "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])->transform(fn ($v) => $v), iterated",
+            "value": {
+                "values": [
+                    "c",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "transform-subclass-hiding-put-back",
+            "php": "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])->transform(fn ($v) => $v)->put(0, 'z'), iterated",
+            "value": {
+                "values": [
+                    "c",
+                    "b",
+                    "z"
+                ],
+                "keys": [
+                    2,
+                    1,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "transform-subclass-editing",
+            "php": "(new Gh209Editing([2 => 'c', 0 => 'a']))->transform(fn ($v) => $v)->put(1, 'q'), iterated",
+            "value": {
+                "values": [
+                    "C",
+                    "a",
+                    "z",
+                    "q"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    9,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "transform-subclass-map",
+            "php": "(new Gh209Trimming([5 => 'b', 9 => 'a']))->sort()->transform(fn ($v) => $v . ' ')",
+            "value": {
+                "all": {
+                    "9": "a",
+                    "5": "b"
+                },
+                "values": [
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    9,
+                    5
+                ]
+            }
+        },
+        {
             "label": "dump-subclass-hiding",
             "php": "new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])->dump(), the views of what it dumps",
             "value": {

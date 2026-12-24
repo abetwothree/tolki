@@ -507,6 +507,24 @@ probe('diff-subclass-hiding', "{$hiding}->diff([]), iterated", fn () => gh209Hel
 probe('takeWhile-subclass-hiding', "{$hiding}->takeWhile(fn () => true), iterated", fn () => gh209Held(
     $h()->takeWhile(fn () => true),
 ));
+probe('transform-subclass-hiding', "{$hiding}->transform(fn (\$v) => \$v), iterated", fn () => gh209Held(
+    $h()->transform(fn ($v) => $v),
+));
+probe(
+    'transform-subclass-hiding-put-back',
+    "{$hiding}->transform(fn (\$v) => \$v)->put(0, 'z'), iterated",
+    fn () => gh209Held($h()->transform(fn ($v) => $v)->put(0, 'z')),
+);
+probe(
+    'transform-subclass-editing',
+    "(new Gh209Editing([2 => 'c', 0 => 'a']))->transform(fn (\$v) => \$v)->put(1, 'q'), iterated",
+    fn () => gh209Held((new Gh209Editing([2 => 'c', 0 => 'a']))->transform(fn ($v) => $v)->put(1, 'q')),
+);
+probe(
+    'transform-subclass-map',
+    "(new Gh209Trimming([5 => 'b', 9 => 'a']))->sort()->transform(fn (\$v) => \$v . ' ')",
+    fn () => d8Views((new Gh209Trimming([5 => 'b', 9 => 'a']))->sort()->transform(fn ($v) => $v . ' ')),
+);
 probe('dump-subclass-hiding', "{$hiding}->dump(), the views of what it dumps", fn () => d8Views(gh209Dumped($h())));
 probe('flatten-subclass-hiding', "new Collection([{$hiding}])->flatten()", fn () => d8Views(
     (new Collection([$h()]))->flatten(),

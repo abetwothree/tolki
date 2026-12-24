@@ -5197,17 +5197,28 @@ export class Collection<
         callback: (value: TValue, key: TKey) => TMapValue,
     ): Collection<TMapValue, TKey, TShape>;
     transform(callback: (value: TValue, key: TKey) => unknown): unknown {
-        const ordered = this.orderedEntries();
+        const mapped = this.map(callback) as Collection<TValue, TKey, TShape>;
+
+        // Neither method is a subclass's own, so nothing else holds the new instance and no copy is needed.
+        if (
+            this.map === Collection.prototype.map &&
+            mapped.all === Collection.prototype.all
+        ) {
+            this.replaceItems(mapped.items, mapped.keyOrder);
+
+            return this;
+        }
+
+        // A subclass's map() may give this collection again, one held elsewhere or an object of another class. The cast
+        // keeps TypeScript from ruling the last one out.
+        const items = isEnumerable(mapped as unknown)
+            ? enumerableItems(mapped)
+            : mapped.all();
 
         this.replaceItems(
-            ordered
-                ? new Map(
-                      ordered.map(([key, value]) => [
-                          key,
-                          callback(value, key) as TValue,
-                      ]),
-                  )
-                : (this.map(callback).all() as DataItems<TValue, TKey>),
+            isMap(items)
+                ? new Map(this.mapEntries(items))
+                : this.castToItems(items),
         );
 
         return this;
@@ -7965,9 +7976,11 @@ export class Collection<
      * Run every callback before this, as one may edit the collection, and a refused write keeps those edits.
      *
      * @param items - The new items, or a Map of them in the order PHP keeps them, each key as PHP stores it
+     * @param order - The order of the new items' keys, when a record holds the items and cannot list them in it
      */
     protected replaceItems(
         items: DataItems<TValue, TKey> | Map<PropertyKey, TValue>,
+        order?: Set<TKey>,
     ): void {
         const { items: held, keyOrder } = this;
 
@@ -7975,7 +7988,7 @@ export class Collection<
             if (isMap<PropertyKey, TValue>(items)) {
                 this.items = this.adoptEntries(items);
             } else {
-                this.setKeyOrder(undefined);
+                this.setKeyOrder(order);
                 this.items = items;
             }
         } finally {
