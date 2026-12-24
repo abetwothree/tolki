@@ -912,6 +912,15 @@ describe("Utils", () => {
             expect(Utils.strictEqual(map, new Map([["a", 1]]))).toBe(false);
             expect(Utils.strictEqual(new Set([1]), new Set([1]))).toBe(false);
         });
+
+        it("compares an object made from another one by identity", () => {
+            // JS-only: PHP has no prototypes; Object.create() gives an object the shape of a class instance.
+            const base = { a: 1 };
+            const item: unknown = Object.create(base);
+
+            expect(Utils.strictEqual(item, Object.create(base))).toBe(false);
+            expect(Utils.strictEqual(item, item)).toBe(true);
+        });
     });
 
     describe("operatorMatch", () => {

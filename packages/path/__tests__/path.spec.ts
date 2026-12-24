@@ -1218,6 +1218,17 @@ describe("Path Functions", () => {
                 [0, ["a", "x"]],
             ]);
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Path.pushWithPath, undefined, [[], other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("dotFlatten", () => {
@@ -2007,6 +2018,17 @@ describe("Path Functions", () => {
             ).not.toThrow();
             expect(Path.setMixed("abc" as unknown as unknown[], "x", 1)).toBe(
                 "abc",
+            );
+        });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Path.setMixed, undefined, [[], other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
             );
         });
     });

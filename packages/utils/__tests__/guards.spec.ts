@@ -755,6 +755,14 @@ describe("Utils", () => {
             expect(Utils.isPhpFalsy(0n)).toBe(true);
             expect(Utils.isPhpFalsy(1n)).toBe(false);
         });
+
+        it("reads a plain object of another realm as PHP reads an array", () => {
+            // JS-only: PHP has no realms, so the objects come from Node's vm.
+            expect(Utils.isPhpFalsy(vm.runInNewContext("({})"))).toBe(true);
+            expect(Utils.isPhpFalsy(vm.runInNewContext("({ a: 0 })"))).toBe(
+                false,
+            );
+        });
     });
 
     describe("isPhpNumeric", () => {

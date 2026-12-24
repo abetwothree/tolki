@@ -6805,6 +6805,20 @@ describe("Collection", () => {
                 "keyed",
             );
         });
+
+        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+            // JS-only: PHP has no realms, so the keys come from Node's vm.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => collect([{ k: date, v: 1 }]).pluck("v", "k")).toThrow(
+                new TypeError("Cannot access offset of type Date on array"),
+            );
+            expect(() => collect([{ k: plain, v: 1 }]).pluck("v", "k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("map", () => {

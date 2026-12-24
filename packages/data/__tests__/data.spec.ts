@@ -314,6 +314,17 @@ describe("Data", () => {
             expect(wrapped[0]).toBeUndefined();
             expect(wrapped[1]).toBe(9);
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Data.dataAdd, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("dataItem", () => {
@@ -5250,6 +5261,17 @@ describe("Data", () => {
                 ).toBeUndefined();
             });
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Data.dataSet, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("dataPush", () => {
@@ -5448,6 +5470,17 @@ describe("Data", () => {
                 [2, ["c"]],
                 [0, ["a", "x"]],
             ]);
+        });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Data.dataPush, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
@@ -9406,6 +9439,22 @@ describe("Data", () => {
 
             // docs/php-parity/Arr/pluck.json, "pluck-out-of-order-callback-order"
             expect(seen).toEqual(["v:c", "k:c", "v:a", "k:a", "v:b", "k:b"]);
+        });
+
+        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+            // JS-only: PHP has no realms, so the keys come from Node's vm.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => Data.dataPluck([{ k: date, v: 1 }], "v", "k")).toThrow(
+                new TypeError("Cannot access offset of type Date on array"),
+            );
+            expect(() =>
+                Data.dataPluck([{ k: plain, v: 1 }], "v", "k"),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 

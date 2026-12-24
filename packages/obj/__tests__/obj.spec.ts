@@ -286,6 +286,17 @@ describe("Obj", () => {
                 b: 2,
             });
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Obj.add, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("objectItem", () => {
@@ -4522,6 +4533,17 @@ describe("Obj", () => {
                 products: { desk: { price: 200 } },
             });
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Obj.set, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("string", () => {
@@ -5948,6 +5970,22 @@ describe("Obj", () => {
 
             expect(() =>
                 Obj.pluck({ a: { v: 1 } }, "v", () => Status.from(2)),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
+
+        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+            // JS-only: PHP has no realms, so the keys come from Node's vm.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => Obj.pluck({ a: { k: date, v: 1 } }, "v", "k")).toThrow(
+                new TypeError("Cannot access offset of type Date on array"),
+            );
+            expect(() =>
+                Obj.pluck({ a: { k: plain, v: 1 } }, "v", "k"),
             ).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
@@ -9266,6 +9304,17 @@ describe("Obj", () => {
             ]);
             expect(inner).toEqual(["a"]);
             expect(mapEntries(source)).toEqual([["a", [1]]]);
+        });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Obj.push, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
