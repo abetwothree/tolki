@@ -1,32 +1,26 @@
-import { createHash } from "node:crypto";
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import type { AcceptedBreak, PublishedImport } from "../lib/published.ts";
+import type {
+    AcceptedBreak,
+    PublishedImport,
+    PublishedVersion,
+} from "../lib/published.ts";
 import {
     acceptsNext,
     assertChecked,
+    checkedImports,
     declarationErrors,
-    downloadVersion,
+    declarationInstall,
     exportsOf,
-    fetchWithRetries,
     findBreaks,
     importsIn,
     importsOf,
     judgeBreaks,
     nextVersions,
-    unpackTarball,
+    relevantVersions,
+    unreadImports,
 } from "../lib/published.ts";
 
 const FIXTURES = resolve(__dirname, "fixtures/published-check");
@@ -39,49 +33,25 @@ const NEXT = new Map([
 const DROPPED = 'import { a, explode } from "@tolki/path";';
 
 /**
- * A tarball of the given entries, written header by header so it can hold paths no packer would write.
+ * A published version as the registry lists it.
  *
- * @param entries - Name, content and tar type flag of each entry.
- * @returns The gzipped archive.
- * @example tarball([["package/a.js", "export {};"]]);
+ * @param name - The package.
+ * @param version - Its version.
+ * @param deps - Its dependency ranges.
+ * @param latest - Whether it carries the latest tag.
+ * @returns The version.
+ * @example release("@tolki/arr", "1.0.0", { "@tolki/path": "^1.0.0" });
  */
-function tarball(entries: [string, string, string?][]): Buffer {
-    const blocks = entries.flatMap(([name, content, type = "0"]) => {
-        const header = Buffer.alloc(512);
-        const body = Buffer.alloc(Math.ceil(content.length / 512) * 512);
+function release(
+    name: string,
+    version: string,
+    deps: Record<string, string> = {},
+    latest = false,
+): PublishedVersion {
+    const dist = { integrity: "sha512-x", tarball: "x" };
 
-        header.write(name, 0);
-        header.write(content.length.toString(8).padStart(11, "0"), 124);
-        header.write(type, 156);
-        header.write("ustar", 257);
-        body.write(content);
-
-        return [header, body];
-    });
-
-    return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
+    return { name, version, deps, dist, latest };
 }
-
-/**
- * The registry's integrity string for some bytes.
- *
- * @param bytes - The tarball.
- * @returns The sha512 integrity.
- * @example integrityOf(Buffer.from("x"));
- */
-function integrityOf(bytes: Buffer): string {
-    return `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
-}
-
-let scratch = "";
-
-beforeEach(() => {
-    scratch = mkdtempSync(join(tmpdir(), "published-check-"));
-});
-
-afterEach(() => {
-    rmSync(scratch, { recursive: true, force: true });
-});
 
 describe("nextVersions", () => {
     it("takes a version from the changesets", async () => {
@@ -146,6 +116,73 @@ describe("importsOf", () => {
     });
 });
 
+describe("unreadImports", () => {
+    it.each([
+        'import * as ns from "@tolki/path";\nconst { a } = ns;',
+        'const { a } = await import("@tolki/path");',
+        'export type A = typeof import("@tolki/path");',
+    ])("names an import whose names cannot be read: %s", (source) => {
+        const imports = importsOf("@tolki/arr@1.0.0", source);
+
+        expect(unreadImports([...imports, ...imports])).toEqual([
+            "@tolki/arr@1.0.0 imports @tolki/path (.)",
+        ]);
+    });
+
+    it("names nothing that needs only the entry", () => {
+        const source = 'export * from "@tolki/path";\nimport "@tolki/path";';
+
+        expect(unreadImports(importsOf("x", source))).toEqual([]);
+    });
+});
+
+describe("relevantVersions", () => {
+    const next = new Map([["@tolki/path", "1.4.0"]]);
+
+    it("keeps an old version whose range reaches the next release", () => {
+        const old = release("@tolki/arr", "1.0.0", { "@tolki/path": "^1.0.0" });
+        const newer = release(
+            "@tolki/arr",
+            "1.0.1",
+            { "@tolki/path": "^1.3.0" },
+            true,
+        );
+
+        expect(relevantVersions([old, newer], next)).toEqual([old, newer]);
+    });
+
+    it("drops a version that only a major reaches", () => {
+        const one = release("@tolki/arr", "1.0.0", { "@tolki/path": "^1.0.0" });
+
+        expect(
+            relevantVersions([one], new Map([["@tolki/path", "2.0.0"]])),
+        ).toEqual([]);
+    });
+});
+
+describe("checkedImports", () => {
+    const one = release("@tolki/arr", "1.0.0", { "@tolki/path": "^1.0.0" });
+    const next = new Map([
+        ["@tolki/arr", "1.0.1"],
+        ["@tolki/path", "2.0.0"],
+        ["@tolki/utils", "1.9.0"],
+    ]);
+    const source = [
+        'import { a } from "@tolki/path";',
+        'import { b } from "@tolki/utils";',
+        'import { c } from "@tolki/arr";',
+        'import { d } from "@tolki/gone";',
+    ].join("\n");
+
+    it("keeps an undeclared import and drops an out-of-range, own or unknown one", () => {
+        const imports = importsOf("@tolki/arr@1.0.0", source);
+
+        expect(
+            checkedImports(one, imports, next).map(({ name }) => name),
+        ).toEqual(["b"]);
+    });
+});
+
 describe("importsIn", () => {
     it("marks the imports that declarations make", () => {
         const found = importsIn("x", join(FIXTURES, "published/arr"));
@@ -168,6 +205,12 @@ describe("exportsOf", () => {
         expect(exportsOf(UTILS, ".", true)).toEqual(
             new Set(["isUnsafeKey", "KeyShape", "y"]),
         );
+    });
+
+    it("answers null for an entry that names a folder", () => {
+        expect(
+            exportsOf(join(FIXTURES, "next/folder-entry"), "./src"),
+        ).toBeNull();
     });
 
     it("answers null for an entry the package does not have", () => {
@@ -239,6 +282,12 @@ describe("judgeBreaks", () => {
         });
     });
 
+    it("fails on an accepted entry without a reason", () => {
+        expect(() => judgeBreaks([], [{ ...accepted, reason: " " }])).toThrow(
+            /explode has no reason/,
+        );
+    });
+
     it("fails on a listed break that nobody needs", () => {
         expect(judgeBreaks([], [accepted])).toEqual({
             unaccepted: [],
@@ -257,139 +306,71 @@ describe("assertChecked", () => {
     });
 });
 
-describe("fetchWithRetries", () => {
-    it("fails when npm cannot be reached", async () => {
-        const get = vi.fn<typeof fetch>().mockRejectedValue(new Error("down"));
-
-        await expect(fetchWithRetries("u", get, [0, 0])).rejects.toThrow(
-            "down",
-        );
-        expect(get).toHaveBeenCalledTimes(3);
-    });
-
-    it("answers after one failure", async () => {
-        const get = vi
-            .fn<typeof fetch>()
-            .mockRejectedValueOnce(new Error("down"))
-            .mockResolvedValue(new Response("answer"));
-        const response = await fetchWithRetries("u", get, [0, 0]);
-
-        expect(await response.text()).toBe("answer");
-        expect(get).toHaveBeenCalledTimes(2);
-    });
-
-    it("retries a server error and hands back a 404", async () => {
-        const get = vi
-            .fn<typeof fetch>()
-            .mockResolvedValueOnce(new Response("", { status: 503 }))
-            .mockResolvedValue(new Response("", { status: 404 }));
-        const response = await fetchWithRetries("u", get, [0, 0]);
-
-        expect(response.status).toBe(404);
-        expect(get).toHaveBeenCalledTimes(2);
-    });
-});
-
-describe("unpackTarball", () => {
-    it("strips the archive's root folder", () => {
-        unpackTarball(tarball([["package/dist/a.js", "a"]]), scratch);
-
-        expect(readFileSync(join(scratch, "dist/a.js"), "utf8")).toBe("a");
-    });
-
-    it("refuses an archive cut short", () => {
-        const whole = gunzipSync(tarball([["package/a.js", "a".repeat(600)]]));
-        const cut = gzipSync(whole.subarray(0, 1024));
-
-        expect(() => unpackTarball(cut, scratch)).toThrow(/refusing/);
-    });
-
-    it.each([
-        ["package/../../out.js", "0"],
-        ["../out.js", "0"],
-        ["/out.js", "0"],
-        ["package/..\\..\\out.js", "0"],
-        ["package/link", "2"],
-    ])("refuses the entry %s of type %s", (name, type) => {
-        const dir = join(scratch, "in");
-
-        mkdirSync(dir);
-
-        expect(() => unpackTarball(tarball([[name, "x", type]]), dir)).toThrow(
-            /refusing/,
-        );
-        expect(existsSync(join(scratch, "out.js"))).toBe(false);
-    });
-});
-
-describe("downloadVersion", () => {
-    const bytes = tarball([["package/a.js", "a"]]);
-    const dist = {
-        integrity: integrityOf(bytes),
-        tarball: "https://registry.npmjs.org/@tolki/a/-/a-1.0.0.tgz",
-    };
+describe("declarationInstall", () => {
+    const published = [
+        release("@tolki/arr", "1.0.0", { "@tolki/types": "^1.0.0" }, true),
+        release("@tolki/types", "1.0.0", {}, true),
+    ];
 
     /**
-     * A fetch that answers every request with the given bytes.
+     * What to install when the next types has the given version.
      *
-     * @param body - The bytes to serve.
-     * @returns The fake fetch.
-     * @example serving(Buffer.from("x"));
+     * @param types - The next version of types.
+     * @returns The folder path to the published version, null for the next build.
+     * @example installFor("1.1.0");
      */
-    function serving(body: Buffer) {
-        return vi
-            .fn<typeof fetch>()
-            .mockImplementation(
-                async () => new Response(Uint8Array.from(body)),
-            );
+    function installFor(types: string) {
+        const next = new Map([
+            ["@tolki/arr", "1.0.0"],
+            ["@tolki/types", types],
+        ]);
+
+        return declarationInstall(
+            published,
+            next,
+            ["@tolki/arr"],
+            ["@tolki/types"],
+        );
     }
 
-    it("downloads once and then reads the cache", async () => {
-        const get = serving(bytes);
-        const dir = await downloadVersion(scratch, dist, get);
-
-        expect(await downloadVersion(scratch, dist, get)).toBe(dir);
-        expect(readFileSync(join(dir, "a.js"), "utf8")).toBe("a");
-        expect(get).toHaveBeenCalledTimes(1);
-    });
-
-    it("refuses bytes that do not match the integrity", async () => {
-        const get = serving(tarball([["package/a.js", "b"]]));
-
-        await expect(downloadVersion(scratch, dist, get)).rejects.toThrow(
-            /integrity mismatch/,
-        );
-        expect(readdirSync(scratch)).toEqual([]);
-    });
-
-    it("leaves no cache folder behind a failed unpack", async () => {
-        const bad = tarball([
-            ["package/a.js", "a"],
-            ["package/link", "", "2"],
+    it("gives a range that accepts the next version the next build", () => {
+        expect([...installFor("1.1.0")]).toEqual([
+            ["@tolki/arr", published[0]],
+            ["@tolki/types", null],
         ]);
-        const get = serving(bad);
-
-        await expect(
-            downloadVersion(
-                scratch,
-                { ...dist, integrity: integrityOf(bad) },
-                get,
-            ),
-        ).rejects.toThrow(/refusing/);
-        expect(readdirSync(scratch)).toEqual([]);
     });
 
-    it("asks no host but the npm registry", async () => {
-        const get = serving(bytes);
+    it("gives a range that a major leaves behind the published version", () => {
+        expect(
+            installFor("2.0.0").get("@tolki/arr/node_modules/@tolki/types"),
+        ).toBe(published[1]);
+    });
 
-        await expect(
-            downloadVersion(
-                scratch,
-                { ...dist, tarball: "https://example.com/a.tgz" },
-                get,
+    it("compiles cleanly when only a major drops the type", () => {
+        const folders = new Map(
+            [...installFor("2.0.0")].map(([path, one]) => {
+                if (path.endsWith("@tolki/types")) {
+                    const build = one ? "types-kept" : "types-dropped";
+
+                    return [path, join(FIXTURES, build)];
+                }
+
+                return [path, join(FIXTURES, "published/arr")];
+            }),
+        );
+
+        expect(declarationErrors(folders, ["@tolki/arr"])).toEqual([]);
+    });
+
+    it("refuses a compiled package that was never published", () => {
+        expect(() =>
+            declarationInstall(
+                published.slice(1),
+                new Map([["@tolki/arr", "1.0.0"]]),
+                ["@tolki/arr"],
+                [],
             ),
-        ).rejects.toThrow(/registry\.npmjs\.org/);
-        expect(get).not.toHaveBeenCalled();
+        ).toThrow(/@tolki\/arr has no published version/);
     });
 });
 

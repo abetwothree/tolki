@@ -9,18 +9,25 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { linkDependencies, packWorkspace } from "../lib/pack.ts";
-import type { AcceptedBreak, Break } from "../lib/published.ts";
+import type {
+    AcceptedBreak,
+    Break,
+    PublishedVersion,
+} from "../lib/published.ts";
 import {
-    acceptsNext,
     assertChecked,
+    checkedImports,
     declarationErrors,
-    downloadVersion,
+    declarationInstall,
     fetchWithRetries,
     findBreaks,
     importsIn,
     judgeBreaks,
     nextVersions,
+    relevantVersions,
+    unreadImports,
 } from "../lib/published.ts";
+import { downloadVersion } from "../lib/registry.ts";
 import { workspacePackages } from "../lib/workspace.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -39,20 +46,12 @@ const USAGE = "usage: published:check";
 interface Manifest {
     dependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
-    dist: { integrity: string; tarball: string };
+    dist: PublishedVersion["dist"];
 }
 
 interface Packument {
     versions: Record<string, Manifest>;
     "dist-tags": { latest?: string };
-}
-
-interface Version {
-    name: string;
-    version: string;
-    deps: Record<string, string>;
-    dist: Manifest["dist"];
-    latest: boolean;
 }
 
 /**
@@ -89,7 +88,7 @@ async function fourAtOnce<T, R>(
  * @throws When the registry cannot be reached.
  * @example await publishedVersions("@tolki/arr");
  */
-async function publishedVersions(name: string): Promise<Version[]> {
+async function publishedVersions(name: string): Promise<PublishedVersion[]> {
     const response = await fetchWithRetries(
         `https://registry.npmjs.org/${name}`,
         (url, init) =>
@@ -112,6 +111,23 @@ async function publishedVersions(name: string): Promise<Version[]> {
         dist: manifest.dist,
         latest: packument["dist-tags"].latest === version,
     }));
+}
+
+/**
+ * A value the run cannot go on without.
+ *
+ * @param found - What was looked up.
+ * @param what - What it was looked up for.
+ * @returns The value.
+ * @throws When there is none.
+ * @example required(folders.get(name), name);
+ */
+function required<T>(found: T | undefined, what: string): T {
+    if (found === undefined) {
+        throw new Error(`nothing unpacked for ${what}`);
+    }
+
+    return found;
 }
 
 /**
@@ -146,40 +162,30 @@ async function check(dir: string): Promise<number> {
         await fourAtOnce(packed, ({ name }) => publishedVersions(name))
     ).flat();
 
-    // A version no range lets the next release reach keeps the dependencies it has today.
-    const relevant = published.filter(({ deps }) =>
-        Object.entries(deps).some(([name, range]) => {
-            const version = next.get(name);
-
-            return version !== undefined && acceptsNext(range, version);
-        }),
+    const relevant = relevantVersions(published, next);
+    const install = declarationInstall(
+        published,
+        next,
+        DECLARATION_ROOTS,
+        NEXT_DECLARATIONS,
     );
-    const newest = published.filter(
-        ({ name, latest }) => latest && !NEXT_DECLARATIONS.includes(name),
-    );
+    const installed = [...install.values()].filter((one) => one !== null);
     const unpacked = new Map(
         await fourAtOnce(
-            [...new Set([...relevant, ...newest])],
+            [...new Set([...relevant, ...installed])],
             async (one) =>
                 [one, await downloadVersion(CACHE, one.dist)] as const,
         ),
     );
+    const folderOf = (one: PublishedVersion): string =>
+        required(unpacked.get(one), `${one.name}@${one.version}`);
 
     const imports = relevant.flatMap((one) =>
-        importsIn(
-            `${one.name}@${one.version}`,
-            unpacked.get(one) as string,
-        ).filter(({ package: name }) => {
-            const version = next.get(name);
-            const range = one.deps[name];
-
-            // An undeclared dependency resolves to whatever is installed, so it is checked too.
-            return (
-                name !== one.name &&
-                version !== undefined &&
-                (range === undefined || acceptsNext(range, version))
-            );
-        }),
+        checkedImports(
+            one,
+            importsIn(`${one.name}@${one.version}`, folderOf(one)),
+            next,
+        ),
     );
 
     assertChecked(relevant.length, imports.length);
@@ -191,12 +197,12 @@ async function check(dir: string): Promise<number> {
     const { unaccepted, stale } = judgeBreaks(breaks, accepted);
     const manifests = workspacePackages(ROOT);
     const errors = declarationErrors(
-        new Map([
-            ...folders,
-            ...newest.map(
-                (one) => [one.name, unpacked.get(one) as string] as const,
-            ),
-        ]),
+        new Map(
+            [...install].map(([path, one]) => [
+                path,
+                one ? folderOf(one) : required(folders.get(path), path),
+            ]),
+        ),
         DECLARATION_ROOTS,
         (modules) => {
             for (const pkg of manifests) {
@@ -204,6 +210,10 @@ async function check(dir: string): Promise<number> {
             }
         },
     );
+
+    for (const line of unreadImports(imports)) {
+        console.log(`UNVERIFIABLE ${line}: its names cannot be read`);
+    }
 
     for (const one of unaccepted) {
         console.log(breakLine(one));

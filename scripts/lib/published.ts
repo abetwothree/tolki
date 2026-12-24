@@ -2,22 +2,19 @@
  * Reads what published `@tolki/*` versions import and tells whether the next release still has it.
  * Every downloaded file is only ever parsed, never imported or run.
  */
-import { createHash } from "node:crypto";
 import {
     cpSync,
     existsSync,
-    mkdirSync,
     mkdtempSync,
     readdirSync,
     readFileSync,
     realpathSync,
-    renameSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { gunzipSync } from "node:zlib";
+import { dirname, join, relative, resolve } from "node:path";
 
 import { getReleasePlan } from "@changesets/get-release-plan";
 import semver from "semver";
@@ -27,11 +24,12 @@ import { exportEntries } from "./manifest.ts";
 import type { PackageJson } from "./workspace.ts";
 import { isPublished, workspacePackages } from "./workspace.ts";
 
-const REGISTRY_HOST = "registry.npmjs.org";
 const SCANNED_FILE = /\.([cm]?js|d\.[cm]?ts)$/;
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 const EMPTY = "published:check found nothing to check";
 const exportCache = new Map<string, Set<string>>();
+
+export { fetchWithRetries } from "./registry.ts";
 
 /** One name, or one whole entry when `name` is null, that a published version imports from another @tolki package. */
 export interface PublishedImport {
@@ -41,6 +39,17 @@ export interface PublishedImport {
     name: string | null;
     /** Set when a declaration file makes the import, so the next declarations must answer it. */
     types?: boolean;
+    /** Set when the names taken cannot be read, so only the entry is checked. */
+    unread?: true;
+}
+
+/** One version of a package as the registry lists it. */
+export interface PublishedVersion {
+    name: string;
+    version: string;
+    deps: Record<string, string>;
+    dist: { integrity: string; tarball: string };
+    latest: boolean;
 }
 
 export interface Break {
@@ -210,6 +219,8 @@ export function importsOf(importer: string, source: string): PublishedImport[] {
                 package: `${scope}/${short}`,
                 entry,
                 name,
+                // No names at all means only the entry is needed; a null among them is one that cannot be read.
+                ...(name === null && names.length > 0 && { unread: true }),
             });
         }
     };
@@ -239,12 +250,12 @@ export function importsOf(importer: string, source: string): PublishedImport[] {
                 qualifier = qualifier.left;
             }
 
-            add(node.argument.literal, qualifier ? [qualifier.text] : []);
+            add(node.argument.literal, [qualifier?.text ?? null]);
         } else if (
             ts.isCallExpression(node) &&
             node.expression.kind === ts.SyntaxKind.ImportKeyword
         ) {
-            add(node.arguments[0], []);
+            add(node.arguments[0], [null]);
         }
 
         ts.forEachChild(node, visit);
@@ -277,6 +288,83 @@ export function importsIn(importer: string, folder: string): PublishedImport[] {
                 ? found.map((one) => ({ ...one, types: true }))
                 : found;
         });
+}
+
+/**
+ * The imports whose names cannot be read, once per importer and entry.
+ *
+ * @param imports - What published versions import.
+ * @returns One line per importer, package and entry.
+ * @example unreadImports(importsOf("x", 'await import("@tolki/path");'));
+ */
+export function unreadImports(imports: readonly PublishedImport[]): string[] {
+    const lines = imports
+        .filter(({ unread }) => unread)
+        .map(
+            ({ importer, package: name, entry }) =>
+                `${importer} imports ${name} (${entry})`,
+        );
+
+    return [...new Set(lines)];
+}
+
+/**
+ * The published versions that an install of the next release can reach, old ones included.
+ *
+ * @param published - Every published version.
+ * @param next - Package name to next version.
+ * @returns Those with a range that accepts a next version.
+ * @example relevantVersions(published, await nextVersions("/repo"));
+ */
+export function relevantVersions(
+    published: readonly PublishedVersion[],
+    next: ReadonlyMap<string, string>,
+): PublishedVersion[] {
+    return published.filter(({ deps }) =>
+        Object.entries(deps).some(([name, range]) => {
+            const version = next.get(name);
+
+            return version !== undefined && acceptsNext(range, version);
+        }),
+    );
+}
+
+/**
+ * The imports of one version that the next release has to answer.
+ *
+ * @param one - The importing version.
+ * @param imports - What its files import.
+ * @param next - Package name to next version.
+ * @returns Those of another package that the version would install the next release of.
+ * @example checkedImports(version, importsIn("@tolki/arr@1.0.0", folder), next);
+ */
+export function checkedImports(
+    one: PublishedVersion,
+    imports: readonly PublishedImport[],
+    next: ReadonlyMap<string, string>,
+): PublishedImport[] {
+    return imports.filter(({ package: name }) => {
+        const version = next.get(name);
+        const range = one.deps[name];
+
+        // An undeclared dependency resolves to whatever is installed, so it is checked too.
+        return (
+            name !== one.name &&
+            version !== undefined &&
+            (range === undefined || acceptsNext(range, version))
+        );
+    });
+}
+
+/**
+ * Tells whether a path is a file.
+ *
+ * @param path - The path.
+ * @returns False for a folder or nothing.
+ * @example isFile("/next/dist/index.js");
+ */
+function isFile(path: string): boolean {
+    return statSync(path, { throwIfNoEntry: false })?.isFile() === true;
 }
 
 /**
@@ -326,10 +414,10 @@ function entryFile(
     if (types) {
         const sibling = file.replace(/\.js$/, ".d.ts");
 
-        file = existsSync(sibling) ? sibling : file;
+        file = isFile(sibling) ? sibling : file;
     }
 
-    return existsSync(file) ? file : null;
+    return isFile(file) ? file : null;
 }
 
 /**
@@ -460,11 +548,9 @@ export function findBreaks(
         breaks.set(breakKey(found), known);
     }
 
-    return [...breaks.keys()].sort().map((key) => {
-        const found = breaks.get(key) as Break;
-
-        return { ...found, importers: found.importers.sort() };
-    });
+    return [...breaks]
+        .sort(([first], [second]) => (first < second ? -1 : 1))
+        .map(([, found]) => ({ ...found, importers: found.importers.sort() }));
 }
 
 /**
@@ -473,12 +559,23 @@ export function findBreaks(
  * @param breaks - What the next release breaks.
  * @param accepted - What the owner accepted.
  * @returns The breaks nobody accepted and the accepted entries nothing needs.
+ * @throws When an accepted entry gives no reason.
  * @example judgeBreaks(breaks, []);
  */
 export function judgeBreaks(
     breaks: readonly Break[],
     accepted: readonly AcceptedBreak[],
 ): { unaccepted: Break[]; stale: AcceptedBreak[] } {
+    const unexplained = accepted.find(({ reason }) => !reason?.trim());
+
+    if (unexplained) {
+        const { package: name, name: symbol } = unexplained;
+
+        throw new Error(
+            `scripts/published-breaks.json: ${name} ${symbol ?? "the whole entry"} has no reason`,
+        );
+    }
+
     const listed = new Set(accepted.map(breakKey));
     const needed = new Set(breaks.map(breakKey));
 
@@ -503,203 +600,120 @@ export function assertChecked(versions: number, imports: number): void {
 }
 
 /**
- * Fetches a URL, trying again after a network or server error.
+ * Where each package goes in the consumer that compiles the published declarations, nesting a published version
+ * wherever a range refuses the one above it, as an install does.
  *
- * @param url - The URL.
- * @param get - The fetch to use.
- * @param delays - The wait before each further try, in milliseconds.
- * @returns The response with its body already read; a 404 is returned, not thrown.
- * @throws When every try fails.
- * @example await fetchWithRetries("https://registry.npmjs.org/@tolki/arr");
+ * @param published - Every published version.
+ * @param next - Package name to next version.
+ * @param roots - The packages whose declarations are compiled.
+ * @param nextDeclarations - The packages compiled from the next build.
+ * @returns Path under `node_modules` to the published version to put there, null for the next build.
+ * @throws When a compiled package, or a range it needs, has no published version.
+ * @example declarationInstall(published, next, ["@tolki/arr"], ["@tolki/types"]);
  */
-export async function fetchWithRetries(
-    url: string,
-    get: typeof fetch = fetch,
-    delays: readonly number[] = [1000, 4000],
-): Promise<Response> {
-    let failure: unknown;
+export function declarationInstall(
+    published: readonly PublishedVersion[],
+    next: ReadonlyMap<string, string>,
+    roots: readonly string[],
+    nextDeclarations: readonly string[],
+): Map<string, PublishedVersion | null> {
+    interface Placed {
+        path: string;
+        one: PublishedVersion | null;
+    }
 
-    for (const delay of [0, ...delays]) {
-        await new Promise((done) => setTimeout(done, delay));
+    const top = new Map<string, Placed>();
 
-        try {
-            const response = await get(url, {
-                redirect: "error",
-                signal: AbortSignal.timeout(30_000),
-            });
+    for (const name of next.keys()) {
+        const latest = published.find((one) => one.name === name && one.latest);
 
-            if (!response.ok && response.status !== 404) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-
-            return new Response(await response.arrayBuffer(), {
-                status: response.status,
-            });
-        } catch (error) {
-            failure = error;
+        if (nextDeclarations.includes(name)) {
+            top.set(name, { path: name, one: null });
+        } else if (latest) {
+            top.set(name, { path: name, one: latest });
         }
     }
 
-    throw new Error(
-        `cannot fetch ${url}: ${failure instanceof Error ? failure.message : String(failure)}`,
-        { cause: failure },
+    const install = new Map(
+        [...top].map(([name, { one }]) => [name, one] as const),
     );
-}
+    const visited = new Set<string>();
 
-/**
- * The text of a NUL-ended tar header field.
- *
- * @param block - The header block or data.
- * @param start - Where the field starts.
- * @param length - The field's size.
- * @returns The text before the first NUL.
- * @example tarText(header, 0, 100);
- */
-function tarText(block: Buffer, start: number, length: number): string {
-    return block.toString("utf8", start, start + length).split("\0")[0] ?? "";
-}
-
-/**
- * Where an archive entry lands, without the archive's root folder.
- *
- * @param dir - The folder being unpacked into.
- * @param name - The entry's name.
- * @returns The absolute path.
- * @throws When the path would leave the folder.
- * @example entryPath("/cache/x", "package/index.js");
- */
-function entryPath(dir: string, name: string): string {
-    const segments = name.split("/");
-    const path = resolve(dir, ...segments.slice(1));
-
-    if (
-        name.startsWith("/") ||
-        name.includes("\\") ||
-        segments.includes("..") ||
-        !path.startsWith(resolve(dir) + sep)
-    ) {
-        throw new Error(`refusing the archive entry ${name}`);
-    }
-
-    return path;
-}
-
-/**
- * Unpacks a gzipped npm tarball, writing plain files only.
- *
- * @param tarball - The archive's bytes.
- * @param dir - An empty folder.
- * @throws On a link or other special entry, or a path that leaves the folder.
- * @example unpackTarball(readFileSync("a.tgz"), "/cache/x");
- */
-export function unpackTarball(tarball: Buffer, dir: string): void {
-    const archive = gunzipSync(tarball);
-    let longName: string | undefined;
-
-    for (let offset = 0; offset + 512 <= archive.length; ) {
-        const header = archive.subarray(offset, offset + 512);
-        const size = parseInt(tarText(header, 124, 12) || "0", 8);
-        const type = tarText(header, 156, 1) || "0";
-        const prefix = tarText(header, 345, 155);
-        const short = tarText(header, 0, 100);
-        const data = archive.subarray(offset + 512, offset + 512 + size);
-
-        offset += 512 + Math.ceil(size / 512) * 512;
-
-        // A size this cannot read, or data that ends early, would leave a partial folder that looks complete.
-        if (data.length !== size) {
-            throw new Error(`refusing the archive entry ${short}: cut short`);
+    const visit = (
+        { path, one }: Placed,
+        visible: ReadonlyMap<string, Placed>,
+    ): void => {
+        if (!one || visited.has(path)) {
+            return;
         }
 
-        if (short === "") {
-            continue;
-        }
+        visited.add(path);
 
-        // A pax or GNU header carries the next entry's long name.
-        if (type === "x") {
-            longName = /\d+ path=([^\n]*)\n/.exec(data.toString("utf8"))?.[1];
-        } else if (type === "L") {
-            longName = tarText(data, 0, size);
-        } else if (type !== "g" && type !== "5") {
-            const name = longName ?? (prefix ? `${prefix}/${short}` : short);
+        const inner = new Map(visible);
+        const below: string[] = [];
 
-            if (type !== "0") {
-                throw new Error(`refusing the archive entry ${name}`);
+        for (const [name, range] of Object.entries(one.deps)) {
+            const target = next.get(name);
+
+            if (target === undefined) {
+                continue;
             }
 
-            const path = entryPath(dir, name);
+            const above = visible.get(name);
 
-            mkdirSync(dirname(path), { recursive: true });
-            writeFileSync(path, data);
-            longName = undefined;
+            if (above && acceptsNext(range, above.one?.version ?? target)) {
+                below.push(name);
+
+                continue;
+            }
+
+            const best = semver.maxSatisfying(
+                published
+                    .filter((other) => other.name === name)
+                    .map(({ version }) => version),
+                range,
+            );
+            const reached = published.find(
+                (other) => other.name === name && other.version === best,
+            );
+
+            if (!reached) {
+                throw new Error(`${name} has no published version in ${range}`);
+            }
+
+            const nested = `${path}/node_modules/${name}`;
+
+            install.set(nested, reached);
+            inner.set(name, { path: nested, one: reached });
+            below.push(name);
         }
-    }
-}
 
-/**
- * The unpacked folder of one published version, downloading it unless it is cached.
- *
- * @param cacheRoot - The cache folder.
- * @param dist - The registry's `integrity` and `tarball` for the version.
- * @param get - The fetch to use.
- * @returns A folder that exists only once it is complete.
- * @throws When the tarball is not on the npm registry, cannot be fetched or does not match the integrity.
- * @example await downloadVersion("node_modules/.cache/tolki-published", dist);
- */
-export async function downloadVersion(
-    cacheRoot: string,
-    dist: { integrity: string; tarball: string },
-    get: typeof fetch = fetch,
-): Promise<string> {
-    const digest = /(?:^|\s)sha512-([A-Za-z0-9+/=]+)/.exec(dist.integrity)?.[1];
+        for (const name of below) {
+            const placed = inner.get(name);
 
-    if (!digest) {
-        throw new Error(`no sha512 integrity for ${dist.tarball}`);
+            if (placed) {
+                visit(placed, placed.path === name ? top : inner);
+            }
+        }
+    };
+
+    for (const root of roots) {
+        const placed = top.get(root);
+
+        if (!placed) {
+            throw new Error(`${root} has no published version`);
+        }
+
+        visit(placed, top);
     }
 
-    const bytes = Buffer.from(digest, "base64");
-    const folder = join(cacheRoot, bytes.toString("base64url"));
-
-    if (existsSync(folder)) {
-        return folder;
-    }
-
-    const url = new URL(dist.tarball);
-
-    if (url.protocol !== "https:" || url.host !== REGISTRY_HOST) {
-        throw new Error(`${dist.tarball} is not on ${REGISTRY_HOST}`);
-    }
-
-    const response = await fetchWithRetries(dist.tarball, get);
-
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status} for ${dist.tarball}`);
-    }
-
-    const tarball = Buffer.from(await response.arrayBuffer());
-
-    if (!createHash("sha512").update(tarball).digest().equals(bytes)) {
-        throw new Error(`integrity mismatch for ${dist.tarball}`);
-    }
-
-    mkdirSync(cacheRoot, { recursive: true });
-
-    const partial = mkdtempSync(`${folder}.partial-`);
-
-    try {
-        unpackTarball(tarball, partial);
-        renameSync(partial, folder);
-    } finally {
-        rmSync(partial, { recursive: true, force: true });
-    }
-
-    return folder;
+    return install;
 }
 
 /**
  * Compiles every declared entry of the root packages against the given package folders.
  *
- * @param folders - Package name to the folder to install it from.
+ * @param folders - Path under `node_modules`, a package name unless nested, to the folder to install there.
  * @param roots - The packages whose entries to compile.
  * @param link - Adds third-party dependencies to the consumer's `node_modules`.
  * @returns The compiler's errors.

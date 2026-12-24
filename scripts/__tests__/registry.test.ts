@@ -1,0 +1,238 @@
+import { createHash } from "node:crypto";
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+    downloadVersion,
+    fetchWithRetries,
+    unpackTarball,
+} from "../lib/registry.ts";
+
+/**
+ * A tarball of the given entries, written header by header so it can hold paths no packer would write.
+ *
+ * @param entries - Name, content and tar type flag of each entry.
+ * @returns The gzipped archive.
+ * @example tarball([["package/a.js", "export {};"]]);
+ */
+function tarball(entries: [string, string, string?][]): Buffer {
+    const blocks = entries.flatMap(([name, content, type = "0"]) => {
+        const header = Buffer.alloc(512);
+        const body = Buffer.alloc(Math.ceil(content.length / 512) * 512);
+
+        header.write(name, 0, 100);
+        header.write(content.length.toString(8).padStart(11, "0"), 124);
+        header.write(type, 156);
+        header.write("ustar", 257);
+        body.write(content);
+
+        return [header, body];
+    });
+
+    return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
+}
+
+/**
+ * The registry's integrity string for some bytes.
+ *
+ * @param bytes - The tarball.
+ * @returns The sha512 integrity.
+ * @example integrityOf(Buffer.from("x"));
+ */
+function integrityOf(bytes: Buffer): string {
+    return `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+}
+
+let scratch = "";
+
+beforeEach(() => {
+    scratch = mkdtempSync(join(tmpdir(), "published-registry-"));
+});
+
+afterEach(() => {
+    rmSync(scratch, { recursive: true, force: true });
+});
+
+describe("fetchWithRetries", () => {
+    it("fails when npm cannot be reached", async () => {
+        const get = vi.fn<typeof fetch>().mockRejectedValue(new Error("down"));
+
+        await expect(fetchWithRetries("u", get, [0, 0])).rejects.toThrow(
+            "down",
+        );
+        expect(get).toHaveBeenCalledTimes(3);
+    });
+
+    it("answers after one failure", async () => {
+        const get = vi
+            .fn<typeof fetch>()
+            .mockRejectedValueOnce(new Error("down"))
+            .mockResolvedValue(new Response("answer"));
+        const response = await fetchWithRetries("u", get, [0, 0]);
+
+        expect(await response.text()).toBe("answer");
+        expect(get).toHaveBeenCalledTimes(2);
+    });
+
+    it("retries a server error and hands back a 404", async () => {
+        const get = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(new Response("", { status: 503 }))
+            .mockResolvedValue(new Response("", { status: 404 }));
+        const response = await fetchWithRetries("u", get, [0, 0]);
+
+        expect(response.status).toBe(404);
+        expect(get).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("unpackTarball", () => {
+    it("strips the archive's root folder", () => {
+        unpackTarball(tarball([["package/dist/a.js", "a"]]), scratch);
+
+        expect(readFileSync(join(scratch, "dist/a.js"), "utf8")).toBe("a");
+    });
+
+    it("gives a long folder name to that folder only", () => {
+        unpackTarball(
+            tarball([
+                ["pax", "24 path=package/folder/\n", "x"],
+                ["package/folder/", "", "5"],
+                ["package/a.js", "a"],
+            ]),
+            scratch,
+        );
+
+        expect(readFileSync(join(scratch, "a.js"), "utf8")).toBe("a");
+    });
+
+    it("keeps a file that only its pax header names", () => {
+        unpackTarball(
+            tarball([
+                ["pax", "21 path=package/b.js\n", "x"],
+                ["", "b"],
+            ]),
+            scratch,
+        );
+
+        expect(readFileSync(join(scratch, "b.js"), "utf8")).toBe("b");
+    });
+
+    it("refuses an archive that holds no file", () => {
+        expect(() =>
+            unpackTarball(tarball([["package/", "", "5"]]), scratch),
+        ).toThrow(/no file/);
+    });
+
+    it("refuses an archive that unpacks past the size limit", () => {
+        const huge = gzipSync(Buffer.alloc(65 * 1024 * 1024));
+
+        expect(() => unpackTarball(huge, scratch)).toThrow(/larger than/);
+    });
+
+    it("refuses an archive cut short", () => {
+        const whole = gunzipSync(tarball([["package/a.js", "a".repeat(600)]]));
+        const cut = gzipSync(whole.subarray(0, 1024));
+
+        expect(() => unpackTarball(cut, scratch)).toThrow(/refusing/);
+    });
+
+    it.each([
+        ["package/../../out.js", "0"],
+        ["../out.js", "0"],
+        ["/out.js", "0"],
+        ["package/..\\..\\out.js", "0"],
+        ["package/link", "2"],
+    ])("refuses the entry %s of type %s", (name, type) => {
+        const dir = join(scratch, "in");
+
+        mkdirSync(dir);
+
+        expect(() => unpackTarball(tarball([[name, "x", type]]), dir)).toThrow(
+            /refusing/,
+        );
+        expect(existsSync(join(scratch, "out.js"))).toBe(false);
+    });
+});
+
+describe("downloadVersion", () => {
+    const bytes = tarball([["package/a.js", "a"]]);
+    const dist = {
+        integrity: integrityOf(bytes),
+        tarball: "https://registry.npmjs.org/@tolki/a/-/a-1.0.0.tgz",
+    };
+
+    /**
+     * A fetch that answers every request with the given bytes.
+     *
+     * @param body - The bytes to serve.
+     * @returns The fake fetch.
+     * @example serving(Buffer.from("x"));
+     */
+    function serving(body: Buffer) {
+        return vi
+            .fn<typeof fetch>()
+            .mockImplementation(
+                async () => new Response(Uint8Array.from(body)),
+            );
+    }
+
+    it("downloads once and then reads the cache", async () => {
+        const get = serving(bytes);
+        const dir = await downloadVersion(scratch, dist, get);
+
+        expect(await downloadVersion(scratch, dist, get)).toBe(dir);
+        expect(readFileSync(join(dir, "a.js"), "utf8")).toBe("a");
+        expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses bytes that do not match the integrity", async () => {
+        const get = serving(tarball([["package/a.js", "b"]]));
+
+        await expect(downloadVersion(scratch, dist, get)).rejects.toThrow(
+            /integrity mismatch/,
+        );
+        expect(readdirSync(scratch)).toEqual([]);
+    });
+
+    it("leaves no cache folder behind a failed unpack", async () => {
+        const bad = tarball([
+            ["package/a.js", "a"],
+            ["package/link", "", "2"],
+        ]);
+        const get = serving(bad);
+
+        await expect(
+            downloadVersion(
+                scratch,
+                { ...dist, integrity: integrityOf(bad) },
+                get,
+            ),
+        ).rejects.toThrow(/refusing/);
+        expect(readdirSync(scratch)).toEqual([]);
+    });
+
+    it("asks no host but the npm registry", async () => {
+        const get = serving(bytes);
+
+        await expect(
+            downloadVersion(
+                scratch,
+                { ...dist, tarball: "https://example.com/a.tgz" },
+                get,
+            ),
+        ).rejects.toThrow(/registry\.npmjs\.org/);
+        expect(get).not.toHaveBeenCalled();
+    });
+});

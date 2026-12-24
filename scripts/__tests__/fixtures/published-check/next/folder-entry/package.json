@@ -1,0 +1,7 @@
+{
+    "name": "@tolki/folder-entry",
+    "type": "module",
+    "exports": {
+        "./*": "./*"
+    }
+}
