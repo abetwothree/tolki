@@ -21,6 +21,7 @@ A collection now keeps its integer keys, such as ids, in the order you added the
 - An object of your own class can hand a collection's order on to `collect()` and to methods such as `union()`. To pass on your own item objects, return a `Map` from its `toArray()`, such as `new Map(users.map((user, id) => [id, user]))`. To pass on JSON data, return `users.jsonSerialize()` from its `jsonSerialize()`. When your object is itself an item of a collection, `toJson()` needs the second way, because it writes a `Map` as `{}`.
 - When two copies of the package are loaded, collections inside a collection from the other copy stay collections, as in Laravel. Before, they became arrays or objects.
 - `collapse()` and `collapseWithKeys()` leave out an item that the `all()` method of your own subclass hides, as Laravel does.
+- `collapse()` and `flatten()` also read the items of an object whose `all()` returns a `Map`. Before, `collapse()` skipped such an object, and `flatten()` gave the `Map` itself.
 - `sortKeys()` and `sortKeysDesc()` compare keys as Laravel does, so `1` and `"01"` are equal and stay in the order they were added.
 - `whereBetween()` and `whereNotBetween()` read the two bounds from a keyed collection in the order they were added.
 - In Vue, a view that lists or counts the items of a keyed `reactive()` collection now always updates after `put()`, `push()`, `add()`, `shift()` and `unshift()`.
