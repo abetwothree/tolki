@@ -5490,9 +5490,9 @@ export class Collection<
      */
     getIterator(): ArrayIterator<TValue> {
         // PHP's ArrayIterator holds a copy of the items, so an item pushed mid-loop is never visited.
-        const values = this.keyOrder
-            ? this.orderedValues()
-            : Object.values(this.items);
+        const values =
+            this.orderedEntries()?.map(([, value]) => value) ??
+            Object.values(this.items);
 
         return values[Symbol.iterator]();
     }
@@ -8048,7 +8048,8 @@ export class Collection<
      */
     // @tolki/path and readInOrder() know a collection by this name, so a rename must change it in both places too.
     protected orderedEntries(): Array<[TKey, TValue]> | undefined {
-        if (!this.keyOrder) {
+        // A list holds its own order; a subclass may assign one to the items after an order was stored.
+        if (!this.keyOrder || isArray(this.items)) {
             return undefined;
         }
 
@@ -8343,7 +8344,7 @@ export class Collection<
             // Only the indexes the list owns carry over, so a hole gains no undefined item.
             const items = Object.fromEntries(Object.entries(this.items));
             defineKey(items, phpKey, item);
-            this.items = items as Record<TKey, TValue>;
+            this.replaceItems(items as Record<TKey, TValue>);
 
             return;
         }

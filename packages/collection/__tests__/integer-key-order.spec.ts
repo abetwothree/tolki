@@ -707,6 +707,55 @@ describe("constructor", () => {
     });
 });
 
+describe("a subclass that assigns a list to its items", () => {
+    class Users extends Collection<string, PropertyKey> {
+        reset(names: string[]) {
+            this.items = names;
+
+            return this;
+        }
+    }
+
+    /** The PHP list `['x', 'y', 'z']` in a collection that stored the order 2, 0, 1 for the items it had before. */
+    const resetUsers = () => new Users(outOfOrder()).reset(["x", "y", "z"]);
+
+    it("reads the list in its own order", () => {
+        const users = resetUsers();
+
+        // JS-only: PHP's array holds its own order, so assigning another one leaves nothing of the old order.
+        expect([...users]).toStrictEqual(["x", "y", "z"]);
+        expect(users.toJson()).toBe('["x","y","z"]');
+        expect(order(users)).toStrictEqual({
+            keys: [0, 1, 2],
+            values: ["x", "y", "z"],
+        });
+    });
+
+    it("keeps the order of the list when put() turns it into a record", () => {
+        // JS-only: PHP's array holds its own order, so assigning another one leaves nothing of the old order.
+        expect(order(resetUsers().put(9, "w"))).toStrictEqual({
+            keys: [0, 1, 2, 9],
+            values: ["x", "y", "z", "w"],
+        });
+    });
+
+    it("walks the items held at the start while the loop pushes one", () => {
+        const users = resetUsers();
+        const walked: string[] = [];
+
+        for (const user of users) {
+            walked.push(user);
+
+            if (users.count() < 5) {
+                users.push("late");
+            }
+        }
+
+        // JS-only: PHP's foreach walks a copy of the array, where a JavaScript loop would see the pushed items.
+        expect(walked).toStrictEqual(["x", "y", "z"]);
+    });
+});
+
 describe("every method that takes an operand", () => {
     it.each(operandReaders)(
         "reads a collection from another copy of the package in its order with %s()",
