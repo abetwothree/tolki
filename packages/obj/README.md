@@ -1985,7 +1985,7 @@ collect({ a: { b: 1 } }).get("a.b");
 
 ## PHP Semantics
 
-These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the five places it matters. The helpers behind them live in `@tolki/utils`.
+These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the six places it matters. The helpers behind them live in `@tolki/utils`.
 
 ### Loose and strict comparison
 
@@ -2149,6 +2149,46 @@ values(
 );
 // => ["b"]
 ```
+
+### Missing indexes
+
+A JavaScript list can have an index that holds nothing, such as index 1 of `[1, , 3]`. `new Array(3)` and `delete list[1]` make such indexes too. PHP has no such thing: a key is in the array, or it is not. So the port reads `[1, , 3]` as PHP's `[0 => 1, 2 => 3]`. No callback runs for index 1, `keys` leaves it out, `has` gives `false` and `get` gives the default.
+
+<!-- docs/php-parity/Arr/missing-index.json, "map-missing-index", "has", "has-nested", "get", "get-nested", "flatten-nested", "select", "push" -->
+<!-- docs/php-parity/Collection/missing-index.json, "keys", "values" -->
+
+An index that holds `undefined` is not missing. `[1, undefined, 3]` has three items, and a callback runs for each of them.
+
+```js [@tolki/obj]
+import { flatten, get, has, push } from "@tolki/obj";
+
+const post = { tags: ["php", , "js"] };
+
+has(post, "tags.1");
+// => false
+
+get(post, "tags.1", "none");
+// => "none"
+
+push(post, "tags", "css");
+// => { tags: ["php", , "js", "css"] }
+
+flatten(post);
+// => ["php", "js"]
+```
+
+These functions keep a missing index in the list that they return, as Laravel keeps the keys `0` and `2`. Missing indexes after the last item are left out of that list.
+
+- `map`, `mapSpread` and `select` keep each result at the index of its item. <!-- docs/php-parity/Arr/missing-index.json, "map-missing-index", "mapSpread", "select" -->
+- `set`, `add` and `push` write one place and leave the others as they are. <!-- docs/php-parity/Arr/missing-index.json, "set-missing-index", "add", "push" -->
+
+In these places the result differs from Laravel's:
+
+- Functions such as `filter`, `sort` and `slice` number the items of the new list from 0. Laravel keeps each item's key. <!-- docs/php-parity/Arr/missing-index.json, "sort-missing-index", "whereNotNull", "reject"; docs/php-parity/Collection/missing-index.json, "filter", "slice" -->
+- `union` and `replace` put an item with the key `1` at index 1, between the others. Laravel puts it last. `dataUnion`, `dataReplace` and `dataReplaceRecursive` give an object for a list with a missing index, so that every key is the one Laravel gives. <!-- docs/php-parity/Collection/missing-index.json, "union", "replace-missing-index", "replaceRecursive" -->
+- `shift` closes a gap at the start of the list only: from `[1, , 3]` it leaves `[3]`, and from `[1, 2, , 4]` it leaves `[2, , 4]`. Laravel numbers every item again. <!-- docs/php-parity/Collection/missing-index.json, "shift"; docs/php-parity/Collection/shift.json, "shift-negative-int-keys" -->
+
+`values` gives the items as a list without gaps. A `Collection` keeps the keys `0` and `2` instead: see [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order).
 
 ### Classes
 
@@ -2328,6 +2368,7 @@ stock;
 - `get`, `has` and the other functions that take a path into the data itself read `*`, `{first}` and `{last}` as plain key names, where Laravel's `data_get()` expands them. See [Which functions read wildcards](https://tolki.abe.dev/arrays-objects/dot-notation.html#which-functions-read-wildcards). <!-- docs/php-parity/Helpers/data_get.json, "data-get-wildcard-and-first-last-segments" -->
 - On a list, `where`, `reject` and `whereNotNull` return the kept values as a new array numbered from 0, where Laravel keeps each value's original key. An object keeps its keys. <!-- docs/php-parity/Arr/where.json, "where-preserves-int-keys"; docs/php-parity/Arr/reject.json, "reject-preserves-int-keys"; docs/php-parity/Arr/whereNotNull.json, "whereNotNull-list-preserves-keys" -->
 - The functions Laravel takes from `Collection` give the same list result: `filter`, `intersectAssoc`, `intersectByKeys`, `diffKeys`, `reverse`, `skipUntil` and `skipWhile` return a list numbered from 0 where Laravel keeps each value's original key. `chunk`, `chunkBy` and `chunkWhile` renumber the values inside each chunk, where Laravel keeps their keys. `diff`, `diffAssoc`, `intersect` and `slice` return a fresh list in the same way. `@tolki/obj` keeps the keys of an object. <!-- docs/php-parity/Collection/filter.json, "filter-list-gap-keys"; docs/php-parity/Collection/intersectAssoc.json, "intersectAssoc-list-keeps-gap-keys"; docs/php-parity/Collection/intersectByKeys.json, "intersectByKeys-list-keeps-gap-keys"; docs/php-parity/Collection/diffKeys.json, "C32-F-diffKeys-signature-examples"; docs/php-parity/Collection/reverse.json, "reverse preserves keys and reverses entry order"; docs/php-parity/Collection/skipUntil.json, "C32-D-skipUntil-list-keys"; docs/php-parity/Collection/skipWhile.json, "C32-D-skipWhile-list-keys"; docs/php-parity/Collection/chunk.json, "collection-chunk-last-chunk-keys"; docs/php-parity/Collection/chunkBy.json, "chunkBy with a callback"; docs/php-parity/Collection/chunkWhile.json, "chunkWhile on equal adjacent elements"; docs/php-parity/Collection/diff.json, "diff on array-backed collection"; docs/php-parity/Collection/diffAssoc.json, "diffAssoc on array-backed collection"; docs/php-parity/Collection/intersect.json, "intersect on array-backed collection"; docs/php-parity/Collection/slice.json, "X15 slice with a negative offset and a length" -->
+- A missing index of a list, such as index 1 of `[1, , 3]`, is a key that is not there. Some functions close the gap where Laravel keeps the keys `0` and `2`: see [Missing indexes](https://tolki.abe.dev/arrays-objects/php-semantics.html#missing-indexes). <!-- docs/php-parity/Collection/missing-index.json, "filter", "slice"; docs/php-parity/Arr/missing-index.json, "sort-missing-index" -->
 - `dataGet` reads a literal key that contains a dot before it splits the path, so `dataGet({ "a.b": 1, a: { b: 2 } }, "a.b")` is `1`, where Laravel's `data_get()` is `2`. When the literal key is the only one, `dataGet` still finds it and `data_get()` returns the default. `get` in `@tolki/obj` does the same. <!-- docs/php-parity/Helpers/data_get.json, "C32-D-data-get-literal-dotted-key" -->
 - `contains` with only a value never matches a number with an object, and `chunkBy` never puts the two in one chunk. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. <!-- docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "chunkBy-number-and-object", "handleError-notice" -->
 - A plain object lists integer-like keys first, in ascending order, whatever order you wrote them. Laravel's arrays keep insertion order. A `Map` keeps insertion order, so pass one when the order matters. <!-- docs/php-parity/Arr/divide.json, "divide-mixed" -->
@@ -2388,6 +2429,8 @@ divide(
 join([1], ", ", " and ");
 // => "1"
 ```
+
+A `Map` or `Set` from another frame, such as an iframe, is not read as one: `keys` in `@tolki/obj` finds no key in such a `Map`, and `filter` keeps an empty one among the items. Copy it first, with `new Map(other)` or `new Set(other)`.
 
 ### Not ported
 

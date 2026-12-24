@@ -29,7 +29,10 @@ type StringableType<TValue = unknown> = abstract new (
     ...args: never[]
 ) => TValue;
 
-/** Handlers that turn an instance of the exact class into a replacement. */
+/**
+ * Handlers that turn an instance of the exact class into a replacement. The one for `Date` also gets a `Date`
+ * of another frame, such as an iframe.
+ */
 type StringableHandlers = ReadonlyMap<
     StringableType,
     (value: never) => unknown

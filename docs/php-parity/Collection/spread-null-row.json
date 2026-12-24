@@ -1,0 +1,33 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "eachSpread-null-row",
+            "php": "collect([null, [1]])->eachSpread(fn (...$a) => null)",
+            "threw": "Error",
+            "message": "Only arrays and Traversables can be unpacked, null given"
+        },
+        {
+            "label": "eachSpread-null-row-keyed",
+            "php": "collect(['x' => null])->eachSpread(fn (...$a) => null)",
+            "threw": "Error",
+            "message": "Only arrays and Traversables can be unpacked, null given"
+        },
+        {
+            "label": "mapSpread-null-row",
+            "php": "collect([null, [1]])->mapSpread(fn (...$a) => $a)",
+            "threw": "Error",
+            "message": "Only arrays and Traversables can be unpacked, null given"
+        },
+        {
+            "label": "mapSpread-null-row-keyed",
+            "php": "collect(['x' => null])->mapSpread(fn (...$a) => $a)",
+            "threw": "Error",
+            "message": "Only arrays and Traversables can be unpacked, null given"
+        }
+    ]
+}

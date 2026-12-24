@@ -1395,7 +1395,7 @@ A `Map` from another frame, such as an iframe, is not read as one: `replaceMatch
 
 These results differ from Laravel's:
 
-- A pattern follows JavaScript's regular expressions, not PCRE's. A possessive quantifier such as `++` gives `null` ([#183](https://github.com/abetwothree/tolki/issues/183)). `$` does not match before a final line break. Only `/` delimits a string pattern, so `#a#` is plain text. <!-- docs/php-parity/Str/replaceMatches.json, "lazy-empty-matches", "end-before-a-final-line-break", "extended-flag", "other-delimiter", "possessive-quantifier" -->
+- A pattern follows JavaScript's regular expressions, not PCRE's. A possessive quantifier such as `++` gives `null` ([#183](https://github.com/abetwothree/tolki/issues/183)). `$` does not match before a final line break. A flag that JavaScript does not have, such as `x`, is ignored. Only `/` delimits a string pattern, so `#a#` is plain text. <!-- docs/php-parity/Str/replaceMatches.json, "lazy-empty-matches", "end-before-a-final-line-break", "extended-flag", "other-delimiter", "possessive-quantifier" -->
 - A closure finds a named group, such as `(?<word>a)`, under its number only. Laravel adds it under its name too. <!-- docs/php-parity/Str/replaceMatches.json, "callback-named-group" -->
 - A group inside a repeat, such as `(?:(a)|b)+`, gives no text when the last round of the repeat did not use it. Laravel gives the text it matched in an earlier round. <!-- docs/php-parity/Str/replaceMatches.json, "repeated-group-keeps-its-text" -->
 - One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "one-pattern-with-a-list" -->
@@ -1405,8 +1405,8 @@ These results differ from Laravel's:
 ```javascript
 import { replaceMatches } from "@tolki/str";
 
-replaceMatches(/(?<word>a)/g, (matches) => String(matches.word), "a");
-// => "undefined"
+replaceMatches(/(?<word>a)/g, (matches) => `[${matches[1]}]`, "a");
+// => "[a]"
 
 replaceMatches(/(?:(a)|b)+/g, "[$1]", "ab");
 // => "[]"

@@ -1,6 +1,6 @@
 # PHP Semantics
 
-These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the five places it matters. The helpers behind them live in `@tolki/utils`.
+These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the six places it matters. The helpers behind them live in `@tolki/utils`.
 
 ## Loose and strict comparison
 
@@ -230,6 +230,115 @@ values(
 );
 // => ["b"]
 ```
+
+## Missing indexes
+
+A JavaScript list can have an index that holds nothing, such as index 1 of `[1, , 3]`. `new Array(3)` and `delete list[1]` make such indexes too. PHP has no such thing: a key is in the array, or it is not. So the port reads `[1, , 3]` as PHP's `[0 => 1, 2 => 3]`. No callback runs for index 1, `keys` leaves it out, `has` gives `false` and `get` gives the default.
+
+<!-- docs/php-parity/Arr/missing-index.json, "map-missing-index", "has", "has-nested", "get", "get-nested", "flatten-nested", "select", "push" -->
+<!-- docs/php-parity/Collection/missing-index.json, "keys", "values" -->
+
+An index that holds `undefined` is not missing. `[1, undefined, 3]` has three items, and a callback runs for each of them.
+
+::: code-group
+
+```js [@tolki/arr]
+import { filter, get, has, keys, map, push, values } from "@tolki/arr";
+
+const list = [1, , 3];
+
+has(list, 1);
+// => false
+
+get(list, 1, "none");
+// => "none"
+
+keys(list);
+// => [0, 2]
+
+keys([1, undefined, 3]);
+// => [0, 1, 2]
+
+map(list, (value) => value * 2);
+// => [2, , 6]
+
+push(list, null, 4);
+// => [1, , 3, 4]
+
+filter(list, () => true);
+// => [1, 3]
+
+values(list);
+// => [1, 3]
+```
+
+```js [@tolki/obj]
+import { flatten, get, has, push } from "@tolki/obj";
+
+const post = { tags: ["php", , "js"] };
+
+has(post, "tags.1");
+// => false
+
+get(post, "tags.1", "none");
+// => "none"
+
+push(post, "tags", "css");
+// => { tags: ["php", , "js", "css"] }
+
+flatten(post);
+// => ["php", "js"]
+```
+
+```js [@tolki/data]
+import {
+  dataFilter,
+  dataGet,
+  dataHas,
+  dataKeys,
+  dataMap,
+  dataUnion,
+  dataValues,
+} from "@tolki/data";
+
+const list = [1, , 3];
+
+dataHas(list, 1);
+// => false
+
+dataGet(list, 1, "none");
+// => "none"
+
+dataKeys(list);
+// => [0, 2]
+
+dataMap(list, (value) => value * 2);
+// => [2, , 6]
+
+dataFilter(list, () => true);
+// => [1, 3]
+
+dataUnion(list, ["a", "b"]);
+// => { 0: 1, 1: "b", 2: 3 }
+
+dataValues(list);
+// => [1, 3]
+```
+
+:::
+
+These functions keep a missing index in the list that they return, as Laravel keeps the keys `0` and `2`. Missing indexes after the last item are left out of that list.
+
+- `map`, `mapSpread` and `select` keep each result at the index of its item. <!-- docs/php-parity/Arr/missing-index.json, "map-missing-index", "mapSpread", "select" -->
+- `set`, `add` and `push` write one place and leave the others as they are. <!-- docs/php-parity/Arr/missing-index.json, "set-missing-index", "add", "push" -->
+
+In these places the result differs from Laravel's:
+
+- Functions such as `filter`, `sort` and `slice` number the items of the new list from 0. Laravel keeps each item's key. <!-- docs/php-parity/Arr/missing-index.json, "sort-missing-index", "whereNotNull", "reject"; docs/php-parity/Collection/missing-index.json, "filter", "slice" -->
+- `union` and `replace` put an item with the key `1` at index 1, between the others. Laravel puts it last. `dataUnion`, `dataReplace` and `dataReplaceRecursive` give an object for a list with a missing index, so that every key is the one Laravel gives. <!-- docs/php-parity/Collection/missing-index.json, "union", "replace-missing-index", "replaceRecursive" -->
+- `shift` closes a gap at the start of the list only: from `[1, , 3]` it leaves `[3]`, and from `[1, 2, , 4]` it leaves `[2, , 4]`. Laravel numbers every item again. <!-- docs/php-parity/Collection/missing-index.json, "shift"; docs/php-parity/Collection/shift.json, "shift-negative-int-keys" -->
+
+`values` gives the items as a list without gaps. A `Collection` keeps the keys `0` and `2` instead: see [Keys and order](../collections/differences.md#keys-and-order).
 
 ## Classes
 

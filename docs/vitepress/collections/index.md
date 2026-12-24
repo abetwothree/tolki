@@ -51,6 +51,8 @@ collect({ first: "a", second: "b" }).all();
 // => { first: "a", second: "b" }
 ```
 
+An array with a missing index, such as `[1, , 3]`, makes a keyed collection: see [Keys and order](./differences.md#keys-and-order).
+
 In TypeScript the class is `Collection<TValue, TKey, TShape>`. `TValue` is the item type and `TKey` the key type. `TShape` is `"list"`, `"keyed"` or `"partial"`: a list, a record that holds every key its type names, or one that may lack some. It defaults from the key type, so number keys give a list and any other key gives a keyed record. You rarely write it yourself, because `collect()` infers it.
 
 ## Methods that change the collection in place
