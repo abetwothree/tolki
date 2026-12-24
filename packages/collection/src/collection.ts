@@ -1345,9 +1345,10 @@ export class Collection<
             }
         }
 
-        // array_replace() of lists fills every index up to the longest one's, so the result is a list too.
+        // array_replace() of lists fills every index up to the longest one's, so the result is a list too, unless an
+        // index that one of them misses stays out or comes last.
         if (nested.every((held) => isArray(held))) {
-            return this.newInstance(handOver([...merged.values()]));
+            return this.newInstance(inPhpOrder(merged));
         }
 
         return this.newInstance(merged);

@@ -1,0 +1,194 @@
+import * as Path from "@tolki/path";
+import { describe, expect, it } from "vitest";
+
+import { listOf, numbers } from "../../arr/__tests__/missing-index-rows.js";
+
+/** The list `[[1, , 3]]`. */
+const nested = () => [numbers()];
+
+/** A list of `length` missing indexes, which is no item to PHP. */
+const gaps = (length: number): unknown[] => new Array<unknown>(length);
+
+/** The list `[1, , 3, , ]`, which also misses an index after its last item. */
+const open = () => Object.assign(gaps(4), { 0: 1, 2: 3 });
+
+describe.each(["hasPath", "hasMixed"] as const)("%s", (name) => {
+    it("finds an item, but no missing index", () => {
+        // docs/php-parity/Arr/missing-index.json, "has", "has-held", "has-nested"
+        expect([0, 1, 2, 3].map((key) => Path[name](numbers(), key))).toEqual([
+            true,
+            false,
+            true,
+            false,
+        ]);
+        expect(Path[name](nested(), "0.1")).toBe(false);
+        expect(Path[name](nested(), "0.2")).toBe(true);
+        expect(Path[name]({ a: numbers() }, "a.1")).toBe(false);
+        // JS-only: PHP has no undefined; an index that holds it is there, as one that holds null is.
+        expect(Path[name]([1, undefined], 1)).toBe(true);
+    });
+});
+
+describe("getRaw", () => {
+    it("finds an item, but no missing index", () => {
+        // docs/php-parity/Arr/missing-index.json, "get", "get-held", "get-nested"
+        expect(Path.getRaw(numbers(), 1)).toStrictEqual({ found: false });
+        expect(Path.getRaw(nested(), "0.1")).toStrictEqual({ found: false });
+        expect(Path.getRaw(numbers(), 2)).toStrictEqual({
+            found: true,
+            value: 3,
+        });
+        // JS-only: PHP has no undefined; an index that holds it is there, as one that holds null is.
+        expect(Path.getRaw([1, undefined], 1)).toStrictEqual({
+            found: true,
+            value: undefined,
+        });
+    });
+});
+
+describe("forgetKeys", () => {
+    it("renumbers a list without its gap only when it loses an item", () => {
+        // docs/php-parity/Arr/missing-index.json, "forget", "forget-held"
+        expect(Path.forgetKeys(numbers(), 1)).toStrictEqual(numbers());
+        // JS-only: a list that loses an item is numbered again, where PHP keeps the keys that are left.
+        expect(Path.forgetKeys(numbers(), 0)).toStrictEqual([3]);
+        expect(Path.forgetKeys(nested(), "0.1")).toStrictEqual(nested());
+        expect(Path.forgetKeys(nested(), "0.0")).toStrictEqual([[3]]);
+        expect(Path.forgetKeys({ a: numbers() }, "a.1")).toStrictEqual({
+            a: numbers(),
+        });
+        expect(Path.forgetKeys({ a: numbers() }, "a.0")).toStrictEqual({
+            a: [3],
+        });
+    });
+
+    it("removes each item that is named with a missing index", () => {
+        const items = listOf({ 0: 1, 2: 3, 4: 5 });
+
+        // docs/php-parity/Arr/missing-index.json, "forget", "forget-held"
+        expect(Path.forgetKeys(items, [1, 2])).toStrictEqual([1, 5]);
+        expect(items).toStrictEqual(listOf({ 0: 1, 2: 3, 4: 5 }));
+    });
+
+    it("gives no list that ends in missing indexes", () => {
+        // JS-only: PHP has no missing index after the last item, so a new list leaves none.
+        expect(Path.forgetKeys(open(), 1)).toStrictEqual(numbers());
+        expect(Path.forgetKeys([open()], "0.1")).toStrictEqual(nested());
+        expect(Path.forgetKeys({ a: open() }, "a.1")).toStrictEqual({
+            a: numbers(),
+        });
+    });
+});
+
+describe("pushWithPath", () => {
+    it("writes a list where the index is missing, as it does past the end", () => {
+        // docs/php-parity/Arr/missing-index.json, "get-no-default": a missing index holds nothing to add to.
+        expect(Path.pushWithPath(numbers(), 1, 9)).toStrictEqual([1, [9], 3]);
+        expect(Path.pushWithPath(nested(), "0.1", 9)).toStrictEqual([
+            [1, [9], 3],
+        ]);
+    });
+
+    it("keeps the gap of the list it adds to", () => {
+        // docs/php-parity/Arr/missing-index.json, "push"
+        expect(Path.pushWithPath(numbers(), null, 9)).toStrictEqual(
+            listOf({ 0: 1, 2: 3, 3: 9 }),
+        );
+    });
+});
+
+describe.each<[name: string, flattenKeys: (data: unknown) => object]>([
+    ["dotFlatten", Path.dotFlatten],
+    ["dotFlattenArray", Path.dotFlattenArray],
+])("%s", (_name, flattenKeys) => {
+    it("gives no key to a missing index", () => {
+        // docs/php-parity/Arr/missing-index.json, "dot-missing-index", "dot-nested"
+        expect(flattenKeys(numbers())).toStrictEqual({ 0: 1, 2: 3 });
+        expect(flattenKeys(nested())).toStrictEqual({ "0.0": 1, "0.2": 3 });
+        // JS-only: PHP has no array of only missing indexes, so such a list stays whole, as an empty one does.
+        expect(flattenKeys([gaps(2)])).toStrictEqual({ 0: gaps(2) });
+    });
+});
+
+describe("dotFlattenObject", () => {
+    it("gives no key to a missing index", () => {
+        // docs/php-parity/Arr/missing-index.json, "dot-nested"
+        expect(Path.dotFlattenObject({ a: numbers() })).toStrictEqual({
+            "a.0": 1,
+            "a.2": 3,
+        });
+        // JS-only: PHP has no array of only missing indexes, so such a list stays whole, as an empty one does.
+        expect(Path.dotFlattenObject({ a: gaps(2) })).toStrictEqual({
+            a: gaps(2),
+        });
+    });
+});
+
+describe("setMixedImmutable", () => {
+    it("keeps the gap of the list it writes into", () => {
+        const items = numbers();
+
+        // docs/php-parity/Arr/missing-index.json, "set-missing-index"
+        expect(Path.setMixedImmutable(items, 1, 9)).toStrictEqual([1, 9, 3]);
+        // JS-only: a key that holds an item leaves the missing one beside it alone, as PHP leaves the keys 0 and 2.
+        expect(Path.setMixedImmutable(items, 2, 9)).toStrictEqual(
+            listOf({ 0: 1, 2: 9 }),
+        );
+        expect(Path.setMixedImmutable(nested(), "0.2", 9)).toStrictEqual([
+            listOf({ 0: 1, 2: 9 }),
+        ]);
+        expect(items).toStrictEqual(numbers());
+    });
+
+    it("gives no list that ends in missing indexes", () => {
+        // JS-only: PHP has no missing index after the last item, so a new list leaves none.
+        expect(Path.setMixedImmutable([open()], "0.0", 9)).toStrictEqual([
+            listOf({ 0: 9, 2: 3 }),
+        ]);
+    });
+});
+
+describe("setObjectValue", () => {
+    it("keeps the gap of the list it writes into", () => {
+        // docs/php-parity/Arr/missing-index.json, "set-missing-index"
+        expect(Path.setObjectValue({ a: numbers() }, "a.1", 9)).toStrictEqual({
+            a: [1, 9, 3],
+        });
+        // JS-only: a key that holds an item leaves the missing one beside it alone, as PHP leaves the keys 0 and 2.
+        expect(Path.setObjectValue({ a: numbers() }, "a.2", 9)).toStrictEqual({
+            a: listOf({ 0: 1, 2: 9 }),
+        });
+        // JS-only: PHP has no missing index after the last item, so a new list leaves none.
+        expect(Path.setObjectValue({ a: open() }, "a.0", 9)).toStrictEqual({
+            a: listOf({ 0: 9, 2: 3 }),
+        });
+    });
+});
+
+describe("setMixed", () => {
+    it("keeps the gap of a list it copies from an unsafe key", () => {
+        const items = open();
+
+        // JS-only: "constructor" is no special key to PHP; the list under it is copied, so a write stays off a global.
+        const result = Path.setMixed(
+            [{ constructor: items }],
+            "0.constructor.2",
+            9,
+        );
+
+        expect(Path.getRaw(result, "0.constructor")).toStrictEqual({
+            found: true,
+            value: listOf({ 0: 1, 2: 9 }),
+        });
+        expect(items).toStrictEqual(open());
+    });
+});
+
+describe("readItemPath", () => {
+    it("reads no missing index under a wildcard", () => {
+        // JS-only: data_get() walks the keys a PHP array holds, so it has no missing index to read.
+        expect(Path.readItemPath({ tags: numbers() }, "tags.*")).toStrictEqual([
+            1, 3,
+        ]);
+    });
+});

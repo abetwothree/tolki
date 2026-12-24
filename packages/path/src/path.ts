@@ -11,13 +11,16 @@ import {
     arrayKeyExistsError,
     arrayValueMessage,
     castableToArray,
+    closeGaps,
     defineKey,
     deleteMapKey,
+    dropTrailingGaps,
     hasOwnToString,
     InvalidArgumentException,
     isArray,
     isFloat,
     isFunction,
+    isGap,
     isIllegalOffset,
     isInteger,
     isIntegerLikeKey,
@@ -134,7 +137,7 @@ export function hasPath<TValue, TKey extends PropertyKey = PropertyKey>(
 
     if (isNumber(key)) {
         if (isArray(root)) {
-            return isInteger(key) && key >= 0 && key < root.length;
+            return isInteger(key) && key >= 0 && !isGap(root[key], key, root);
         }
 
         // For objects, numeric keys are treated as string keys
@@ -154,7 +157,7 @@ export function hasPath<TValue, TKey extends PropertyKey = PropertyKey>(
     for (const s of segs) {
         if (isArray(cursor)) {
             // A list holds only its indices, so a string segment never names one of its items.
-            if (!isNumber(s) || s >= cursor.length) {
+            if (!isNumber(s) || isGap(cursor[s], s, cursor)) {
                 return false;
             }
 
@@ -215,7 +218,7 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
 
     if (isNumber(key)) {
         if (isArray(root)) {
-            if (!isInteger(key) || key < 0 || key >= root.length) {
+            if (!isInteger(key) || key < 0 || isGap(root[key], key, root)) {
                 return { found: false };
             }
             return { found: true, value: root[key] };
@@ -235,7 +238,7 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
     for (const s of segs) {
         if (isArray(cursor)) {
             // A list holds only its indices, so a string segment never names one of its items.
-            if (!isNumber(s) || s >= cursor.length) {
+            if (!isNumber(s) || isGap(cursor[s], s, cursor)) {
                 return { found: false };
             }
 
@@ -340,11 +343,11 @@ export function forgetKeysObject<
      *
      * @param segment - The path segment to validate.
      * @param arr - The array the segment would index into.
-     * @returns The integer index, or null if the segment is not a valid index.
+     * @returns The integer index, or null if the array has no item at the segment.
      */
     const toArrayIndex = (segment: string, arr: unknown[]): number | null => {
         const index = phpArrayKey(segment);
-        if (!isInteger(index) || index < 0 || index >= arr.length) {
+        if (!isInteger(index) || index < 0 || isGap(arr[index], index, arr)) {
             return null;
         }
 
@@ -365,7 +368,7 @@ export function forgetKeysObject<
         child: unknown,
     ): Record<string, unknown> | unknown[] | Map<unknown, unknown> | null => {
         if (isArray(child)) {
-            return child.slice();
+            return dropTrailingGaps(child.slice());
         }
 
         if (isMap(child)) {
@@ -455,6 +458,7 @@ export function forgetKeysObject<
             const index = toArrayIndex(leaf, current);
             if (!isNull(index)) {
                 current.splice(index, 1);
+                closeGaps(current);
             }
 
             return;
@@ -504,7 +508,7 @@ export function forgetKeysArray<TValue>(
         | Record<string, unknown>
         | Map<unknown, unknown>;
 
-    const result = data.slice() as unknown[];
+    const result = dropTrailingGaps(data.slice() as unknown[]);
 
     if (isNull(keys)) {
         return result as TValue[];
@@ -544,7 +548,7 @@ export function forgetKeysArray<TValue>(
             }
 
             const copy: Container = isArray(child)
-                ? child.slice()
+                ? dropTrailingGaps(child.slice())
                 : isMap(child)
                   ? new Map(child)
                   : { ...child };
@@ -593,11 +597,21 @@ export function forgetKeysArray<TValue>(
 
         if (isArray(container)) {
             const indices = [...leaves]
-                .filter((leaf): leaf is number => isNumber(leaf) && leaf >= 0)
+                .filter(
+                    (leaf): leaf is number =>
+                        isNumber(leaf) &&
+                        leaf >= 0 &&
+                        !isGap(container[leaf], leaf, container),
+                )
                 .sort((a, b) => b - a);
 
             for (const index of indices) {
                 container.splice(index, 1);
+            }
+
+            // Only a list that loses an item is numbered again, so any other keeps its gaps.
+            if (indices.length > 0) {
+                closeGaps(container);
             }
         } else if (isMap(container)) {
             for (const leaf of leaves) {
@@ -797,9 +811,11 @@ export function pushWithPath<TValue>(
 
             const slot = Math.min(segment, container.length);
 
-            return slot < container.length
-                ? { slot, found: true, value: container[slot] }
-                : { slot, found: false };
+            const value = container[slot];
+
+            return isGap(value, slot, container)
+                ? { slot, found: false }
+                : { slot, found: true, value };
         }
 
         if (isMap(container)) {
@@ -946,6 +962,17 @@ export function dotFlatten<TValue, TKey extends PropertyKey = PropertyKey>(
 }
 
 /**
+ * Check if a list has an item, which one of only missing indexes does not.
+ *
+ * @param list - The list to check
+ * @returns True when at least one index is there
+ */
+function hasItem(list: readonly unknown[]): boolean {
+    // some() passes over a missing index, and stops at the first item.
+    return list.some(() => true);
+}
+
+/**
  * Flatten a nested object structure into a flat object with dot notation keys.
  * Converts nested objects into a single-level object with path-based keys. A Map, at the root
  * or nested, is read in its insertion order.
@@ -988,7 +1015,7 @@ export function dotFlattenObject<
             // Arr::dot builds `$prefix.$key`, so a caller's prepend is used exactly as given.
             const newKey = `${prefix}${String(key)}`;
 
-            if (currentDepth < depth && isArray(value) && value.length > 0) {
+            if (currentDepth < depth && isArray(value) && hasItem(value)) {
                 walk(
                     value as unknown as Record<TKey, TValue>,
                     `${newKey}.`,
@@ -1045,9 +1072,14 @@ export function dotFlattenArray<TValue>(
     const walk = (arr: unknown[], path: string, currentDepth: number): void => {
         for (let i = 0; i < arr.length; i++) {
             const item = arr[i];
+
+            if (isGap(item, i, arr)) {
+                continue;
+            }
+
             const nextPath = `${path}${i}`;
 
-            if (currentDepth < depth && isArray(item) && item.length > 0) {
+            if (currentDepth < depth && isArray(item) && hasItem(item)) {
                 walk(item, `${nextPath}.`, currentDepth + 1);
             } else if (
                 currentDepth < depth &&
@@ -1703,7 +1735,7 @@ export function setMixed<TValue>(
                     obj,
                     property,
                     (isArray(nextValue)
-                        ? [...(nextValue as unknown[])]
+                        ? dropTrailingGaps((nextValue as unknown[]).slice())
                         : isMap(nextValue)
                           ? new Map(nextValue)
                           : {
@@ -1908,7 +1940,8 @@ export function setMixedImmutable<TValue>(
         }
 
         if (isArray(obj)) {
-            return obj.map(deepCopy);
+            // map() keeps a missing index, so the write below leaves the list's own gaps alone.
+            return dropTrailingGaps(obj.map(deepCopy));
         }
 
         if (isMap(obj)) {
@@ -1984,7 +2017,10 @@ export function hasMixed(data: unknown, key: PathKey): boolean {
 
     if (isNumber(key)) {
         if (isArray(data)) {
-            return key >= 0 && key < data.length;
+            // A fraction still answers for the index below it.
+            const index = Math.trunc(key);
+
+            return key >= 0 && !isGap(data[index], index, data);
         }
 
         return isObject(data) && readLiteralKey(data, String(key)).found;
@@ -2146,7 +2182,7 @@ export function setObjectValue<TValue, TKey extends PropertyKey = PropertyKey>(
         const next = !isWritableContainer(existing)
             ? {}
             : isArray(existing)
-              ? [...existing]
+              ? dropTrailingGaps(existing.slice())
               : isMap(existing)
                 ? new Map(existing)
                 : { ...(existing as Record<string, unknown>) };

@@ -208,6 +208,10 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `isDate(variable)` - checks if the variable is a `Date` of any realm, except another realm's subclass with its own `Symbol.toStringTag`; use it instead of `instanceof Date`
   - `hasGap(list)` - checks if a list misses an index below its length, as `[1, , 3]` does; an index that holds `undefined` is there. A missing index is not an item, as in a PHP array without that key
   - `listEntries(list)` - returns the items of a list with their own indexes, leaving out each missing one; use it where `hasGap` answers true, and the plain loop where it does not
+  - `listItems(list)` - returns the items of a list without its missing indexes: the list itself when it misses none, a new list otherwise
+  - `isGap(item, index, list)` - checks if a value read from a list is a missing index; use it inside a loop that can stop early, where `hasGap` would read the whole list first
+  - `dropTrailingGaps(list)` - cuts the missing indexes after the last item off the given list, and keeps those before it; use it on the copy that a write by key goes into
+  - `closeGaps(list)` - moves the items of the given list together over its missing indexes, as PHP numbers an array again
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not
   - `isObjectAny(variable)` - checks if the variable is a object (including arrays, null)
   - `isTruthyObject(variable)` - checks if the variable is a non-null non-undefined object (including arrays)

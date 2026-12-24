@@ -81,7 +81,6 @@ import {
     toCssClasses as arrToCssClasses,
     toCssStyles as arrToCssStyles,
     undot as arrUndot,
-    union as arrUnion,
     unshift as arrUnshift,
     values as arrValues,
     where as arrWhere,
@@ -195,6 +194,7 @@ import {
     isPhpFalsy,
     isUndefined,
     keyedEntries,
+    listItems,
     looseEqual,
     phpArrayKey,
     strictEqual,
@@ -235,33 +235,19 @@ function listWhenIndexed<TValue>(
     list: object,
     operand: unknown,
 ): TValue[] | Record<string, TValue> {
-    // A list or record operand adds integer keys ascending, as the result lists them; a Map adds them in its own order.
+    // PHP keeps the list's keys first and adds the operand's after them, so a key that fills a gap comes last.
     // Object.keys, not Object.hasOwn, which would count an array's "length" as a held key.
     const listKeys = Object.keys(list);
     const held = new Set(listKeys);
-    const keys = isMap(operand)
-        ? [
-              ...listKeys,
-              ...keyedEntries(operand)
-                  .map(([key]) => key)
-                  .filter((key) => !held.has(key)),
-          ]
+    // A list or record operand adds integer keys ascending, as the result lists them; a Map adds them in its own order.
+    const operandKeys = isMap(operand)
+        ? keyedEntries(operand).map(([key]) => key)
         : Object.keys(items);
+    const keys = [...listKeys, ...operandKeys.filter((key) => !held.has(key))];
 
     return keys.every((key, index) => key === String(index))
         ? Object.values(items)
         : items;
-}
-
-/**
- * Copy a list backing into the record obj's helpers walk, keeping every index it declares.
- *
- * @param backing - The list backing, which may be sparse.
- * @returns A record of its indices, a hole included as the `undefined` `arr.union` fills it with.
- */
-function toIndexedRecord(backing: ArrayLike<unknown>): Record<string, unknown> {
-    // `{ ...list }` copies own keys only, so a hole would vanish and shorten the answer.
-    return { ...Array.from(backing) };
 }
 
 /** What `listWhenIndexed` can answer: the delegate's own record, or that record's values. */
@@ -624,7 +610,7 @@ export function dataCount<TValue, TKey extends PropertyKey = PropertyKey>(
 
     // Object.values sees nothing on a Set or generator, so normalize first, exactly as
     // `forwardData` does for every sibling: a Set or generator is materialized to its elements.
-    return (toPositionalBacking(data) as unknown[]).length;
+    return listItems(toPositionalBacking(data) as unknown[]).length;
 }
 
 /**
@@ -823,6 +809,10 @@ export function dataUnion<TValue>(
         return objUnion(toKeyedData<PropertyKey, TValue>(backing), ...operands);
     }
 
+    const list = {
+        ...(toPositionalBacking(backing) as object),
+    } as Record<string, TValue>;
+
     return operands.reduce<TValue[] | Record<PropertyKey, TValue>>(
         (result, operand) => {
             const merged = objUnion(result, operand);
@@ -832,9 +822,8 @@ export function dataUnion<TValue>(
                 ? listWhenIndexed(merged, result, operand)
                 : merged;
         },
-        // Array.from, as the list backings of prepend, replace and replaceRecursive are read: a TRAILING hole
-        // declares no own key, so arr.union alone would shorten the answer where the dense list keeps its length.
-        arrUnion(Array.from(toPositionalBacking(backing) as ArrayLike<TValue>)),
+        // A backing that misses an index is no list to PHP, so it starts out keyed.
+        listWhenIndexed(list, list, []),
     );
 }
 
@@ -2723,7 +2712,7 @@ export function dataReplace<
         return objReplace(toKeyedData<TKey, TValue>(data), replacerData);
     }
 
-    const list = toIndexedRecord(toPositionalBacking(data) as unknown[]);
+    const list = { ...(toPositionalBacking(data) as unknown[]) };
 
     // array_replace keeps a list only while the replacer's keys extend it as 0..n-1 in order; otherwise it is keyed.
     return listWhenIndexed(objReplace(list, replacerData), list, replacerData);
@@ -2781,7 +2770,7 @@ export function dataReplaceRecursive<
         );
     }
 
-    const list = toIndexedRecord(toPositionalBacking(data) as unknown[]);
+    const list = { ...(toPositionalBacking(data) as unknown[]) };
 
     // As in dataReplace, a replacer key that leaves the keys other than 0..n-1 in order makes PHP's result keyed.
     return listWhenIndexed(

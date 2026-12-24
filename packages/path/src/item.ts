@@ -17,6 +17,7 @@ import {
     isString,
     isUndefined,
     keyedEntries,
+    listItems,
     phpArrayKey,
     phpStringCast,
     readMapKey,
@@ -319,6 +320,10 @@ function expandedValues(target: unknown): unknown[] | null {
 
     if (isPlainObject(target)) {
         return Object.values(target);
+    }
+
+    if (isArray(target)) {
+        return listItems(target);
     }
 
     return isIterable(target) ? Array.from(target) : null;

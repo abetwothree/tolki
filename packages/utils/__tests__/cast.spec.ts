@@ -138,6 +138,18 @@ describe("Utils", () => {
             expect(Utils.arrayableValues(new Arrayable())).toEqual(["bar"]);
         });
 
+        it("leaves a missing index of a list out", () => {
+            // docs/php-parity/Collection/missing-index.json, "combine-operand"
+            expect(
+                Utils.arrayableValues(Object.assign([], { 0: 1, 2: 3 })),
+            ).toStrictEqual([1, 3]);
+            // JS-only: PHP has no undefined; an index that holds it is there.
+            expect(Utils.arrayableValues([1, undefined])).toStrictEqual([
+                1,
+                undefined,
+            ]);
+        });
+
         it("unwraps an iterable", () => {
             expect(Utils.arrayableValues(new Set([10, 20]))).toEqual([10, 20]);
             expect(Utils.arrayableValues(new Map([["a", 10]]))).toEqual([10]);

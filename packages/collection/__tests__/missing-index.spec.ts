@@ -864,3 +864,57 @@ describe("a list with a missing index", () => {
         expect(all).toHaveBeenCalledTimes(1);
     });
 });
+
+describe("an item that is a list with a missing index", () => {
+    // docs/php-parity/Collection/missing-index.json, each row under the label it starts with
+    it.each<[label: string, args: unknown[], result: unknown]>([
+        ["flatten-nested", [], listed(1, 3)],
+        ["flatten-nested-depth-1", [1], listed(1, 3)],
+        ["collapse-nested", [], listed(1, 3)],
+        ["collapseWithKeys-nested", [], both],
+        ["dot-nested", [], held(["a.0", "a.2"], [1, 3])],
+    ])("gives Laravel's answer for %s", (label, args, result) => {
+        expect(
+            shown(call(collect({ a: numbers() }), methodOf(label), ...args)),
+        ).toStrictEqual(result);
+    });
+
+    it("is replaced by key in collapseWithKeys(), where a key that fills a gap comes last", () => {
+        const first = collect([numbers(), ["a", "b"]]).collapseWithKeys();
+        const last = collect([["a", "b"], numbers()]).collapseWithKeys();
+
+        // docs/php-parity/Collection/missing-index.json, "replace-missing-index": both call array_replace()
+        expect(shown(first)).toStrictEqual(held([0, 2, 1], ["a", 3, "b"]));
+        expect(shown(last)).toStrictEqual(listed(1, "b", 3));
+    });
+
+    it("spreads its items only", () => {
+        const count = vi.fn((...args: unknown[]) => args.length);
+
+        // docs/php-parity/Collection/missing-index.json, "mapSpread-nested"
+        expect(shown(collect({ a: numbers() }).mapSpread(count))).toStrictEqual(
+            held(["a"], [3]),
+        );
+        expect(count.mock.calls).toStrictEqual([[1, 3, "a"]]);
+    });
+
+    it("gives its items to flatMap()", () => {
+        // docs/php-parity/Collection/missing-index.json, "collapse-nested": flatMap() collapses what map() gives.
+        expect(shown(collect({ a: 1 }).flatMap(numbers))).toStrictEqual(
+            listed(1, 3),
+        );
+        expect(shown(collect(["a"]).flatMap(numbers))).toStrictEqual(
+            listed(1, 3),
+        );
+    });
+
+    it("is read the same from a list", () => {
+        // docs/php-parity/Collection/missing-index.json, "flatten-nested", "collapse-nested": the outer key is not read
+        expect(shown(collect([numbers()]).flatten())).toStrictEqual(
+            listed(1, 3),
+        );
+        expect(shown(collect([numbers()]).collapse())).toStrictEqual(
+            listed(1, 3),
+        );
+    });
+});

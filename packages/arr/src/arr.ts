@@ -66,16 +66,20 @@ import {
     arrayValueMessage,
     castableToArray,
     className,
+    closeGaps,
     compareValues,
     cssListItemToString,
     defineKey,
+    dropTrailingGaps,
     getAccessibleValues,
+    hasGap,
     InvalidArgumentException,
     isArray,
     isBoolean,
     isClassConstructor,
     isFalsy,
     isFunction,
+    isGap,
     isIllegalOffset,
     isInteger,
     isIntegerLikeKey,
@@ -94,6 +98,8 @@ import {
     isWeakMap,
     ItemNotFoundException,
     keyedEntries,
+    listEntries,
+    listItems,
     looseEqual,
     MultipleItemsFoundException,
     operatorMatch,
@@ -372,7 +378,7 @@ function copyAlongPath(
     key: PathKey,
     throughLeaf: boolean = false,
 ): unknown[] {
-    const root = [...data];
+    const root = dropTrailingGaps(data.slice());
 
     // A nullish key names no path at all: add and push both route it to their
     // whole-value form, which descends into nothing the caller still holds.
@@ -423,9 +429,9 @@ function copyAlongPath(
         } else if (isMap(child)) {
             clone = new Map(child);
         } else {
-            // The spread carries the elements and the length; Arr::set also stores non-index
-            // keys on the list itself, so each key it missed is replayed below.
-            clone = isArray(child) ? [...child] : {};
+            // slice() carries the elements and the gaps between them; Arr::set also stores
+            // non-index keys on the list itself, so each key it missed is replayed below.
+            clone = isArray(child) ? dropTrailingGaps(child.slice()) : {};
             const source = child as Record<PropertyKey, unknown>;
 
             for (const name of Reflect.ownKeys(child)) {
@@ -489,7 +495,7 @@ export function add<TValue, TAddValue>(
     const current = getMixedValue(data, key);
 
     if (!isNull(current) && !isUndefined(current)) {
-        return [...data];
+        return dropTrailingGaps(data.slice());
     }
 
     // setMixed writes in place, so the containers it descends into are copied
@@ -635,23 +641,21 @@ export function chunk<TValue>(
     }
 
     if (preserveKeys) {
+        const entries = listEntries(data);
         const chunks: Record<number, TValue>[] = [];
 
-        for (let i = 0; i < data.length; i += size) {
-            const entries = data
-                .slice(i, i + size)
-                .map((value, index): [number, TValue] => [i + index, value]);
-
-            chunks.push(Object.fromEntries(entries) as Record<number, TValue>);
+        for (let i = 0; i < entries.length; i += size) {
+            chunks.push(Object.fromEntries(entries.slice(i, i + size)));
         }
 
         return chunks;
     }
 
+    const items = listItems(data);
     const chunks: TValue[][] = [];
 
-    for (let i = 0; i < data.length; i += size) {
-        const chunk = data.slice(i, i + size);
+    for (let i = 0; i < items.length; i += size) {
+        const chunk = items.slice(i, i + size);
         chunks.push(chunk);
     }
 
@@ -681,6 +685,10 @@ export function chunkWhile<TValue>(
     let chunk: TValue[] = [];
 
     for (const [index, value] of data.entries()) {
+        if (isGap(value, index, data)) {
+            continue;
+        }
+
         if (chunk.length > 0 && isPhpFalsy(callback(value, index, chunk))) {
             chunks.push(chunk);
             chunk = [];
@@ -719,15 +727,20 @@ export function chunkBy<TValue>(
 ): TValue[][] {
     const retrieve = itemReader(key);
 
-    // chunkWhile invokes the callback before pushing `value`, and even a reset pushes
-    // within the same iteration, so at iteration `index` chunk is never empty and its
-    // last item is always data[index - 1] (array-only: object ports must carry the key).
-    return chunkWhile(data, (value, index, chunk) =>
-        looseEqual(
+    // chunkWhile runs the callback for each item but the first, and before it adds the item, so the chunk's last
+    // item is the one before it; its index is carried along, as a missing index may lie between the two.
+    let previous = data.findIndex((item, index) => !isGap(item, index, data));
+
+    return chunkWhile(data, (value, index, chunk) => {
+        const matches = looseEqual(
             retrieve(value, index),
-            retrieve(chunk[chunk.length - 1] as TValue, index - 1),
-        ),
-    );
+            retrieve(chunk[chunk.length - 1] as TValue, previous),
+        );
+
+        previous = index;
+
+        return matches;
+    });
 }
 
 /**
@@ -782,8 +795,16 @@ export function collapse<TValue extends ArrayItems<unknown>>(
 
     const out: unknown[] = [];
     for (const item of items) {
-        if (isArray(item)) {
-            out.push(...item);
+        if (!isArray(item)) {
+            continue;
+        }
+
+        for (let i = 0; i < item.length; i++) {
+            const value: unknown = item[i];
+
+            if (!isGap(value, i, item)) {
+                out.push(value);
+            }
         }
     }
 
@@ -810,9 +831,10 @@ export function combine<TKey, TValue>(
     keys: ArrayItems<TKey>,
     values: ArrayItems<TValue> | Record<PropertyKey, TValue>,
 ): Record<string, TValue> {
+    const keyList = listItems(keys);
     const valueList = arrayableValues<TValue>(enumerableItems(values));
 
-    if (keys.length !== valueList.length) {
+    if (keyList.length !== valueList.length) {
         throw new Error(
             "array_combine(): Argument #1 ($keys) and argument #2 ($values) must have the same number of elements",
         );
@@ -820,8 +842,8 @@ export function combine<TKey, TValue>(
 
     const result: Record<string, TValue> = {};
 
-    for (let i = 0; i < keys.length; i++) {
-        defineKey(result, toPhpKeyString(keys[i]), valueList[i] as TValue);
+    for (let i = 0; i < keyList.length; i++) {
+        defineKey(result, toPhpKeyString(keyList[i]), valueList[i] as TValue);
     }
 
     return result;
@@ -894,8 +916,9 @@ export function divide(array: readonly []): [number[], unknown[]];
 export function divide<TValue>(array: readonly TValue[]): [number[], TValue[]];
 /* @__NO_SIDE_EFFECTS__ */
 export function divide<TValue>(array: readonly TValue[]): [number[], TValue[]] {
-    const keys = array.map((_, i) => i);
-    return [keys, array.slice() as TValue[]];
+    // map() passes over a missing index, so its key goes with it.
+    const keys = listItems(array.map((_, i) => i));
+    return [keys, listItems(array.slice())];
 }
 
 /**
@@ -1013,8 +1036,8 @@ export function undot<TValue, TKey extends UndotArrayKey = number>(
  * `(array) null` cast `getArrayableItems` performs before the `+`. The rows are
  * array-shaped so keyed operands fall through to `objUnion`; at runtime such an
  * operand still joins by key — each integer key fills that index if it is free,
- * an index no operand fills holds `undefined`, and a string key, which a list
- * can't hold, is dropped.
+ * an index past the first array's end that no operand fills holds `undefined`,
+ * and a string key, which a list can't hold, is dropped.
  *
  * @param arrays - The arrays to union.
  * @returns A new array combining each array's indices, left-most wins.
@@ -1071,9 +1094,26 @@ function unionValues(
     // Every operand joins by key exactly as obj.union joins it, so the two backings can't drift apart;
     // this only turns obj's index-keyed result back into a list.
     const merged = objUnion(...arrays) as Record<string, unknown>;
-    const result: unknown[] = [];
 
-    for (const [key, value] of Object.entries(merged)) {
+    return writeItems(getAccessibleValues(arrays[0]), merged);
+}
+
+/**
+ * Write items into a list by key, for the functions PHP answers with a keyed array.
+ *
+ * @sideEffects mutates - Writes into the given list, which has to be the caller's own copy.
+ * @param list - The list to write into
+ * @param items - The items by key; a list holds only integer keys, so any other is dropped
+ * @returns The items, without the indexes the list misses and with `undefined` up to a key past its end
+ */
+function writeItems<TValue, TItem>(
+    list: TValue[],
+    items: Record<string, TItem>,
+): (TValue | TItem | undefined)[] {
+    const result: (TValue | TItem | undefined)[] = dropTrailingGaps(list);
+
+    for (const [key, item] of Object.entries(items)) {
+        // PHP keeps "k", "01", "-1" or "1.5" as a key of its keyed result.
         if (!isIntegerLikeKey(key)) {
             continue;
         }
@@ -1082,10 +1122,10 @@ function unionValues(
             result.push(undefined);
         }
 
-        result.push(value);
+        result[Number(key)] = item;
     }
 
-    return result;
+    return listItems(result);
 }
 
 /**
@@ -1134,6 +1174,7 @@ export function unshift<TValue>(
 
     // array_unshift prepends every argument it is handed, and obj.unshift and both
     // Collection.unshift backings keep an undefined one; only this row dropped it.
+    closeGaps(data);
     data.unshift(...(items as TValue[]));
 
     return data;
@@ -1156,7 +1197,7 @@ export function except<TValue>(
     data: readonly TValue[],
     keys: PathKeys,
 ): TValue[] {
-    return forget(data, keys);
+    return listItems(forget(data, keys));
 }
 
 /**
@@ -1308,24 +1349,24 @@ export function first<TValue, TFirstDefault = null>(
         ) as TValue | TFirstDefault | null;
     }
 
-    const isArrayable = isArray(items);
-    const iterable: Iterable<TValue> = isArrayable
-        ? (items as readonly TValue[])
-        : toWalkable<TValue>(items);
+    if (isArray(items)) {
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i] as TValue;
+
+            if (
+                !isGap(item, i, items) &&
+                (!callback || !isPhpFalsy(callback(item, i)))
+            ) {
+                return item;
+            }
+        }
+
+        return resolveDefault(defaultValue);
+    }
 
     // No callback: just return first element if it exists.
     if (!callback) {
-        if (isArrayable) {
-            const arr = items as readonly TValue[];
-            if (arr.length === 0) {
-                return resolveDefault(defaultValue);
-            }
-
-            // After length check arr[0] is defined
-            return arr[0] as TValue;
-        }
-
-        for (const item of iterable) {
+        for (const item of toWalkable<TValue>(items)) {
             return item; // first
         }
 
@@ -1333,10 +1374,9 @@ export function first<TValue, TFirstDefault = null>(
     }
 
     // Laravel walks a Traversable as it goes, so a match ends the read and an endless generator still answers.
-    const walkable: Iterable<unknown> =
-        isIterable(items) && !isArrayable
-            ? items
-            : toWalkable(fromItems(items));
+    const walkable: Iterable<unknown> = isIterable(items)
+        ? items
+        : toWalkable(fromItems(items));
 
     let index = 0;
     for (const item of walkable) {
@@ -1442,22 +1482,25 @@ export function last<TValue, TFirstDefault = null>(
         ) as TValue | TFirstDefault | null;
     }
 
-    const isArrayable = isArray(items);
-    const iterable: Iterable<TValue> = isArrayable
-        ? (items as readonly TValue[])
-        : toWalkable<TValue>(items);
+    if (isArray(items)) {
+        for (let i = items.length - 1; i >= 0; i--) {
+            const item = items[i] as TValue;
+
+            if (
+                !isGap(item, i, items) &&
+                (!callback || !isPhpFalsy(callback(item, i)))
+            ) {
+                return item;
+            }
+        }
+
+        return resolveDefault(defaultValue);
+    }
+
+    const iterable = toWalkable<TValue>(items);
 
     // No callback case
     if (!callback) {
-        if (isArrayable) {
-            const arr = items as readonly TValue[];
-            if (arr.length === 0) {
-                return resolveDefault(defaultValue);
-            }
-
-            return arr[arr.length - 1] as TValue;
-        }
-
         // Generic iterable: iterate to the end
         let last: TValue | undefined; // track last seen
         let seen = false;
@@ -1467,17 +1510,6 @@ export function last<TValue, TFirstDefault = null>(
         }
 
         return seen ? (last as TValue) : resolveDefault(defaultValue);
-    }
-
-    if (isArrayable) {
-        const arr = items as readonly TValue[];
-        for (let i = arr.length - 1; i >= 0; i--) {
-            if (!isPhpFalsy(callback(arr[i] as TValue, i))) {
-                return arr[i] as TValue;
-            }
-        }
-
-        return resolveDefault(defaultValue);
     }
 
     // Non-array iterable: iterate forward keeping last match
@@ -1522,27 +1554,14 @@ export function take<TValue>(
         return [];
     }
 
-    const length = data.length;
-    if (length === 0) {
-        return [];
-    }
+    // Positive: first N. Negative: last abs(N)
+    const taken =
+        limit > 0
+            ? data.slice(0, limit)
+            : data.slice(Math.max(data.length - Math.abs(limit), 0));
 
-    // Positive: first N
-    if (limit > 0) {
-        if (limit >= length) {
-            return data.slice();
-        }
-
-        return data.slice(0, limit);
-    }
-
-    // Negative: last abs(N)
-    const count = Math.abs(limit);
-    if (count >= length) {
-        return data.slice();
-    }
-
-    return data.slice(length - count);
+    // Only what is taken is read, so a few items of a long list stay cheap; a gap among them brings in other items.
+    return hasGap(taken) ? take(listItems(data), limit) : taken;
 }
 
 /**
@@ -1589,7 +1608,13 @@ export function flatten<TValue>(
         return result;
     }
 
-    for (const entry of data as ArrayItems<unknown>) {
+    for (let i = 0; i < data.length; i++) {
+        const entry = data[i];
+
+        if (isGap(entry, i, data)) {
+            continue;
+        }
+
         // Arr::flatten flattens a Collection item's items, and only an array otherwise; a plain
         // object models a PHP array, so an `all` member on one is data.
         const item = enumerableItems(entry);
@@ -1607,8 +1632,14 @@ export function flatten<TValue>(
               ? objValues(item)
               : Object.values(item);
 
-        for (const value of depth === 1 ? values : flatten(values, depth - 1)) {
-            result.push(value as TValue);
+        const inner = depth === 1 ? values : flatten(values, depth - 1);
+
+        for (let j = 0; j < inner.length; j++) {
+            const value = inner[j] as TValue;
+
+            if (!isGap(value, j, inner)) {
+                result.push(value);
+            }
         }
     }
 
@@ -2061,7 +2092,9 @@ export function every<TValue>(
     if (accessible(data)) {
         const values = getAccessibleValues<TValue>(data);
         for (let i = 0; i < values.length; i++) {
-            if (isPhpFalsy(callback(values[i] as TValue, i))) {
+            const value = values[i] as TValue;
+
+            if (!isGap(value, i, values) && isPhpFalsy(callback(value, i))) {
                 return false;
             }
         }
@@ -2126,7 +2159,9 @@ export function some<TValue>(
         const values = getAccessibleValues<TValue>(data);
 
         for (let i = 0; i < values.length; i++) {
-            if (!isPhpFalsy(callback(values[i] as TValue, i))) {
+            const value = values[i] as TValue;
+
+            if (!isGap(value, i, values) && !isPhpFalsy(callback(value, i))) {
                 return true;
             }
         }
@@ -2230,7 +2265,7 @@ export function join<TValue>(
     glue: string,
     finalGlue: string = "",
 ): string {
-    const values = getAccessibleValues(data);
+    const values = listItems(getAccessibleValues(data));
     // implode() casts each piece and `.` the last one. Where PHP hands a lone item back uncast, join(), which answers
     // a string, answers the string that item casts to.
     const items = values.map((value) => phpStringCast(value));
@@ -2316,6 +2351,10 @@ export function keyBy<TValue extends object>(
     const readKey = itemReader(keyBy);
 
     for (const [index, item] of values.entries()) {
+        if (isGap(item, index, values)) {
+            continue;
+        }
+
         defineKey(
             results as Record<string, TValue>,
             phpItemKey(readKey(item, index)),
@@ -2358,7 +2397,13 @@ export function prependKeysWith<TValue>(
     const result: Record<string, TValue> = {};
 
     for (let i = 0; i < values.length; i++) {
-        result[prependWith + i] = values[i] as TValue;
+        const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
+        result[prependWith + i] = value;
     }
 
     return result;
@@ -2471,7 +2516,14 @@ export function select<TValue extends object>(
         keys,
     ) as Record<string, Record<string, unknown>>;
 
-    return Object.values(selected);
+    const result: Record<string, unknown>[] = [];
+
+    // Written by key, so an index the list misses is missing from the result too.
+    for (const [key, item] of Object.entries(selected)) {
+        result[Number(key)] = item;
+    }
+
+    return result;
 }
 
 /**
@@ -2584,7 +2636,7 @@ export function pluck<TValue extends object>(
     const readValue = itemReader(valuePath);
     const readKey = itemReader(key);
 
-    for (const item of values) {
+    for (const item of listItems(values)) {
         const itemValue = readValue(item);
 
         if (isNull(key) || isUndefined(key)) {
@@ -2636,14 +2688,19 @@ export function pop<TValue>(
         return count === 1 ? null : [];
     }
 
-    const values = data as TValue[];
+    // Only the end is looked at, so a loop that empties a list does not read all of it per call; array_pop() keeps the
+    // other keys, so the gaps before the last item stay.
+    const values = dropTrailingGaps(data as TValue[]);
 
     if (values.length === 0) {
         return count === 1 ? null : [];
     }
 
     if (count === 1) {
-        return values.pop() as TValue;
+        const popped = values.pop() as TValue;
+        dropTrailingGaps(values);
+
+        return popped;
     }
 
     if (count < 1) {
@@ -2653,8 +2710,9 @@ export function pop<TValue>(
     const poppedValues: TValue[] = [];
     const actualCount = resolveTakeCount(count, values.length);
 
-    for (let i = 0; i < actualCount; i++) {
+    for (let i = 0; i < actualCount && values.length > 0; i++) {
         poppedValues.push(values.pop() as TValue);
+        dropTrailingGaps(values);
     }
 
     return poppedValues;
@@ -2692,10 +2750,19 @@ export function map<TValue, TMapReturn>(
     const result: TMapReturn[] = [];
 
     for (let i = 0; i < values.length; i++) {
-        result.push(callback(values[i] as TValue, i));
+        const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            // The result misses the same index, and push(), which is faster than a write by index, goes on after it.
+            result.length = i + 1;
+
+            continue;
+        }
+
+        result.push(callback(value, i));
     }
 
-    return result;
+    return dropTrailingGaps(result);
 }
 
 /**
@@ -2759,7 +2826,13 @@ export function mapWithKeys<
     const result = {} as Record<TMapWithKeysKey, TMapWithKeysValue>;
 
     for (let i = 0; i < values.length; i++) {
-        const mappedObject = callback(values[i] as TValue, i as TKey);
+        const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
+        const mappedObject = callback(value, i as TKey);
 
         // Merge all key/value pairs from the returned object
         for (const [mapKey, mapValue] of Object.entries(mappedObject)) {
@@ -2841,6 +2914,11 @@ export function mapSpread<TMapReturn>(
 
     for (let i = 0; i < values.length; i++) {
         const row = values[i];
+
+        if (isGap(row, i, values)) {
+            continue;
+        }
+
         // A Collection row carries its items behind all(): `$chunk[] = $key` appends to the
         // Collection itself and `...$chunk` then walks the Traversable, not its fields. A plain
         // object models a PHP array, so an `all` member on one is data.
@@ -2848,9 +2926,12 @@ export function mapSpread<TMapReturn>(
 
         // PHP appends the key to the row: a null row becomes an array and a plain object or a Map stands for one, so
         // obj's wrap() holds each as its values; any other row, which PHP rejects, stays whole as JS leniency.
-        const items = isArray(chunk) ? chunk : objValues(objWrap(chunk));
+        const items = isArray(chunk)
+            ? listItems(chunk)
+            : objValues(objWrap(chunk));
 
-        result.push(callback(...items, i));
+        // Written by index, so an index the list misses is missing from the result too.
+        result[i] = callback(...items, i);
     }
 
     return result;
@@ -2913,12 +2994,11 @@ export function prepend<TValue>(
     const values = getAccessibleValues(data) as TValue[];
 
     if (rest.length === 0) {
-        return [value, ...values];
+        return [value, ...listItems(values)];
     }
 
-    // PHP's key union starts with the new key, so it stays a list only when that key casts to 0. Array.from keeps a
-    // hole as undefined, as arr.union does, where `{ ...list }` would drop it.
-    const prepended = objPrepend({ ...Array.from(values) }, value, ...rest);
+    // PHP's key union starts with the new key, so it stays a list only when that key casts to 0.
+    const prepended = objPrepend({ ...values }, value, ...rest);
 
     return phpArrayKey(rest[0]) === 0 ? Object.values(prepended) : prepended;
 }
@@ -2967,7 +3047,7 @@ export function pull<TValue, TDefault = null>(
     }
 
     if (isNull(key) || isUndefined(key)) {
-        const original = castableToArray(data)!.slice();
+        const original = dropTrailingGaps(castableToArray(data)!.slice());
 
         return {
             value: resolveDefault(defaultValue),
@@ -2979,7 +3059,7 @@ export function pull<TValue, TDefault = null>(
     const { found, value } = getRaw(root, key as number | string);
 
     if (isFalsy(found)) {
-        const original = root.slice();
+        const original = dropTrailingGaps(root.slice());
 
         return {
             value: resolveDefault(defaultValue),
@@ -3145,7 +3225,8 @@ export function random<TValue>(
     }
 
     const values = data as TValue[];
-    const count = values.length;
+    const availableIndices = keys(values);
+    const count = availableIndices.length;
     const requested = numberProvided ? number : 1;
 
     // A class name is a string to PHP, so as a count it compares as text and exceeds any item count.
@@ -3171,7 +3252,6 @@ export function random<TValue>(
 
     // Generate random indices
     const selectedIndices: number[] = [];
-    const availableIndices = Array.from({ length: count }, (_, i) => i);
 
     for (let i = 0; i < picks; i++) {
         const randomIndex = randomInt(0, availableIndices.length - 1);
@@ -3272,23 +3352,46 @@ export function shift<TValue>(
     }
 
     const values = data as TValue[];
+    dropLeadingGaps(values);
 
     if (values.length === 0) {
         return count === 1 ? null : [];
     }
 
     if (count === 1) {
-        return values.shift() as TValue;
+        const shifted = values.shift() as TValue;
+        dropLeadingGaps(values);
+
+        return shifted;
     }
 
     const shiftedValues: TValue[] = [];
     const actualCount = resolveTakeCount(count, values.length);
 
-    for (let i = 0; i < actualCount; i++) {
+    for (let i = 0; i < actualCount && values.length > 0; i++) {
         shiftedValues.push(values.shift() as TValue);
+        dropLeadingGaps(values);
     }
 
     return shiftedValues;
+}
+
+/**
+ * Cut off the missing indexes before a list's first item.
+ *
+ * Only the start is looked at, so a loop that empties a list does not read all of it per call; a gap further in stays
+ * until it comes to the front.
+ *
+ * @sideEffects mutates - Shortens the given list.
+ * @param list - The list to shorten
+ * @returns Nothing
+ */
+function dropLeadingGaps(list: unknown[]): void {
+    const start = list.findIndex((item, index) => !isGap(item, index, list));
+
+    if (start !== 0) {
+        list.splice(0, start === -1 ? list.length : start);
+    }
 }
 
 /**
@@ -3428,8 +3531,7 @@ export function shuffle<TValue>(data: ArrayItems<TValue>): TValue[];
 export function shuffle(data: readonly unknown[] | null | undefined): unknown[];
 /* @__NO_SIDE_EFFECTS__ */
 export function shuffle<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
-    const values = getAccessibleValues(data) as TValue[];
-    const result = values.slice();
+    const result = listItems(getAccessibleValues<TValue>(data));
 
     // Fisher-Yates shuffle algorithm
     for (let i = result.length - 1; i > 0; i--) {
@@ -3506,11 +3608,12 @@ export function skipWhile<TValue>(
 ): TValue[] {
     const values = getAccessibleValues(data) as TValue[];
     const condition = conditionFor<TValue, number>(value);
-    const start = values.findIndex((item, index) =>
-        isPhpFalsy(condition(item, index)),
+    const start = values.findIndex(
+        (item, index) =>
+            !isGap(item, index, values) && isPhpFalsy(condition(item, index)),
     );
 
-    return values.slice(start === -1 ? values.length : start);
+    return listItems(values.slice(start === -1 ? values.length : start));
 }
 
 /**
@@ -3548,7 +3651,7 @@ export function slice<TValue>(
         return [] as TValue[];
     }
 
-    const values = (data as ArrayItems<TValue>).slice();
+    const values = listItems(data as ArrayItems<TValue>);
     const { start, end } = resolveSliceRange(values.length, offset, length);
 
     return values.slice(start, end);
@@ -3604,13 +3707,18 @@ export function sole<TValue>(
         filteredValues = [];
         for (let i = 0; i < values.length; i++) {
             const value = values[i] as TValue;
+
+            if (isGap(value, i, values)) {
+                continue;
+            }
+
             if (!isPhpFalsy(callback(value, i))) {
                 filteredValues.push(value);
             }
         }
     } else {
         // Use all values
-        filteredValues = values.slice();
+        filteredValues = listItems(values);
     }
 
     const count = filteredValues.length;
@@ -3642,8 +3750,12 @@ function sortByKey<TValue, TSortKey>(
     compare: (a: TSortKey, b: TSortKey) => number,
 ): TValue[] {
     // Wrapped, because sort() moves a bare undefined to the end without asking the comparator.
-    return values
-        .map((value, index) => ({ value, sortKey: keyOf(value, index) }))
+    const wrapped = values.map((value, index) => ({
+        value,
+        sortKey: keyOf(value, index),
+    }));
+
+    return listItems(wrapped)
         .sort((a, b) => compare(a.sortKey, b.sortKey))
         .map((item) => item.value);
 }
@@ -3839,7 +3951,18 @@ function sortRecursiveValue(
     let result: unknown[] | Record<string, unknown>;
 
     if (isArray(data)) {
-        result = data.slice();
+        result = dropTrailingGaps(data.slice());
+
+        // PHP sorts an array that misses an index before an item by key, and the items are in that order already.
+        if (hasGap(result)) {
+            const items = listItems(result).map((item) =>
+                isArray(item) || isPlainObject(item)
+                    ? sortRecursiveValue(item, isDesc)
+                    : item,
+            );
+
+            return isDesc ? items.reverse() : items;
+        }
     } else {
         result = { ...data } as Record<string, unknown>;
     }
@@ -3969,6 +4092,8 @@ export function splice<TValue, TReplacements>(
         }
     }
 
+    closeGaps(data);
+
     const { start, count } = resolveSpliceRange(data.length, offset, length);
 
     return data.splice(start, count, ...flatReplacement);
@@ -4005,10 +4130,11 @@ export function takeUntil<TValue>(
     const values = getAccessibleValues(data) as TValue[];
     const condition = conditionFor<TValue, number>(value);
     const end = values.findIndex(
-        (item, index) => !isPhpFalsy(condition(item, index)),
+        (item, index) =>
+            !isGap(item, index, values) && !isPhpFalsy(condition(item, index)),
     );
 
-    return values.slice(0, end === -1 ? values.length : end);
+    return listItems(values.slice(0, end === -1 ? values.length : end));
 }
 
 /**
@@ -4244,6 +4370,11 @@ export function where<TValue>(
 
     for (let i = 0; i < values.length; i++) {
         const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
         if (!isPhpFalsy(callback(value, i))) {
             result.push(value);
         }
@@ -4287,8 +4418,8 @@ export function reject<TValue>(
  * Replace the data items with the given replacer items.
  *
  * The replacer is read the way `getArrayableItems()` reads it (a scalar as `[scalar]`), and each of
- * its integer keys replaces or adds that index, an index none fills holding `undefined`. A string key,
- * which a list can't hold, is dropped, as `union` drops one.
+ * its integer keys replaces or adds that index, an index past the list's end that none fills holding
+ * `undefined`. A string key, which a list can't hold, is dropped, as `union` drops one.
  *
  * @see Collection::replace — `packages/collection/stubs/Collection.php::replace`.
  *      Wraps `array_replace`.
@@ -4332,22 +4463,10 @@ export function replace<TValue, TReplace = TValue>(
     data: ArrayItems<TValue> | unknown,
     replacerData: ArrayItems<TReplace> | Record<number, TReplace> | unknown,
 ): (TValue | TReplace | undefined)[] {
-    const values: (TValue | TReplace | undefined)[] = getAccessibleValues(data);
-
-    for (const [key, value] of Object.entries(arrayableItems(replacerData))) {
-        // PHP keeps "k", "01", "-1" or "1.5" as a key of its keyed result; a list holds only integer keys, as in union.
-        if (!isIntegerLikeKey(key)) {
-            continue;
-        }
-
-        while (values.length < Number(key)) {
-            values.push(undefined);
-        }
-
-        values[Number(key)] = value as TReplace;
-    }
-
-    return values;
+    return writeItems(
+        getAccessibleValues<TValue>(data),
+        arrayableItems(replacerData) as Record<string, TReplace>,
+    );
 }
 
 /**
@@ -4404,22 +4523,13 @@ export function replaceRecursive<TValue, TReplace = TValue>(
     ) as Record<number, TReplace>;
 
     // Each index merges exactly as obj.replaceRecursive merges a key, so the two backings can't drift apart;
-    // this only turns obj's index-keyed result back into a list, filling any gap with undefined.
+    // this only turns obj's index-keyed result back into a list.
     const merged = objReplaceRecursive(
         { ...(values as object) } as Record<PropertyKey, TValue>,
         replacer,
     ) as Record<string, TValue | TReplace>;
-    const result: (TValue | TReplace | undefined)[] = [];
 
-    for (const [key, value] of Object.entries(merged)) {
-        while (result.length < Number(key)) {
-            result.push(undefined);
-        }
-
-        result.push(value);
-    }
-
-    return result;
+    return writeItems(values, merged);
 }
 
 /**
@@ -4440,9 +4550,7 @@ export function reverse<TValue>(data: ArrayItems<TValue>): TValue[];
 export function reverse(data: readonly unknown[] | null | undefined): unknown[];
 /* @__NO_SIDE_EFFECTS__ */
 export function reverse<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
-    const values = getAccessibleValues(data) as TValue[];
-
-    return values.slice().reverse();
+    return listItems(getAccessibleValues<TValue>(data)).reverse();
 }
 
 /**
@@ -4473,7 +4581,7 @@ export function pad<TPadValue, TValue>(
     value: TPadValue,
 ): (TValue | TPadValue)[] {
     const length = resolvePadLength(size);
-    const values = getAccessibleValues(data) as TValue[];
+    const values = listItems(getAccessibleValues<TValue>(data));
     const currentLength = values.length;
     const absSize = Math.abs(length);
 
@@ -4528,6 +4636,11 @@ export function partition<TValue>(
 
     for (let i = 0; i < values.length; i++) {
         const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
         if (!isPhpFalsy(callback(value, i))) {
             passed.push(value);
         } else {
@@ -4700,7 +4813,10 @@ export function contains<TValue>(
         const callback = value as (value: TValue, key: number) => unknown;
 
         for (const [index, item] of data.entries()) {
-            if (!isPhpFalsy(callback(item as TValue, index))) {
+            if (
+                !isGap(item, index, data) &&
+                !isPhpFalsy(callback(item as TValue, index))
+            ) {
                 return true;
             }
         }
@@ -4875,7 +4991,9 @@ export function keys<TValue>(data: ArrayItems<TValue> | unknown): number[] {
         return [];
     }
 
-    return Array.from(data.keys());
+    return hasGap(data)
+        ? listEntries(data).map(([index]) => index)
+        : Array.from(data.keys());
 }
 
 /**
@@ -4900,7 +5018,7 @@ export function values<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
         return [];
     }
 
-    return Array.from((data as ArrayItems<TValue>).values());
+    return Array.from(listItems(data as ArrayItems<TValue>));
 }
 
 /**
@@ -4936,7 +5054,7 @@ export function diff<TValue>(
     const matches = phpValueMatcher(otherValues);
     const result: TValue[] = [];
 
-    for (const item of data as ArrayItems<TValue>) {
+    for (const item of listItems(data as ArrayItems<TValue>)) {
         if (!matches(item)) {
             result.push(item);
         }
@@ -5230,7 +5348,7 @@ export function intersect<TValue, TOther = TValue>(
         return [] as TValue[];
     }
 
-    const dataValues = getAccessibleValues(data) as TValue[];
+    const dataValues = listItems(getAccessibleValues<TValue>(data));
     const otherValues = arrayableValues<TOther>(other);
     const result: TValue[] = [];
 

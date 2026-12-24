@@ -67,11 +67,14 @@ import {
     compareValues,
     cssListItemToString,
     defineKey,
+    dropTrailingGaps,
+    hasGap,
     InvalidArgumentException,
     isArray,
     isBoolean,
     isClassConstructor,
     isFunction,
+    isGap,
     isIllegalOffset,
     isInteger,
     isIterable,
@@ -92,6 +95,8 @@ import {
     isWeakMap,
     ItemNotFoundException,
     keyedEntries,
+    listEntries,
+    listItems,
     looseEqual,
     MultipleItemsFoundException,
     nextIntegerKey,
@@ -430,7 +435,7 @@ function searchedEntries<TValue, TKey extends PropertyKey = PropertyKey>(
     const source = enumerableItems(data);
 
     if (isEnumerable(data) && isArray(source)) {
-        return [...source.entries()] as [TKey, TValue][];
+        return listEntries(source) as [TKey, TValue][];
     }
 
     return accessible(source) ? entriesOf<TValue, TKey>(source) : null;
@@ -1208,7 +1213,7 @@ export function crossJoin<TValues, TCombineValue = TValues>(
  */
 function foreachValues(value: unknown): unknown[] {
     if (isArray(value)) {
-        return value;
+        return listItems(value);
     }
 
     // A Map's iterator yields [key, value] pairs, where `foreach ($map as $value)` reads only the values.
@@ -1978,7 +1983,7 @@ export function flatten<TValue>(
             }
 
             const nested: readonly unknown[] = isArray(item)
-                ? item
+                ? listItems(item)
                 : values(item);
 
             if (currentDepth === 1) {
@@ -2078,11 +2083,13 @@ export function flattenDot<TValue, TKey extends PropertyKey = PropertyKey>(
 
         if (isArr) {
             for (let i = 0; i < (node as unknown[]).length; i++) {
-                walk(
-                    (node as unknown[])[i],
-                    [...pathParts, String(i)],
-                    maxSegments,
-                );
+                const item = (node as unknown[])[i];
+
+                if (isGap(item, i, node as unknown[])) {
+                    continue;
+                }
+
+                walk(item, [...pathParts, String(i)], maxSegments);
             }
             return;
         }
@@ -2320,7 +2327,9 @@ export function from(items: unknown): Record<string, unknown> {
         const result: Record<string, unknown> = {};
 
         for (let i = 0; i < items.length; i++) {
-            result[i] = items[i];
+            if (!isGap(items[i], i, items)) {
+                result[i] = items[i];
+            }
         }
 
         return result;
@@ -3911,7 +3920,7 @@ export function mapSpread<
 
         // PHP appends the key to the row: a null row becomes an array and a plain object or a Map stands for one, so
         // wrap() holds each as its values; any other row, which PHP rejects, stays whole as JS leniency.
-        const args = isArray(row) ? row : values(wrap(row));
+        const args = isArray(row) ? listItems(row) : values(wrap(row));
 
         defineKey(
             result as Record<string, TMapSpreadValue>,
@@ -4693,7 +4702,8 @@ export function push<TValue, TKey extends PropertyKey = PropertyKey>(
     const existingValue = getObjectValue(obj, key);
 
     if (isArray(existingValue)) {
-        const newArray = [...existingValue, ...values];
+        // slice() keeps the list's own gaps, which a spread fills with undefined.
+        const newArray = dropTrailingGaps(existingValue.slice()).concat(values);
         return setObjectValue(obj, key, newArray) as Record<TKey, TValue>;
     }
 
@@ -5326,9 +5336,16 @@ export function sortRecursive<T extends Record<PropertyKey, unknown>>(
     // Arr::sortRecursive sorts every list by value and every other array by key, recursing first.
     const sortNested = (value: unknown): unknown => {
         if (isArray(value)) {
-            return value
-                .map(sortNested)
-                .sort((a, b) => direction(compareValues(a, b)));
+            const sorted = dropTrailingGaps(value.map(sortNested));
+
+            // PHP sorts an array that misses an index before an item by key, and the items are in that order already.
+            if (hasGap(sorted)) {
+                const items = listItems(sorted);
+
+                return isDesc ? items.reverse() : items;
+            }
+
+            return sorted.sort((a, b) => direction(compareValues(a, b)));
         }
 
         return isPlainObject(value) ? sortRecursive(value, isDesc) : value;

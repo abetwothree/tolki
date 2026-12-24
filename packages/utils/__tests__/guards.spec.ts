@@ -1251,4 +1251,80 @@ describe("Utils", () => {
             >();
         });
     });
+
+    // JS-only: a PHP array has no length apart from its keys, so it has no index to miss.
+    const listOf = <T>(items: Record<number, T>, length = 0): T[] =>
+        Object.assign(new Array<T>(length), items);
+
+    describe("isGap", () => {
+        it("is true for an index that a list does not have", () => {
+            const list = listOf({ 0: 1, 2: undefined }, 4);
+
+            expect(
+                [0, 1, 2, 3, 4].map((index) =>
+                    Utils.isGap(list[index], index, list),
+                ),
+            ).toEqual([false, true, false, true, true]);
+        });
+    });
+
+    describe("listItems", () => {
+        it("gives the items without a missing index", () => {
+            const list = listOf<unknown>({ 0: 1, 2: undefined, 3: 3 }, 6);
+
+            expect(Utils.listItems(list)).toStrictEqual([1, undefined, 3]);
+            expect(Utils.listItems(new Array(3))).toStrictEqual([]);
+        });
+
+        it("gives the list itself when it misses no index", () => {
+            const list = [1, undefined, 3];
+
+            expect(Utils.listItems(list)).toBe(list);
+        });
+
+        it("gives a read-only list for a read-only one", () => {
+            const frozen: readonly string[] = ["a"];
+
+            expectTypeOf(Utils.listItems(frozen)).toEqualTypeOf<
+                readonly string[]
+            >();
+            expectTypeOf(Utils.listItems(["a"])).toEqualTypeOf<string[]>();
+        });
+    });
+
+    describe("dropTrailingGaps", () => {
+        it("cuts off the missing indexes after the last item only", () => {
+            const list = listOf({ 1: 1, 3: 3 }, 6);
+
+            expect(Utils.dropTrailingGaps(list)).toBe(list);
+            expect(list).toStrictEqual(listOf({ 1: 1, 3: 3 }));
+            expect(Utils.dropTrailingGaps(new Array(3))).toStrictEqual([]);
+        });
+
+        it("keeps an undefined item at the end", () => {
+            expect(Utils.dropTrailingGaps([1, undefined])).toStrictEqual([
+                1,
+                undefined,
+            ]);
+        });
+    });
+
+    describe("closeGaps", () => {
+        it("moves the items together in the list itself", () => {
+            const list = listOf<unknown>({ 1: 1, 3: undefined, 4: 3 }, 6);
+
+            Utils.closeGaps(list);
+
+            expect(list).toStrictEqual([1, undefined, 3]);
+        });
+
+        it("writes nothing to a list that misses no index", () => {
+            const list = Object.freeze([1, undefined, 3]);
+
+            // A frozen list, which the types reject, refuses any write.
+            Reflect.apply(Utils.closeGaps, undefined, [list]);
+
+            expect(list).toStrictEqual([1, undefined, 3]);
+        });
+    });
 });
