@@ -1,0 +1,11 @@
+{
+    "name": "@tolki/path",
+    "version": "1.4.0",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./src/index.d.ts",
+            "default": "./src/index.js"
+        }
+    }
+}

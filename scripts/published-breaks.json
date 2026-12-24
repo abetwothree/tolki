@@ -1,0 +1,26 @@
+[
+    {
+        "package": "@tolki/path",
+        "entry": ".",
+        "name": "explodePluckPath",
+        "reason": "Accepted by the owner on 2026-12-23: users update all packages at once."
+    },
+    {
+        "package": "@tolki/path",
+        "entry": ".",
+        "name": "resolvePluckPath",
+        "reason": "Accepted by the owner on 2026-12-23: users update all packages at once."
+    },
+    {
+        "package": "@tolki/path",
+        "entry": ".",
+        "name": "readPluckKey",
+        "reason": "Accepted by the owner on 2026-12-23: users update all packages at once."
+    },
+    {
+        "package": "@tolki/path",
+        "entry": ".",
+        "name": "hasPluckPath",
+        "reason": "Accepted by the owner on 2026-12-23: users update all packages at once."
+    }
+]
