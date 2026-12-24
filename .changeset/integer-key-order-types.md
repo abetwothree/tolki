@@ -2,4 +2,4 @@
 "@tolki/types": patch
 ---
 
-The types of `flatten()` and `collapse()`, such as `ObjectFlatValue` and `CollapsedObject`, now read the items of an object whose `all()` returns a `Map`, through the new type `EnumerableItems`.
+`ObjectFlatValue`, `FlattenItemReach` and `CollapsedObject`, the types behind `flatten()` and `collapse()` in `@tolki/arr` and `@tolki/obj`, now read the items of an object whose `all()` returns a `Map`. They do so through the new type `EnumerableItems`.
