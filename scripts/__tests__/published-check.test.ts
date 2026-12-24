@@ -341,6 +341,21 @@ describe("exportsOf", () => {
         expect(exportsOf(root, "./feature/a")).toEqual(new Set(["specific"]));
     });
 
+    it("takes the longer of two patterns with the same text before the star", () => {
+        const root = folderWith({
+            "package.json": JSON.stringify({
+                exports: {
+                    "./a/*": "./generic/*",
+                    "./a/*.js": "./specific/*.js",
+                },
+            }),
+            "generic/x.js": "export const generic = 1;",
+            "specific/x.js": "export const specific = 1;",
+        });
+
+        expect(exportsOf(root, "./a/x.js")).toEqual(new Set(["specific"]));
+    });
+
     it("answers null for an entry that names a folder", () => {
         expect(
             exportsOf(join(FIXTURES, "next/folder-entry"), "./src"),
