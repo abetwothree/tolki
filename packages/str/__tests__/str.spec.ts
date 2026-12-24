@@ -3247,9 +3247,10 @@ describe("Str tests", () => {
             expect(result).toBe("foo 246 bar 912");
 
             // Test with limit parameter
+            // docs/php-parity/Str/back-references.json, "laravel-test-limit-one"
             expect(
                 Str.replaceMatches("/ba(.)/", "ba$1", "foo baz baz", 1),
-            ).toBe("foo baZ baz");
+            ).toBe("foo baz baz");
 
             result = Str.replaceMatches(
                 "/ba(.)/",
@@ -3265,14 +3266,16 @@ describe("Str tests", () => {
             ).toEqual(["foo XXX", "XXX baz"]);
 
             // Test with string replacement with limit
+            // docs/php-parity/Str/back-references.json, "limit-two"
             expect(
                 Str.replaceMatches("/ba(.)/", "ba$1", "baz bar bam", 2),
-            ).toBe("baZ baR bam");
+            ).toBe("baz bar bam");
 
             // Test with string replacement with limit=-1 (unlimited, covers hasGroupsMeta branch)
+            // docs/php-parity/Str/back-references.json, "limit-minus-one"
             expect(
                 Str.replaceMatches("/ba(.)/", "ba$1", "baz bar bam", -1),
-            ).toBe("baZ baR baM");
+            ).toBe("baz bar bam");
 
             // Test with escaped slashes in regex pattern (covers backslash counting branch)
             expect(Str.replaceMatches("/\\//", "-", "a/b/c")).toBe("a-b-c");
@@ -3320,8 +3323,9 @@ describe("Str tests", () => {
             ).toBe("HELLO world");
 
             // Test with limit and string replacement with backreferences
+            // docs/php-parity/Str/back-references.json, "two-groups-with-a-limit"
             expect(Str.replaceMatches("/(\\w)(\\w)/", "$1-$2", "abcd", 1)).toBe(
-                "A-Bcd",
+                "a-bcd",
             );
 
             // Test array subject with callback
@@ -3336,13 +3340,15 @@ describe("Str tests", () => {
             // Test with limit = -1 (unlimited, different code path)
             expect(Str.replaceMatches("/\\w/", "X", "abc", -1)).toBe("XXX");
             // Test with backreference replacement and no named groups
-            expect(Str.replaceMatches("/(\\w)/", "$1", "abc")).toBe("ABC");
+            // docs/php-parity/Str/back-references.json, "keeps-the-case"
+            expect(Str.replaceMatches("/(\\w)/", "$1", "abc")).toBe("abc");
         });
 
         it("replaceMatches with named capture groups", () => {
             // Test with named capture groups (hasGroupsMeta = true)
+            // docs/php-parity/Str/back-references.json, "named-group-with-a-limit"
             expect(Str.replaceMatches("/(?<letter>\\w)/", "$1", "ab", 1)).toBe(
-                "Ab",
+                "ab",
             );
             // Test with callback and named groups
             expect(
@@ -3401,9 +3407,10 @@ describe("Str tests", () => {
 
         it("replaceMatches with multiple capture groups metadata", () => {
             // Pattern with capture groups to test hasGroupsMeta logic
+            // docs/php-parity/Str/back-references.json, "two-groups"
             expect(
                 Str.replaceMatches("/([a-z])([a-z])/", "$1-$2", "ab cd"),
-            ).toBe("A-B C-D");
+            ).toBe("a-b c-d");
         });
 
         it("replaceMatches with array subject and callback with limit", () => {
@@ -3419,8 +3426,8 @@ describe("Str tests", () => {
         });
 
         it("replaceMatches with replacement having $0 reference", () => {
-            // Backreference $0 should work
-            expect(Str.replaceMatches("/(abc)/", "$1!", "abc")).toBe("ABC!");
+            // docs/php-parity/Str/back-references.json, "keeps-the-case-of-an-exclamation"
+            expect(Str.replaceMatches("/(abc)/", "$1!", "abc")).toBe("abc!");
         });
 
         it("replaceMatches with regex that has no valid closing slash", () => {
@@ -3442,6 +3449,67 @@ describe("Str tests", () => {
         it("replaceMatches with empty replacement array falls back to empty string", () => {
             // Multiple patterns with single empty replacement array
             expect(Str.replaceMatches(["/a/", "/b/"], [], "ab")).toBe("");
+        });
+
+        it("expands $n, ${n} and \\n, group 0 included", () => {
+            // docs/php-parity/Str/back-references.json, "every-spelling", "backslash-zero"
+            expect(
+                Str.replaceMatches("/(a)/", "${1}x \\1 $0 $9 $$1 $&", "a"),
+            ).toBe("ax a a  $a $&");
+            expect(Str.replaceMatches("/(a)/", "[\\0]", "a")).toBe("[a]");
+        });
+
+        it("reads up to two digits, in braces too", () => {
+            // docs/php-parity/Str/back-references.json,
+            //   "two-digits-with-one-group", "two-digits-with-eleven-groups", "braces"
+            expect(
+                Str.replaceMatches("/(a)/", "[$10][$11][$01][$012]", "a"),
+            ).toBe("[][][a][a2]");
+            expect(
+                Str.replaceMatches(
+                    "/(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)/",
+                    "$10$11 \\10 $1",
+                    "abcdefghijk",
+                ),
+            ).toBe("jk j a");
+            expect(
+                Str.replaceMatches(
+                    "/(a)/",
+                    "[${12}][${123}][${1][${}][${01}]",
+                    "a",
+                ),
+            ).toBe("[][${123}][${1][${}][a]");
+        });
+
+        it("lets a backslash escape a backslash or a dollar sign", () => {
+            // docs/php-parity/Str/back-references.json, "escaped-backslash",
+            //   "escaped-backslash-before-a-reference", "escaped-dollar", "lone-signs"
+            expect(Str.replaceMatches("/(a)/", "[\\\\1]", "a")).toBe("[\\1]");
+            expect(Str.replaceMatches("/(a)/", "[\\\\\\1]", "a")).toBe("[\\a]");
+            expect(
+                Str.replaceMatches("/(a)/", "[\\$1][\\${1}][\\\\$1]", "a"),
+            ).toBe("[$1][${1}][\\a]");
+            expect(Str.replaceMatches("/(a)/", "\\x $x $", "a")).toBe(
+                "\\x $x $",
+            );
+        });
+
+        it("writes nothing for a group that took no part in the match", () => {
+            // docs/php-parity/Str/back-references.json,
+            //   "group-that-took-no-part", "group-that-took-no-part-with-a-limit"
+            expect(Str.replaceMatches("/(a)|(b)/", "[$1|$2]", "ab")).toBe(
+                "[a|][|b]",
+            );
+            expect(Str.replaceMatches("/(a)|(b)/", "[$1|$2]", "ab", 1)).toBe(
+                "[a|]b",
+            );
+        });
+
+        it("leaves a reference inside the captured text alone", () => {
+            // docs/php-parity/Str/back-references.json, "reference-in-a-captured-text"
+            expect(Str.replaceMatches("/(.+)/", "<$1>", "$1 \\1")).toBe(
+                "<$1 \\1>",
+            );
         });
 
         it("uses a class as replacement text instead of calling it", () => {
@@ -3509,13 +3577,14 @@ describe("Str tests", () => {
 
         it("replaceMatches with named capture groups", () => {
             // Pattern with named groups triggers hasGroupsMeta = true
+            // docs/php-parity/Str/back-references.json, "two-named-groups"
             expect(
                 Str.replaceMatches(
                     "/(?<first>[a-z])(?<second>[0-9])/",
                     "$1-$2",
                     "a1",
                 ),
-            ).toBe("A-1");
+            ).toBe("a-1");
         });
 
         it("replaceMatches with no capture groups", () => {
@@ -3541,15 +3610,17 @@ describe("Str tests", () => {
 
         it("replaceMatches with string replacement and limit with capture groups", () => {
             // Tests limit branch with string replacement
+            // docs/php-parity/Str/back-references.json, "group-and-text-with-a-limit"
             expect(Str.replaceMatches("/([a-z])/", "$1!", "abc", 2)).toBe(
-                "A!B!c",
+                "a!b!c",
             );
         });
 
         it("replaceMatches unlimited (-1) with capture groups", () => {
             // Unlimited replacement (limit < 0) with capture groups
+            // docs/php-parity/Str/back-references.json, "group-and-text"
             expect(Str.replaceMatches("/([a-z])/", "$1!", "abc", -1)).toBe(
-                "A!B!C!",
+                "a!b!c!",
             );
         });
 
@@ -3630,12 +3701,14 @@ describe("Str tests", () => {
 
         it("replaceMatches with backreference to non-existent group", () => {
             // $9 doesn't exist, should use empty string fallback
-            expect(Str.replaceMatches("/([a-z])/", "$1$9", "a", -1)).toBe("A");
+            // docs/php-parity/Str/back-references.json, "group-that-does-not-exist"
+            expect(Str.replaceMatches("/([a-z])/", "$1$9", "a", -1)).toBe("a");
         });
 
         it("replaceMatches with limit and backreference to non-existent group", () => {
             // $9 doesn't exist with limit, should use empty string fallback
-            expect(Str.replaceMatches("/([a-z])/", "$1$9", "ab", 1)).toBe("Ab");
+            // docs/php-parity/Str/back-references.json, "group-that-does-not-exist-with-a-limit"
+            expect(Str.replaceMatches("/([a-z])/", "$1$9", "ab", 1)).toBe("ab");
         });
 
         it("replaceMatches with pattern /x/ (lastSlash at 2)", () => {

@@ -61,6 +61,26 @@
             "value": "baz bar bam"
         },
         {
+            "label": "group-and-text-with-a-limit",
+            "php": "Str::replaceMatches('/([a-z])/', '$1!', 'abc', 2)",
+            "value": "a!b!c"
+        },
+        {
+            "label": "group-and-text",
+            "php": "Str::replaceMatches('/([a-z])/', '$1!', 'abc', -1)",
+            "value": "a!b!c!"
+        },
+        {
+            "label": "group-that-does-not-exist",
+            "php": "Str::replaceMatches('/([a-z])/', '$1$9', 'a', -1)",
+            "value": "a"
+        },
+        {
+            "label": "group-that-does-not-exist-with-a-limit",
+            "php": "Str::replaceMatches('/([a-z])/', '$1$9', 'ab', 1)",
+            "value": "ab"
+        },
+        {
             "label": "every-spelling",
             "php": "Str::replaceMatches('/(a)/', '${1}x \\1 $0 $9 $$1 $&', 'a')",
             "value": "ax a a  $a $&"

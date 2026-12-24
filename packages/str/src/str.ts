@@ -2074,82 +2074,29 @@ export function replaceMatches(
 
     const applyToString = (input: string): string => {
         let result = input;
-        for (let i = 0; i < patternsCompiled.length; i++) {
-            const regex: RegExp = patternsCompiled[i]!; // non-null assertion (bounded by length)
 
-            if (isFunctionReplace) {
-                let count = 0;
-                const userFn = replace as (match: string[]) => string;
-                result = result.replace(
-                    regex,
-                    (full: string, ...rest: unknown[]) => {
-                        if (limit >= 0 && count >= limit) return full;
-                        count++;
-                        // Determine number of capture groups based on presence of named groups
-                        // When named groups exist, rest = [...captures, offset, input, groups]
-                        // Otherwise, rest = [...captures, offset, input]
-                        const hasNamedGroups =
-                            rest.length > 0 &&
-                            rest[rest.length - 1] !== null &&
-                            typeof rest[rest.length - 1] === "object";
-                        const numCaptures = hasNamedGroups
-                            ? rest.length - 3
-                            : rest.length - 2;
-                        const captures: string[] = [];
-                        for (let i = 0; i < numCaptures; i++) {
-                            captures.push(rest[i] as string);
-                        }
-                        const matchArray: string[] = [full, ...captures];
-                        return userFn(matchArray);
-                    },
-                );
-            } else {
-                const rep: string =
-                    replacementArray[i] ??
-                    (replacementArray.length === 1 ? replacementArray[0]! : "");
-                if (limit < 0) {
-                    result = result.replace(regex, (_m, ...args) => {
-                        const hasNamedGroups =
-                            args.length > 0 &&
-                            args[args.length - 1] !== null &&
-                            typeof args[args.length - 1] === "object";
-                        const numCaptures = hasNamedGroups
-                            ? args.length - 3
-                            : args.length - 2;
-                        const captures = args
-                            .slice(0, numCaptures)
-                            .map((x) => String(x));
-                        return rep.replace(/\$(\d{1,2})/g, (_, idx) => {
-                            const n = parseInt(idx, 10);
-                            const value = captures[n - 1] ?? "";
-                            return value.toUpperCase();
-                        });
-                    });
-                } else {
-                    let count = 0;
-                    result = result.replace(regex, (m, ...args) => {
-                        if (count >= limit) return m; // no further replacements
-                        count++;
-                        // Emulate backreferences $1..$99 manually from provided captures while respecting named groups metadata
-                        const hasNamedGroups =
-                            args.length > 0 &&
-                            args[args.length - 1] !== null &&
-                            typeof args[args.length - 1] === "object";
-                        const numCaptures = hasNamedGroups
-                            ? args.length - 3
-                            : args.length - 2;
-                        const captures = args
-                            .slice(0, numCaptures)
-                            .map((x) => String(x));
-                        return rep.replace(/\$(\d{1,2})/g, (_, idx) => {
-                            const n = parseInt(idx, 10);
-                            const value = captures[n - 1] ?? "";
-                            return value.toUpperCase();
-                        });
-                    });
+        for (const [i, regex] of patternsCompiled.entries()) {
+            const text =
+                replacementArray[replacementArray.length === 1 ? 0 : i] ?? "";
+            let count = 0;
+
+            result = result.replace(regex, (full: string, ...rest) => {
+                if (limit >= 0 && count >= limit) {
+                    return full;
                 }
-            }
+
+                count++;
+
+                // The groups come before the offset, the subject and, for a pattern that names a group, the names.
+                const names = isObject(rest.at(-1)) ? 1 : 0;
+                const groups = [full, ...rest.slice(0, -2 - names)] as string[];
+
+                return isFunctionReplace
+                    ? (replace as (match: string[]) => string)(groups)
+                    : expandReplacement(text, groups);
+            });
         }
+
         return result;
     };
 
@@ -2158,6 +2105,25 @@ export function replaceMatches(
     }
 
     return applyToString(subject);
+}
+
+/**
+ * Expand the references in a replacement text as PHP's `preg_replace()` does: `$n`, `${n}` and `\n`, up to two digits.
+ *
+ * @param text - The replacement text, where a backslash escapes a backslash or a dollar sign
+ * @param groups - The whole match, then the text of each group, undefined for one that took no part
+ * @returns The text with each reference replaced, by nothing when no such group matched
+ */
+function expandReplacement(
+    text: string,
+    groups: readonly (string | undefined)[],
+): string {
+    return text.replace(
+        /\\([\\$])|[\\$](\d{1,2})|\$\{(\d{1,2})\}/g,
+        (_reference, escaped?: string, digits?: string, braced?: string) => {
+            return escaped ?? groups[Number(digits ?? braced)] ?? "";
+        },
+    );
 }
 
 /**

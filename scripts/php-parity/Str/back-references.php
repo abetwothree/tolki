@@ -27,6 +27,11 @@ $replace('laravel-test-no-limit', "'/ba(.)/', 'ba\$1', 'foo baz baz'", '/ba(.)/'
 $replace('limit-two', "'/ba(.)/', 'ba\$1', 'baz bar bam', 2", '/ba(.)/', 'ba$1', 'baz bar bam', 2);
 $replace('limit-minus-one', "'/ba(.)/', 'ba\$1', 'baz bar bam', -1", '/ba(.)/', 'ba$1', 'baz bar bam', -1);
 
+$replace('group-and-text-with-a-limit', "'/([a-z])/', '\$1!', 'abc', 2", '/([a-z])/', '$1!', 'abc', 2);
+$replace('group-and-text', "'/([a-z])/', '\$1!', 'abc', -1", '/([a-z])/', '$1!', 'abc', -1);
+$replace('group-that-does-not-exist', "'/([a-z])/', '\$1\$9', 'a', -1", '/([a-z])/', '$1$9', 'a', -1);
+$replace('group-that-does-not-exist-with-a-limit', "'/([a-z])/', '\$1\$9', 'ab', 1", '/([a-z])/', '$1$9', 'ab', 1);
+
 $replace('every-spelling', "'/(a)/', '\${1}x \\1 \$0 \$9 \$\$1 \$&', 'a'", '/(a)/', '${1}x \1 $0 $9 $$1 $&', 'a');
 $replace('backslash-zero', "'/(a)/', '[\\0]', 'a'", '/(a)/', '[\0]', 'a');
 
