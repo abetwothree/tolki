@@ -631,6 +631,12 @@
                 "<a>b",
                 "XY"
             ]
+        },
+        {
+            "label": "pattern-list-with-an-object",
+            "php": "Str::replaceMatches([new DateTime('@0')], 'X', 'ab')",
+            "threw": "Error",
+            "message": "Object of class DateTime could not be converted to string"
         }
     ]
 }

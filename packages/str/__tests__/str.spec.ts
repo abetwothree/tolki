@@ -4425,6 +4425,21 @@ describe("Str tests", () => {
             ).toBe("XY");
         });
 
+        it("throws for an object without its own toString() in a list of patterns", () => {
+            // docs/php-parity/Str/replaceMatches.json, "pattern-list-with-an-object"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [new Date(0)],
+                    "X",
+                    "ab",
+                ]),
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+        });
+
         it("keeps the flags of a RegExp of another realm", () => {
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
             const other = vm.runInNewContext("/A(b)/i") as RegExp;
