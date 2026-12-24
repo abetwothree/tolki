@@ -20,6 +20,7 @@ The `@tolki` monorepo is a collection of packages that provide a JavaScript/Type
 - Run formatter: `pnpm run format`
   - This uses `prettier` to format the code
 - Run TypeScript type checks: `pnpm run ts:check`
+  - In `scripts/` it covers `lib`, `package-check`, `published-check` and `__tests__`, without the test files that `tsconfig.scripts.json` excludes; remove an exclusion once that file type-checks
 - Run `pnpm list:functions <file-path>` to list all functions in a file
   - Example: `pnpm run list:functions packages/arr/src/arr.ts`
 - Run `pnpm run stubs:create-lists` to create function list file from PHP stubs
