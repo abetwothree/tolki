@@ -960,10 +960,9 @@ export class Collection<
     protected items: TValue[] | Record<TKey, TValue>;
 
     /**
-     * The keys in PHP's order, each as PHP stores it, for a record that may list them in another one, its array indexes
-     * first (ECMA-262 `OrdinaryOwnPropertyKeys`). Unset while the record holds the order itself and no new index was
-     * written to it, and ignored while the items are a list. Read it through orderedEntries(); only setKeyOrder()
-     * writes it.
+     * The keys in PHP's order, each as PHP stores it, since a record lists its array indexes first (ECMA-262
+     * `OrdinaryOwnPropertyKeys`). Unset while the record holds the order itself and no new index was written to it, and
+     * ignored while the items are a list. Read it through orderedEntries(); only setKeyOrder() writes it.
      */
     declare protected keyOrder: Set<TKey> | undefined;
 
