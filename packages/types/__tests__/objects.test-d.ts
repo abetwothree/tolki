@@ -3,6 +3,7 @@ import type {
     CollapsedObject,
     DeepMergeObjects,
     EnsureObject,
+    EnumerableItems,
     FlattenItemReach,
     FlattenReach,
     FlipObject,
@@ -461,6 +462,34 @@ describe("object helper types", () => {
             expectTypeOf<
                 UnionToIntersection<{ a: 1 } | { b: 2 }>
             >().toEqualTypeOf<{ a: 1 } & { b: 2 }>();
+        });
+    });
+
+    describe("EnumerableItems", () => {
+        it("reads a Collection-like item through all(), and any other item as it is", () => {
+            expectTypeOf<
+                EnumerableItems<{ all(): number[] | { a: 1 } } | "s">
+            >().toEqualTypeOf<number[] | { a: 1 } | "s">();
+        });
+
+        it("reads a Map from all() as a record under the keys PHP stores, and keeps an item that is itself a Map", () => {
+            expectTypeOf<
+                EnumerableItems<{ all(): ReadonlyMap<"10" | "x", Date> }>
+            >().toEqualTypeOf<Record<10 | "x", Date>>();
+            expectTypeOf<
+                EnumerableItems<{ all(): Map<string, number> }>
+            >().toEqualTypeOf<Record<string | number, number>>();
+            expectTypeOf<EnumerableItems<Map<string, number>>>().toEqualTypeOf<
+                Map<string, number>
+            >();
+        });
+
+        it("reads such a Map at every level flatten() walks, where a Map inside it is a leaf", () => {
+            expectTypeOf<
+                ObjectFlatValue<{
+                    all(): Map<string, Map<1, 2> | { all(): Map<3, "x"> }>;
+                }>
+            >().toEqualTypeOf<Map<1, 2> | "x">();
         });
     });
 

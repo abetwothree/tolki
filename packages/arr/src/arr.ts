@@ -41,6 +41,7 @@ import type {
     CollapsedObject,
     DotReach,
     EnsureArray,
+    EnumerableItems,
     FlattenItemReach,
     ItemKeyObject,
     ItemPathValue,
@@ -235,13 +236,6 @@ type DotLeaf<T, D extends number = 5> = [D] extends [never]
             : T;
 type DotDepth = [never, 0, 1, 2, 3, 4];
 
-// CollapseRead (collapse): an item as collapse reads it, a Collection-like one through all(). A Map from all() stands
-// for a PHP array, so it merges as a record, where an item that is itself a Map is skipped.
-type CollapseRead<T> = T extends { all: (...args: never[]) => infer R }
-    ? R extends ReadonlyMap<infer K, infer V>
-        ? Record<MapArrayKey<K>, V>
-        : R
-    : T;
 // A list, Date, Map, Set, Promise, function or scalar item is not a plain object, so it alone never sends the list to
 // obj.collapse. Each member of an item type is judged on its own: a list is assignable to Record<number, V>, so
 // Exclude would drop it along with one.
@@ -252,7 +246,7 @@ type CollapseNotPlain =
     | RegExp
     | Promise<unknown>;
 type CollapsePlain<T> =
-    CollapseRead<T> extends infer U
+    EnumerableItems<T> extends infer U
         ? U extends CollapseNotPlain
             ? never
             : U extends object
@@ -260,7 +254,7 @@ type CollapsePlain<T> =
               : never
         : never;
 type CollapseOther<T> =
-    CollapseRead<T> extends infer U
+    EnumerableItems<T> extends infer U
         ? U extends CollapseNotPlain
             ? U
             : U extends object
@@ -268,7 +262,7 @@ type CollapseOther<T> =
               : U
         : never;
 type CollapseListItem<T> =
-    CollapseRead<T> extends infer U
+    EnumerableItems<T> extends infer U
         ? U extends readonly (infer E)[]
             ? E
             : never

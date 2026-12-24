@@ -34,6 +34,13 @@ class FlagBag {
     }
 }
 
+/** A Collection-like item whose all() hands back a Map typed with the keys it may hold. */
+class NamedBag {
+    all(): Map<"x" | "y", number> {
+        return new Map([["x", 1]]);
+    }
+}
+
 describe("arr type tests", () => {
     describe("accessible", () => {
         it("returns boolean for any input", () => {
@@ -1929,12 +1936,17 @@ describe("arr type tests", () => {
                 >();
             });
 
-            it("answers a record for items whose all() gives a Map, which obj.collapse merges", () => {
+            it("answers a record of the keys and values of the Map an item's all() gives", () => {
+                expectTypeOf(Arr.collapse([new NamedBag()])).toEqualTypeOf<{
+                    x?: number;
+                    y?: number;
+                }>();
+                // As for a plain record, renumbered integer keys add undefined, which the runtime never gives.
                 expectTypeOf(Arr.collapse([new MapBag()])).toEqualTypeOf<
-                    Record<never, never>
+                    Record<string | number, string | undefined>
                 >();
                 expectTypeOf(Arr.collapse([new FlagBag()])).toEqualTypeOf<
-                    Record<never, never>
+                    Record<string | number, string | undefined>
                 >();
             });
 
@@ -6236,6 +6248,23 @@ describe("arr type tests", () => {
                 ];
                 const result = Arr.flatten(data);
                 expectTypeOf(result).toEqualTypeOf<(number | string)[]>();
+            });
+        });
+
+        describe("Collection-like items", () => {
+            it("flattens the Map an item's all() gives to its values, and keeps an item that is itself a Map", () => {
+                expectTypeOf(Arr.flatten([new MapBag()])).toEqualTypeOf<
+                    string[]
+                >();
+                expectTypeOf(Arr.flatten([new MapBag()], 1)).toEqualTypeOf<
+                    string[]
+                >();
+                expectTypeOf(Arr.flatten([new NamedBag()])).toEqualTypeOf<
+                    number[]
+                >();
+                expectTypeOf(Arr.flatten([new Map([[2, "c"]])])).toEqualTypeOf<
+                    Map<number, string>[]
+                >();
             });
         });
 
