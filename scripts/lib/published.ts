@@ -427,7 +427,7 @@ function entryFile(
  * The names a module file exports, re-exports included.
  *
  * @param file - The module file.
- * @param types - Whether to read declarations; otherwise a relative specifier names the JavaScript file itself.
+ * @param types - Whether to read declarations; otherwise a specifier names a JavaScript file.
  * @returns The exported names.
  * @example moduleExports("/next/dist/index.js", false);
  */
@@ -452,6 +452,34 @@ function moduleExports(file: string, types: boolean): Set<string> {
     if (!types) {
         host.resolveModuleNameLiterals = (literals, containingFile) =>
             literals.map(({ text }) => {
+                const [scope, short = "", ...rest] = text.split("/");
+                const modules = containingFile.lastIndexOf("/node_modules/");
+
+                // TypeScript would answer another package with its declarations, which name types too.
+                if (scope === "@tolki" && modules !== -1) {
+                    const root = join(
+                        containingFile.slice(0, modules),
+                        "node_modules",
+                        scope,
+                        short,
+                    );
+                    const target = existsSync(root)
+                        ? entryFile(root, [".", ...rest].join("/"), false)
+                        : null;
+
+                    return {
+                        resolvedModule: target
+                            ? {
+                                  resolvedFileName: target.replaceAll(
+                                      "\\",
+                                      "/",
+                                  ),
+                                  extension: ts.Extension.Js,
+                              }
+                            : undefined,
+                    };
+                }
+
                 // TypeScript compares file names with forward slashes, on Windows too.
                 const sibling = resolve(
                     dirname(containingFile),

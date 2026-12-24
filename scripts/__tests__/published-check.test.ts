@@ -1,6 +1,14 @@
-import { join, resolve } from "node:path";
+import {
+    mkdirSync,
+    mkdtempSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type {
     AcceptedBreak,
@@ -51,6 +59,34 @@ function release(
     const dist = { integrity: "sha512-x", tarball: "x" };
 
     return { name, version, deps, dist, latest };
+}
+
+const scratch: string[] = [];
+
+afterEach(() => {
+    for (const folder of scratch.splice(0)) {
+        rmSync(folder, { recursive: true, force: true });
+    }
+});
+
+/**
+ * A throwaway folder that holds the given files.
+ *
+ * @param files - Path under the folder to its text.
+ * @returns The folder, removed after the test.
+ * @example folderWith({ "package.json": "{}" });
+ */
+function folderWith(files: Record<string, string>): string {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "published-check-")));
+
+    scratch.push(root);
+
+    for (const [file, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(root, file)), { recursive: true });
+        writeFileSync(join(root, file), text);
+    }
+
+    return root;
 }
 
 describe("nextVersions", () => {
@@ -241,7 +277,31 @@ describe("exportsOf", () => {
         );
     });
 
-    it("answers null for an entry that names a folder", () => {
+    it("takes another package's JavaScript through a star export", () => {
+        const manifest = JSON.stringify({
+            type: "module",
+            exports: {
+                ".": { types: "./index.d.ts", import: "./index.js" },
+            },
+        });
+        const root = folderWith({
+            "node_modules/@tolki/ts/package.json": manifest,
+            "node_modules/@tolki/ts/index.js": 'export * from "@tolki/enum";',
+            "node_modules/@tolki/enum/package.json": manifest,
+            "node_modules/@tolki/enum/index.js": "export const a = 1;",
+            "node_modules/@tolki/enum/index.d.ts": [
+                "export declare const a: 1;",
+                "export declare const goneAtRuntime: 1;",
+                "export interface Shape { x: 1 }",
+            ].join("\n"),
+        });
+
+        expect(exportsOf(join(root, "node_modules/@tolki/ts"), ".")).toEqual(
+            new Set(["a"]),
+        );
+    });
+
+, () => {
         expect(
             exportsOf(join(FIXTURES, "next/folder-entry"), "./src"),
         ).toBeNull();
