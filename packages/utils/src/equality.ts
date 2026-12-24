@@ -1,6 +1,8 @@
 import {
     isArray,
     isBoolean,
+    isBuiltInToString,
+    isFunction,
     isNull,
     isNumber,
     isObject,
@@ -505,7 +507,7 @@ function isNaNValue(value: unknown): boolean {
 }
 
 /**
- * A `toString` that is not `Object.prototype`'s is what PHP's `__toString` looks like from JavaScript.
+ * A `toString` that is not `Object.prototype`'s, of any realm, is what PHP's `__toString` looks like from JavaScript.
  *
  * @param value - The object to check
  * @returns True if the object carries a `toString` of its own
@@ -513,7 +515,7 @@ function isNaNValue(value: unknown): boolean {
 function hasCustomToString(value: object): boolean {
     const cast = (value as { toString?: unknown }).toString;
 
-    return typeof cast === "function" && cast !== Object.prototype.toString;
+    return isFunction(cast) && !isBuiltInToString(cast);
 }
 
 /**

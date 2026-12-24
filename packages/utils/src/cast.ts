@@ -1,7 +1,6 @@
 import {
     isArray,
     isBoolean,
-    isClassConstructor,
     isFiniteNumber,
     isFunction,
     isIterable,
@@ -480,30 +479,4 @@ export function phpStringCast(value: unknown): string {
     }
 
     return toPhpKeyString(value);
-}
-
-/**
- * Return the default value of the given value.
- *
- * A class written with the `class` keyword is a value, as Laravel passes a class name through, so it is returned rather
- * than called. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as
- * `Map`, throws.
- *
- * @param value - The value, or a function that returns it
- * @param args - The arguments to call a function value with
- * @returns The function's result, or the value as is when it is not a function or is a class
- *
- * @example
- * value(() => "foo"); -> "foo"
- * value("foo"); -> "foo"
- * value((a: string, b: string) => a + b, "x", "y"); -> "xy"
- */
-/* @__NO_SIDE_EFFECTS__ */
-export function value<TValue, TArgs extends unknown[] = []>(
-    value: TValue | ((...args: TArgs) => TValue),
-    ...args: TArgs
-): TValue {
-    return isFunction(value) && !isClassConstructor(value)
-        ? (value as (...args: TArgs) => TValue)(...args)
-        : (value as TValue);
 }

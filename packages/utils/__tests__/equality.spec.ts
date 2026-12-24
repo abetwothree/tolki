@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Utils from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
@@ -595,6 +597,25 @@ describe("Utils", () => {
             class Bare {}
 
             expect(Utils.looseEqual(new Bare(), "[object Object]")).toBe(false);
+        });
+
+        it("reads an object of another realm as text only when it defines toString()", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm has an Object.prototype of its own.
+            const [plain, bare, label, date] = vm.runInNewContext(`[
+                {},
+                new (class Bare {})(),
+                new (class { toString() { return "hello"; } })(),
+                new Date(0),
+            ]`) as unknown[];
+
+            expect(Utils.looseEqual(plain, "[object Object]")).toBe(false);
+            expect(Utils.looseEqual(bare, "[object Object]")).toBe(false);
+            expect(Utils.looseEqual(label, "hello")).toBe(true);
+            // A Date counts as text here, this realm's or another's.
+            expect(Utils.looseEqual(date, String(date))).toBe(true);
+            expect(Utils.looseEqual(new Date(0), String(new Date(0)))).toBe(
+                true,
+            );
         });
 
         it("never casts a plain object to a string, however it spells toString", () => {

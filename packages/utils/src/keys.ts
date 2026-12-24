@@ -1,6 +1,7 @@
 import {
     isArray,
     isBoolean,
+    isBuiltInToString,
     isEnumCase,
     isFunction,
     isInteger,
@@ -257,7 +258,7 @@ export function arrayKeyExistsError(): TypeError {
  * Determine whether a value is an object with its own `toString`, the JS reading of a PHP Stringable.
  *
  * @param value - The value to test
- * @returns True unless the value is no object, inherits `Object.prototype`'s `toString`, or is a Date
+ * @returns True unless the value is no object, inherits `Object.prototype`'s `toString`, or is a Date, of any realm
  *
  * @example
  * hasOwnToString(new (class { toString() { return "a"; } })()); -> true
@@ -270,9 +271,23 @@ export function hasOwnToString(
     // A Date's toString is built in, but PHP's DateTime has no __toString.
     return (
         isObject(value) &&
-        !(value instanceof Date) &&
         isFunction(value["toString"]) &&
-        value["toString"] !== Object.prototype.toString
+        !isBuiltInToString(value["toString"]) &&
+        !isDate(value)
+    );
+}
+
+/**
+ * Tell whether a value is a `Date` of any realm.
+ *
+ * @param value - The value to test
+ * @returns True for a `Date`
+ */
+function isDate(value: object): boolean {
+    // The tag names a Date of another realm; instanceof, one whose tag a Proxy or a subclass hides.
+    return (
+        value instanceof Date ||
+        Object.prototype.toString.call(value) === "[object Date]"
     );
 }
 

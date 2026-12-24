@@ -197,12 +197,13 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `isArray(variable)` - checks if the variable is an array
   - `toArrayable(variable)` - converts the variable is an object with the `toArray` method
   - `isObject(variable)` - checks if the variable is a non-null non-array object
-  - `countableCount(variable)` - PHP's `count()` of an object with a callable `count()` (the JavaScript reading of a `Countable`), read once; undefined otherwise
+  - `countableCount(variable)` - PHP's `count()` of a class instance with a callable `count()` (the JavaScript reading of a `Countable`), read once; undefined otherwise, and for a plain object, which stands for a PHP array: its `count` is an entry, and `phpArrayCount` counts its keys
   - `isClassConstructor(variable)` - checks if the variable is a class written with the `class` keyword (one from another realm too); a function, an arrow, a bound class and a built-in such as `Map` are not
   - `className(constructor)` - the name of a class; an anonymous class gets the name of the class it extends and `@anonymous`
   - `useAsCallable(variable)` - checks whether Laravel would call the value (`EnumeratesValues::useAsCallable`): a function that is not a class written with `class`; use it wherever Laravel calls `useAsCallable`
   - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array, Map, Set or plain object); undefined otherwise
-  - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `Object.prototype` or `null`; an array, a class instance and a built-in such as `Date` or `Map` are not
+  - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `null` or the `Object.prototype` of any realm (an iframe's or a Node `vm`'s too); an array, a class instance and a built-in such as `Date` or `Map` are not
+  - `isBuiltInToString(variable)` - checks if the variable is the `toString` every plain object inherits, of any realm; compare with it instead of `Object.prototype.toString`
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not
   - `isObjectAny(variable)` - checks if the variable is a object (including arrays, null)
   - `isTruthyObject(variable)` - checks if the variable is a non-null non-undefined object (including arrays)
@@ -247,7 +248,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `nextIntegerKey(container)` - gives the key PHP assigns to the next appended value of a plain object or `Map`: one past the highest integer key (negative ones included), or `0`
   - `isIllegalOffset(value)` - checks if a value is a key no PHP array can hold (an array, an object or a function), which PHP throws a `TypeError` for wherever it reads or writes one
   - `isEnumCase(value)` - checks if a value is an `@tolki/enum` case: a plain object with its own string `name` and its own string or number `value`
-  - `hasOwnToString(value)` - checks if a value is an object with its own `toString`, the JavaScript reading of a PHP `Stringable`; a `Date` never counts
+  - `hasOwnToString(value)` - checks if a value is an object with its own `toString`, the JavaScript reading of a PHP `Stringable`; a `Date` never counts, and an object of another realm gets the same answer
   - `defineKey(target, key, value)` - defines an own enumerable key without going through a setter
   - `looseEqual(value1, value2)` - checks if two values are loosely equal the way that PHP does it with `==`
   - `entriesKeyValue(variable)` - converts a key of an array or object to number if it should be a number, otherwise, returns the key as is. This is useful when iterating over arrays or objects and getting the keys from `Object.entries()` or similar methods.
@@ -263,7 +264,8 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `phpIntCast(value)` - casts a number as PHP's `(int)` cast does, as PHP also reads a comparator's answer and the operands of `%`: drops its fraction, turns `NAN` and the infinities into `0`, and keeps the low 64 bits past PHP's int range
   - `phpStringCast(value)` - casts a value as PHP's `(string)` cast does, as `implode()` casts each piece: an array is `"Array"`, `true` is `"1"`, and an object without its own `toString` throws
   - `escapeHtml(value)` - escapes a string as Laravel's `e()` does by default (`htmlspecialchars` with `ENT_QUOTES | ENT_SUBSTITUTE`)
-  - `value(value, ...args)` - returns a value, or calls it with the arguments when it is a function, as Laravel's `value()` resolves a default; a class written with the `class` keyword is returned as is, while a built-in constructor such as `Date` or `Array` is still called and one that needs `new`, such as `Map`, throws
+  - `value(value, ...args)` - returns a value, or calls it with the arguments when `useAsCallable` accepts it, as Laravel's `value()` resolves a default; the only place that decides whether a default is called; a class written with the `class` keyword is returned as is, while a built-in constructor such as `Date` or `Array` is still called and one that needs `new`, such as `Map`, throws
+  - `resolveDefault(defaultValue)` - `value(defaultValue)`, except that an omitted (`undefined`) default gives `null`; use it where Laravel's default parameter is `null`
   - `phpTrim(value)`, `phpLtrim(value)` and `phpRtrim(value)` - trim the characters PHP's `trim()`, `ltrim()` and `rtrim()` strip by default (PHP 8.6: space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f`); `String.prototype.trim*` also strips Unicode spaces PHP keeps
   - `resolveTakeCount(count, size)` - returns how many items Laravel's `shift()` and `pop()` take for a count
   - `resolvePadLength(size)` - returns the length `array_pad()` pads to, read as PHP reads its int parameter

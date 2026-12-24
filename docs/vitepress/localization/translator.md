@@ -149,7 +149,7 @@ translator.choice("g", 2);
 // => throws TypeError
 ```
 
-A countable number is counted: an array, a `Map`, a `Set` or an object with a `count()` method. <!-- docs/php-parity/Translator/choice.json, "choice-counts-list"; docs/php-parity/Translator/choice.json, "choice-counts-collection" -->
+A countable number is counted: an array, a `Map`, a `Set` or an instance of a class with a `count()` method. A plain object counts its keys. <!-- docs/php-parity/Translator/choice.json, "choice-counts-list"; docs/php-parity/Translator/choice.json, "choice-counts-collection"; docs/php-parity/Translator/choice.json, "choice-counts-assoc-array" -->
 
 ```js
 import { Translator } from "@tolki/lang";

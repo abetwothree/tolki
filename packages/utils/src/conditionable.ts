@@ -1,6 +1,5 @@
-import { value } from "./cast.js";
 import { isFunction, isPhpFalsy } from "./guards.js";
-import { phpDebugType } from "./reflect.js";
+import { phpDebugType, value } from "./reflect.js";
 
 /**
  * Apply the callback if the given "value" is (or resolves to) truthy.

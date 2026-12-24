@@ -626,27 +626,66 @@ describe("Translator", () => {
         });
 
         // docs/php-parity/Translator/choice.json, "choice-counts-collection"
-        // JS-only: a Countable stand-in for the collection, which is an object with count().
+        // JS-only: a Countable stand-in for the collection, which is a class instance with count().
         it("counts an object with a count method", () => {
+            class Basket {
+                count(): number {
+                    return 3;
+                }
+            }
+
             expect(
-                new Translator(T3, "en").choice("apples", { count: () => 3 }),
+                new Translator(T3, "en").choice("apples", new Basket()),
             ).toBe("3 apples");
+        });
+
+        // docs/php-parity/Translator/countable-and-closures.json,
+        //   "choice-counts-one-key", "choice-counts-two-keys", "choice-counts-an-empty-array"
+        it("counts the keys of a plain object, one named count included", () => {
+            const translator = new Translator(
+                { en: { "one|many": "one|many" } },
+                "en",
+            );
+
+            expect(translator.choice("one|many", { count: () => 5 })).toBe(
+                "one",
+            );
+            expect(
+                translator.choice("one|many", { count: () => 1, b: 2 }),
+            ).toBe("many");
+            expect(translator.choice("one|many", {})).toBe("many");
+        });
+
+        // docs/php-parity/Translator/countable-and-closures.json, "choice-counts-a-countable"
+        it("counts an instance through its count method", () => {
+            class Basket {
+                count(): number {
+                    return 2;
+                }
+            }
+
+            expect(
+                new Translator({ en: { "one|many": "one|many" } }, "en").choice(
+                    "one|many",
+                    new Basket(),
+                ),
+            ).toBe("many");
         });
 
         // JS-only: PHP reads a Countable's count() once; a getter that counts its reads must see one.
         it("reads count once", () => {
             let reads = 0;
-            const countable = {
+            class Counted {
                 get count() {
                     const read = ++reads;
 
                     return () => read;
-                },
-            };
+                }
+            }
 
-            expect(new Translator(T3, "en").choice("apples", countable)).toBe(
-                "one",
-            );
+            expect(
+                new Translator(T3, "en").choice("apples", new Counted()),
+            ).toBe("one");
             expect(reads).toBe(1);
         });
 

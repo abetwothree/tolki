@@ -52,6 +52,74 @@ describe("Utils", () => {
             expect(Utils.isPlainObject(null)).toBe(false);
             expect(Utils.isPlainObject("a")).toBe(false);
         });
+
+        it("returns true for a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm has an Object.prototype of its own.
+            for (const source of [
+                "({ a: 1 })",
+                "Object.create(null)",
+                "JSON.parse('{}')",
+            ]) {
+                expect(Utils.isPlainObject(vm.runInNewContext(source))).toBe(
+                    true,
+                );
+            }
+        });
+
+        it("returns false for anything else of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm has an Object.prototype of its own.
+            for (const source of [
+                "new (class Point {})()",
+                "new Date(0)",
+                "new Map()",
+                "[1, 2]",
+                "Object.create({ a: 1 })",
+            ]) {
+                expect(Utils.isPlainObject(vm.runInNewContext(source))).toBe(
+                    false,
+                );
+            }
+        });
+
+        it("returns false for an object that inherits from a hand-made one", () => {
+            // JS-only: PHP has no prototypes.
+            const bare = Object.create(null) as object;
+            const labelled = Object.assign(Object.create(null), {
+                toString: () => "a",
+            }) as object;
+
+            expect(Utils.isPlainObject(Object.create({ a: 1 }))).toBe(false);
+            expect(Utils.isPlainObject(Object.create(bare))).toBe(false);
+            expect(Utils.isPlainObject(Object.create(labelled))).toBe(false);
+        });
+    });
+
+    describe("isBuiltInToString", () => {
+        // JS-only: PHP has no realms, and no toString() that every object inherits.
+        it("returns true for Object.prototype's toString of any realm", () => {
+            const foreign: unknown = vm.runInNewContext("({}).toString");
+
+            expect(Utils.isBuiltInToString(Object.prototype.toString)).toBe(
+                true,
+            );
+            expect(Utils.isBuiltInToString(foreign)).toBe(true);
+        });
+
+        it("returns false for any other toString and for a non-function", () => {
+            const foreign: unknown = vm.runInNewContext("[].toString");
+
+            for (const value of [
+                () => "a",
+                async () => "a",
+                Date.prototype.toString,
+                Function.prototype.toString,
+                foreign,
+                undefined,
+                "toString",
+            ]) {
+                expect(Utils.isBuiltInToString(value)).toBe(false);
+            }
+        });
     });
 
     describe("isEnumCase", () => {
@@ -904,6 +972,14 @@ describe("Utils", () => {
             expect(Utils.phpArrayCount(new Date())).toBeUndefined();
             expect(Utils.phpArrayCount(new (class A {})())).toBeUndefined();
         });
+
+        it("counts the keys of a plain object of another realm", () => {
+            // JS-only: PHP has no realms, so the objects come from Node's vm.
+            expect(Utils.phpArrayCount(vm.runInNewContext("({})"))).toBe(0);
+            expect(
+                Utils.phpArrayCount(vm.runInNewContext("({ count: () => 3 })")),
+            ).toBe(1);
+        });
     });
 
     describe("countableCount", () => {
@@ -915,7 +991,6 @@ describe("Utils", () => {
             }
 
             expect(Utils.countableCount(new Basket())).toBe(2);
-            expect(Utils.countableCount({ count: () => 1 })).toBe(1);
         });
 
         it("returns undefined for anything else", () => {
@@ -927,17 +1002,49 @@ describe("Utils", () => {
             expect(Utils.countableCount(counted)).toBeUndefined();
         });
 
+        it("counts a class instance, never a plain object with a count function", () => {
+            // docs/php-parity/Translator/countable-and-closures.json, "choice-counts-a-countable"
+            expect(
+                Utils.countableCount(
+                    new (class {
+                        count(): number {
+                            return 3;
+                        }
+                    })(),
+                ),
+            ).toBe(3);
+
+            // JS-only: a plain object stands for a PHP array, so its `count` is an entry, not a method.
+            expect(Utils.countableCount({ count: () => 3 })).toBeUndefined();
+            expect(
+                Utils.countableCount(
+                    Object.assign(Object.create(null), { count: () => 3 }),
+                ),
+            ).toBeUndefined();
+        });
+
+        it("reads an object of another realm by the same rule", () => {
+            // JS-only: PHP has no realms, so the objects come from Node's vm.
+            const plain: unknown = vm.runInNewContext("({ count: () => 3 })");
+            const basket: unknown = vm.runInNewContext(
+                "new (class { count() { return 3; } })()",
+            );
+
+            expect(Utils.countableCount(plain)).toBeUndefined();
+            expect(Utils.countableCount(basket)).toBe(3);
+        });
+
         it("reads count once and calls it on the value", () => {
             let reads = 0;
-            const value = {
+            const value: unknown = new (class {
                 get count() {
                     const read = ++reads;
 
                     return function (this: unknown) {
                         return this === value ? read : -1;
                     };
-                },
-            };
+                }
+            })();
 
             expect(Utils.countableCount(value)).toBe(1);
             expect(reads).toBe(1);

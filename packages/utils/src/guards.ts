@@ -31,7 +31,7 @@ export function isObject<T, K extends PropertyKey = PropertyKey>(
 }
 
 /**
- * Check if a value is a plain object: one whose prototype is `Object.prototype`
+ * Check if a value is a plain object: one whose prototype is `Object.prototype`, of any realm,
  * or `null`, the shape this port models a PHP array with.
  *
  * @param value - The value to check
@@ -54,7 +54,54 @@ export function isPlainObject(
 
     const prototype: unknown = Object.getPrototypeOf(value);
 
-    return prototype === Object.prototype || prototype === null;
+    return (
+        prototype === Object.prototype ||
+        prototype === null ||
+        isObjectPrototype(prototype as object)
+    );
+}
+
+/**
+ * Check if a prototype is the `Object.prototype` of any realm, such as an iframe's or a Node `vm`'s.
+ *
+ * @param prototype - The prototype to check
+ * @returns True if it is an `Object.prototype`
+ */
+function isObjectPrototype(prototype: { toString?: unknown }): boolean {
+    // A class's prototype inherits Object.prototype, so an instance is answered by the first test alone.
+    return (
+        Object.getPrototypeOf(prototype) === null &&
+        isBuiltInToString(prototype.toString)
+    );
+}
+
+/**
+ * Check if a value is the `toString()` that every plain object of its realm inherits.
+ *
+ * @param value - The value to check
+ * @returns True for the `Object.prototype.toString` of any realm
+ *
+ * @example
+ *
+ * isBuiltInToString({}.toString); -> true
+ * isBuiltInToString(new Date().toString); -> false
+ * isBuiltInToString(() => "a"); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isBuiltInToString(value: unknown): boolean {
+    // The quick answer for this realm's objects, which are nearly all there are.
+    if (value === Object.prototype.toString) {
+        return true;
+    }
+
+    if (!isFunction(value)) {
+        return false;
+    }
+
+    // A built-in inherits its realm's Function.prototype, and that its realm's Object.prototype.
+    const root: unknown = Object.getPrototypeOf(Object.getPrototypeOf(value));
+
+    return isObject(root) && root["toString"] === value;
 }
 
 /**
@@ -896,18 +943,19 @@ export function phpValueMatcher(
  * Get PHP's `count()` of a `Countable`, reading `count` once.
  *
  * @param value - The value to count
- * @returns What `count()` returns, called with `value` as the receiver, or undefined when `value` is not an object
- *   with a callable `count`
+ * @returns What `count()` returns, called with `value` as the receiver, or undefined when `value` is not a class
+ *   instance with a callable `count`
  *
  * @example
  *
- * countableCount({ count: () => 2 }); -> 2
- * countableCount({ count: 3 }); -> undefined
+ * countableCount(new (class { count() { return 2; } })()); -> 2
+ * countableCount({ count: () => 2 }); -> undefined
  * countableCount(null); -> undefined
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function countableCount(value: unknown): number | undefined {
-    if (!isTruthyObject(value)) {
+    // A plain object stands in for a PHP array, so its `count` is an entry, not a method.
+    if (!isTruthyObject(value) || isPlainObject(value)) {
         return undefined;
     }
 
