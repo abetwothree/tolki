@@ -62,6 +62,8 @@ import {
     itemHasPath,
     itemPathReader,
     itemReader,
+    jsonArray,
+    jsonEncodable,
     readItemKey,
     readItemPath,
     sortSpecsComparator,
@@ -7458,7 +7460,9 @@ export class Collection<
      * Convert the object into something JSON serializable.
      *
      * @returns The items, each converted to a JSON-serializable form: a list when the keys are 0..n-1 in order or
-     * there are none, else a record that lists its keys in this collection's order
+     * there are none, else a record that lists its keys in this collection's order. A Map at any depth is converted
+     * the same way, and an object below an item is left as it is
+     * @throws TypeError past 512 levels, which a circular structure always reaches
      *
      * @example
      *
@@ -7467,17 +7471,7 @@ export class Collection<
      */
     jsonSerialize(): unknown[] | CollectionItems<unknown, TKey, TShape>;
     jsonSerialize(): unknown {
-        const entries = this.visibleEntries().map(
-            ([key, value]): [TKey, unknown] => [key, jsonSerializeItem(value)],
-        );
-        const keys = entries.map(([key]) => key);
-
-        // json_encode writes a list only for keys 0..n-1 in order, whichever backing holds them.
-        if (isListOrder(keys)) {
-            return entries.map(([, value]) => value);
-        }
-
-        return listInOrder(Object.fromEntries(entries), keys);
+        return this.jsonItems(false);
     }
 
     /**
@@ -7485,7 +7479,9 @@ export class Collection<
      *
      * @param replacer - The replacer function or array for JSON.stringify
      * @param space - The number of spaces or string to use for indentation in the JSON string
-     * @returns A JSON string representing the collection's items
+     * @returns A JSON string representing the collection's items, each object at any depth written through its
+     * jsonSerialize()
+     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure
      */
     toJson(
         replacer?:
@@ -7494,21 +7490,20 @@ export class Collection<
             | null,
         space?: string | number,
     ): string {
+        const items = this.jsonEncodableItems();
+
         if (isArray(replacer)) {
-            return JSON.stringify(this.jsonSerialize(), replacer, space);
+            return JSON.stringify(items, replacer, space);
         }
 
-        return JSON.stringify(
-            this.jsonSerialize(),
-            replacer ?? undefined,
-            space,
-        );
+        return JSON.stringify(items, replacer ?? undefined, space);
     }
 
     /**
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
-     * @returns What jsonSerialize() returns
+     * @returns What jsonSerialize() returns, with each object at any depth replaced by what its own one returns
+     * @throws TypeError past 512 levels, which a circular structure always reaches
      *
      * @example
      *
@@ -7517,7 +7512,7 @@ export class Collection<
      */
     toJSON(): unknown {
         // Typed unknown so an argument with a toJSON of its own infers no item type through this one.
-        return this.jsonSerialize();
+        return this.jsonEncodableItems();
     }
 
     /**
@@ -7526,6 +7521,7 @@ export class Collection<
      * @param replacer - The replacer function or array for JSON.stringify
      * @param space - The number of spaces or string to use for indentation in the JSON string
      * @returns A pretty-printed JSON string representing the collection's items
+     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure
      */
     toPrettyJson(
         replacer?:
@@ -8241,6 +8237,42 @@ export class Collection<
     }
 
     /**
+     * What json_encode() writes of this collection.
+     *
+     * @returns What jsonSerialize() gives, with each object at any depth replaced by what its own one gives
+     */
+    protected jsonEncodableItems(): unknown {
+        // Without an override the items are converted in one walk, where jsonSerialize() would start a second one.
+        return this.serializesItems()
+            ? this.jsonItems(true)
+            : jsonEncodable(this.jsonSerialize(), true);
+    }
+
+    /**
+     * Whether jsonSerialize() gives the items, as no subclass has one of its own.
+     *
+     * @returns True when jsonSerialize() is the base class's, so that jsonItems() gives the same
+     */
+    protected serializesItems(): boolean {
+        return this.jsonSerialize === Collection.prototype.jsonSerialize;
+    }
+
+    /**
+     * The items that all() shows, each converted to a JSON-serializable form.
+     *
+     * @param callsJsonSerialize - Whether an object below an item is converted through its jsonSerialize() too
+     * @param depth - How many levels of JSON lie above this collection
+     * @returns A list when the keys are 0..n-1 in order, else a record that lists them in this collection's order
+     */
+    protected jsonItems(callsJsonSerialize: boolean, depth = 0): unknown {
+        return jsonArray(
+            this.visibleEntries(),
+            (item, level) => jsonItem(item, callsJsonSerialize, level),
+            depth,
+        );
+    }
+
+    /**
      * A copy of this collection that shares no backing with it.
      *
      * PHP gets this for free: `new static($this->items)` copies the array, because an array
@@ -8609,7 +8641,9 @@ export class Collection<
         // Laravel's constructor calls getArrayableItems(), which a subclass may override.
         const adopted = this.getRawItems(source);
         const order = isMap<PropertyKey, unknown>(source)
-            ? Array.from(source.keys(), (key) => phpArrayKey(key))
+            ? Array.from(source.keys())
+                  .filter((key) => !isSymbol(key))
+                  .map((key) => phpArrayKey(key))
             : isOwnCollection(source) && !isArray(source.items)
               ? source.keyOrder
               : undefined;
@@ -9045,32 +9079,6 @@ function inPhpOrder<TValue>(
     }
 
     return entries;
-}
-
-/**
- * Make a record list its keys in PHP's order, which a plain object cannot do for every order.
- *
- * @param record - The record, which a Proxy may keep
- * @param keys - The record's keys in PHP's order, each as PHP stores it
- * @returns The record itself when it lists them in that order already, otherwise a Proxy around it
- */
-function listInOrder(
-    record: Record<PropertyKey, unknown>,
-    keys: PropertyKey[],
-): Record<PropertyKey, unknown> {
-    if (!reordersKeys(keys)) {
-        return record;
-    }
-
-    const ordered = keys.map((key) => String(key));
-
-    return new Proxy(record, {
-        // The keys the record holds now: a list fixed above would lose an added key and make Object.freeze() throw.
-        ownKeys: (target) =>
-            [...new Set([...ordered, ...Reflect.ownKeys(target)])].filter(
-                (key) => Object.hasOwn(target, key),
-            ),
-    });
 }
 
 /**
@@ -9633,8 +9641,33 @@ function decodeJsonItem(json: string): unknown {
     const decoded = decodeJsonItems(json);
 
     return isMap<PropertyKey, unknown>(decoded)
-        ? listInOrder(Object.fromEntries(decoded), [...decoded.keys()])
+        ? jsonArray([...decoded], (item) => item)
         : decoded;
+}
+
+/**
+ * Convert one item, and what lies below it, to a JSON-serializable form.
+ *
+ * @param value - The item to convert
+ * @param callsJsonSerialize - Whether an object below the item is converted through its jsonSerialize() too
+ * @param depth - How many levels of JSON lie above the item
+ * @returns What the item serializes as, or the item itself when nothing in it needs a change
+ */
+function jsonItem(
+    value: unknown,
+    callsJsonSerialize: boolean,
+    depth: number,
+): unknown {
+    if (!isTruthyObject(value)) {
+        return value;
+    }
+
+    // A collection's jsonSerialize() walks its items, so a call here would walk them once for each one around them.
+    if (isOwnCollection(value) && value["serializesItems"]()) {
+        return value["jsonItems"](callsJsonSerialize, depth);
+    }
+
+    return jsonEncodable(jsonSerializeItem(value), callsJsonSerialize, depth);
 }
 
 /**

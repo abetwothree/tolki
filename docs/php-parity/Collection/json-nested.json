@@ -46,6 +46,16 @@
             "value": "[{\"k\":[]}]"
         },
         {
+            "label": "toJson-out-of-order-item",
+            "php": "new Collection([[2 => 'c', 0 => 'a']])->toJson()",
+            "value": "[{\"2\":\"c\",\"0\":\"a\"}]"
+        },
+        {
+            "label": "toJson-missing-index-in-item",
+            "php": "new Collection([[0 => 1, 2 => 3]])->toJson()",
+            "value": "[{\"0\":1,\"2\":3}]"
+        },
+        {
             "label": "toJson-user-item",
             "php": "new Collection([new Gh201User(1)])->toJson()",
             "value": "[{\"id\":1}]"
@@ -79,6 +89,66 @@
             "label": "toJson-collection-in-item",
             "php": "new Collection([['c' => new Collection(['a' => 1])]])->toJson()",
             "value": "[{\"c\":{\"a\":1}}]"
+        },
+        {
+            "label": "toJson-user-in-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(['user' => new Gh201User(1)])]])->toJson()",
+            "value": "[{\"o\":{\"user\":{\"id\":1}}}]"
+        },
+        {
+            "label": "toJson-user-as-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(new Gh201User(1))]])->toJson()",
+            "value": "[{\"o\":{\"id\":1}}]"
+        },
+        {
+            "label": "toJson-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201User(1))])->toJson()",
+            "value": "[{\"held\":{\"id\":1}}]"
+        },
+        {
+            "label": "toJson-user-in-object-in-item",
+            "php": "new Collection([['o' => new Gh201Holder(new Gh201User(1))]])->toJson()",
+            "value": "[{\"o\":{\"held\":{\"id\":1}}}]"
+        },
+        {
+            "label": "toJson-user-twice-in-item",
+            "php": "new Collection([['a' => $user, 'b' => $user]]), both the same new Gh201User(1)->toJson()",
+            "value": "[{\"a\":{\"id\":1},\"b\":{\"id\":1}}]"
+        },
+        {
+            "label": "toJson-public-user-in-serialized",
+            "php": "new Collection([new Gh209JsonSerializable(['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])])->toJson()",
+            "value": "[{\"user\":{\"id\":1}}]"
+        },
+        {
+            "label": "toJson-public-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))])->toJson()",
+            "value": "[{\"held\":{\"id\":1}}]"
+        },
+        {
+            "label": "toJson-page-itself",
+            "php": "new Gh201Page([['user' => new Gh201User(1)]])->toJson()",
+            "value": "{\"data\":[{\"user\":{\"id\":1}}],\"owner\":{\"id\":9}}"
+        },
+        {
+            "label": "toJson-page-item",
+            "php": "new Collection([new Gh201Page([['user' => new Gh201User(1)]])])->toJson()",
+            "value": "[{\"data\":[{\"user\":{\"id\":1}}],\"owner\":{\"id\":9}}]"
+        },
+        {
+            "label": "toJson-page-in-item",
+            "php": "new Collection([['p' => new Gh201Page([['user' => new Gh201User(1)]])]])->toJson()",
+            "value": "[{\"p\":{\"data\":[{\"user\":{\"id\":1}}],\"owner\":{\"id\":9}}}]"
+        },
+        {
+            "label": "toJson-self-serializable-item",
+            "php": "new Collection([new Gh201SelfSerializable(new Gh201User(1))])->toJson()",
+            "value": "[{\"held\":{\"id\":1}}]"
+        },
+        {
+            "label": "toJson-self-serializable-in-item",
+            "php": "new Collection([['o' => new Gh201SelfSerializable(new Gh201User(1))]])->toJson()",
+            "value": "[{\"o\":{\"held\":{\"id\":1}}}]"
         },
         {
             "label": "toJson-serializable-and-arrayable-item",
@@ -156,6 +226,16 @@
             "value": "[\n    {\n        \"k\": []\n    }\n]"
         },
         {
+            "label": "toPrettyJson-out-of-order-item",
+            "php": "new Collection([[2 => 'c', 0 => 'a']])->toPrettyJson()",
+            "value": "[\n    {\n        \"2\": \"c\",\n        \"0\": \"a\"\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-missing-index-in-item",
+            "php": "new Collection([[0 => 1, 2 => 3]])->toPrettyJson()",
+            "value": "[\n    {\n        \"0\": 1,\n        \"2\": 3\n    }\n]"
+        },
+        {
             "label": "toPrettyJson-user-item",
             "php": "new Collection([new Gh201User(1)])->toPrettyJson()",
             "value": "[\n    {\n        \"id\": 1\n    }\n]"
@@ -189,6 +269,66 @@
             "label": "toPrettyJson-collection-in-item",
             "php": "new Collection([['c' => new Collection(['a' => 1])]])->toPrettyJson()",
             "value": "[\n    {\n        \"c\": {\n            \"a\": 1\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-user-in-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(['user' => new Gh201User(1)])]])->toPrettyJson()",
+            "value": "[\n    {\n        \"o\": {\n            \"user\": {\n                \"id\": 1\n            }\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-user-as-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(new Gh201User(1))]])->toPrettyJson()",
+            "value": "[\n    {\n        \"o\": {\n            \"id\": 1\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201User(1))])->toPrettyJson()",
+            "value": "[\n    {\n        \"held\": {\n            \"id\": 1\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-user-in-object-in-item",
+            "php": "new Collection([['o' => new Gh201Holder(new Gh201User(1))]])->toPrettyJson()",
+            "value": "[\n    {\n        \"o\": {\n            \"held\": {\n                \"id\": 1\n            }\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-user-twice-in-item",
+            "php": "new Collection([['a' => $user, 'b' => $user]]), both the same new Gh201User(1)->toPrettyJson()",
+            "value": "[\n    {\n        \"a\": {\n            \"id\": 1\n        },\n        \"b\": {\n            \"id\": 1\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-public-user-in-serialized",
+            "php": "new Collection([new Gh209JsonSerializable(['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])])->toPrettyJson()",
+            "value": "[\n    {\n        \"user\": {\n            \"id\": 1\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-public-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))])->toPrettyJson()",
+            "value": "[\n    {\n        \"held\": {\n            \"id\": 1\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-page-itself",
+            "php": "new Gh201Page([['user' => new Gh201User(1)]])->toPrettyJson()",
+            "value": "{\n    \"data\": [\n        {\n            \"user\": {\n                \"id\": 1\n            }\n        }\n    ],\n    \"owner\": {\n        \"id\": 9\n    }\n}"
+        },
+        {
+            "label": "toPrettyJson-page-item",
+            "php": "new Collection([new Gh201Page([['user' => new Gh201User(1)]])])->toPrettyJson()",
+            "value": "[\n    {\n        \"data\": [\n            {\n                \"user\": {\n                    \"id\": 1\n                }\n            }\n        ],\n        \"owner\": {\n            \"id\": 9\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-page-in-item",
+            "php": "new Collection([['p' => new Gh201Page([['user' => new Gh201User(1)]])]])->toPrettyJson()",
+            "value": "[\n    {\n        \"p\": {\n            \"data\": [\n                {\n                    \"user\": {\n                        \"id\": 1\n                    }\n                }\n            ],\n            \"owner\": {\n                \"id\": 9\n            }\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-self-serializable-item",
+            "php": "new Collection([new Gh201SelfSerializable(new Gh201User(1))])->toPrettyJson()",
+            "value": "[\n    {\n        \"held\": {\n            \"id\": 1\n        }\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-self-serializable-in-item",
+            "php": "new Collection([['o' => new Gh201SelfSerializable(new Gh201User(1))]])->toPrettyJson()",
+            "value": "[\n    {\n        \"o\": {\n            \"held\": {\n                \"id\": 1\n            }\n        }\n    }\n]"
         },
         {
             "label": "toPrettyJson-serializable-and-arrayable-item",
@@ -266,6 +406,16 @@
             "value": "[{\"k\":[]}]"
         },
         {
+            "label": "__toString-out-of-order-item",
+            "php": "new Collection([[2 => 'c', 0 => 'a']])->__toString()",
+            "value": "[{\"2\":\"c\",\"0\":\"a\"}]"
+        },
+        {
+            "label": "__toString-missing-index-in-item",
+            "php": "new Collection([[0 => 1, 2 => 3]])->__toString()",
+            "value": "[{\"0\":1,\"2\":3}]"
+        },
+        {
             "label": "__toString-user-item",
             "php": "new Collection([new Gh201User(1)])->__toString()",
             "value": "[{\"id\":1}]"
@@ -299,6 +449,66 @@
             "label": "__toString-collection-in-item",
             "php": "new Collection([['c' => new Collection(['a' => 1])]])->__toString()",
             "value": "[{\"c\":{\"a\":1}}]"
+        },
+        {
+            "label": "__toString-user-in-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(['user' => new Gh201User(1)])]])->__toString()",
+            "value": "[{\"o\":{\"user\":{\"id\":1}}}]"
+        },
+        {
+            "label": "__toString-user-as-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(new Gh201User(1))]])->__toString()",
+            "value": "[{\"o\":{\"id\":1}}]"
+        },
+        {
+            "label": "__toString-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201User(1))])->__toString()",
+            "value": "[{\"held\":{\"id\":1}}]"
+        },
+        {
+            "label": "__toString-user-in-object-in-item",
+            "php": "new Collection([['o' => new Gh201Holder(new Gh201User(1))]])->__toString()",
+            "value": "[{\"o\":{\"held\":{\"id\":1}}}]"
+        },
+        {
+            "label": "__toString-user-twice-in-item",
+            "php": "new Collection([['a' => $user, 'b' => $user]]), both the same new Gh201User(1)->__toString()",
+            "value": "[{\"a\":{\"id\":1},\"b\":{\"id\":1}}]"
+        },
+        {
+            "label": "__toString-public-user-in-serialized",
+            "php": "new Collection([new Gh209JsonSerializable(['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])])->__toString()",
+            "value": "[{\"user\":{\"id\":1}}]"
+        },
+        {
+            "label": "__toString-public-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))])->__toString()",
+            "value": "[{\"held\":{\"id\":1}}]"
+        },
+        {
+            "label": "__toString-page-itself",
+            "php": "new Gh201Page([['user' => new Gh201User(1)]])->__toString()",
+            "value": "{\"data\":[{\"user\":{\"id\":1}}],\"owner\":{\"id\":9}}"
+        },
+        {
+            "label": "__toString-page-item",
+            "php": "new Collection([new Gh201Page([['user' => new Gh201User(1)]])])->__toString()",
+            "value": "[{\"data\":[{\"user\":{\"id\":1}}],\"owner\":{\"id\":9}}]"
+        },
+        {
+            "label": "__toString-page-in-item",
+            "php": "new Collection([['p' => new Gh201Page([['user' => new Gh201User(1)]])]])->__toString()",
+            "value": "[{\"p\":{\"data\":[{\"user\":{\"id\":1}}],\"owner\":{\"id\":9}}}]"
+        },
+        {
+            "label": "__toString-self-serializable-item",
+            "php": "new Collection([new Gh201SelfSerializable(new Gh201User(1))])->__toString()",
+            "value": "[{\"held\":{\"id\":1}}]"
+        },
+        {
+            "label": "__toString-self-serializable-in-item",
+            "php": "new Collection([['o' => new Gh201SelfSerializable(new Gh201User(1))]])->__toString()",
+            "value": "[{\"o\":{\"held\":{\"id\":1}}}]"
         },
         {
             "label": "__toString-serializable-and-arrayable-item",
@@ -414,6 +624,26 @@
             ]
         },
         {
+            "label": "jsonSerialize-out-of-order-item",
+            "php": "new Collection([[2 => 'c', 0 => 'a']])->jsonSerialize()",
+            "value": [
+                {
+                    "2": "c",
+                    "0": "a"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-missing-index-in-item",
+            "php": "new Collection([[0 => 1, 2 => 3]])->jsonSerialize()",
+            "value": [
+                {
+                    "0": 1,
+                    "2": 3
+                }
+            ]
+        },
+        {
             "label": "jsonSerialize-user-item",
             "php": "new Collection([new Gh201User(1)])->jsonSerialize()",
             "value": [
@@ -481,6 +711,117 @@
             "value": [
                 {
                     "c": "object(Illuminate\\Support\\Collection)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-user-in-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(['user' => new Gh201User(1)])]])->jsonSerialize()",
+            "value": [
+                {
+                    "o": "object(Gh209JsonSerializable)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-user-as-serialized-in-item",
+            "php": "new Collection([['o' => new Gh209JsonSerializable(new Gh201User(1))]])->jsonSerialize()",
+            "value": [
+                {
+                    "o": "object(Gh209JsonSerializable)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201User(1))])->jsonSerialize()",
+            "value": [
+                "object(Gh201Holder)"
+            ]
+        },
+        {
+            "label": "jsonSerialize-user-in-object-in-item",
+            "php": "new Collection([['o' => new Gh201Holder(new Gh201User(1))]])->jsonSerialize()",
+            "value": [
+                {
+                    "o": "object(Gh201Holder)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-user-twice-in-item",
+            "php": "new Collection([['a' => $user, 'b' => $user]]), both the same new Gh201User(1)->jsonSerialize()",
+            "value": [
+                {
+                    "a": "object(Gh201User)",
+                    "b": "object(Gh201User)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-public-user-in-serialized",
+            "php": "new Collection([new Gh209JsonSerializable(['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])])->jsonSerialize()",
+            "value": [
+                {
+                    "user": "object(Gh201PublicUser)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-public-user-in-object",
+            "php": "new Collection([new Gh201Holder(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))])->jsonSerialize()",
+            "value": [
+                "object(Gh201Holder)"
+            ]
+        },
+        {
+            "label": "jsonSerialize-page-itself",
+            "php": "new Gh201Page([['user' => new Gh201User(1)]])->jsonSerialize()",
+            "value": {
+                "data": [
+                    {
+                        "user": "object(Gh201User)"
+                    }
+                ],
+                "owner": "object(Gh201User)"
+            }
+        },
+        {
+            "label": "jsonSerialize-page-item",
+            "php": "new Collection([new Gh201Page([['user' => new Gh201User(1)]])])->jsonSerialize()",
+            "value": [
+                {
+                    "data": [
+                        {
+                            "user": "object(Gh201User)"
+                        }
+                    ],
+                    "owner": "object(Gh201User)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-page-in-item",
+            "php": "new Collection([['p' => new Gh201Page([['user' => new Gh201User(1)]])]])->jsonSerialize()",
+            "value": [
+                {
+                    "p": "object(Gh201Page)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-self-serializable-item",
+            "php": "new Collection([new Gh201SelfSerializable(new Gh201User(1))])->jsonSerialize()",
+            "value": [
+                "object(Gh201SelfSerializable)"
+            ]
+        },
+        {
+            "label": "jsonSerialize-self-serializable-in-item",
+            "php": "new Collection([['o' => new Gh201SelfSerializable(new Gh201User(1))]])->jsonSerialize()",
+            "value": [
+                {
+                    "o": "object(Gh201SelfSerializable)"
                 }
             ]
         },
@@ -555,6 +896,21 @@
         {
             "label": "toJson-513-levels",
             "php": "strlen() of toJson() for a collection 513 lists deep, or its answer when that is no string",
+            "value": false
+        },
+        {
+            "label": "toJson-512-collections",
+            "php": "strlen() of toJson() for 512 collections, each an item of the next, or its answer when that is no string",
+            "value": 1024
+        },
+        {
+            "label": "toJson-513-collections",
+            "php": "strlen() of toJson() for 513 collections, each an item of the next, or its answer when that is no string",
+            "value": false
+        },
+        {
+            "label": "toJson-circular-objects",
+            "php": "toJson() of two objects that hold each other",
             "value": false
         }
     ]

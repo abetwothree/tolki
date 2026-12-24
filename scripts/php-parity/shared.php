@@ -1342,6 +1342,50 @@ class Gh201JsonableUser implements Jsonable
     }
 }
 
+/** An object without a method, which json_encode() writes by its public field. */
+class Gh201Holder
+{
+    /** Hold any value. */
+    public function __construct(public mixed $held) {}
+}
+
+/** A JsonSerializable that serializes as itself. */
+class Gh201SelfSerializable implements JsonSerializable
+{
+    /** Hold a value beside the methods. */
+    public function __construct(public mixed $held) {}
+
+    /** Give the object itself. */
+    public function jsonSerialize(): mixed
+    {
+        return $this;
+    }
+}
+
+/** A Collection with a jsonSerialize() of its own, which adds its owner to the items. */
+class Gh201Page extends Collection
+{
+    /** Put the items beside a user. */
+    public function jsonSerialize(): array
+    {
+        return ['data' => parent::jsonSerialize(), 'owner' => new Gh201User(9)];
+    }
+}
+
+/** Wrap an empty list in lists, or in collections, until it is the given number of levels deep, and count its JSON. */
+function gh201NestedLength(int $levels, bool $inCollections): int|false
+{
+    $nested = $inCollections ? new Collection([]) : [];
+
+    for ($level = 2; $level < $levels; $level++) {
+        $nested = $inCollections ? new Collection([$nested]) : [$nested];
+    }
+
+    $json = (new Collection([$nested]))->toJson();
+
+    return is_string($json) ? strlen($json) : $json;
+}
+
 /** The views of an array or a collection, or of each part when every item is a collection; else the value itself. */
 function gh201Shown(mixed $value): mixed
 {

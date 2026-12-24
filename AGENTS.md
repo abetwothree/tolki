@@ -536,6 +536,7 @@ export function dataCollapse(data: unknown): unknown {
   - `enumerableItems(value)` where Laravel calls `all()`: the items a subclass shows
   - `storedItems(value)` where Laravel loops (`foreach`, `...$chunk`): the items it holds, hidden ones too
 - `get` and `has` read a collection by its keys, as `Arr::exists()` asks its `has()`; ask with `isKeyedCollection(value)`, and never read the fields of its class
+- Convert a value for `JSON.stringify()` with `jsonEncodable(value, callsJsonSerialize)`, which writes a `Map`, a list with a missing index and, when `callsJsonSerialize` is true, an object with a `jsonSerialize()` as `json_encode()` does at every depth; `jsonArray(entries, encodeItem, depth)` does so for the entries of one PHP array. Data that needs no change is not copied, and a field that a `jsonSerialize()` leaves out must never reach the text
 - Ask with `isNestedArray(items, item)` whether an item's items are walked, as `Arr::flatten()` and `Arr::collapse()` walk an array; `items` is what `enumerableItems(item)` gave, so `all()` is read once
 - use `@tolki/types` for type definitions
 

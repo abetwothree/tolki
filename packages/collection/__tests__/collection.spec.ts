@@ -21722,7 +21722,7 @@ describe("Collection", () => {
             expect(collection.toJson()).toBe('{"a":1,"0":"z"}');
         });
 
-        it("writes a field of a nested object that its jsonSerialize() leaves out", () => {
+        it("leaves out a field of a nested object that its jsonSerialize() leaves out", () => {
             class User {
                 id = 1;
                 password = "p";
@@ -21733,9 +21733,8 @@ describe("Collection", () => {
             }
 
             // docs/php-parity/Collection/integer-key-order.json, "toJson-nested-serializable"
-            // JS-only: JSON.stringify() calls no jsonSerialize(), which PHP's json_encode() calls at every depth
             expect(collect([{ user: new User() }]).toJson()).toBe(
-                '[{"user":{"id":1,"password":"p"}}]',
+                '[{"user":{"id":1}}]',
             );
         });
     });

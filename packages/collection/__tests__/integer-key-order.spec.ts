@@ -771,6 +771,27 @@ describe("constructor", () => {
         });
     });
 
+    it("stores no text for a symbol key in the order", () => {
+        const marker = Symbol("k");
+
+        // JS-only: PHP has no symbol key; its text would be the place of an item that is written through all() later.
+        for (const first of [0, 2]) {
+            const collection = collect(
+                new Map<symbol | number, string>([
+                    [first, "a"],
+                    [marker, "s"],
+                    [1, "b"],
+                ]),
+            );
+            Object.assign(collection.all(), { "Symbol(k)": "z" });
+
+            expect(order(collection)).toStrictEqual({
+                keys: [first, 1, "Symbol(k)"],
+                values: ["a", "b", "z"],
+            });
+        }
+    });
+
     it("gives a copy of a collection an order of its own", () => {
         const source = outOfOrder();
         const copy = collect(source).forget(0);
