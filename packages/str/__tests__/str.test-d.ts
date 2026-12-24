@@ -286,9 +286,18 @@ describe("str type tests", () => {
                 ).toEqualTypeOf<string[] | { [x: string]: string }>();
             });
 
+            it("accepts an object of strings with a key that functions have", () => {
+                const keys = { call: "Foo" };
+                expectTypeOf(Str.replace("o", "0", keys)).toEqualTypeOf<{
+                    call: string;
+                }>();
+            });
+
             it("rejects a subject that holds anything but strings", () => {
                 // @ts-expect-error - a number is no subject
                 Str.replace("o", "0", 5);
+                // @ts-expect-error - a function is no object of strings, though it has no keys of its own
+                Str.replace("o", "0", (value: string) => value);
                 // @ts-expect-error - a list of numbers is no subject
                 Str.replace("o", "0", [1, 2]);
                 // @ts-expect-error - a Map of numbers is no subject
@@ -347,9 +356,18 @@ describe("str type tests", () => {
                 ).toEqualTypeOf<string[] | { [x: string]: string }>();
             });
 
+            it("accepts an object of strings with a key that functions have", () => {
+                const keys = { call: "Foo" };
+                expectTypeOf(Str.remove("o", keys)).toEqualTypeOf<{
+                    call: string;
+                }>();
+            });
+
             it("rejects a subject that holds anything but strings", () => {
                 // @ts-expect-error - a number is no subject
                 Str.remove("o", 5);
+                // @ts-expect-error - a function is no object of strings, though it has no keys of its own
+                Str.remove("o", (value: string) => value);
                 // @ts-expect-error - a list of numbers is no subject
                 Str.remove("o", [1, 2]);
                 // @ts-expect-error - a Map of numbers is no subject
@@ -362,6 +380,28 @@ describe("str type tests", () => {
     });
 
     describe("replaceMatches", () => {
+        it("reads a string or a list of strings as one signature, for an assignment and ReturnType", () => {
+            const clean: (
+                pattern: RegExp,
+                replace: string,
+                subject: string | string[],
+            ) => string | string[] | null = Str.replaceMatches;
+            expectTypeOf(clean).returns.toEqualTypeOf<
+                string | string[] | null
+            >();
+            expectTypeOf(Str.replaceMatches).not.toExtend<
+                (
+                    pattern: RegExp,
+                    replace: string,
+                    subject: string | string[],
+                ) => string
+            >();
+
+            type Result = ReturnType<typeof Str.replaceMatches>;
+            expectTypeOf<Result>().toEqualTypeOf<string | string[] | null>();
+            expectTypeOf<Result>().not.toEqualTypeOf<string | null>();
+        });
+
         describe("String subject returns string | null", () => {
             it("returns string | null when subject is a string literal", () => {
                 const result = Str.replaceMatches(
@@ -675,6 +715,69 @@ describe("str type tests", () => {
                     "bar",
                     ["foo", "bar"],
                 );
+            });
+        });
+
+        describe("subject shapes", () => {
+            it("returns the subject's shape, as replace() does, or null", () => {
+                const labels: Labels = { title: "Foo" };
+                const collection = new FakeCollection(["a"]);
+
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", new Map([["x", "Foo"]])),
+                ).toEqualTypeOf<Map<string, string> | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", { x: "Foo", y: "Boo" }),
+                ).toEqualTypeOf<{ x: string; y: string } | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", labels),
+                ).toEqualTypeOf<{ title: string } | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", ["a"] as readonly string[]),
+                ).toEqualTypeOf<string[] | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", new Set(["a"])),
+                ).toEqualTypeOf<string[] | null>();
+                expectTypeOf(
+                    Str.replaceMatches("/o/", "0", collection),
+                ).toEqualTypeOf<string[] | { [x: string]: string } | null>();
+            });
+
+            it("returns string | null for a subject of a generic string type", () => {
+                const mask = <T extends string>(subject: T): string | null => {
+                    return Str.replaceMatches("/o/", "0", subject);
+                };
+                const maskEach = <T extends string[]>(
+                    subject: T,
+                ): string[] | null => {
+                    return Str.replaceMatches("/o/", "0", subject);
+                };
+
+                expectTypeOf(mask("foo")).toEqualTypeOf<string | null>();
+                expectTypeOf(maskEach(["foo"])).toEqualTypeOf<
+                    string[] | null
+                >();
+            });
+
+            it("accepts an object of strings with a key that functions have", () => {
+                const keys = { call: "Foo" };
+                expectTypeOf(Str.replaceMatches(/o/, "0", keys)).toEqualTypeOf<{
+                    call: string;
+                } | null>();
+            });
+
+            it("rejects a subject that holds anything but strings", () => {
+                // @ts-expect-error - a number is no subject
+                Str.replaceMatches("/o/", "0", 5);
+                // @ts-expect-error - a function is no object of strings, though it has no keys of its own
+                Str.replaceMatches(/a/g, "b", (match: string[]) =>
+                    match.join(),
+                );
+                // @ts-expect-error - a list of numbers is no subject
+                Str.replaceMatches("/o/", "0", [1, 2]);
+                const mixed: Mixed = { x: "Foo", y: 1 };
+                // @ts-expect-error - an object with a number value is no subject
+                Str.replaceMatches("/o/", "0", mixed);
             });
         });
     });

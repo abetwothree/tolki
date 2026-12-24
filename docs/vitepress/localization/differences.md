@@ -148,7 +148,7 @@ makeReplacements("<b>hi</b>", { b: (text) => `<i>${text}</i>` });
 
 ## Objects need a handler
 
-PHP can print an object that has `__toString`, an enum case, and a Carbon date. In JavaScript only an object with its own `toString` and an `@tolki/enum` case can. A `Date`, or any object without its own `toString`, throws `TypeError`, as PHP throws for a `DateTime`, unless `stringable(Class, handler)` covers its class. A handler runs for exact instances of the class, so register a subclass too. <!-- docs/php-parity/Translator/makeReplacements.json, "replace-opaque-object-throws"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
+PHP can print an object that has `__toString`, an enum case, and a Carbon date. In JavaScript only an object with its own `toString` and an `@tolki/enum` case can. A `Date`, or any object without its own `toString`, throws `TypeError`, as PHP throws for a `DateTime`, unless `stringable(Class, handler)` covers its class. A handler runs for exact instances of the class, so register a subclass too. The handler of `Date` also gets a `Date` from another frame, such as an iframe. <!-- docs/php-parity/Translator/makeReplacements.json, "replace-opaque-object-throws"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
 
 ```js
 import { Translator } from "@tolki/lang";
@@ -162,6 +162,20 @@ translator.stringable(Date, (date) => date.toISOString().slice(0, 10));
 
 translator.get("Due :date", { date: new Date(0) });
 // => "Due 1970-01-01"
+```
+
+A class itself, passed as a value, is written as its source code, where Laravel writes the name of the class. A JavaScript bundler may rename a class, so pass the name as a string to write it. <!-- docs/php-parity/Translator/countable-and-closures.json, "get-class-name-replacement" -->
+
+```js
+import { makeReplacements } from "@tolki/lang";
+
+class Panel {}
+
+makeReplacements("Open :panel", { panel: Panel }) === `Open ${String(Panel)}`;
+// => true
+
+makeReplacements("Open :panel", { panel: "Panel" });
+// => "Open Panel"
 ```
 
 Laravel's one-argument form, `stringable(fn (Money $money) => …)`, reads the class from the parameter's type. JavaScript has no parameter types to read, so only the two-argument form exists.

@@ -1,6 +1,9 @@
 import {
     isArray,
     isBoolean,
+    isBuiltInToString,
+    isDate,
+    isFunction,
     isNull,
     isNumber,
     isObject,
@@ -178,6 +181,17 @@ function comparePhpValues(
     b: unknown,
     visited: VisitedPairs | undefined,
 ): number {
+    // Two objects come first: no rule below takes such a pair, and sorting dates is slower with this one further down.
+    // Their rules have their own function: with them here, this one is over V8's 460 bytes of bytecode for inlining.
+    if (
+        typeof a === "object" &&
+        typeof b === "object" &&
+        a !== null &&
+        b !== null
+    ) {
+        return comparePhpObjects(a, b, visited);
+    }
+
     // PHP takes the null-against-string arm before the boolean one, so null
     // compares as "" there and ends up below "0" rather than tying it.
     if (isNullish(a) && isString(b)) {
@@ -193,19 +207,6 @@ function comparePhpValues(
         const right = toPhpBool(b);
 
         return left === right ? 0 : left ? 1 : -1;
-    }
-
-    // PHP compares two DateTime objects chronologically rather than by their
-    // property tables, so a Date pair must not fall into the array rule below.
-    if (a instanceof Date && b instanceof Date) {
-        const left = a.getTime();
-        const right = b.getTime();
-
-        return left < right ? -1 : left > right ? 1 : 0;
-    }
-
-    if (typeof a === "object" && typeof b === "object") {
-        return comparePhpArrays(a, b, visited ?? new Map());
     }
 
     const scalars =
@@ -235,6 +236,32 @@ function comparePhpValues(
     if (a < b) return -1;
     if (a > b) return 1;
     return 0;
+}
+
+/**
+ * Compare two objects: two dates by their time, any other pair as PHP arrays.
+ *
+ * @param a - First operand
+ * @param b - Second operand
+ * @param visited - The object pairs already open further up the stack
+ * @returns -1 if a < b, 1 if a > b, 0 if equal
+ */
+function comparePhpObjects(
+    a: object,
+    b: object,
+    visited: VisitedPairs | undefined,
+): number {
+    // PHP compares two DateTime objects chronologically rather than by their
+    // property tables, so a Date pair must not fall into the array rule below.
+    // isDate() alone gives the same answer, but instanceof first keeps sorting dates of this realm fast.
+    if ((a instanceof Date && b instanceof Date) || (isDate(a) && isDate(b))) {
+        const left = a.getTime();
+        const right = b.getTime();
+
+        return left < right ? -1 : left > right ? 1 : 0;
+    }
+
+    return comparePhpArrays(a, b, visited ?? new Map());
 }
 
 /**
@@ -505,7 +532,7 @@ function isNaNValue(value: unknown): boolean {
 }
 
 /**
- * A `toString` that is not `Object.prototype`'s is what PHP's `__toString` looks like from JavaScript.
+ * A `toString` that is not `Object.prototype`'s, of any realm, is what PHP's `__toString` looks like from JavaScript.
  *
  * @param value - The object to check
  * @returns True if the object carries a `toString` of its own
@@ -513,7 +540,7 @@ function isNaNValue(value: unknown): boolean {
 function hasCustomToString(value: object): boolean {
     const cast = (value as { toString?: unknown }).toString;
 
-    return typeof cast === "function" && cast !== Object.prototype.toString;
+    return isFunction(cast) && !isBuiltInToString(cast);
 }
 
 /**
@@ -541,7 +568,7 @@ function phpScalarToString(value: unknown): string {
  * PHP-like strict equality comparison (=== operator).
  * Performs strict type checking for primitives but value-based comparison for arrays and objects:
  * like PHP's `===` on arrays, two plain objects need the same key/value pairs in the same order.
- * NOTE: For class instances (objects with constructors other than Object), uses reference equality.
+ * NOTE: an object that is not plain, such as a class instance or a Map, is equal only to itself.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -577,54 +604,25 @@ export function strictEqual(a: unknown, b: unknown): boolean {
         return true;
     }
 
-    // Handle deep comparison for plain objects with strict value comparison
-    // But NOT for class instances - those should only match by reference
-    if (
-        a !== null &&
-        b !== null &&
-        typeof a === "object" &&
-        typeof b === "object" &&
-        !Array.isArray(a) &&
-        !Array.isArray(b)
-    ) {
-        // Check if these are plain objects (constructor is Object)
-        // If they're class instances, they should only match by reference (already failed above)
-        const isPlainA =
-            a.constructor === Object || a.constructor === undefined;
-        const isPlainB =
-            b.constructor === Object || b.constructor === undefined;
-
-        if (!isPlainA || !isPlainB) {
-            // At least one is a class instance, use reference equality (already failed)
-            return false;
-        }
-
-        const keysA = Object.keys(a as Record<string, unknown>);
-        const keysB = Object.keys(b as Record<string, unknown>);
-
-        if (keysA.length !== keysB.length) {
-            return false;
-        }
-
-        for (const [index, key] of keysA.entries()) {
-            if (key !== keysB[index]) {
-                return false;
-            }
-
-            if (
-                !strictEqual(
-                    (a as Record<string, unknown>)[key],
-                    (b as Record<string, unknown>)[key],
-                )
-            ) {
-                return false;
-            }
-        }
-
-        return true;
+    // A plain object stands for a PHP array, so two match by value; any other object matches only itself, as above.
+    if (!isPlainObject(a) || !isPlainObject(b)) {
+        return false;
     }
 
-    return false;
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+
+    if (keysA.length !== keysB.length) {
+        return false;
+    }
+
+    for (const [index, key] of keysA.entries()) {
+        if (key !== keysB[index] || !strictEqual(a[key], b[key])) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**

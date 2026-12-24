@@ -1,0 +1,44 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "choice-counts-one-key",
+            "php": "langTranslator(['en' => ['one|many' => 'one|many']])->choice('one|many', ['a' => 1])",
+            "value": "one"
+        },
+        {
+            "label": "choice-counts-two-keys",
+            "php": "langTranslator(['en' => ['one|many' => 'one|many']])->choice('one|many', ['a' => 1, 'b' => 2])",
+            "value": "many"
+        },
+        {
+            "label": "choice-counts-an-empty-array",
+            "php": "langTranslator(['en' => ['one|many' => 'one|many']])->choice('one|many', [])",
+            "value": "many"
+        },
+        {
+            "label": "choice-counts-a-countable",
+            "php": "langTranslator(['en' => ['one|many' => 'one|many']])->choice('one|many', new SupportTestCountable(2))",
+            "value": "many"
+        },
+        {
+            "label": "get-class-name-replacement",
+            "php": "langTranslator([])->get('<b>hi</b> :b :B', ['b' => 'DateTime'])",
+            "value": "<b>hi</b> DateTime DATETIME"
+        },
+        {
+            "label": "get-closure-replacement",
+            "php": "langTranslator([])->get('<b>hi</b> :b :B', ['b' => fn ($text) => strtoupper($text)])",
+            "value": "HI :b :B"
+        },
+        {
+            "label": "get-closure-gives-a-class-name",
+            "php": "langTranslator([])->get('<b>hi</b>', ['b' => fn () => 'DateTime'])",
+            "value": "DateTime"
+        }
+    ]
+}

@@ -13,6 +13,9 @@ importers:
       "@changesets/cli":
         specifier: ^3.0.3
         version: 3.0.3
+      "@changesets/get-release-plan":
+        specifier: ^5.0.3
+        version: 5.0.3
       "@eslint/css":
         specifier: ^2.0.1
         version: 2.0.1
@@ -82,6 +85,9 @@ importers:
       "@types/node":
         specifier: ^26.6.6
         version: 26.6.6
+      "@types/semver":
+        specifier: ^7.8.0
+        version: 7.8.0
       "@typescript/native":
         specifier: npm:typescript@^7.0.2
         version: typescript@7.0.2
@@ -139,6 +145,9 @@ importers:
       rollup:
         specifier: ^4.68.5
         version: 4.68.5
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
       ts-node:
         specifier: ^10.9.2
         version: 10.9.2(@types/node@26.6.6)(@typescript/typescript6@6.0.2)
@@ -662,6 +671,13 @@ packages:
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
+  "@changesets/assemble-release-plan@7.1.0":
+    resolution:
+      {
+        integrity: sha512-n76HJimMhHsB2ILp4yom0teNOtBBhU1qu5z/ni0+TdB52Ogkh1i1xnBfGPQv2Kd3b6TrPfvzg1M+Wg8Sdh7AgA==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
   "@changesets/changelog-git@1.0.0":
     resolution:
       {
@@ -690,6 +706,13 @@ packages:
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
+  "@changesets/config@4.1.0":
+    resolution:
+      {
+        integrity: sha512-uS45o0lR2ZcfTIIzFkYJbcYnftXgBuGMcqAf7oQhw+6MUvKh2BkP/Ohqjm01ewmxuCPAtaPjO1w8blyGqVPeEw==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
   "@changesets/errors@1.0.0":
     resolution:
       {
@@ -711,10 +734,31 @@ packages:
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
+  "@changesets/get-dependents-graph@3.0.1":
+    resolution:
+      {
+        integrity: sha512-aQRU6496Fr+oqs1YuPUvCI8IxLksbsNuPCil6D3KyObYNiDh1TH9vGde3KZw+rfseLEJcmFlx6UsOcxi4ZUx2w==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
+  "@changesets/get-release-plan@5.0.3":
+    resolution:
+      {
+        integrity: sha512-J9rUyTovlxYYGaImofEXjEa2faJbf/UAetvTUXr9GbBPorGcAo5RuYZ8lgwQFUaoBfrJkj7Gxqq0OdgHPRk6kA==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
   "@changesets/git@4.0.1":
     resolution:
       {
         integrity: sha512-6vWpIAC4LkpmlqaIu37ViT5enyd9+uBwAiGqCGhASvkSHBgx4PrtTGXWTMFYpDmZbjgyonyVgMciPrW4MqtJsA==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
+  "@changesets/git@4.0.2":
+    resolution:
+      {
+        integrity: sha512-xvmmbY4+qI3VnbBKbMEUECpiIKN6DL1HSDRQgTpm/yyZIuqDrhktSAWfdFwIitPD5psTZG44tNxNUnebkqjIOw==,
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
@@ -725,10 +769,24 @@ packages:
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
+  "@changesets/parse@1.1.0":
+    resolution:
+      {
+        integrity: sha512-1c3Y1Xjw3z+DZrHuzV6qZjZE1GnyWswOkVWzhB0MkyY6s/WZb7HdckmMMvrFXVj0Fx7gwFsPyZDHa1Gsag+2EQ==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
   "@changesets/pre@3.0.0":
     resolution:
       {
         integrity: sha512-Zm/6YliV/a2oeWTqHJf6KxLrQwgcK1i/BRDl2m0EKZvbnxV5fG9QRhwJJGshjsZTUTS6dkfURQ2K6aAvgNw/3Q==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
+  "@changesets/pre@3.0.1":
+    resolution:
+      {
+        integrity: sha512-4LXYgB0jPeL/NRLzuDDFW+cTrPmr+9HJM0bV9baRlDvoy5Lt+dTxArg9SMfqeKkWKNMxDNg2RcZI2vw4BJAJLw==,
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
@@ -739,6 +797,13 @@ packages:
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
+  "@changesets/read@1.1.0":
+    resolution:
+      {
+        integrity: sha512-kIvkNosIN/qsv63ik9nlL0tr15faYbQFY/qPG73RpOfhvXQ3E/xdqzvtRQXEtNp0G5JW8KOV+1p7M/xT8fFf1A==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
   "@changesets/should-skip-package@1.0.0":
     resolution:
       {
@@ -746,10 +811,24 @@ packages:
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
+  "@changesets/should-skip-package@1.0.1":
+    resolution:
+      {
+        integrity: sha512-dWyV0BrdwMYEhUYOa/qqjiXak/G/YKNJJj9bJQXFW9mwar0edWf/IZUmNpFqjKB/lEopbepvrQkXdR6Gx0jgWw==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
   "@changesets/types@7.0.0":
     resolution:
       {
         integrity: sha512-c5GoiQyt3pxiXjrWSNoP8/GRf4kG+VnKzovx1OQM8dYYALlSwgedmkPmJ+ZqGxqwg9D3Bkj85Uo4KLd5BN3A0w==,
+      }
+    engines: { node: ^22.11 || ^24 || >=26 }
+
+  "@changesets/types@7.1.0":
+    resolution:
+      {
+        integrity: sha512-UmpOTft7EIMCJRpLy5oy8rLNXdyhTBMMOaNi5t4B/2zEiluyys3pKc1jBXDE22SXmmwMgKtJ/m2qxgD/w1iJJA==,
       }
     engines: { node: ^22.11 || ^24 || >=26 }
 
@@ -2842,6 +2921,12 @@ packages:
         integrity: sha512-60BCwRFOZCQhDncwQdxxeOEEkbc5dIMccYLwbxsS4TUNeVECQ/pBJ0j09mrHOl/JJvpRPGwO9SvE4nR2Nb/a4Q==,
       }
 
+  "@types/semver@7.8.0":
+    resolution:
+      {
+        integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==,
+      }
+
   "@types/unist@3.0.3":
     resolution:
       {
@@ -4493,6 +4578,7 @@ packages:
         integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==,
       }
     engines: { node: 18 || 20 || >=22 }
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@14.0.3:
     resolution:
@@ -5945,6 +6031,14 @@ packages:
     engines: { node: ">=10" }
     hasBin: true
 
+  semver@7.8.6:
+    resolution:
+      {
+        integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==,
+      }
+    engines: { node: ">=10" }
+    hasBin: true
+
   shebang-command@2.0.0:
     resolution:
       {
@@ -6874,7 +6968,7 @@ snapshots:
       commander: 10.0.1
       marked: 9.1.6
       marked-terminal: 7.3.1(marked@9.1.6)
-      semver: 7.8.5
+      semver: 7.8.6
 
   "@arethetypeswrong/core@0.18.5":
     dependencies:
@@ -6883,7 +6977,7 @@ snapshots:
       cjs-module-lexer: 1.4.3
       fflate: 0.8.3
       lru-cache: 11.5.3
-      semver: 7.8.5
+      semver: 7.8.6
       typescript: 5.6.1-rc
       validate-npm-package-name: 5.0.1
 
@@ -7031,7 +7125,7 @@ snapshots:
       "@changesets/types": 7.0.0
       import-meta-resolve: 4.2.0
       jsonc-parser: 3.3.1
-      semver: 7.8.5
+      semver: 7.8.6
 
   "@changesets/assemble-release-plan@7.0.0":
     dependencies:
@@ -7039,7 +7133,15 @@ snapshots:
       "@changesets/get-dependents-graph": 3.0.0
       "@changesets/should-skip-package": 1.0.0
       "@changesets/types": 7.0.0
-      semver: 7.8.5
+      semver: 7.8.6
+
+  "@changesets/assemble-release-plan@7.1.0":
+    dependencies:
+      "@changesets/errors": 1.0.0
+      "@changesets/get-dependents-graph": 3.0.1
+      "@changesets/should-skip-package": 1.0.1
+      "@changesets/types": 7.1.0
+      semver: 7.8.6
 
   "@changesets/changelog-git@1.0.0":
     dependencies:
@@ -7066,7 +7168,7 @@ snapshots:
       import-meta-resolve: 4.2.0
       launch-editor: 2.14.2
       package-manager-detector: 1.9.0
-      semver: 7.8.5
+      semver: 7.8.6
       tinyexec: 1.3.1
 
   "@changesets/config@4.0.1":
@@ -7074,6 +7176,14 @@ snapshots:
       "@changesets/get-dependents-graph": 3.0.0
       "@changesets/should-skip-package": 1.0.0
       "@changesets/types": 7.0.0
+      "@manypkg/get-packages": 3.1.0
+      picomatch: 4.0.7
+
+  "@changesets/config@4.1.0":
+    dependencies:
+      "@changesets/get-dependents-graph": 3.0.1
+      "@changesets/should-skip-package": 1.0.1
+      "@changesets/types": 7.1.0
       "@manypkg/get-packages": 3.1.0
       picomatch: 4.0.7
 
@@ -7087,7 +7197,21 @@ snapshots:
   "@changesets/get-dependents-graph@3.0.0":
     dependencies:
       "@changesets/types": 7.0.0
-      semver: 7.8.5
+      semver: 7.8.6
+
+  "@changesets/get-dependents-graph@3.0.1":
+    dependencies:
+      "@changesets/types": 7.1.0
+      semver: 7.8.6
+
+  "@changesets/get-release-plan@5.0.3":
+    dependencies:
+      "@changesets/assemble-release-plan": 7.1.0
+      "@changesets/config": 4.1.0
+      "@changesets/pre": 3.0.1
+      "@changesets/read": 1.1.0
+      "@changesets/types": 7.1.0
+      "@manypkg/get-packages": 3.1.0
 
   "@changesets/git@4.0.1":
     dependencies:
@@ -7097,9 +7221,22 @@ snapshots:
       picomatch: 4.0.7
       tinyexec: 1.3.1
 
+  "@changesets/git@4.0.2":
+    dependencies:
+      "@changesets/errors": 1.0.0
+      "@changesets/types": 7.1.0
+      "@manypkg/get-packages": 3.1.0
+      picomatch: 4.0.7
+      tinyexec: 1.3.1
+
   "@changesets/parse@1.0.0":
     dependencies:
       "@changesets/types": 7.0.0
+      yaml: 2.9.1
+
+  "@changesets/parse@1.1.0":
+    dependencies:
+      "@changesets/types": 7.1.0
       yaml: 2.9.1
 
   "@changesets/pre@3.0.0":
@@ -7108,17 +7245,35 @@ snapshots:
       "@changesets/types": 7.0.0
       "@manypkg/get-packages": 3.1.0
 
+  "@changesets/pre@3.0.1":
+    dependencies:
+      "@changesets/errors": 1.0.0
+      "@changesets/types": 7.1.0
+      "@manypkg/get-packages": 3.1.0
+
   "@changesets/read@1.0.1":
     dependencies:
       "@changesets/git": 4.0.1
       "@changesets/parse": 1.0.0
       "@changesets/types": 7.0.0
 
+  "@changesets/read@1.1.0":
+    dependencies:
+      "@changesets/git": 4.0.2
+      "@changesets/parse": 1.1.0
+      "@changesets/types": 7.1.0
+
   "@changesets/should-skip-package@1.0.0":
     dependencies:
       "@changesets/types": 7.0.0
 
+  "@changesets/should-skip-package@1.0.1":
+    dependencies:
+      "@changesets/types": 7.1.0
+
   "@changesets/types@7.0.0": {}
+
+  "@changesets/types@7.1.0": {}
 
   "@changesets/write@1.0.1":
     dependencies:
@@ -8109,6 +8264,8 @@ snapshots:
 
   "@types/resolve@1.20.2": {}
 
+  "@types/semver@7.8.0": {}
+
   "@types/unist@3.0.3": {}
 
   "@types/web-bluetooth@0.0.21": {}
@@ -8181,7 +8338,7 @@ snapshots:
       "@typescript-eslint/visitor-keys": 8.72.1
       debug: 4.4.3
       minimatch: 10.2.6
-      semver: 7.8.5
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: "@typescript/typescript6@6.0.2"
@@ -10011,6 +10168,8 @@ snapshots:
     optional: true
 
   semver@7.8.5: {}
+
+  semver@7.8.6: {}
 
   shebang-command@2.0.0:
     dependencies:

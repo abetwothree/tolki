@@ -22,14 +22,13 @@ import {
     defineKey,
     InvalidArgumentException,
     isArray,
-    isMap,
     isNull,
     isPhpFalsy,
     isPlainObject,
-    isSet,
     isString,
     isTruthyObject,
     isUndefined,
+    phpArrayCount,
     phpStringCast,
     phpTypeName,
 } from "@tolki/utils";
@@ -111,26 +110,14 @@ function gettype(value: unknown): string {
  * @returns The number itself, or the count of the value
  */
 function countOf(number: ChoiceNumber): number {
-    if (isArray(number)) {
-        return number.length;
-    }
-
-    if (isMap(number) || isSet(number)) {
-        return number.size;
-    }
-
-    // is_countable() is false for NaN, a string or null too, and choice() reads each as given.
-    if (!isTruthyObject(number)) {
-        return number;
-    }
-
-    const counted = countableCount(number);
+    const counted = phpArrayCount(number) ?? countableCount(number);
 
     if (counted !== undefined) {
         return counted;
     }
 
-    return Object.keys(number).length;
+    // is_countable() is false for NaN, a string or null too, and choice() reads each as given.
+    return isTruthyObject(number) ? Object.keys(number).length : number;
 }
 
 /**
@@ -687,7 +674,7 @@ export class Translator<TLines extends LangLines = LangLines> {
     /**
      * Add a handler to be executed in order to format a given class to a string during translation replacements.
      *
-     * @param type - The class whose exact instances the handler formats
+     * @param type - The class whose exact instances the handler formats; `Date` also formats one from another frame
      * @param handler - Turns an instance into its replacement
      *
      * @example

@@ -1,0 +1,10 @@
+{
+    "name": "@tolki/types",
+    "version": "1.0.0",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./src/index.d.ts"
+        }
+    }
+}

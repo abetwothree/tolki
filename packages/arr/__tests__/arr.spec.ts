@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Arr from "@tolki/arr";
 import { defineEnum, SortDirection } from "@tolki/enum";
 import * as Obj from "@tolki/obj";
@@ -397,6 +399,17 @@ describe("Arr", () => {
             expect(({} as { PWN?: unknown }).PWN).toBeUndefined();
             expect(Object.getOwnPropertyNames(Object.prototype)).not.toContain(
                 "PWN",
+            );
+        });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Arr.add, undefined, [[], other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
             );
         });
     });
@@ -3086,6 +3099,17 @@ describe("Arr", () => {
                 });
             });
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Arr.set, undefined, [[], other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("push", () => {
@@ -3589,6 +3613,17 @@ describe("Arr", () => {
                 [0, { k: ["v"] }],
             ]);
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Arr.push, undefined, [[], other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("pull", () => {
@@ -3880,6 +3915,13 @@ describe("Arr", () => {
         it("keeps an empty Map as a leaf", () => {
             // docs/php-parity/Arr/dot.json, "dot-nested-empty-leaf"
             expect(Arr.dot([new Map()])).toEqual({ 0: new Map() });
+        });
+
+        it("flattens a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(Arr.dot([other])).toEqual({ "0.b": 1 });
         });
     });
 
@@ -4473,6 +4515,19 @@ describe("Arr", () => {
 
             // docs/php-parity/Collection/containsStrict.json, "containsStrict-stops-at-first-match"
             expect(seen).toEqual([0, 1]);
+        });
+
+        it("finds a row with a field named constructor, in the same key order", () => {
+            const row = { constructor: "a", n: 1 };
+
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "containsStrict", "containsStrict-another-key-order"
+            expect(Arr.containsStrict([row], { constructor: "a", n: 1 })).toBe(
+                true,
+            );
+            expect(Arr.containsStrict([row], { n: 1, constructor: "a" })).toBe(
+                false,
+            );
         });
     });
 
@@ -6100,6 +6155,20 @@ describe("Arr", () => {
                 ),
             ).toEqual(["x"]);
         });
+
+        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+            // JS-only: PHP has no realms, so the keys come from Node's vm.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => Arr.pluck([{ k: date, v: 1 }], "v", "k")).toThrow(
+                new TypeError("Cannot access offset of type Date on array"),
+            );
+            expect(() => Arr.pluck([{ k: plain, v: 1 }], "v", "k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("pop", () => {
@@ -6307,6 +6376,22 @@ describe("Arr", () => {
             ];
 
             expect(Arr.keyBy(rows, "m.n")).toEqual({ 2: rows[0], 1: rows[1] });
+        });
+
+        it("throws for a Date or a plain object of another realm under the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => Arr.keyBy([{ k: date }], "k")).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+            expect(() => Arr.keyBy([{ k: plain }], "k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
@@ -7470,6 +7555,15 @@ describe("Arr", () => {
             expect(Arr.sort(rows, "m.n").map((row) => row.m.get("n"))).toEqual([
                 1, 2,
             ]);
+        });
+
+        it("sorts dates of another realm by their time", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            const dates = vm.runInNewContext(
+                "[3, 1, 2].map((time) => new Date(time))",
+            ) as Date[];
+
+            expect(Arr.sort([...dates]).map(Number)).toEqual([1, 2, 3]);
         });
     });
 

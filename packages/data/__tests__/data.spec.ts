@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Arr from "@tolki/arr";
 import * as Data from "@tolki/data";
 import * as Obj from "@tolki/obj";
@@ -311,6 +313,17 @@ describe("Data", () => {
             expect(wrapped).toHaveLength(2);
             expect(wrapped[0]).toBeUndefined();
             expect(wrapped[1]).toBe(9);
+        });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Data.dataAdd, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
@@ -2453,6 +2466,13 @@ describe("Data", () => {
             const result = Data.dataForget([["x", "y"], "z"], ["0.1", 1]);
             expect(result).toEqual([["x"]]);
         });
+
+        it("removes a key inside a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(Data.dataForget({ a: other }, "a.b")).toEqual({ a: {} });
+        });
     });
 
     describe("dataFrom", () => {
@@ -3262,6 +3282,22 @@ describe("Data", () => {
             expect(seen).toEqual(["x", 0, "y"]);
             // docs/php-parity/Arr/keyBy.json, "keyBy-mixed-callback"
             expect(Object.keys(result)).toEqual(["k1", "k2", "k3"]);
+        });
+
+        it("throws for a Date or a plain object of another realm under the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => Data.dataKeyBy([{ k: date }], "k")).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+            expect(() => Data.dataKeyBy([{ k: plain }], "k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
@@ -4514,6 +4550,17 @@ describe("Data", () => {
             // docs/php-parity/Collection/search.json, "search-collision-callback-order"
             expect(seen).toEqual([5, 0]);
         });
+
+        it("finds a row with a field named constructor in a strict search", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json, "search-strict"
+            expect(
+                Data.dataSearch(
+                    { x: 1, y: { constructor: "a", n: 1 } },
+                    { constructor: "a", n: 1 },
+                    true,
+                ),
+            ).toBe("y");
+        });
     });
 
     describe("dataBefore", () => {
@@ -5214,6 +5261,17 @@ describe("Data", () => {
                 ).toBeUndefined();
             });
         });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Data.dataSet, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
+        });
     });
 
     describe("dataPush", () => {
@@ -5412,6 +5470,17 @@ describe("Data", () => {
                 [2, ["c"]],
                 [0, ["a", "x"]],
             ]);
+        });
+
+        it("throws for a plain object of another realm as the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(() =>
+                Reflect.apply(Data.dataPush, undefined, [{}, other, 1]),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
@@ -9370,6 +9439,22 @@ describe("Data", () => {
 
             // docs/php-parity/Arr/pluck.json, "pluck-out-of-order-callback-order"
             expect(seen).toEqual(["v:c", "k:c", "v:a", "k:a", "v:b", "k:b"]);
+        });
+
+        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+            // JS-only: PHP has no realms, so the keys come from Node's vm.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => Data.dataPluck([{ k: date, v: 1 }], "v", "k")).toThrow(
+                new TypeError("Cannot access offset of type Date on array"),
+            );
+            expect(() =>
+                Data.dataPluck([{ k: plain, v: 1 }], "v", "k"),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 

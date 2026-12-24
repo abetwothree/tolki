@@ -1,11 +1,11 @@
 import type { StringSubject, StringSubjectResult } from "@tolki/types";
 import {
+    castToText,
     hasOwnToString,
     isArray,
-    isFunction,
+    isClassConstructor,
     isIterable,
     isMap,
-    isNull,
     isNumber,
     isObject,
     isPlainObject,
@@ -17,6 +17,7 @@ import {
     phpStringCast,
     phpTrim,
     toLower,
+    useAsCallable,
 } from "@tolki/utils";
 
 import { title, upper } from "./convertcase/index.js";
@@ -1672,6 +1673,8 @@ export function toStringOr(value: unknown, fallback: string): string {
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
  * @throws TypeError when the search term is a string but the replacement is a list, mirroring PHP's str_replace
+ * @throws Error when an item of a list or of the subject is a function, a Date or an instance without a toString() of
+ * its own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replace
  */
@@ -1690,10 +1693,13 @@ export function replace<TSubject extends StringSubject<TSubject>>(
 
     const searches = isString(search)
         ? [search]
-        : Array.from(search, (s) => stringifyValue(s));
+        : Array.from(search, (item) => castToText(item));
+    // PHP reads no replacement past the last search text, so one there cannot throw.
     const replacements = isString(replacement)
         ? searches.map(() => replacement)
-        : Array.from(replacement, (r) => stringifyValue(r));
+        : Array.from(replacement)
+              .slice(0, searches.length)
+              .map((item) => castToText(item));
 
     const apply = (input: string): string => {
         if (!caseSensitive) {
@@ -1758,18 +1764,20 @@ function replaceWhileIgnoringCase(
  * @param subject - The string, or the strings in a list, object, Map, collection or iterable
  * @param transform - The transform to apply to each string
  * @returns The transformed string, or the transformed strings in the subject's shape
+ * @throws Error `Object of class X could not be converted to string` for an item that castToText() cannot cast
  */
 function mapSubject(
     subject: unknown,
     transform: (value: string) => string,
 ): unknown {
+    const change = (item: unknown): string => {
+        return transform(castToText(item));
+    };
+
     const mapOwnValues = (items: object): Record<string, string> => {
         // fromEntries defines a __proto__ key as an own key, where assigning it would set the prototype
         return Object.fromEntries(
-            Object.entries(items).map(([key, item]) => [
-                key,
-                transform(stringifyValue(item)),
-            ]),
+            Object.entries(items).map(([key, item]) => [key, change(item)]),
         );
     };
 
@@ -1778,29 +1786,29 @@ function mapSubject(
     }
 
     if (isArray(subject)) {
-        return subject.map((item) => transform(stringifyValue(item)));
+        return subject.map((item) => change(item));
     }
 
     if (isMap(subject)) {
         return new Map(
             Array.from(subject, ([key, item]): [unknown, string] => [
                 key,
-                transform(stringifyValue(item)),
+                change(item),
             ]),
         );
     }
 
-    // A plain object models a PHP array, so an all key in it is data, not a collection's method
-    if (isPlainObject(subject)) {
+    // A plain object models a PHP array, so an all key in it is data; one with an iterator is no PHP array.
+    if (isPlainObject(subject) && !isIterable(subject)) {
         return mapOwnValues(subject);
     }
 
-    if (isObject(subject) && isFunction(subject["all"])) {
+    if (isObject(subject) && useAsCallable(subject["all"])) {
         return mapSubject(subject["all"](), transform);
     }
 
     if (isIterable(subject)) {
-        return Array.from(subject, (item) => transform(stringifyValue(item)));
+        return Array.from(subject, (item) => change(item));
     }
 
     // PHP casts a Stringable subject that is not Traversable to a string
@@ -1812,22 +1820,7 @@ function mapSubject(
         return mapOwnValues(subject);
     }
 
-    return transform(stringifyValue(subject));
-}
-
-/**
- * Convert a value inside a search, replacement or subject list to a string,
- * casting null and undefined to an empty string the way PHP casts them.
- *
- * @param value - The value to convert.
- * @returns The string value.
- */
-function stringifyValue(value: unknown): string {
-    if (isNull(value) || isUndefined(value)) {
-        return "";
-    }
-
-    return String(value);
+    return change(subject);
 }
 
 /**
@@ -1963,9 +1956,11 @@ export function replaceEnd(
  *
  * @param pattern - The regex pattern or patterns to search for
  * @param replace - The replacement string, array of strings, or closure
- * @param subject - The string or array of strings to perform replacements on
- * @param limit - The maximum number of replacements per pattern (-1 for no limit)
- * @returns The resulting string, array of strings, or null on error
+ * @param subject - The string, or the strings in a list, object, Map, collection or iterable
+ * @param limit - The maximum number of replacements per pattern in each string (-1 for no limit)
+ * @returns The resulting string, the strings in the subject's shape as replace() gives them, or null on error
+ * @throws Error when a Date or an instance without a toString() of its own has to become text, or a function that is
+ * neither the callback nor a pattern
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replacematches
  */
@@ -1981,6 +1976,13 @@ export function replaceMatches(
     subject: string[],
     limit?: number,
 ): string[] | null;
+export function replaceMatches<TSubject extends StringSubject<TSubject>>(
+    pattern: string | string[] | RegExp | RegExp[],
+    replace: string | string[] | ((match: string[]) => string),
+    subject: TSubject,
+    limit?: number,
+): StringSubjectResult<TSubject> | null;
+// Last, though not the most general: an assignment and ReturnType read the last overload.
 export function replaceMatches(
     pattern: string | string[] | RegExp | RegExp[],
     replace: string | string[] | ((match: string[]) => string),
@@ -1991,20 +1993,18 @@ export function replaceMatches(
 export function replaceMatches(
     pattern: string | string[] | RegExp | RegExp[],
     replace: string | string[] | ((match: string[]) => string),
-    subject: string | string[],
+    subject: unknown,
     limit = -1,
-): string | string[] | null {
-    // Laravel parity notes:
-    // - Accept single or array of patterns; each pattern is applied sequentially.
-    // - Patterns may be PCRE style strings with delimiters (e.g. /foo/i) or plain strings.
-    // - All matches are replaced (global) unless a positive limit is provided.
-    // - If replacement is an array and fewer items than patterns, missing entries become empty strings.
-    // - If replacement is a function, it's invoked with the full match text (simple parity – capturing groups not individually passed like PHP's $matches array).
-    // - On regex construction error, return null (preg_replace returns null on error).
+): unknown {
+    // PHP reads a list by the order of its values, not by their keys. A pattern past the last replacement gets "".
+    // A callback gets the groups by their number only, where PHP adds the names of named groups.
 
     const toArray = <T>(v: T | T[]): T[] => (isArray(v) ? v : [v]);
 
-    const rawPatterns = toArray(pattern);
+    // Only an object is cast, such as a Stringable: null is an error below, as it is for PHP.
+    const rawPatterns = toArray(valuesOfArray(pattern) as typeof pattern).map(
+        (p) => (isObject(p) && !(p instanceof RegExp) ? castToText(p) : p),
+    );
 
     // Convert a PHP-style pattern string or RegExp to a global, unicode-aware RegExp.
     function buildRegex(p: string | RegExp): RegExp | null {
@@ -2062,97 +2062,92 @@ export function replaceMatches(
         patternsCompiled.push(r);
     }
 
-    const isFunctionReplace = isFunction(replace);
-    const replacementArray = !isFunctionReplace
-        ? toArray(replace as string | string[])
-        : [];
+    const isFunctionReplace = useAsCallable(replace);
+    const replacements = valuesOfArray(replace);
+    // A list holds one text for each pattern; a plain string serves every pattern.
+    const textFor = (index: number): string => {
+        const item = isArray(replacements) ? replacements[index] : replacements;
+        const text = castToText(item);
+
+        // The source of a class is code, so a $1 in it is no reference to a group.
+        return isClassConstructor(item) ? text.replace(/[\\$]/g, "\\$&") : text;
+    };
 
     const applyToString = (input: string): string => {
         let result = input;
-        for (let i = 0; i < patternsCompiled.length; i++) {
-            const regex: RegExp = patternsCompiled[i]!; // non-null assertion (bounded by length)
 
-            if (isFunctionReplace) {
-                let count = 0;
-                const userFn = replace as (match: string[]) => string;
-                result = result.replace(
-                    regex,
-                    (full: string, ...rest: unknown[]) => {
-                        if (limit >= 0 && count >= limit) return full;
-                        count++;
-                        // Determine number of capture groups based on presence of named groups
-                        // When named groups exist, rest = [...captures, offset, input, groups]
-                        // Otherwise, rest = [...captures, offset, input]
-                        const hasNamedGroups =
-                            rest.length > 0 &&
-                            rest[rest.length - 1] !== null &&
-                            typeof rest[rest.length - 1] === "object";
-                        const numCaptures = hasNamedGroups
-                            ? rest.length - 3
-                            : rest.length - 2;
-                        const captures: string[] = [];
-                        for (let i = 0; i < numCaptures; i++) {
-                            captures.push(rest[i] as string);
-                        }
-                        const matchArray: string[] = [full, ...captures];
-                        return userFn(matchArray);
-                    },
-                );
-            } else {
-                const rep: string =
-                    replacementArray[i] ??
-                    (replacementArray.length === 1 ? replacementArray[0]! : "");
-                if (limit < 0) {
-                    result = result.replace(regex, (_m, ...args) => {
-                        const hasNamedGroups =
-                            args.length > 0 &&
-                            args[args.length - 1] !== null &&
-                            typeof args[args.length - 1] === "object";
-                        const numCaptures = hasNamedGroups
-                            ? args.length - 3
-                            : args.length - 2;
-                        const captures = args
-                            .slice(0, numCaptures)
-                            .map((x) => String(x));
-                        return rep.replace(/\$(\d{1,2})/g, (_, idx) => {
-                            const n = parseInt(idx, 10);
-                            const value = captures[n - 1] ?? "";
-                            return value.toUpperCase();
-                        });
-                    });
-                } else {
-                    let count = 0;
-                    result = result.replace(regex, (m, ...args) => {
-                        if (count >= limit) return m; // no further replacements
-                        count++;
-                        // Emulate backreferences $1..$99 manually from provided captures while respecting named groups metadata
-                        const hasNamedGroups =
-                            args.length > 0 &&
-                            args[args.length - 1] !== null &&
-                            typeof args[args.length - 1] === "object";
-                        const numCaptures = hasNamedGroups
-                            ? args.length - 3
-                            : args.length - 2;
-                        const captures = args
-                            .slice(0, numCaptures)
-                            .map((x) => String(x));
-                        return rep.replace(/\$(\d{1,2})/g, (_, idx) => {
-                            const n = parseInt(idx, 10);
-                            const value = captures[n - 1] ?? "";
-                            return value.toUpperCase();
-                        });
-                    });
+        for (const [i, regex] of patternsCompiled.entries()) {
+            const text = isFunctionReplace ? "" : textFor(i);
+            let count = 0;
+
+            result = result.replace(regex, (full: string, ...rest) => {
+                if (limit >= 0 && count >= limit) {
+                    return full;
                 }
-            }
+
+                count++;
+
+                const groups = [full, ...capturedGroups(rest)];
+
+                return isFunctionReplace
+                    ? castToText(
+                          (replace as (match: string[]) => string)(groups),
+                      )
+                    : expandReplacement(text, groups);
+            });
         }
+
         return result;
     };
 
-    if (isArray(subject)) {
-        return subject.map(applyToString);
+    return mapSubject(subject, applyToString);
+}
+
+/**
+ * List the values of what models a PHP array with keys: a plain object or a Map.
+ *
+ * @param value - The value to read
+ * @returns The values in their order, or any other value as it is
+ */
+function valuesOfArray(value: unknown): unknown {
+    if (isMap(value)) {
+        return Array.from(value.values());
     }
 
-    return applyToString(subject);
+    return isPlainObject(value) ? Object.values(value) : value;
+}
+
+/**
+ * List the groups of a match as PHP does: "" for one that took no part, and none after the last one that did.
+ *
+ * @param rest - What `String.prototype.replace` hands its callback after the whole match
+ * @returns The text of each group
+ */
+function capturedGroups(rest: readonly unknown[]): string[] {
+    // The offset, the subject and, for a pattern that names a group, the names follow the groups.
+    const groups = rest.slice(0, isObject(rest.at(-1)) ? -3 : -2) as (
+        | string
+        | undefined
+    )[];
+    const last = groups.findLastIndex((group) => !isUndefined(group));
+
+    return groups.slice(0, last + 1).map((group) => group ?? "");
+}
+
+/**
+ * Expand the references in a replacement text as PHP's `preg_replace()` does: `$n`, `${n}` and `\n`, up to two digits.
+ *
+ * @param text - The replacement text, where a backslash escapes a backslash or a dollar sign
+ * @param groups - The whole match, then the text of each group
+ * @returns The text with each reference replaced, by nothing when there is no such group
+ */
+function expandReplacement(text: string, groups: readonly string[]): string {
+    return text.replace(
+        /\\([\\$])|[\\$](\d{1,2})|\$\{(\d{1,2})\}/g,
+        (_reference, escaped?: string, digits?: string, braced?: string) => {
+            return escaped ?? groups[Number(digits ?? braced)] ?? "";
+        },
+    );
 }
 
 /**
@@ -2194,6 +2189,8 @@ export function stripTags(value: string): string {
  * @param caseSensitive - Whether the search should be case-sensitive (default: true)
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
+ * @throws Error when an item of the search or of the subject is a function, a Date or an instance without a toString()
+ * of its own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#remove
  */

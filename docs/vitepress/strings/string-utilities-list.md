@@ -1884,6 +1884,102 @@ const result = replaceMatches(
   ]"
 />
 
+The closure gets the whole match, then the text of each group. A group that took no part in the match is `""`, and such groups at the end are left out. <!-- docs/php-parity/Str/replaceMatches.json, "callback-group-missing-in-the-middle", "callback-group-missing-at-the-end" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/(a)(b)?(c)/g, (matches) => JSON.stringify(matches), "ac");
+// => '["ac","a","","c"]'
+
+replaceMatches(/(a)(b)?/g, (matches) => JSON.stringify(matches), "a");
+// => '["a","a"]'
+```
+
+In a replacement string, `$0` stands for the whole match and `$1` for its first group. `\1` and `${1}` mean the same as `$1`; use `${1}` when a digit follows. To write one of them as it is, put a backslash before it. Two backslashes give one. <!-- docs/php-parity/Str/replaceMatches.json, "two-groups", "every-spelling", "escaped-dollar", "escaped-backslash" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/(\w+) (\w+)/g, "$2 $1", "Hello World");
+// => "World Hello"
+
+replaceMatches(/\d+/g, "<$0>", "Order 12");
+// => "Order <12>"
+
+replaceMatches(/(\d)/g, "${1}0", "4 and 5");
+// => "40 and 50"
+
+// A JavaScript string needs two backslashes to hold one.
+replaceMatches(/(\d+)/g, "\\1 is \\$1", "7");
+// => "7 is $1"
+```
+
+Pass a list of patterns to apply them one after the other. A list of replacements holds one text for each pattern, and a pattern without its own text is replaced by nothing. A string serves every pattern. <!-- docs/php-parity/Str/replaceMatches.json, "list-with-two-texts", "string-for-every-pattern" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches([/a/g, /b/g, /c/g], ["X", "Y"], "abc");
+// => "XY"
+
+replaceMatches([/a/g, /b/g, /c/g], "X", "abc");
+// => "XXX"
+```
+
+The subject can also be a list, an object or a `Map` of strings, and the result keeps its shape and keys. <!-- docs/php-parity/Str/replaceMatches.json, "list-subject", "keyed-subject" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/o/g, "0", { first: "Foo", last: "Boo" });
+// => { first: "F00", last: "B00" }
+```
+
+A `Map` from another frame, such as an iframe, is not read as one: `replaceMatches()`, `replace()` and `remove()` give a list for it and read each entry as the text `Array`. Copy it first, with `new Map(other)`.
+
+These results differ from Laravel's:
+
+- A pattern follows JavaScript's regular expressions, not PCRE's. A possessive quantifier such as `++` gives `null` ([#183](https://github.com/abetwothree/tolki/issues/183)). `$` does not match before a final line break. Only `/` delimits a string pattern, so `#a#` is plain text. <!-- docs/php-parity/Str/replaceMatches.json, "lazy-empty-matches", "end-before-a-final-line-break", "extended-flag", "other-delimiter", "possessive-quantifier" -->
+- A closure finds a named group, such as `(?<word>a)`, under its number only. Laravel adds it under its name too. <!-- docs/php-parity/Str/replaceMatches.json, "callback-named-group" -->
+- A group inside a repeat, such as `(?:(a)|b)+`, gives no text when the last round of the repeat did not use it. Laravel gives the text it matched in an earlier round. <!-- docs/php-parity/Str/replaceMatches.json, "repeated-group-keeps-its-text" -->
+- One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "one-pattern-with-a-list" -->
+- A collection gives back what its `all()` holds, and any other iterable gives a list, with each text changed. Laravel changes the JSON text of a collection, and throws a `TypeError` for an iterator. <!-- docs/php-parity/Str/replaceMatches.json, "collection-subject", "iterator-subject" -->
+- A pattern that is not a valid regular expression gives `null`, also for a list or an object of texts. Laravel gives `[]` for those after a PHP warning, which a full Laravel app turns into an exception. <!-- docs/php-parity/Str/replaceMatches.json, "string-subject-with-a-broken-pattern", "list-subject-with-a-broken-pattern", "keyed-subject-with-a-broken-pattern", "handleError-warning" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/(?<word>a)/g, (matches) => String(matches.word), "a");
+// => "undefined"
+
+replaceMatches(/(?:(a)|b)+/g, "[$1]", "ab");
+// => "[]"
+
+replaceMatches(/a/g, ["X"], "abc");
+// => "Xbc"
+
+replaceMatches("/(/", "X", ["a", "b"]);
+// => null
+```
+
+TypeScript refuses the values below as the replacement. They matter in plain JavaScript and for data without types:
+
+- A class is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name" -->
+- A `Date`, or an instance without a `toString()`, throws an `Error`. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "object-replacement" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+class Panel {}
+
+replaceMatches(/a/g, Panel, "a") === String(Panel);
+// => true
+
+replaceMatches(/a/g, new Date(0), "a");
+// => throws Error
+```
+
 ### replaceStart
 
 Replace the first occurrence of the given value if it appears at the start of the string.

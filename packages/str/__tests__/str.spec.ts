@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Str from "@tolki/str";
 import { CaseTypes, Stringable } from "@tolki/str";
 import type MarkdownIt from "markdown-it";
@@ -998,6 +1000,20 @@ describe("Str tests", () => {
             expect(
                 String(Reflect.apply(capped.finish, capped, [Str.of("/")])),
             ).toBe("a/");
+        });
+
+        it("throws for a Date of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const date: unknown = vm.runInNewContext("new Date(0)");
+
+            expect(
+                () =>
+                    Reflect.apply(Str.finish, undefined, [date, "/"]) as string,
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
         });
     });
 
@@ -3006,6 +3022,218 @@ describe("Str tests", () => {
                 Str.replace(searches(), "0", ["FOO", "BOO"], false),
             ).toStrictEqual(["F00", "B00"]);
         });
+
+        it("replaces in each value of a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other = vm.runInNewContext("({ b: '1' })") as Record<
+                string,
+                string
+            >;
+
+            expect(Str.replace("1", "2", other)).toEqual({ b: "2" });
+        });
+
+        it("gives a list for an object literal with an iterator, or what its all() holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types ask for all() before an iterator.
+            const items = {
+                *[Symbol.iterator](): Generator<string> {
+                    yield "Foo";
+                    yield "Boo";
+                },
+            };
+
+            expect(Str.replace("o", "0", items)).toStrictEqual(["F00", "B00"]);
+            expect(
+                Str.replace("O", "0", { ...items, all: "Zoo" }, false),
+            ).toStrictEqual(["F00", "B00"]);
+            expect(
+                Str.replace("o", "0", { ...items, all: () => ({ a: "Zoo" }) }),
+            ).toStrictEqual({ a: "Z00" });
+            expect(
+                Str.replace("o", "0", { ...items, all: class {} }),
+            ).toStrictEqual(["F00", "B00"]);
+        });
+
+        it.each([true, false])(
+            "casts each item of the subject to its text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-items", "replace-items-ignoring-case",
+                //   "replace-keyed-items", "replace-scalar-subjects"
+                const cast = (subject: unknown): unknown => {
+                    return Reflect.apply(Str.replace, undefined, [
+                        "1",
+                        "2",
+                        subject,
+                        caseSensitive,
+                    ]);
+                };
+
+                expect(
+                    cast([true, false, null, 1.5, 1 / 3, ["1"], Str.of("1a")]),
+                ).toStrictEqual([
+                    "2",
+                    "",
+                    "",
+                    "2.5",
+                    "0.33333333333333",
+                    "Array",
+                    "2a",
+                ]);
+                expect(cast({ x: true, y: 1 / 3 })).toStrictEqual({
+                    x: "2",
+                    y: "0.33333333333333",
+                });
+                expect(cast(new Map([["x", true]]))).toStrictEqual(
+                    new Map([["x", "2"]]),
+                );
+                expect([true, false, 1.5].map(cast)).toStrictEqual([
+                    "2",
+                    "",
+                    "2.5",
+                ]);
+            },
+        );
+
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "1", "Closure"],
+        ])("throws for %s as an item of the subject", (_kind, item, type) => {
+            // docs/php-parity/Str/replace-items.json, "replace-item-that-is-an-object",
+            //   "replace-item-that-is-a-closure"
+            expect(() =>
+                Reflect.apply(Str.replace, undefined, ["1", "2", [item]]),
+            ).toThrow(
+                new Error(
+                    `Object of class ${type} could not be converted to string`,
+                ),
+            );
+        });
+
+        it.each([true, false])(
+            "casts each search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-search-items", "replace-search-items-ignoring-case"
+                const text = "1.5 1 true false null Array";
+                const replaced = [true, false, null, 1.5, ["1"]].map((search) =>
+                    Reflect.apply(Str.replace, undefined, [
+                        [search],
+                        ["x"],
+                        text,
+                        caseSensitive,
+                    ]),
+                );
+
+                expect(replaced).toStrictEqual([
+                    "x.5 x true false null Array",
+                    text,
+                    text,
+                    "x 1 true false null Array",
+                    "1.5 1 true false null x",
+                ]);
+            },
+        );
+
+        it.each([true, false])(
+            "casts each replacement in a list, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-replacement-items",
+                //   "replace-replacement-items-ignoring-case"
+                const replaced = [true, false, null, 1.5, ["1"]].map(
+                    (replacement) =>
+                        Reflect.apply(Str.replace, undefined, [
+                            ["a"],
+                            [replacement],
+                            "[a]",
+                            caseSensitive,
+                        ]),
+                );
+
+                expect(replaced).toStrictEqual([
+                    "[1]",
+                    "[]",
+                    "[]",
+                    "[1.5]",
+                    "[Array]",
+                ]);
+            },
+        );
+
+        it.each([true, false])(
+            "pairs each replacement with its search text when one is skipped, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-skipped-search-items-keep-their-replacement",
+                //   "replace-skipped-search-items-keep-their-replacement-ignoring-case"
+                expect(
+                    Reflect.apply(Str.replace, undefined, [
+                        [null, "a", false, "b"],
+                        ["W", "X", "Y", "Z"],
+                        "ab",
+                        caseSensitive,
+                    ]),
+                ).toBe("XZ");
+            },
+        );
+
+        it.each([true, false])(
+            "throws for a function as a search text or its replacement, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-search-item-that-is-a-closure",
+                //   "replace-replacement-item-that-is-a-closure", and both with "-ignoring-case"
+                const error = new Error(
+                    "Object of class Closure could not be converted to string",
+                );
+                const callback = (): string => "1";
+
+                expect(() =>
+                    Reflect.apply(Str.replace, undefined, [
+                        [callback],
+                        ["x"],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toThrow(error);
+                expect(() =>
+                    Reflect.apply(Str.replace, undefined, [
+                        ["z"],
+                        [callback],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toThrow(error);
+            },
+        );
+
+        it.each([true, false])(
+            "does not read a replacement without a search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-replacement-item-without-a-search-item",
+                //   "replace-replacement-item-without-a-search-item-ignoring-case"
+                expect(
+                    Reflect.apply(Str.replace, undefined, [
+                        ["a"],
+                        ["x", () => "1"],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toBe("x");
+            },
+        );
+
+        it("writes a class in the lists of search texts and replacements by its source", () => {
+            // JS-only: PHP writes the class name, which a minifier changes here.
+            class Panel {}
+
+            expect(
+                Reflect.apply(Str.replace, undefined, [["a"], [Panel], "a b"]),
+            ).toBe(`${String(Panel)} b`);
+            expect(
+                Reflect.apply(Str.replace, undefined, [
+                    [Panel],
+                    ["b"],
+                    `${String(Panel)} b`,
+                ]),
+            ).toBe("b b");
+        });
     });
 
     describe("replaceFirst", () => {
@@ -3247,9 +3475,10 @@ describe("Str tests", () => {
             expect(result).toBe("foo 246 bar 912");
 
             // Test with limit parameter
+            // docs/php-parity/Str/replaceMatches.json, "laravel-test-limit-one"
             expect(
                 Str.replaceMatches("/ba(.)/", "ba$1", "foo baz baz", 1),
-            ).toBe("foo baZ baz");
+            ).toBe("foo baz baz");
 
             result = Str.replaceMatches(
                 "/ba(.)/",
@@ -3265,14 +3494,16 @@ describe("Str tests", () => {
             ).toEqual(["foo XXX", "XXX baz"]);
 
             // Test with string replacement with limit
+            // docs/php-parity/Str/replaceMatches.json, "limit-two"
             expect(
                 Str.replaceMatches("/ba(.)/", "ba$1", "baz bar bam", 2),
-            ).toBe("baZ baR bam");
+            ).toBe("baz bar bam");
 
             // Test with string replacement with limit=-1 (unlimited, covers hasGroupsMeta branch)
+            // docs/php-parity/Str/replaceMatches.json, "limit-minus-one"
             expect(
                 Str.replaceMatches("/ba(.)/", "ba$1", "baz bar bam", -1),
-            ).toBe("baZ baR baM");
+            ).toBe("baz bar bam");
 
             // Test with escaped slashes in regex pattern (covers backslash counting branch)
             expect(Str.replaceMatches("/\\//", "-", "a/b/c")).toBe("a-b-c");
@@ -3320,8 +3551,9 @@ describe("Str tests", () => {
             ).toBe("HELLO world");
 
             // Test with limit and string replacement with backreferences
+            // docs/php-parity/Str/replaceMatches.json, "two-groups-with-a-limit"
             expect(Str.replaceMatches("/(\\w)(\\w)/", "$1-$2", "abcd", 1)).toBe(
-                "A-Bcd",
+                "a-bcd",
             );
 
             // Test array subject with callback
@@ -3336,13 +3568,15 @@ describe("Str tests", () => {
             // Test with limit = -1 (unlimited, different code path)
             expect(Str.replaceMatches("/\\w/", "X", "abc", -1)).toBe("XXX");
             // Test with backreference replacement and no named groups
-            expect(Str.replaceMatches("/(\\w)/", "$1", "abc")).toBe("ABC");
+            // docs/php-parity/Str/replaceMatches.json, "keeps-the-case"
+            expect(Str.replaceMatches("/(\\w)/", "$1", "abc")).toBe("abc");
         });
 
         it("replaceMatches with named capture groups", () => {
             // Test with named capture groups (hasGroupsMeta = true)
+            // docs/php-parity/Str/replaceMatches.json, "named-group-with-a-limit"
             expect(Str.replaceMatches("/(?<letter>\\w)/", "$1", "ab", 1)).toBe(
-                "Ab",
+                "ab",
             );
             // Test with callback and named groups
             expect(
@@ -3355,12 +3589,67 @@ describe("Str tests", () => {
             ).toBe("ABc");
         });
 
-        it("replaceMatches with multiple patterns and fallback replacement", () => {
-            // When replacementArray[i] is undefined, use first replacement
+        it("replaceMatches with fewer texts than patterns replaces the rest by nothing", () => {
+            // docs/php-parity/Str/replaceMatches.json, "list-with-one-text"
             expect(
                 Str.replaceMatches(["/a/", "/b/", "/c/"], ["X"], "abc"),
-            ).toBe("XXX");
+            ).toBe("X");
         });
+
+        it("gives each pattern its own text of a list, and a string to every pattern", () => {
+            const patterns = ["/a/", "/b/", "/c/"];
+
+            // docs/php-parity/Str/replaceMatches.json,
+            //   "list-with-two-texts", "empty-list", "string-for-every-pattern"
+            expect(Str.replaceMatches(patterns, ["X", "Y"], "abc")).toBe("XY");
+            expect(Str.replaceMatches(patterns, [], "abcd")).toBe("d");
+            expect(Str.replaceMatches(patterns, "X", "abc")).toBe("XXX");
+        });
+
+        it.each([
+            // docs/php-parity/Str/replaceMatches.json, "callback-group-missing-in-the-middle"
+            ["one in the middle", "/(a)(b)?(c)/", "ac", [["ac", "a", "", "c"]]],
+            // docs/php-parity/Str/replaceMatches.json, "callback-group-missing-at-the-end"
+            [
+                "one at the end",
+                "/(a)(b)?/",
+                "aba",
+                [
+                    ["ab", "a", "b"],
+                    ["a", "a"],
+                ],
+            ],
+            // docs/php-parity/Str/replaceMatches.json, "callback-groups-missing-in-the-middle-and-at-the-end"
+            [
+                "one in the middle and one at the end",
+                "/(a)(b)?(c)(d)?/",
+                "ac",
+                [["ac", "a", "", "c"]],
+            ],
+            // docs/php-parity/Str/replaceMatches.json, "callback-every-group-missing"
+            ["every one", "/a(b)?(c)?/", "a", [["a"]]],
+            // docs/php-parity/Str/replaceMatches.json, "callback-empty-group-at-the-end"
+            ["none, the last one empty", "/(a)(b*)/", "a", [["a", "a", ""]]],
+            // docs/php-parity/Str/replaceMatches.json, "callback-named-group-missing-at-the-end"
+            ["a named one at the end", "/(a)(?<word>b)?/", "a", [["a", "a"]]],
+        ])(
+            "hands a callback the groups when the match skips %s",
+            (_title, pattern, subject, groups) => {
+                const seen: string[][] = [];
+
+                Str.replaceMatches(
+                    pattern,
+                    (match) => {
+                        seen.push(match);
+
+                        return "";
+                    },
+                    subject,
+                );
+
+                expect(seen).toStrictEqual(groups);
+            },
+        );
 
         it("replaceMatches with pattern where lastSlash is exactly 1", () => {
             // Pattern like "//" where lastSlash would be 1 (> 0 but source is empty)
@@ -3401,9 +3690,10 @@ describe("Str tests", () => {
 
         it("replaceMatches with multiple capture groups metadata", () => {
             // Pattern with capture groups to test hasGroupsMeta logic
+            // docs/php-parity/Str/replaceMatches.json, "two-groups"
             expect(
                 Str.replaceMatches("/([a-z])([a-z])/", "$1-$2", "ab cd"),
-            ).toBe("A-B C-D");
+            ).toBe("a-b c-d");
         });
 
         it("replaceMatches with array subject and callback with limit", () => {
@@ -3418,9 +3708,9 @@ describe("Str tests", () => {
             ).toEqual(["Aa", "bb"]);
         });
 
-        it("replaceMatches with replacement having $0 reference", () => {
-            // Backreference $0 should work
-            expect(Str.replaceMatches("/(abc)/", "$1!", "abc")).toBe("ABC!");
+        it("replaceMatches keeps the text that follows a $1 reference", () => {
+            // docs/php-parity/Str/replaceMatches.json, "keeps-the-case-of-an-exclamation"
+            expect(Str.replaceMatches("/(abc)/", "$1!", "abc")).toBe("abc!");
         });
 
         it("replaceMatches with regex that has no valid closing slash", () => {
@@ -3442,6 +3732,135 @@ describe("Str tests", () => {
         it("replaceMatches with empty replacement array falls back to empty string", () => {
             // Multiple patterns with single empty replacement array
             expect(Str.replaceMatches(["/a/", "/b/"], [], "ab")).toBe("");
+        });
+
+        it("expands $n, ${n} and \\n, group 0 included", () => {
+            // docs/php-parity/Str/replaceMatches.json, "every-spelling", "backslash-zero"
+            expect(
+                Str.replaceMatches("/(a)/", "${1}x \\1 $0 $9 $$1 $&", "a"),
+            ).toBe("ax a a  $a $&");
+            expect(Str.replaceMatches("/(a)/", "[\\0]", "a")).toBe("[a]");
+        });
+
+        it("reads up to two digits, in braces too", () => {
+            // docs/php-parity/Str/replaceMatches.json,
+            //   "two-digits-with-one-group", "two-digits-with-eleven-groups", "braces"
+            expect(
+                Str.replaceMatches("/(a)/", "[$10][$11][$01][$012]", "a"),
+            ).toBe("[][][a][a2]");
+            expect(
+                Str.replaceMatches(
+                    "/(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)/",
+                    "$10$11 \\10 $1",
+                    "abcdefghijk",
+                ),
+            ).toBe("jk j a");
+            expect(
+                Str.replaceMatches(
+                    "/(a)/",
+                    "[${12}][${123}][${1][${}][${01}]",
+                    "a",
+                ),
+            ).toBe("[][${123}][${1][${}][a]");
+        });
+
+        it("lets a backslash escape a backslash or a dollar sign", () => {
+            // docs/php-parity/Str/replaceMatches.json, "escaped-backslash",
+            //   "escaped-backslash-before-a-reference", "escaped-dollar", "lone-signs"
+            expect(Str.replaceMatches("/(a)/", "[\\\\1]", "a")).toBe("[\\1]");
+            expect(Str.replaceMatches("/(a)/", "[\\\\\\1]", "a")).toBe("[\\a]");
+            expect(
+                Str.replaceMatches("/(a)/", "[\\$1][\\${1}][\\\\$1]", "a"),
+            ).toBe("[$1][${1}][\\a]");
+            expect(Str.replaceMatches("/(a)/", "\\x $x $", "a")).toBe(
+                "\\x $x $",
+            );
+        });
+
+        it("writes nothing for a group that took no part in the match", () => {
+            // docs/php-parity/Str/replaceMatches.json,
+            //   "group-that-took-no-part", "group-that-took-no-part-with-a-limit"
+            expect(Str.replaceMatches("/(a)|(b)/", "[$1|$2]", "ab")).toBe(
+                "[a|][|b]",
+            );
+            expect(Str.replaceMatches("/(a)|(b)/", "[$1|$2]", "ab", 1)).toBe(
+                "[a|]b",
+            );
+        });
+
+        it("leaves a reference inside the captured text alone", () => {
+            // docs/php-parity/Str/replaceMatches.json, "reference-in-a-captured-text"
+            expect(Str.replaceMatches("/(.+)/", "<$1>", "$1 \\1")).toBe(
+                "<$1 \\1>",
+            );
+        });
+
+        it("uses a class as replacement text instead of calling it", () => {
+            class Panel {}
+
+            // docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name"
+            // JS-only: PHP writes the class name; a JS class turns into its source text.
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [/a/, Panel, "a"]),
+            ).toBe(String(Panel));
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    /a/,
+                    Panel,
+                    "a",
+                    1,
+                ]),
+            ).toBe(String(Panel));
+        });
+
+        it("uses a class in a list of replacements as text", () => {
+            class Panel {}
+
+            // docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name-in-a-list"
+            // JS-only: PHP writes the class name; a JS class turns into its source text.
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [/n/, /b/],
+                    [Panel, "x"],
+                    "bn",
+                ]),
+            ).toBe(`x${String(Panel)}`);
+        });
+
+        it("does not read the source of a class as a replacement text", () => {
+            // JS-only: PHP writes a class's name, which holds no reference to a group.
+            class Price {
+                cost(): string {
+                    return String.raw`$1 \1 ${0} \\`;
+                }
+            }
+
+            expect(String(Price)).toContain("$1 \\1 ${0} \\\\");
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    /(a)/,
+                    Price,
+                    "a",
+                ]),
+            ).toBe(String(Price));
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [/(n)/, /(b)/],
+                    [Price, "x"],
+                    "bn",
+                ]),
+            ).toBe(`x${String(Price)}`);
+        });
+
+        it("calls a closure with each match", () => {
+            // docs/php-parity/Str/replaceMatches.json, "replaceMatches-closure"
+            expect(
+                Str.replaceMatches(
+                    "/a/",
+                    (match) => match.join("").toUpperCase(),
+                    "banana",
+                ),
+            ).toBe("bAnAnA");
         });
 
         it("replaceMatches with RegExp that already has 'g' flag", () => {
@@ -3466,13 +3885,14 @@ describe("Str tests", () => {
 
         it("replaceMatches with named capture groups", () => {
             // Pattern with named groups triggers hasGroupsMeta = true
+            // docs/php-parity/Str/replaceMatches.json, "two-named-groups"
             expect(
                 Str.replaceMatches(
                     "/(?<first>[a-z])(?<second>[0-9])/",
                     "$1-$2",
                     "a1",
                 ),
-            ).toBe("A-1");
+            ).toBe("a-1");
         });
 
         it("replaceMatches with no capture groups", () => {
@@ -3498,15 +3918,17 @@ describe("Str tests", () => {
 
         it("replaceMatches with string replacement and limit with capture groups", () => {
             // Tests limit branch with string replacement
+            // docs/php-parity/Str/replaceMatches.json, "group-and-text-with-a-limit"
             expect(Str.replaceMatches("/([a-z])/", "$1!", "abc", 2)).toBe(
-                "A!B!c",
+                "a!b!c",
             );
         });
 
         it("replaceMatches unlimited (-1) with capture groups", () => {
             // Unlimited replacement (limit < 0) with capture groups
+            // docs/php-parity/Str/replaceMatches.json, "group-and-text"
             expect(Str.replaceMatches("/([a-z])/", "$1!", "abc", -1)).toBe(
-                "A!B!C!",
+                "a!b!c!",
             );
         });
 
@@ -3587,12 +4009,14 @@ describe("Str tests", () => {
 
         it("replaceMatches with backreference to non-existent group", () => {
             // $9 doesn't exist, should use empty string fallback
-            expect(Str.replaceMatches("/([a-z])/", "$1$9", "a", -1)).toBe("A");
+            // docs/php-parity/Str/replaceMatches.json, "group-that-does-not-exist"
+            expect(Str.replaceMatches("/([a-z])/", "$1$9", "a", -1)).toBe("a");
         });
 
         it("replaceMatches with limit and backreference to non-existent group", () => {
             // $9 doesn't exist with limit, should use empty string fallback
-            expect(Str.replaceMatches("/([a-z])/", "$1$9", "ab", 1)).toBe("Ab");
+            // docs/php-parity/Str/replaceMatches.json, "group-that-does-not-exist-with-a-limit"
+            expect(Str.replaceMatches("/([a-z])/", "$1$9", "ab", 1)).toBe("ab");
         });
 
         it("replaceMatches with pattern /x/ (lastSlash at 2)", () => {
@@ -3603,6 +4027,456 @@ describe("Str tests", () => {
         it("replaceMatches with pattern /x/ and no flags after slash", () => {
             // Pattern /abc/ - empty providedFlags (false branch)
             expect(Str.replaceMatches("/abc/", "XYZ", "abc")).toBe("XYZ");
+        });
+
+        it("replaces in each value of an object and keeps its keys", () => {
+            // docs/php-parity/Str/replaceMatches.json, "keyed-subject"
+            expect(Str.replaceMatches("/1/", "2", { b: "1" })).toEqual({
+                b: "2",
+            });
+        });
+
+        it("replaces in each item of a list", () => {
+            // docs/php-parity/Str/replaceMatches.json, "list-subject"
+            expect(Str.replaceMatches("/a/", "b", ["a", "ca"])).toEqual([
+                "b",
+                "cb",
+            ]);
+        });
+
+        it("replaces in each value of a Map and gives a Map", () => {
+            // JS-only: a Map stands for a PHP array and keeps the order of its keys.
+            expect(
+                Str.replaceMatches(
+                    "/a/",
+                    "b",
+                    new Map([
+                        [2, "a"],
+                        [1, "ca"],
+                    ]),
+                ),
+            ).toEqual(
+                new Map([
+                    [2, "b"],
+                    [1, "cb"],
+                ]),
+            );
+        });
+
+        it("gives a list for an object literal with an iterator, or what its all() holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types ask for all() before an iterator.
+            const items = {
+                *[Symbol.iterator](): Generator<string> {
+                    yield "a";
+                    yield "ca";
+                },
+            };
+
+            expect(Str.replaceMatches("/a/", "b", items)).toStrictEqual([
+                "b",
+                "cb",
+            ]);
+            expect(
+                Str.replaceMatches("/a/", "b", {
+                    ...items,
+                    all: () => ({ x: "a" }),
+                }),
+            ).toStrictEqual({ x: "b" });
+            expect(
+                Str.replaceMatches("/a/", "b", { ...items, all: class {} }),
+            ).toStrictEqual(["b", "cb"]);
+        });
+
+        it("hands a callback the matches in each value of an object", () => {
+            // docs/php-parity/Str/replaceMatches.json, "keyed-subject-with-a-callback"
+            expect(
+                Str.replaceMatches("/a/", (match) => match[0]!.toUpperCase(), {
+                    x: "aa",
+                    y: "b",
+                }),
+            ).toEqual({ x: "AA", y: "b" });
+        });
+
+        it("counts the limit anew for each value of an object", () => {
+            // docs/php-parity/Str/replaceMatches.json, "keyed-subject-with-a-limit"
+            expect(
+                Str.replaceMatches("/a/", "b", { x: "aa", y: "aaa" }, 1),
+            ).toEqual({ x: "ba", y: "baa" });
+        });
+
+        it("reads a value that is not a string as PHP casts it", () => {
+            // docs/php-parity/Str/replaceMatches.json, "keyed-subject-with-other-types"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/1/",
+                    "2",
+                    { a: 1, b: null, c: 1.5 },
+                ]),
+            ).toEqual({ a: "2", b: "", c: "2.5" });
+        });
+
+        it("replaces in what a collection holds, and in the items of an iterable", () => {
+            // JS-only: Laravel changes a collection's JSON and throws for an iterator, as the rows
+            //   "collection-subject" and "iterator-subject" of docs/php-parity/Str/replaceMatches.json
+            //   show; this port reads both as replace() does.
+            expect(
+                Str.replaceMatches("/a/", "b", new FakeCollection({ x: "a" })),
+            ).toEqual({ x: "b" });
+            expect(Str.replaceMatches("/a/", "b", new Set(["a", "c"]))).toEqual(
+                ["b", "c"],
+            );
+        });
+
+        it.each([
+            ["a Stringable", Str.of("<$1>"), "<a>"],
+            ["a number", 5, "5"],
+            ["a float", 1.5, "1.5"],
+            ["true", true, "1"],
+        ])("casts %s as the replacement to its text", (_kind, value, text) => {
+            // docs/php-parity/Str/replaceMatches.json, "stringable-replacement", "number-replacement",
+            //   "float-replacement", "true-replacement"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    value,
+                    "a",
+                ]),
+            ).toBe(text);
+        });
+
+        it("replaces by nothing for null as the replacement", () => {
+            // docs/php-parity/Str/replaceMatches.json, "null-replacement"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    null,
+                    "[a]",
+                ]),
+            ).toBe("[]");
+        });
+
+        it("casts each replacement in a list to its text", () => {
+            // docs/php-parity/Str/replaceMatches.json, "replacement-list-with-other-types",
+            //   "replacement-list-with-an-array"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    ["/a/", "/b/", "/c/", "/d/", "/e/"],
+                    [Str.of("<$0>"), 5, null, true, 1.5],
+                    "[a][b][c][d][e]",
+                ]),
+            ).toBe("[<a>][5][][1][1.5]");
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    ["/a/"],
+                    [["x"]],
+                    "a",
+                ]),
+            ).toBe("Array");
+        });
+
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "x", "Closure"],
+        ])(
+            "throws for %s in a list of replacements, a match or not",
+            (_kind, value, type) => {
+                // docs/php-parity/Str/replaceMatches.json, "replacement-list-with-an-object",
+                //   "replacement-list-with-an-object-and-no-match", "replacement-list-with-a-closure"
+                for (const subject of ["a", "b"]) {
+                    expect(() =>
+                        Reflect.apply(Str.replaceMatches, undefined, [
+                            ["/a/"],
+                            [value],
+                            subject,
+                        ]),
+                    ).toThrow(
+                        new Error(
+                            `Object of class ${type} could not be converted to string`,
+                        ),
+                    );
+                }
+            },
+        );
+
+        it("throws for an object without its own toString() as the replacement", () => {
+            // Laravel throws a TypeError here: docs/php-parity/Str/replaceMatches.json, "object-replacement"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    new Date(0),
+                    "a",
+                ]),
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+        });
+
+        it.each([
+            ["a Stringable", Str.of("<$1>"), "[<$1>]"],
+            ["a number", 5, "[5]"],
+            ["null", null, "[]"],
+            ["true", true, "[1]"],
+            ["false", false, "[]"],
+            ["an array", ["x"], "[Array]"],
+        ])(
+            "casts %s that a callback gives to its text",
+            (_kind, value, text) => {
+                // docs/php-parity/Str/replaceMatches.json, "callback-gives-a-stringable", "callback-gives-a-number",
+                //   "callback-gives-null", "callback-gives-true", "callback-gives-false", "callback-gives-an-array"
+                expect(
+                    Reflect.apply(Str.replaceMatches, undefined, [
+                        "/(a)/",
+                        () => value,
+                        "[a]",
+                    ]),
+                ).toBe(text);
+            },
+        );
+
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "x", "Closure"],
+        ])("throws when a callback gives %s", (_kind, value, type) => {
+            // docs/php-parity/Str/replaceMatches.json, "callback-gives-an-object", "callback-gives-a-closure"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    () => value,
+                    "a",
+                ]),
+            ).toThrow(
+                new Error(
+                    `Object of class ${type} could not be converted to string`,
+                ),
+            );
+        });
+
+        it("writes the source of a class that a callback gives", () => {
+            // JS-only: PHP gives a class by its name, which a minifier changes here.
+            class Panel {}
+
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/a/",
+                    () => Panel,
+                    "a",
+                ]),
+            ).toBe(String(Panel));
+        });
+
+        it("counts the limit anew for each pattern", () => {
+            // docs/php-parity/Str/replaceMatches.json, "limit-for-each-pattern"
+            expect(Str.replaceMatches(["/a/", "/b/"], "X", "aabb", 1)).toBe(
+                "XaXb",
+            );
+        });
+
+        it("leaves a reference in a callback's answer alone", () => {
+            // docs/php-parity/Str/replaceMatches.json, "reference-in-a-callback-answer"
+            expect(Str.replaceMatches("/(a)/", () => "$1 \\1 ${1}", "a")).toBe(
+                "$1 \\1 ${1}",
+            );
+        });
+
+        it("reads braces only after a dollar sign", () => {
+            // docs/php-parity/Str/replaceMatches.json, "braces-after-a-backslash"
+            expect(Str.replaceMatches("/(a)/", "[\\{1}]", "a")).toBe("[\\{1}]");
+        });
+
+        it.each([
+            ["an object", { x: "X", y: "Y" }, "XY"],
+            ["an object with one text", { x: "X" }, "X"],
+            [
+                "a Map, in its own order",
+                new Map([
+                    [1, "X"],
+                    [0, "Y"],
+                ]),
+                "XY",
+            ],
+        ])(
+            "reads the values of %s as the list of replacements",
+            (_kind, replacements, text) => {
+                // docs/php-parity/Str/replaceMatches.json, "keyed-replacements", "keyed-replacements-with-one-text",
+                //   "keyed-replacements-out-of-order"
+                expect(
+                    Reflect.apply(Str.replaceMatches, undefined, [
+                        ["/a/", "/b/"],
+                        replacements,
+                        "ab",
+                    ]),
+                ).toBe(text);
+            },
+        );
+
+        it.each([
+            ["an object", { x: "X", y: "Y" }],
+            [
+                "a Map",
+                new Map([
+                    ["x", "X"],
+                    ["y", "Y"],
+                ]),
+            ],
+        ])(
+            "uses the first value of %s as the replacement for one pattern",
+            (_kind, replacements) => {
+                // Laravel throws a TypeError here, as it does for a list:
+                //   docs/php-parity/Str/replaceMatches.json, "one-pattern-with-keyed-replacements"
+                expect(
+                    Reflect.apply(Str.replaceMatches, undefined, [
+                        "/a/",
+                        replacements,
+                        "ab",
+                    ]),
+                ).toBe("Xb");
+            },
+        );
+
+        it.each([
+            ["an object", { p: "/a/", q: "/b/" }],
+            [
+                "a Map, in its own order",
+                new Map([
+                    [1, "/a/"],
+                    [0, "/b/"],
+                ]),
+            ],
+        ])(
+            "reads the values of %s as the list of patterns",
+            (_kind, patterns) => {
+                // docs/php-parity/Str/replaceMatches.json, "keyed-patterns", "keyed-patterns-out-of-order",
+                //   "keyed-patterns-and-replacements", "keyed-patterns-with-one-string",
+                //   "keyed-patterns-with-a-callback"
+                const replaced = (replacement: unknown): unknown => {
+                    return Reflect.apply(Str.replaceMatches, undefined, [
+                        patterns,
+                        replacement,
+                        "ab",
+                    ]);
+                };
+
+                expect(replaced(["X", "Y"])).toBe("XY");
+                expect(replaced({ q: "X", p: "Y" })).toBe("XY");
+                expect(replaced("X")).toBe("XX");
+                expect(
+                    replaced((match: string[]) => match.join("").toUpperCase()),
+                ).toBe("AB");
+            },
+        );
+
+        it("casts each item of the subject to its text", () => {
+            // docs/php-parity/Str/replaceMatches.json, "subject-items-of-other-types",
+            //   "subject-items-of-other-types-with-a-callback", "scalar-subjects"
+            const items = [true, false, null, 1.5, 1 / 3, ["1"], Str.of("1a")];
+            const texts = [
+                "2",
+                "",
+                "",
+                "2.5",
+                "0.33333333333333",
+                "Array",
+                "2a",
+            ];
+
+            for (const replacement of ["2", () => "2"]) {
+                const replaced = (subject: unknown): unknown => {
+                    return Reflect.apply(Str.replaceMatches, undefined, [
+                        "/1/",
+                        replacement,
+                        subject,
+                    ]);
+                };
+
+                expect(replaced(items)).toStrictEqual(texts);
+                expect(replaced(new Set(items))).toStrictEqual(texts);
+                expect([true, false, 1.5].map(replaced)).toStrictEqual([
+                    "2",
+                    "",
+                    "2.5",
+                ]);
+            }
+        });
+
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "1", "Closure"],
+        ])("throws for %s as an item of the subject", (_kind, item, type) => {
+            // docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-an-object",
+            //   "subject-item-that-is-a-closure"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/1/",
+                    "2",
+                    [item],
+                ]),
+            ).toThrow(
+                new Error(
+                    `Object of class ${type} could not be converted to string`,
+                ),
+            );
+        });
+
+        it("reads a class as an item of the subject by its source", () => {
+            // JS-only: PHP gives a class by its name, which a minifier changes here.
+            class Panel {}
+
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/zz/",
+                    "2",
+                    [Panel],
+                ]),
+            ).toStrictEqual([String(Panel)]);
+        });
+
+        it("casts a Stringable pattern to its text", () => {
+            // docs/php-parity/Str/replaceMatches.json, "stringable-patterns"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    Str.of("/(a)/"),
+                    "<$1>",
+                    "ab",
+                ]),
+            ).toBe("<a>b");
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [Str.of("/a/"), "/b/"],
+                    ["X", "Y"],
+                    "ab",
+                ]),
+            ).toBe("XY");
+        });
+
+        it("throws for an object without its own toString() in a list of patterns", () => {
+            // docs/php-parity/Str/replaceMatches.json, "pattern-list-with-an-object"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [new Date(0)],
+                    "X",
+                    "ab",
+                ]),
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+        });
+
+        it("keeps the flags of a RegExp of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other = vm.runInNewContext("/A(b)/i") as RegExp;
+
+            expect(Str.replaceMatches(other, "$1", "ab AB")).toBe("b B");
+        });
+
+        it("gives null for null as the pattern", () => {
+            // docs/php-parity/Str/replaceMatches.json, "null-pattern"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [null, "X", "ab"]),
+            ).toBeNull();
         });
     });
 
@@ -3732,13 +4606,34 @@ describe("Str tests", () => {
             // JS-only: a plain object models a PHP array, so its all key is an item, even one holding a function.
             expect(Str.remove("o", { all: "Foo" })).toStrictEqual({ all: "F" });
 
+            // docs/php-parity/Str/remove-items.json, "remove-item-that-is-a-closure"
+            const items = { all: (): string[] => ["Foo"], x: "Foo" };
+            expect(() =>
+                Reflect.apply(Str.remove, undefined, ["o", items]),
+            ).toThrow(
+                new Error(
+                    "Object of class Closure could not be converted to string",
+                ),
+            );
+        });
+
+        it("gives a list for an object literal with an iterator, or what its all() holds", () => {
+            // JS-only: a PHP array has no iterator of its own; the types ask for all() before an iterator.
             const items = {
-                all: (): string[] => ["Foo"],
-                x: "Foo",
-            } as unknown as Record<string, string>;
-            const removed = Str.remove("o", items);
-            expect(Object.keys(removed)).toStrictEqual(["all", "x"]);
-            expect(removed["x"]).toBe("F");
+                *[Symbol.iterator](): Generator<string> {
+                    yield "Foo";
+                    yield "Boo";
+                },
+            };
+
+            expect(Str.remove("o", items)).toStrictEqual(["F", "B"]);
+            expect(
+                Str.remove("o", { ...items, all: () => ({ a: "Zoo" }) }),
+            ).toStrictEqual({ a: "Z" });
+            expect(Str.remove("o", { ...items, all: class {} })).toStrictEqual([
+                "F",
+                "B",
+            ]);
         });
 
         it("reads a Set and a generator as lists", () => {
@@ -3806,6 +4701,102 @@ describe("Str tests", () => {
             expect(removed).not.toBe(subject);
             expect(subject).toStrictEqual({ x: "Foo" });
         });
+
+        it.each([true, false])(
+            "casts each item of the subject to its text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/remove-items.json, "remove-items", "remove-items-ignoring-case",
+                //   "remove-keyed-items", "remove-scalar-subjects"
+                const cast = (subject: unknown): unknown => {
+                    return Reflect.apply(Str.remove, undefined, [
+                        "1",
+                        subject,
+                        caseSensitive,
+                    ]);
+                };
+
+                expect(
+                    cast([true, false, null, 1.5, 1 / 3, ["1"], Str.of("1a")]),
+                ).toStrictEqual([
+                    "",
+                    "",
+                    "",
+                    ".5",
+                    "0.33333333333333",
+                    "Array",
+                    "a",
+                ]);
+                expect(cast({ x: true, y: 1 / 3 })).toStrictEqual({
+                    x: "",
+                    y: "0.33333333333333",
+                });
+                expect(cast(new Map([["x", true]]))).toStrictEqual(
+                    new Map([["x", ""]]),
+                );
+                expect([true, false, 1.5].map(cast)).toStrictEqual([
+                    "",
+                    "",
+                    ".5",
+                ]);
+            },
+        );
+
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "1", "Closure"],
+        ])("throws for %s as an item of the subject", (_kind, item, type) => {
+            // docs/php-parity/Str/remove-items.json, "remove-item-that-is-an-object",
+            //   "remove-item-that-is-a-closure"
+            expect(() =>
+                Reflect.apply(Str.remove, undefined, ["1", [item]]),
+            ).toThrow(
+                new Error(
+                    `Object of class ${type} could not be converted to string`,
+                ),
+            );
+        });
+
+        it.each([true, false])(
+            "casts each search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/remove-items.json, "remove-search-items", "remove-search-items-ignoring-case"
+                const text = "1.5 1 true false null Array";
+                const removed = [true, false, null, 1.5, ["1"]].map((search) =>
+                    Reflect.apply(Str.remove, undefined, [
+                        [search],
+                        text,
+                        caseSensitive,
+                    ]),
+                );
+
+                expect(removed).toStrictEqual([
+                    ".5  true false null Array",
+                    text,
+                    text,
+                    " 1 true false null Array",
+                    "1.5 1 true false null ",
+                ]);
+            },
+        );
+
+        it.each([true, false])(
+            "throws for a function as a search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/remove-items.json, "remove-search-item-that-is-a-closure",
+                //   "remove-search-item-that-is-a-closure-ignoring-case"
+                expect(() =>
+                    Reflect.apply(Str.remove, undefined, [
+                        [() => "1"],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toThrow(
+                    new Error(
+                        "Object of class Closure could not be converted to string",
+                    ),
+                );
+            },
+        );
     });
 
     describe("reverse", () => {
@@ -4965,6 +5956,15 @@ describe("Str tests", () => {
 
             expect(Str.ulid(new Date().getTime())).toHaveLength(26);
             expect(Str.isUlid(Str.ulid(new Date().getTime()))).toBe(true);
+        });
+
+        it("reads the time of a Date of another realm", () => {
+            // JS-only: PHP has no realms, so the date comes from Node's vm. The first ten characters hold the time.
+            const date = vm.runInNewContext("new Date(1e12)") as Date;
+
+            expect(Str.ulid(date).slice(0, 10)).toBe(
+                Str.ulid(1e12).slice(0, 10),
+            );
         });
     });
 

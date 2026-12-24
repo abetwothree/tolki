@@ -125,26 +125,80 @@ describe("Utils", () => {
         });
     });
 
-    it("resolveDefault", () => {
-        // Direct values
-        expect(Utils.resolveDefault("hello")).toBe("hello");
-        expect(Utils.resolveDefault(42)).toBe(42);
-        expect(Utils.resolveDefault(true)).toBe(true);
-        expect(Utils.resolveDefault(null)).toBe(null);
+    describe("value", () => {
+        it("calls a function and returns its result", () => {
+            // docs/php-parity/Helpers/value.json, "value-closure"
+            expect(Utils.value(() => "foo")).toBe("foo");
+        });
 
-        // Functions
-        expect(Utils.resolveDefault(() => "world")).toBe("world");
-        expect(Utils.resolveDefault(() => 123)).toBe(123);
+        it("returns any other value as is", () => {
+            // docs/php-parity/Helpers/value.json, "value-scalar" and "value-null"
+            expect(Utils.value("foo")).toBe("foo");
+            expect(Utils.value(null)).toBeNull();
+        });
 
-        // Undefined
-        expect(Utils.resolveDefault(undefined)).toBe(null);
+        it("returns a string as is, even one naming a function", () => {
+            // docs/php-parity/Helpers/value.json, "value-string-callable-not-called"
+            expect(Utils.value("strlen")).toBe("strlen");
+        });
+
+        it("passes the extra arguments to the function", () => {
+            // docs/php-parity/Helpers/value.json, "value-closure-args"
+            expect(Utils.value((a: string, b: string) => a + b, "x", "y")).toBe(
+                "xy",
+            );
+        });
+
+        it("calls every function", () => {
+            // JS-only: PHP calls only a Closure; every JS function is one.
+            expect(Utils.value(String)).toBe("");
+        });
+
+        it("returns a `class` as is", () => {
+            // JS-only: Laravel passes a class name through value(); the class is its JavaScript equivalent.
+            class Panel {}
+
+            expect(Utils.value(Panel)).toBe(Panel);
+            expect(Utils.value(Array)).toEqual([]);
+        });
     });
 
-    it("resolveDefault returns a class as is", () => {
-        // JS-only: PHP passes a class name string, and a JS class is the analog.
-        class Panel {}
+    describe("resolveDefault", () => {
+        it("returns any value but a function as is", () => {
+            // docs/php-parity/Helpers/value.json, "value-scalar" and "value-null"
+            expect(Utils.resolveDefault("hello")).toBe("hello");
+            expect(Utils.resolveDefault(42)).toBe(42);
+            expect(Utils.resolveDefault(true)).toBe(true);
+            expect(Utils.resolveDefault(null)).toBeNull();
+        });
 
-        expect(Utils.resolveDefault(Panel)).toBe(Panel);
+        it("calls a function and returns its result", () => {
+            // docs/php-parity/Helpers/value.json, "value-closure"
+            expect(Utils.resolveDefault(() => "world")).toBe("world");
+            expect(Utils.resolveDefault(() => 123)).toBe(123);
+        });
+
+        it("returns a class as is", () => {
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+
+            expect(Utils.resolveDefault(Panel)).toBe(Panel);
+        });
+
+        it("agrees with value() for everything but undefined", () => {
+            class Foo {}
+
+            // docs/php-parity/Helpers/value.json, "value-closure", "value-null", "value-scalar"
+            for (const given of [() => 1, Foo, null, 0]) {
+                expect(Utils.resolveDefault<unknown>(given)).toBe(
+                    Utils.value<unknown>(given),
+                );
+            }
+
+            // JS-only: PHP has no undefined; a default left out is null there.
+            expect(Utils.resolveDefault(undefined)).toBeNull();
+            expect(Utils.value(undefined)).toBeUndefined();
+        });
     });
 
     describe("className", () => {

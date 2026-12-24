@@ -1,0 +1,22 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "rootDir": ".",
+        "types": ["node"]
+    },
+    "include": [
+        "scripts/lib",
+        "scripts/package-check",
+        "scripts/published-check",
+        "scripts/__tests__"
+    ],
+    "exclude": [
+        "scripts/**/fixtures",
+        "scripts/__tests__/docs-coverage.test.ts",
+        "scripts/__tests__/php-parity.test.ts",
+        "scripts/__tests__/stub-citations.test.ts",
+        "scripts/__tests__/treeshake-bundlers.test.ts",
+        "scripts/__tests__/treeshake-checks.test.ts"
+    ]
+}

@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Utils from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
@@ -173,6 +175,18 @@ describe("Utils", () => {
             rightObject["self"] = rightObject;
 
             expect(Utils.compareValues(leftObject, rightObject)).toBe(0);
+        });
+
+        it("compares dates of another realm by their time", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            const [earlier, later] = vm.runInNewContext(
+                "[new Date(1), new Date(2)]",
+            ) as [Date, Date];
+
+            expect(Utils.compareValues(earlier, later)).toBe(-1);
+            expect(Utils.compareValues(later, earlier)).toBe(1);
+            expect(Utils.compareValues(new Date(2), earlier)).toBe(1);
+            expect(Utils.compareValues(new Date(1), earlier)).toBe(0);
         });
     });
 
@@ -597,6 +611,37 @@ describe("Utils", () => {
             expect(Utils.looseEqual(new Bare(), "[object Object]")).toBe(false);
         });
 
+        it("reads an object of another realm as text only when it defines toString()", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm has an Object.prototype of its own.
+            const [plain, bare, label, date] = vm.runInNewContext(`[
+                {},
+                new (class Bare {})(),
+                new (class { toString() { return "hello"; } })(),
+                new Date(0),
+            ]`) as unknown[];
+
+            expect(Utils.looseEqual(plain, "[object Object]")).toBe(false);
+            expect(Utils.looseEqual(bare, "[object Object]")).toBe(false);
+            expect(Utils.looseEqual(label, "hello")).toBe(true);
+            // A Date counts as text here, this realm's or another's.
+            expect(Utils.looseEqual(date, String(date))).toBe(true);
+            expect(Utils.looseEqual(new Date(0), String(new Date(0)))).toBe(
+                true,
+            );
+        });
+
+        it("reads an instance as text when its toString() itself inherits nothing", () => {
+            // JS-only: PHP has no prototypes, so a method there cannot lose its own.
+            class Label {}
+
+            Object.defineProperty(Label.prototype, "toString", {
+                value: Object.setPrototypeOf(() => "a", null) as unknown,
+            });
+
+            expect(Utils.looseEqual(new Label(), "a")).toBe(true);
+            expect(Utils.looseEqual(new Label(), "b")).toBe(false);
+        });
+
         it("never casts a plain object to a string, however it spells toString", () => {
             // Probed as "array with a toString key and that string" and "object with a toString
             // property but no __toString", both false: a plain object models a PHP array here, and
@@ -807,6 +852,74 @@ describe("Utils", () => {
         it("should return false for different types of objects", () => {
             expect(Utils.strictEqual({ a: 1 }, [1])).toBe(false);
             expect(Utils.strictEqual([], {})).toBe(false);
+        });
+
+        it("compares two plain objects with a field named constructor by value", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "containsStrict", "containsStrict-another-key-order"
+            expect(
+                Utils.strictEqual(
+                    { constructor: "a", n: 1 },
+                    { constructor: "a", n: 1 },
+                ),
+            ).toBe(true);
+            expect(
+                Utils.strictEqual(
+                    { constructor: "a", n: 1 },
+                    { n: 1, constructor: "a" },
+                ),
+            ).toBe(false);
+        });
+
+        it("compares an object without a prototype by value", () => {
+            // JS-only: PHP arrays have no prototype to leave out.
+            const bare = Object.assign(Object.create(null), { a: 1 }) as object;
+
+            expect(Utils.strictEqual(bare, { a: 1 })).toBe(true);
+            expect(Utils.strictEqual(bare, { a: 2 })).toBe(false);
+        });
+
+        it("compares a plain object of another realm by value, and an instance by identity", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm has an Object.prototype of its own.
+            const [plain, instance] = vm.runInNewContext(
+                "[{ a: 1 }, new (class { a = 1 })()]",
+            ) as unknown[];
+
+            expect(Utils.strictEqual(plain, { a: 1 })).toBe(true);
+            expect(Utils.strictEqual(instance, { a: 1 })).toBe(false);
+            expect(Utils.strictEqual(instance, instance)).toBe(true);
+        });
+
+        it("compares an instance by identity when its class hides the constructor", () => {
+            // JS-only: PHP compares two objects with === by identity, and has no constructor field to hide.
+            class Hidden {
+                a = 1;
+            }
+
+            Object.defineProperty(Hidden.prototype, "constructor", {
+                value: undefined,
+            });
+
+            expect(Utils.strictEqual(new Hidden(), new Hidden())).toBe(false);
+            expect(Utils.strictEqual(new Hidden(), { a: 1 })).toBe(false);
+        });
+
+        it("compares a Map and a Set by identity", () => {
+            // JS-only: PHP has no Map or Set.
+            const map = new Map([["a", 1]]);
+
+            expect(Utils.strictEqual(map, map)).toBe(true);
+            expect(Utils.strictEqual(map, new Map([["a", 1]]))).toBe(false);
+            expect(Utils.strictEqual(new Set([1]), new Set([1]))).toBe(false);
+        });
+
+        it("compares an object made from another one by identity", () => {
+            // JS-only: PHP has no prototypes; Object.create() gives an object the shape of a class instance.
+            const base = { a: 1 };
+            const item: unknown = Object.create(base);
+
+            expect(Utils.strictEqual(item, Object.create(base))).toBe(false);
+            expect(Utils.strictEqual(item, item)).toBe(true);
         });
     });
 

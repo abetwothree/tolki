@@ -483,27 +483,19 @@ export function phpStringCast(value: unknown): string {
 }
 
 /**
- * Return the default value of the given value.
+ * Cast a value to its text as PHP's `(string)` cast does, except that a class becomes its source.
  *
- * A class written with the `class` keyword is a value, as Laravel passes a class name through, so it is returned rather
- * than called. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as
- * `Map`, throws.
- *
- * @param value - The value, or a function that returns it
- * @param args - The arguments to call a function value with
- * @returns The function's result, or the value as is when it is not a function or is a class
+ * @param value - The value to cast
+ * @returns The source of a class, else what phpStringCast() gives
+ * @throws Error `Object of class X could not be converted to string` for any other function or object without a text
  *
  * @example
- * value(() => "foo"); -> "foo"
- * value("foo"); -> "foo"
- * value((a: string, b: string) => a + b, "x", "y"); -> "xy"
+ * castToText(class {}); -> "class {}"
+ * castToText(true); -> "1"
+ * castToText(() => 1); -> throws Error("Object of class Closure could not be converted to string")
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function value<TValue, TArgs extends unknown[] = []>(
-    value: TValue | ((...args: TArgs) => TValue),
-    ...args: TArgs
-): TValue {
-    return isFunction(value) && !isClassConstructor(value)
-        ? (value as (...args: TArgs) => TValue)(...args)
-        : (value as TValue);
+export function castToText(value: unknown): string {
+    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
+    return isClassConstructor(value) ? String(value) : phpStringCast(value);
 }

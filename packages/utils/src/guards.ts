@@ -31,7 +31,7 @@ export function isObject<T, K extends PropertyKey = PropertyKey>(
 }
 
 /**
- * Check if a value is a plain object: one whose prototype is `Object.prototype`
+ * Check if a value is a plain object: one whose prototype is `Object.prototype`, of any realm,
  * or `null`, the shape this port models a PHP array with.
  *
  * @param value - The value to check
@@ -54,7 +54,107 @@ export function isPlainObject(
 
     const prototype: unknown = Object.getPrototypeOf(value);
 
-    return prototype === Object.prototype || prototype === null;
+    return (
+        prototype === Object.prototype ||
+        prototype === null ||
+        isObjectPrototype(prototype as object)
+    );
+}
+
+/**
+ * Check if a prototype is the `Object.prototype` of any realm, such as an iframe's or a Node `vm`'s.
+ *
+ * @param prototype - The prototype to check
+ * @returns True if it is an `Object.prototype`
+ */
+function isObjectPrototype(prototype: { toString?: unknown }): boolean {
+    // A class's prototype inherits Object.prototype, so an instance is answered by the first test alone.
+    return (
+        Object.getPrototypeOf(prototype) === null &&
+        realmRoot(prototype.toString) === prototype
+    );
+}
+
+/**
+ * Get the `Object.prototype` of the realm that made a function.
+ *
+ * @param value - The function
+ * @returns The prototype two steps up, or null when the value is no function or has no such prototype
+ */
+function realmRoot(value: unknown): unknown {
+    // A function inherits its realm's Function.prototype, and that its realm's Object.prototype.
+    const parent: unknown = isFunction(value)
+        ? Object.getPrototypeOf(value)
+        : null;
+
+    return isNull(parent) ? null : Object.getPrototypeOf(parent);
+}
+
+/**
+ * Check if a value is the `toString()` that every plain object of its realm inherits.
+ *
+ * @param value - The value to check
+ * @returns True for the `Object.prototype.toString` of any realm
+ *
+ * @example
+ *
+ * isBuiltInToString({}.toString); -> true
+ * isBuiltInToString(new Date().toString); -> false
+ * isBuiltInToString(() => "a"); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isBuiltInToString(value: unknown): boolean {
+    // The quick answer for this realm's objects, which are nearly all there are.
+    if (value === Object.prototype.toString) {
+        return true;
+    }
+
+    const root = realmRoot(value);
+
+    return isObject(root) && root["toString"] === value;
+}
+
+/**
+ * Check if a value is a `Date` of any realm, such as an iframe's or a Node `vm`'s. Another realm's subclass that sets
+ * its own `Symbol.toStringTag` is not recognised.
+ *
+ * @param value - The value to check
+ * @returns True if the value is a `Date`
+ *
+ * @example
+ *
+ * isDate(new Date()); -> true
+ * isDate("2026-01-01"); -> false
+ * isDate({ [Symbol.toStringTag]: "Date" }); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isDate(value: unknown): value is Date {
+    // Sorting dates asks this twice for each pair, so the rare case has a function of its own.
+    return value instanceof Date || isForeignDate(value);
+}
+
+/**
+ * Check if a value is a `Date` that `instanceof` does not know, as it comes from another realm.
+ *
+ * @param value - The value to check
+ * @returns True if the value is a `Date`
+ */
+function isForeignDate(value: unknown): boolean {
+    // The tag tells most objects apart without an exception, but any class can set it.
+    if (
+        !isObject(value) ||
+        Object.prototype.toString.call(value) !== "[object Date]"
+    ) {
+        return false;
+    }
+
+    try {
+        Date.prototype.getTime.call(value);
+
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -896,18 +996,19 @@ export function phpValueMatcher(
  * Get PHP's `count()` of a `Countable`, reading `count` once.
  *
  * @param value - The value to count
- * @returns What `count()` returns, called with `value` as the receiver, or undefined when `value` is not an object
- *   with a callable `count`
+ * @returns What `count()` returns, called with `value` as the receiver, or undefined when `value` is not a class
+ *   instance with a callable `count`
  *
  * @example
  *
- * countableCount({ count: () => 2 }); -> 2
- * countableCount({ count: 3 }); -> undefined
+ * countableCount(new (class { count() { return 2; } })()); -> 2
+ * countableCount({ count: () => 2 }); -> undefined
  * countableCount(null); -> undefined
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function countableCount(value: unknown): number | undefined {
-    if (!isTruthyObject(value)) {
+    // A plain object stands in for a PHP array, so its `count` is an entry, not a method.
+    if (!isTruthyObject(value) || isPlainObject(value)) {
         return undefined;
     }
 

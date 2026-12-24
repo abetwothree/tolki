@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+
 import * as Utils from "@tolki/utils";
 import { describe, expect, it, vi } from "vitest";
 
@@ -573,6 +575,77 @@ describe("Utils", () => {
                     null,
                 ].map((value) => Utils.hasOwnToString(value)),
             ).toEqual([false, false, false, false, false, false, false]);
+        });
+
+        it("answers false for a plain object, a bare instance and a Date of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm gives an object other built-ins than this one's.
+            expect(Utils.hasOwnToString(runInNewContext("({})"))).toBe(false);
+            expect(
+                Utils.hasOwnToString(runInNewContext("new (class Bare {})()")),
+            ).toBe(false);
+            expect(Utils.hasOwnToString(runInNewContext("new Date(0)"))).toBe(
+                false,
+            );
+        });
+
+        it("answers true for an object or an instance of another realm that defines toString()", () => {
+            // JS-only: PHP has no realms, so the object comes from Node's vm.
+            expect(
+                Utils.hasOwnToString(
+                    runInNewContext("({ toString() { return 'a'; } })"),
+                ),
+            ).toBe(true);
+            expect(
+                Utils.hasOwnToString(
+                    runInNewContext(
+                        "new (class { toString() { return 'a'; } })()",
+                    ),
+                ),
+            ).toBe(true);
+        });
+
+        it("answers true for a toString() on an object that inherits nothing", () => {
+            // JS-only: PHP has no prototypes, so only a JS object can hold a method and inherit nothing.
+            const bare = Object.assign(Object.create(null), {
+                toString: () => "a",
+            }) as object;
+
+            expect(Utils.hasOwnToString(bare)).toBe(true);
+            expect(Utils.hasOwnToString(Object.create(bare))).toBe(true);
+        });
+
+        it("answers true for a toString() that itself inherits nothing", () => {
+            // JS-only: PHP has no prototypes, so a method there cannot lose its own.
+            const toString: unknown = Object.setPrototypeOf(() => "a", null);
+
+            expect(Utils.hasOwnToString({ toString })).toBe(true);
+        });
+
+        it("answers false for a Date that Object.prototype.toString() does not name", () => {
+            // JS-only: a Proxy hides the Date's own tag, and a subclass can set another one.
+            class Stamp extends Date {
+                get [Symbol.toStringTag](): string {
+                    return "Stamp";
+                }
+            }
+
+            expect(Utils.hasOwnToString(new Proxy(new Date(0), {}))).toBe(
+                false,
+            );
+            expect(Utils.hasOwnToString(new Stamp(0))).toBe(false);
+        });
+
+        it("answers true for a class with its own toString() that takes the name of a Date", () => {
+            // JS-only: PHP has no Symbol.toStringTag for a class to set.
+            class Label {
+                readonly [Symbol.toStringTag] = "Date";
+
+                toString(): string {
+                    return "label";
+                }
+            }
+
+            expect(Utils.hasOwnToString(new Label())).toBe(true);
         });
     });
 

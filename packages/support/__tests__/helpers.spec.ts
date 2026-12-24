@@ -196,6 +196,12 @@ describe("blank", () => {
         // JS-only: PHP has no symbol
         expect(blank(Symbol("s"))).toBe(false);
     });
+
+    it("reads a plain object of another realm as an array", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        expect(blank(vm.runInNewContext("({})"))).toBe(true);
+        expect(blank(vm.runInNewContext("({ b: 1 })"))).toBe(false);
+    });
 });
 
 describe("classBasename", () => {
@@ -533,6 +539,15 @@ describe("e", () => {
             expect(e(`&${name};`, false)).toBe(`&${name};`);
         }
     });
+
+    it("throws for a Date of another realm", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        const date: unknown = vm.runInNewContext("new Date(0)");
+
+        expect(() => Reflect.apply(e, undefined, [date]) as string).toThrow(
+            new Error("Object of class Date could not be converted to string"),
+        );
+    });
 });
 
 describe("filled", () => {
@@ -611,6 +626,30 @@ describe("pregReplaceArray", () => {
         expect(
             pregReplaceArray(/%s/, [1, true, null, 1.5], "%s|%s|%s|%s"),
         ).toBe("1|1||1.5");
+    });
+
+    it("writes a class by its source", () => {
+        // docs/php-parity/Helpers/preg_replace_array-class-name.json, "preg-replace-array-class-name"
+        // JS-only: PHP writes the class name, which a minifier changes here.
+        class Panel {}
+
+        expect(pregReplaceArray(/%s/, [Panel], "Hi, %s")).toBe(
+            `Hi, ${String(Panel)}`,
+        );
+    });
+
+    it("throws for a function in the list", () => {
+        // docs/php-parity/Helpers/preg_replace_array-class-name.json, "preg-replace-array-closure"
+        expect(() => pregReplaceArray(/%s/, [() => "x"], "%s")).toThrow(
+            new Error(
+                "Object of class Closure could not be converted to string",
+            ),
+        );
+    });
+
+    it("casts a value only when a match takes it", () => {
+        // docs/php-parity/Helpers/preg_replace_array-class-name.json, "preg-replace-array-closure-not-taken"
+        expect(pregReplaceArray(/%s/, ["a", () => "x"], "%s")).toBe("a");
     });
 
     it("replaces every match whatever the pattern's flags or lastIndex", () => {

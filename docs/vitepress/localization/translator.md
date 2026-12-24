@@ -149,7 +149,7 @@ translator.choice("g", 2);
 // => throws TypeError
 ```
 
-A countable number is counted: an array, a `Map`, a `Set` or an object with a `count()` method. <!-- docs/php-parity/Translator/choice.json, "choice-counts-list"; docs/php-parity/Translator/choice.json, "choice-counts-collection" -->
+A countable number is counted: an array, a `Map`, a `Set` or an instance of a class with a `count()` method. A plain object counts its keys. <!-- docs/php-parity/Translator/choice.json, "choice-counts-list"; docs/php-parity/Translator/choice.json, "choice-counts-collection"; docs/php-parity/Translator/choice.json, "choice-counts-assoc-array" -->
 
 ```js
 import { Translator } from "@tolki/lang";
@@ -162,6 +162,8 @@ const translator = new Translator(
 translator.choice("apples", ["a", "b", "c"]);
 // => "3 apples"
 ```
+
+A `Map` or `Set` from another frame, such as an iframe, is not read as one: `choice()` counts it as 0. Copy it first, with `new Map(other)` or `new Set(other)`.
 
 ### choose
 
@@ -778,7 +780,7 @@ translator.string("g");
 
 Add a handler to be executed in order to format a given class to a string during translation replacements.
 
-Exported as the `stringable` method of `Translator`. It takes the class and the handler. The handler runs for exact instances of the class, not for a subclass, and its output is cased like any other value. <!-- docs/php-parity/Translator/stringable.json, "stringable-handler-formats-its-class"; docs/php-parity/Translator/stringable.json, "stringable-handler-output-is-cased"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
+Exported as the `stringable` method of `Translator`. It takes the class and the handler. The handler runs for exact instances of the class, not for a subclass, and its output is cased like any other value. The handler of `Date` also gets a `Date` from another frame, such as an iframe. <!-- docs/php-parity/Translator/stringable.json, "stringable-handler-formats-its-class"; docs/php-parity/Translator/stringable.json, "stringable-handler-output-is-cased"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
 
 Laravel: [`Object Replacement Formatting`](https://laravel.com/docs/localization#object-replacement-formatting)
 

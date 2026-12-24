@@ -174,7 +174,7 @@ export function isArrayAccess(value: unknown): value is {
 } {
     return (
         isObject(value) &&
-        !isDataObject(value) &&
+        !isPlainObject(value) &&
         isFunction(value["offsetExists"]) &&
         isFunction(value["offsetGet"])
     );
@@ -188,7 +188,7 @@ export function isArrayAccess(value: unknown): value is {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function isEnumerable(value: unknown): value is { all(): unknown } {
-    return isObject(value) && !isDataObject(value) && isFunction(value["all"]);
+    return isObject(value) && !isPlainObject(value) && isFunction(value["all"]);
 }
 
 /**
@@ -263,7 +263,7 @@ function readSegments(
         // data_get() steps into a property with isset(), so a null one is missing; a null array item is not.
         if (
             isNull(value) &&
-            !isDataObject(target) &&
+            !isPlainObject(target) &&
             !isPhpAccessible(target) &&
             !isArrayAccess(target)
         ) {
@@ -317,7 +317,7 @@ function expandedValues(target: unknown): unknown[] | null {
         return keyedEntries(target).map(([, value]) => value);
     }
 
-    if (isDataObject(target)) {
+    if (isPlainObject(target)) {
         return Object.values(target);
     }
 
@@ -381,7 +381,7 @@ function storedEntries(
 ): [key: string, value: unknown][] | null {
     // With no array index among them, the keys of items are still in the order all() gave.
     if (
-        !isDataObject(items) ||
+        !isPlainObject(items) ||
         !Object.keys(items).some(
             (key) => isIntegerLikeKey(key) && Number(key) < arrayIndexLimit,
         ) ||
@@ -411,30 +411,6 @@ function storedEntries(
     return Array.from(keys)
         .filter((key) => Object.hasOwn(held, key))
         .map((key) => [key, held[key]]);
-}
-
-/**
- * Determine whether a value is a plain object, one made in another realm too.
- *
- * @param value - The value to test
- * @returns True when the prototype is null or the `Object.prototype` of any realm
- */
-function isDataObject(value: unknown): value is object {
-    if (isPlainObject(value)) {
-        return true;
-    }
-
-    if (!isObject(value)) {
-        return false;
-    }
-
-    // Another realm's Object.prototype owns isPrototypeOf; the prototype of a class that extends null does not.
-    const prototype = Object.getPrototypeOf(value) as object;
-
-    return (
-        isNull(Object.getPrototypeOf(prototype)) &&
-        Object.hasOwn(prototype, "isPrototypeOf")
-    );
 }
 
 /**
@@ -506,7 +482,7 @@ function storedKeys(target: unknown): string[] {
     }
 
     // Arr::from() lists what an iterable yields, not its fields. A JS iterator carries no keys, so these are indexes.
-    if (!isDataObject(target) && isObject(target) && isIterable(target)) {
+    if (!isPlainObject(target) && isObject(target) && isIterable(target)) {
         return Array.from(target, (_, index) => String(index));
     }
 

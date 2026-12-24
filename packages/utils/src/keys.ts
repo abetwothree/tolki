@@ -1,6 +1,8 @@
 import {
     isArray,
     isBoolean,
+    isBuiltInToString,
+    isDate,
     isEnumCase,
     isFunction,
     isInteger,
@@ -257,7 +259,7 @@ export function arrayKeyExistsError(): TypeError {
  * Determine whether a value is an object with its own `toString`, the JS reading of a PHP Stringable.
  *
  * @param value - The value to test
- * @returns True unless the value is no object, inherits `Object.prototype`'s `toString`, or is a Date
+ * @returns True unless the value is no object, inherits `Object.prototype`'s `toString`, or is a Date, of any realm
  *
  * @example
  * hasOwnToString(new (class { toString() { return "a"; } })()); -> true
@@ -270,9 +272,9 @@ export function hasOwnToString(
     // A Date's toString is built in, but PHP's DateTime has no __toString.
     return (
         isObject(value) &&
-        !(value instanceof Date) &&
         isFunction(value["toString"]) &&
-        value["toString"] !== Object.prototype.toString
+        !isBuiltInToString(value["toString"]) &&
+        !isDate(value)
     );
 }
 

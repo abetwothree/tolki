@@ -1,4 +1,4 @@
-import { isString } from "@tolki/utils";
+import { isDate, isString } from "@tolki/utils";
 import { ulid as createUlid } from "ulid";
 
 /**
@@ -27,7 +27,7 @@ export function ulid(time: Date | number | null = null): string {
     }
 
     let ms: number;
-    if (time instanceof Date) {
+    if (isDate(time)) {
         ms = time.getTime();
     } else {
         ms = time;

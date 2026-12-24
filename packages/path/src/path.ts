@@ -372,15 +372,7 @@ export function forgetKeysObject<
             return new Map(child);
         }
 
-        if (isObject(child)) {
-            const prototype = Object.getPrototypeOf(child);
-
-            if (prototype === Object.prototype || isNull(prototype)) {
-                return { ...(child as Record<string, unknown>) };
-            }
-        }
-
-        return null;
+        return isPlainObject(child) ? { ...child } : null;
     };
 
     /**

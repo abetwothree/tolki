@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import type { LangLines } from "@tolki/lang";
 import { localeTag, normalizeLocale, Translator } from "@tolki/lang";
 import { InvalidArgumentException } from "@tolki/utils";
@@ -507,6 +509,15 @@ describe("Translator", () => {
                 ),
             ).toBe("g.a");
         });
+
+        it("reads a group of lines of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const lines = vm.runInNewContext(
+                "({ en: { messages: { hi: 'Hi' } } })",
+            ) as LangLines;
+
+            expect(new Translator(lines, "en").get("messages.hi")).toBe("Hi");
+        });
     });
 
     describe("string", () => {
@@ -626,27 +637,83 @@ describe("Translator", () => {
         });
 
         // docs/php-parity/Translator/choice.json, "choice-counts-collection"
-        // JS-only: a Countable stand-in for the collection, which is an object with count().
+        // JS-only: a Countable stand-in for the collection, which is a class instance with count().
         it("counts an object with a count method", () => {
+            class Basket {
+                count(): number {
+                    return 3;
+                }
+            }
+
             expect(
-                new Translator(T3, "en").choice("apples", { count: () => 3 }),
+                new Translator(T3, "en").choice("apples", new Basket()),
             ).toBe("3 apples");
+        });
+
+        // docs/php-parity/Translator/countable-and-closures.json,
+        //   "choice-counts-one-key", "choice-counts-two-keys", "choice-counts-an-empty-array"
+        it("counts the keys of a plain object, one named count included", () => {
+            const translator = new Translator(
+                { en: { "one|many": "one|many" } },
+                "en",
+            );
+
+            expect(translator.choice("one|many", { count: () => 5 })).toBe(
+                "one",
+            );
+            expect(
+                translator.choice("one|many", { count: () => 1, b: 2 }),
+            ).toBe("many");
+            expect(translator.choice("one|many", {})).toBe("many");
+        });
+
+        // docs/php-parity/Translator/countable-and-closures.json, "choice-counts-a-countable"
+        it("counts an instance through its count method", () => {
+            class Basket {
+                count(): number {
+                    return 2;
+                }
+            }
+
+            expect(
+                new Translator({ en: { "one|many": "one|many" } }, "en").choice(
+                    "one|many",
+                    new Basket(),
+                ),
+            ).toBe("many");
+        });
+
+        // JS-only: Translator.php::choice counts only what is_countable() accepts; this port counts any object.
+        it("counts the fields of an instance without a count method", () => {
+            class Order {
+                id = 7;
+                total = 20;
+            }
+
+            const translator = new Translator(T3, "en");
+
+            expect(
+                Reflect.apply(translator.choice, translator, [
+                    "apples",
+                    new Order(),
+                ]) as string,
+            ).toBe("2 apples");
         });
 
         // JS-only: PHP reads a Countable's count() once; a getter that counts its reads must see one.
         it("reads count once", () => {
             let reads = 0;
-            const countable = {
+            class Counted {
                 get count() {
                     const read = ++reads;
 
                     return () => read;
-                },
-            };
+                }
+            }
 
-            expect(new Translator(T3, "en").choice("apples", countable)).toBe(
-                "one",
-            );
+            expect(
+                new Translator(T3, "en").choice("apples", new Counted()),
+            ).toBe("one");
             expect(reads).toBe(1);
         });
 
@@ -1676,6 +1743,27 @@ describe("Translator", () => {
             translator.stringable(LangMoney, (m) => "m" + m.cents);
 
             expect(translator.get(":A", { a: new LangMoney(5) })).toBe("M5");
+        });
+
+        it("formats a Date of another realm, but no subclass of Date", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const translator = new Translator({}, "en");
+            const [date, dueDate] = vm.runInNewContext(
+                "[new Date(0), new (class DueDate extends Date {})(0)]",
+            ) as [Date, Date];
+
+            translator.stringable(Date, (d) => d.toISOString().slice(0, 10));
+
+            expect(translator.get("Due :date", { date })).toBe(
+                "Due 1970-01-01",
+            );
+            expect(() =>
+                translator.get("Due :date", { date: dueDate }),
+            ).toThrow(
+                new TypeError(
+                    "mb_ucfirst(): Argument #1 ($string) must be of type string, DueDate given",
+                ),
+            );
         });
     });
 

@@ -1,17 +1,21 @@
 import { swap, ucfirst, upper } from "@tolki/str";
 import type { Replacements, StringableHandlers } from "@tolki/types";
 import {
+    castToText,
     hasOwnToString,
     isBoolean,
+    isClassConstructor,
+    isDate,
     isEnumCase,
-    isFunction,
     isNull,
     isObject,
+    isPlainObject,
     isString,
     isUndefined,
     phpDebugType,
     phpStringCast,
     typeOf,
+    useAsCallable,
 } from "@tolki/utils";
 
 /**
@@ -34,14 +38,37 @@ function castReplacement(value: unknown): string {
     if (
         typeOf(value) === "number" ||
         isBoolean(value) ||
+        isClassConstructor(value) ||
         hasOwnToString(value)
     ) {
-        return phpStringCast(value);
+        return castToText(value);
     }
 
     throw new TypeError(
         `mb_ucfirst(): Argument #1 ($string) must be of type string, ${phpDebugType(value)} given`,
     );
+}
+
+/**
+ * Get the handler for an object: the one of its exact class, or that of `Date` for a `Date` from another frame.
+ *
+ * @param value - The object
+ * @param handlers - Handlers keyed by the exact class of an object value
+ * @returns The handler, or undefined when there is none
+ */
+function handlerFor(
+    value: object,
+    handlers?: StringableHandlers,
+): ((value: never) => unknown) | undefined {
+    const prototype = Object.getPrototypeOf(value);
+    const handler = handlers?.get(prototype?.constructor);
+
+    // A plain Date of another realm counts as one: its prototype inherits Object's, where a subclass's inherits Date's.
+    if (!handler && isDate(value) && isPlainObject(prototype)) {
+        return handlers?.get(Date);
+    }
+
+    return handler;
 }
 
 /**
@@ -78,13 +105,13 @@ export function makeReplacements(
     >;
 
     for (const [key, entry] of entries) {
-        if (isFunction(entry)) {
+        if (useAsCallable(entry)) {
             // PCRE's dot stops only at a newline, and a key is literal text.
             const escaped = key.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
             result = result.replace(
                 new RegExp(`<${escaped}>([^\\n]*?)</${escaped}>`, "g"),
-                (_match, children: string) => phpStringCast(entry(children)),
+                (_match, children: string) => castToText(entry(children)),
             );
 
             continue;
@@ -93,9 +120,7 @@ export function makeReplacements(
         let value: unknown = entry;
 
         if (isObject(value)) {
-            const handler = handlers?.get(
-                Object.getPrototypeOf(value)?.constructor,
-            );
+            const handler = handlerFor(value, handlers);
 
             if (handler) {
                 value = handler(value as never);

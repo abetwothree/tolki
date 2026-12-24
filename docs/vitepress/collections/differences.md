@@ -197,6 +197,8 @@ c.all().a;
   - `only(Panel)` keeps nothing, where PHP keeps the name's key.
   - `toJson()` writes `null` for a class in a list and leaves it out of a keyed collection, where PHP writes the name.
 
+A `Map` or `Set` from another frame, such as an iframe, is not read as one: `collect(other)` makes a list of pairs from such a `Map`, and `filter()` keeps an empty one among the items. Copy it first, with `new Map(other)` or `new Set(other)`.
+
 ## JavaScript-only additions
 
 - `length`, `[Symbol.iterator]` (so `for...of` and spreading work), `toJSON()` (so `JSON.stringify(c)` encodes the items) and `[Symbol.toPrimitive]` (the count for `+c`, and the JSON for `` `${c}` ``, as PHP's string cast gives). <!-- docs/php-parity/Collection/__toString.json, "C32-A-string-concat-is-json" -->

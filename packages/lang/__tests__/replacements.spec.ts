@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import type { StringableHandlers } from "@tolki/lang";
 import { makeReplacements } from "@tolki/lang";
 import { describe, expect, it } from "vitest";
@@ -182,6 +184,66 @@ describe("makeReplacements", () => {
         );
     });
 
+    it("gives a Date of another realm to the handler of Date", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        const value = vm.runInNewContext("new Date(0)") as Date;
+        const handlers = new Map([
+            [Date, (date: Date) => date.toISOString().slice(0, 10)],
+        ]);
+
+        expect(makeReplacements("Due :value", { value }, handlers)).toBe(
+            "Due 1970-01-01",
+        );
+
+        handlers.set(value.constructor as DateConstructor, () => "its own");
+
+        expect(makeReplacements("Due :value", { value }, handlers)).toBe(
+            "Due its own",
+        );
+    });
+
+    it("gives no subclass of Date to the handler of Date", () => {
+        // docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass"
+        // JS-only: PHP has no realms; the last two come from another one, and one of them is named Date as well.
+        class DueDate extends Date {}
+
+        const handlers = new Map([[Date, (): string => "handled"]]);
+
+        for (const [value, type] of [
+            [new DueDate(0), "DueDate"],
+            [
+                vm.runInNewContext("new (class DueDate extends Date {})(0)"),
+                "DueDate",
+            ],
+            [
+                vm.runInNewContext(
+                    "const Base = Date; new (class Date extends Base {})(0)",
+                ),
+                "Date",
+            ],
+        ] as [Date, string][]) {
+            expect(() =>
+                makeReplacements("Due :value", { value }, handlers),
+            ).toThrow(
+                new TypeError(
+                    `mb_ucfirst(): Argument #1 ($string) must be of type string, ${type} given`,
+                ),
+            );
+        }
+    });
+
+    it("gives nothing but a Date to the handler of Date", () => {
+        // docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass"
+        // JS-only: a Date of another realm falls back to that handler, so no other object may.
+        const handlers: StringableHandlers = new Map([
+            [Date, (): string => "handled"],
+        ]);
+
+        expect(makeReplacements(":a", { a: new LangMoney(5) }, handlers)).toBe(
+            "$5",
+        );
+    });
+
     // docs/php-parity/Translator/makeReplacements.json, "replace-tag", "replace-tag-repeats"
     it("replaces a tag with its callback's answer", () => {
         expect(
@@ -258,6 +320,36 @@ describe("makeReplacements", () => {
         ).toBe("HI");
     });
 
+    // docs/php-parity/Translator/countable-and-closures.json, "get-class-name-replacement"
+    // JS-only: PHP writes the class name; a JS class turns into its source text.
+    it("uses a class as replacement text instead of calling it", () => {
+        class Panel {}
+
+        expect(makeReplacements("<b>hi</b>", { b: Panel })).toBe("<b>hi</b>");
+        expect(makeReplacements("<b>hi</b> :b :B", { b: Panel })).toBe(
+            `<b>hi</b> ${String(Panel)} ${String(Panel).toUpperCase()}`,
+        );
+    });
+
+    // docs/php-parity/Translator/countable-and-closures.json, "get-closure-replacement"
+    it("calls a closure for its tag and fills no placeholder with it", () => {
+        expect(
+            makeReplacements("<b>hi</b> :b :B", {
+                b: (text) => text.toUpperCase(),
+            }),
+        ).toBe("HI :b :B");
+    });
+
+    // docs/php-parity/Translator/countable-and-closures.json, "get-closure-gives-a-class-name"
+    // JS-only: PHP writes the class name; a JS class turns into its source text.
+    it("writes the source of a class that a tag's callback gives", () => {
+        class Panel {}
+
+        expect(makeReplacements("<b>hi</b>", { b: () => Panel })).toBe(
+            String(Panel),
+        );
+    });
+
     // docs/php-parity/Translator/get.json,
     //   "get-group-leaves-cast-with-replacements", "get-group-leaves-keep-type-without-replacements"
     it("casts a line that is not a string", () => {
@@ -265,5 +357,27 @@ describe("makeReplacements", () => {
             Reflect.apply(makeReplacements, undefined, [5, { a: "b" }]),
         ).toBe("5");
         expect(Reflect.apply(makeReplacements, undefined, [5, {}])).toBe(5);
+    });
+
+    it("throws for a Date or a plain object of another realm", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        for (const [source, type] of [
+            ["new Date(0)", "Date"],
+            ["({ b: 1 })", "array"],
+        ] as const) {
+            const value: unknown = vm.runInNewContext(source);
+
+            expect(
+                () =>
+                    Reflect.apply(makeReplacements, undefined, [
+                        "Due :value",
+                        { value },
+                    ]) as string,
+            ).toThrow(
+                new TypeError(
+                    `mb_ucfirst(): Argument #1 ($string) must be of type string, ${type} given`,
+                ),
+            );
+        }
     });
 });

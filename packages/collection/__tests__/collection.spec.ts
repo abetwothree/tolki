@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Arr from "@tolki/arr";
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import { defineEnum, SortDirection } from "@tolki/enum";
@@ -1954,6 +1956,15 @@ describe("Collection", () => {
                 collect([{ a: null }, { a: 1 }]).containsStrict("a", undefined),
                 collect([{ a: 1 }]).containsStrict("a", undefined),
             ]).toEqual([true, false]);
+        });
+
+        it("finds a row with a field named constructor, in the same key order", () => {
+            const rows = collect([{ constructor: "a", n: 1 }]);
+
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "containsStrict", "containsStrict-another-key-order"
+            expect(rows.containsStrict({ constructor: "a", n: 1 })).toBe(true);
+            expect(rows.containsStrict({ n: 1, constructor: "a" })).toBe(false);
         });
     });
 
@@ -4575,6 +4586,17 @@ describe("Collection", () => {
                 .groupBy(() => "g", true)
                 .each((group) => expectShape(group, "keyed"));
         });
+
+        it("throws for a Date of another realm under the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const date: unknown = vm.runInNewContext("new Date(0)");
+
+            expect(() => collect([{ k: date }]).groupBy("k")).toThrow(
+                new TypeError(
+                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+                ),
+            );
+        });
     });
 
     describe("keyBy", () => {
@@ -4788,6 +4810,22 @@ describe("Collection", () => {
             expectShape(collect([{ id: 0 }, { id: 1 }]).keyBy("id"), "keyed");
             expectShape(collect({ a: { id: 1 } }).keyBy("id"), "keyed");
             expectShape(collect<{ id: number }>([]).keyBy("id"), "keyed");
+        });
+
+        it("throws for a Date or a plain object of another realm under the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => collect([{ k: date }]).keyBy("k")).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+            expect(() => collect([{ k: plain }]).keyBy("k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
@@ -6765,6 +6803,20 @@ describe("Collection", () => {
             expectShape(
                 collect({ x: { id: 1, name: "a" } }).pluck("name", "id"),
                 "keyed",
+            );
+        });
+
+        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+            // JS-only: PHP has no realms, so the keys come from Node's vm.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => collect([{ k: date, v: 1 }]).pluck("v", "k")).toThrow(
+                new TypeError("Cannot access offset of type Date on array"),
+            );
+            expect(() => collect([{ k: plain, v: 1 }]).pluck("v", "k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
             );
         });
     });
@@ -15276,6 +15328,13 @@ describe("Collection", () => {
 
             expect(Object.keys(out)).toEqual(["m.2", "m.0"]);
         });
+
+        it("flattens a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(collect([other]).dot().all()).toEqual({ "0.b": 1 });
+        });
     });
 
     describe("undot", () => {
@@ -19676,6 +19735,18 @@ describe("Collection", () => {
                 "keyed",
             );
         });
+
+        it("compares dates of another realm by their time", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            const rows = [1, 2, 3].map((time) => ({
+                time,
+                at: vm.runInNewContext(`new Date(${time})`) as Date,
+            }));
+
+            expect(
+                collect(rows).where("at", ">", new Date(1)).pluck("time").all(),
+            ).toEqual([2, 3]);
+        });
     });
 
     describe("whereNull", () => {
@@ -19808,6 +19879,15 @@ describe("Collection", () => {
                 collect({ x: { v: 1 }, y: { v: "1" } }).whereStrict("v", 1),
                 "keyed",
             );
+        });
+
+        it("finds a value with a field named constructor", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json, "whereStrict"
+            expect(
+                collect([{ by: { constructor: "a", n: 1 } }])
+                    .whereStrict("by", { constructor: "a", n: 1 })
+                    .count(),
+            ).toBe(1);
         });
     });
 
@@ -20005,6 +20085,15 @@ describe("Collection", () => {
                 collect({ x: { v: 1 }, y: { v: 2 } }).whereInStrict("v", [2]),
                 "keyed",
             );
+        });
+
+        it("finds a value with a field named constructor among the values", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json, "whereInStrict"
+            expect(
+                collect([{ by: { constructor: "a", n: 1 } }])
+                    .whereInStrict("by", [{ constructor: "a", n: 1 }])
+                    .count(),
+            ).toBe(1);
         });
     });
 
@@ -21182,6 +21271,23 @@ describe("Collection", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
             expectShape(collect([1, "1", 1]).uniqueStrict(), "list");
             expectShape(collect({ a: 1, b: 1 }).uniqueStrict(), "keyed");
+        });
+
+        it("keeps one of two equal rows with a field named constructor", () => {
+            const row = { constructor: "a", n: 1 };
+
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "uniqueStrict", "uniqueStrict-another-key-order"
+            expect(
+                collect([row, { ...row }])
+                    .uniqueStrict()
+                    .all(),
+            ).toEqual([row]);
+            expect(
+                collect([row, { n: 1, constructor: "a" }])
+                    .uniqueStrict()
+                    .count(),
+            ).toBe(2);
         });
     });
 

@@ -422,6 +422,38 @@ describe("Utils", () => {
         });
     });
 
+    describe("castToText", () => {
+        it("gives the source of a class", () => {
+            // docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name"
+            // JS-only: PHP writes the class name; a JS class turns into its source text.
+            class Panel {}
+
+            expect(Utils.castToText(Panel)).toBe(String(Panel));
+            expect(Utils.castToText(Panel)).toMatch(/^class Panel\b/);
+        });
+
+        it("casts any other value as PHP's (string) cast does", () => {
+            // docs/php-parity/Str/replaceMatches.json, "replacement-list-with-other-types",
+            //   "replacement-list-with-an-array", "replacement-list-with-an-object", "replacement-list-with-a-closure"
+            expect(
+                ["x", 5, null, true, 1.5, ["x"]].map((value) =>
+                    Utils.castToText(value),
+                ),
+            ).toEqual(["x", "5", "", "1", "1.5", "Array"]);
+
+            for (const [value, type] of [
+                [new Date(0), "Date"],
+                [(): string => "x", "Closure"],
+            ] as const) {
+                expect(() => Utils.castToText(value)).toThrow(
+                    new Error(
+                        `Object of class ${type} could not be converted to string`,
+                    ),
+                );
+            }
+        });
+    });
+
     describe("phpIntCast", () => {
         it("drops a fraction, keeps a number past PHP's int range to its low 64 bits, and reads NAN or INF as 0", () => {
             // docs/php-parity/Php/int-cast.json, "C32-G-int-cast-past-int-range": the row
@@ -482,44 +514,6 @@ describe("Utils", () => {
             expect(Utils.phpIntArgument(9223372036854774784, message)).toBe(
                 9223372036854774784,
             );
-        });
-    });
-
-    describe("value", () => {
-        it("calls a function and returns its result", () => {
-            // docs/php-parity/Helpers/value.json, "value-closure"
-            expect(Utils.value(() => "foo")).toBe("foo");
-        });
-
-        it("returns any other value as is", () => {
-            // docs/php-parity/Helpers/value.json, "value-scalar" and "value-null"
-            expect(Utils.value("foo")).toBe("foo");
-            expect(Utils.value(null)).toBeNull();
-        });
-
-        it("returns a string as is, even one naming a function", () => {
-            // docs/php-parity/Helpers/value.json, "value-string-callable-not-called"
-            expect(Utils.value("strlen")).toBe("strlen");
-        });
-
-        it("passes the extra arguments to the function", () => {
-            // docs/php-parity/Helpers/value.json, "value-closure-args"
-            expect(Utils.value((a: string, b: string) => a + b, "x", "y")).toBe(
-                "xy",
-            );
-        });
-
-        it("calls every function", () => {
-            // JS-only: PHP calls only a Closure; every JS function is one.
-            expect(Utils.value(String)).toBe("");
-        });
-
-        it("returns a `class` as is", () => {
-            // JS-only: Laravel passes a class name through value(); the class is its JavaScript equivalent.
-            class Panel {}
-
-            expect(Utils.value(Panel)).toBe(Panel);
-            expect(Utils.value(Array)).toEqual([]);
         });
     });
 });
