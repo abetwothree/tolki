@@ -10,3 +10,4 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - A plain object from an iframe is accepted as the data. Many functions read it as empty: `keys()` gave `[]`, and `set()` dropped the entries it held.
 - `add()` and `set()` keep the other entries of a nested object from an iframe, and `forget()` removes a key inside one.
 - `dot()`, `flatten()`, `collapse()` and `sortRecursive()` look inside a nested object from an iframe, `filter()` drops an empty one, and `join()` writes `Array` for one.
+- `containsStrict()`, and `skipUntil()`, `skipWhile()`, `takeUntil()` and `takeWhile()` with a value, find an equal plain object that has a field named `constructor` or comes from an iframe. An object made with `Object.create(other)` matches only itself, like a class instance.

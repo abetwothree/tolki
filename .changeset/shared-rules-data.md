@@ -10,3 +10,4 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - A plain object from an iframe is accepted as the data. Many functions read it as empty: `dataKeys()` gave `[]`, and `dataSet()` dropped the entries it held.
 - `dataAdd()` and `dataSet()` keep the other entries of a nested object from an iframe, and `dataForget()` removes a key inside one.
 - `dataDot()`, `dataFlatten()`, `dataCollapse()` and `dataSortRecursive()` look inside a nested object from an iframe, `dataFilter()` drops an empty one, and `dataJoin()` writes `Array` for one.
+- `dataContainsStrict()`, a strict `dataSearch()`, `dataBefore()` or `dataAfter()`, and `dataSkipUntil()`, `dataSkipWhile()`, `dataTakeUntil()` and `dataTakeWhile()` with a value, find an equal plain object that has a field named `constructor` or comes from an iframe. An object made with `Object.create(other)` matches only itself, like a class instance.

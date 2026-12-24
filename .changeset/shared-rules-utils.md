@@ -8,3 +8,4 @@
 - **Breaking:** `phpStringCast()` and `phpItemKey()` throw for a `Date` from an iframe, or for an instance from one whose class has no `toString()`. `phpItemKey()` also throws for a plain object from one.
 - `isPlainObject()`, `hasOwnToString()` and `looseEqual()` give the same answer for an object from an iframe as for one of your own page.
 - New `isBuiltInToString()` tells whether a function is the `toString()` that every plain object inherits.
+- `strictEqual()` finds two plain objects equal when they have a field named `constructor`, or come from an iframe. An object made with `Object.create(other)` matches only itself, like a class instance.

@@ -9,3 +9,4 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - **Breaking:** `add()`, `set()` and `push()` throw a `TypeError` for an object from an iframe passed as the key. They wrote the value under `[object Object]`, or not at all. Pass a string or a number.
 - `add()` and `set()` keep the other entries of a plain object from an iframe that they write into, and `forget()` removes a key inside one.
 - `dot()`, `flatten()`, `collapse()` and `sortRecursive()` look inside a plain object from an iframe, `filter()` drops an empty one, and `join()` writes `Array` for one.
+- `containsStrict()`, and `skipUntil()`, `skipWhile()`, `takeUntil()` and `takeWhile()` with a value, find an equal plain object that has a field named `constructor` or comes from an iframe. An object made with `Object.create(other)` matches only itself, like a class instance.
