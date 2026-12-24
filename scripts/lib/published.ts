@@ -63,7 +63,10 @@ export interface Break {
 
 export interface DeclarationReport {
     errors: string[];
-    /** One line per file and third-party module that the workspace no longer has, so its types cannot be compiled. */
+    /**
+     * One line per file and third-party module that the workspace no longer has, or has in a version that the
+     * published range refuses, so its types cannot be compiled.
+     */
     unverifiable: string[];
 }
 
@@ -750,6 +753,55 @@ export function assertChecked(versions: number, imports: number): void {
 }
 
 /**
+ * The third-party modules that a `package.json` declares, as dependencies or peers, with their ranges.
+ *
+ * @param manifest - The `package.json`.
+ * @returns Each name and range.
+ * @example thirdParty({ dependencies: { ulid: "^3.0.0", "@tolki/str": "*" } }); -> [["ulid", "^3.0.0"]]
+ */
+function thirdParty({
+    dependencies,
+    peerDependencies,
+}: PackageJson): [string, string][] {
+    return Object.entries({ ...dependencies, ...peerDependencies }).filter(
+        ([name]) => !name.startsWith("@tolki/"),
+    );
+}
+
+/**
+ * The `package.json` of a folder.
+ *
+ * @param folder - The package folder.
+ * @returns The parsed manifest.
+ * @throws When there is none, or it is not JSON.
+ * @example manifestOf("/cache/x");
+ */
+function manifestOf(folder: string): PackageJson {
+    return JSON.parse(
+        readFileSync(join(folder, "package.json"), "utf8"),
+    ) as PackageJson;
+}
+
+/**
+ * Refuses a consumer that lacks a third-party module which the workspace declares.
+ *
+ * @param manifests - The `package.json` of each workspace package.
+ * @param modules - The consumer's `node_modules`.
+ * @throws When a declared module is not there.
+ * @example assertLinked([{ dependencies: { ulid: "^3.0.0" } }], "/tmp/consumer/node_modules");
+ */
+export function assertLinked(
+    manifests: readonly PackageJson[],
+    modules: string,
+): void {
+    for (const [name] of manifests.flatMap(thirdParty)) {
+        if (!existsSync(join(modules, name))) {
+            throw new Error(`${name} is not installed; run pnpm install`);
+        }
+    }
+}
+
+/**
  * Where each package goes in the consumer that compiles the published declarations, nesting a published version
  * wherever a range refuses the one above it, as an install does.
  *
@@ -864,7 +916,29 @@ export function declarationInstall(
 }
 
 /**
- * The third-party modules that an installed package declares and the workspace no longer has.
+ * Takes out each third-party module whose version a published range refuses, as npm would install another one.
+ *
+ * @param folder - The installed package folder.
+ * @param modules - The consumer's `node_modules`.
+ * @example removeRefused("/cache/x", "/tmp/consumer/node_modules");
+ */
+function removeRefused(folder: string, modules: string): void {
+    for (const [name, range] of thirdParty(manifestOf(folder))) {
+        const installed = join(modules, name);
+
+        if (
+            existsSync(installed) &&
+            !acceptsNext(range, manifestOf(installed).version ?? "")
+        ) {
+            // A linked module loses its link only: `rmSync` does not follow one.
+            rmSync(installed, { recursive: true });
+        }
+    }
+}
+
+/**
+ * The third-party modules that an installed package declares and the consumer lacks: the workspace no longer has
+ * them, or has them in a version that the published range refuses.
  *
  * @param folder - The installed package folder.
  * @param modules - The consumer's `node_modules`.
@@ -872,16 +946,9 @@ export function declarationInstall(
  * @example droppedModules("/cache/x", "/tmp/consumer/node_modules");
  */
 function droppedModules(folder: string, modules: string): string[] {
-    const { dependencies, peerDependencies } = JSON.parse(
-        readFileSync(join(folder, "package.json"), "utf8"),
-    ) as PackageJson;
-
-    return Object.keys({ ...dependencies, ...peerDependencies })
-        .filter(
-            (name) =>
-                !name.startsWith("@tolki/") && !existsSync(join(modules, name)),
-        )
-        .map((name) =>
+    return thirdParty(manifestOf(folder))
+        .filter(([name]) => !existsSync(join(modules, name)))
+        .map(([name]) =>
             // `@types/scope__name` types the module `@scope/name`.
             name.replace(/^@types\/(?:(.+)__)?/, (_, scope?: string) =>
                 scope ? `@${scope}/` : "",
@@ -918,13 +985,12 @@ export function declarationErrors(
 
         link(join(dir, "node_modules"));
 
+        for (const folder of folders.values()) {
+            removeRefused(folder, join(dir, "node_modules"));
+        }
+
         const specifiers = roots.flatMap((name) => {
-            const manifest = JSON.parse(
-                readFileSync(
-                    join(dir, "node_modules", name, "package.json"),
-                    "utf8",
-                ),
-            ) as PackageJson;
+            const manifest = manifestOf(join(dir, "node_modules", name));
 
             return exportEntries(manifest)
                 .filter(({ subpath, types }) => types && !subpath.includes("*"))

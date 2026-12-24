@@ -16,6 +16,7 @@ import type {
 } from "../lib/published.ts";
 import {
     assertChecked,
+    assertLinked,
     checkedImports,
     declarationErrors,
     declarationInstall,
@@ -216,6 +217,11 @@ async function check(dir: string): Promise<number> {
             for (const pkg of manifests) {
                 linkDependencies(pkg, modules);
             }
+
+            assertLinked(
+                manifests.map(({ manifest }) => manifest),
+                modules,
+            );
         },
     );
 
@@ -224,7 +230,9 @@ async function check(dir: string): Promise<number> {
     }
 
     for (const line of unverifiable) {
-        console.log(`UNVERIFIABLE ${line}: the workspace no longer has it`);
+        console.log(
+            `UNVERIFIABLE ${line}: the workspace no longer has it, or has it in a version that the published range refuses`,
+        );
     }
 
     for (const one of unaccepted) {

@@ -1,9 +1,11 @@
 import {
+    existsSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
     realpathSync,
     rmSync,
+    symlinkSync,
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,6 +21,7 @@ import type {
 import {
     acceptsNext,
     assertChecked,
+    assertLinked,
     checkedImports,
     declarationErrors,
     declarationInstall,
@@ -983,6 +986,89 @@ describe("declarationErrors", () => {
         });
     }
 
+    it.each([
+        [
+            "cannot check a module at a version that the range refuses",
+            "2.0.0",
+            0,
+        ],
+        ["fails on a module at a version that the range accepts", "1.2.0", 1],
+    ])("%s", (_, version, failures) => {
+        const lib = typed("some-lib", version, "export type New = 1;");
+        const { errors, unverifiable } = compileStr(
+            { dependencies: { "some-lib": "^1.0.0" } },
+            'export type { Old } from "some-lib";',
+            [["some-lib", lib]],
+        );
+
+        expect([errors.length, unverifiable.length]).toEqual([
+            failures,
+            1 - failures,
+        ]);
+    });
+
+    /**
+     * Compiles a package that declares some-lib at ^1.0.0, with that module linked as a workspace install.
+     *
+     * @param lib - The folder the link points to.
+     * @param declarations - The text of `index.d.ts`.
+     * @returns What the compiler says.
+     * @example compileLinked(typed("some-lib", "1.0.0", ""), 'import "some-lib";');
+     */
+    function compileLinked(lib: string, declarations: string) {
+        const str = typed("@tolki/str", "1.0.0", declarations, {
+            "some-lib": "^1.0.0",
+        });
+
+        return declarationErrors(
+            new Map([["@tolki/str", str]]),
+            ["@tolki/str"],
+            (modules) => {
+                // A junction needs no privilege on Windows.
+                symlinkSync(lib, join(modules, "some-lib"), "junction");
+            },
+        );
+    }
+
+    it("fails on a path that a linked module lacks", () => {
+        const lib = typed("some-lib", "1.0.0", "export type A = 1;");
+
+        expect(
+            compileLinked(
+                lib,
+                'export type { A } from "some-lib";\nexport type { B } from "some-lib/gone";',
+            ),
+        ).toEqual({
+            errors: [expect.stringContaining("'some-lib/gone'")],
+            unverifiable: [],
+        });
+    });
+
+    it("takes out only the link to a module that the range refuses", () => {
+        const lib = typed("some-lib", "2.0.0", "export type A = 1;");
+
+        expect(
+            compileLinked(lib, 'export type { A } from "some-lib";'),
+        ).toEqual({
+            errors: [],
+            unverifiable: [
+                "node_modules/@tolki/str/index.d.ts imports some-lib",
+            ],
+        });
+        expect(existsSync(join(lib, "index.d.ts"))).toBe(true);
+    });
+
+    it("fails on a @tolki package that is not installed", () => {
+        const declarations = 'export type { A } from "@tolki/gone";';
+
+        expect(
+            compileStr({ dependencies: { "@tolki/gone": "*" } }, declarations),
+        ).toEqual({
+            errors: [expect.stringContaining("'@tolki/gone'")],
+            unverifiable: [],
+        });
+    });
+
     const usesGone = 'export type { A } from "gone-lib";';
     const usesTypes = 'export type { A } from "@tolki/types";';
     const declaresGone = { "gone-lib": "*" };
@@ -1042,6 +1128,18 @@ describe("declarationErrors", () => {
         expect(() => declarationErrors(new Map(), [])).toThrow(
             "published:check found nothing to check",
         );
+    });
+});
+
+describe("assertLinked", () => {
+    it("refuses a consumer that lacks a third-party module of the workspace", () => {
+        const dependencies = { "@tolki/path": "^1.0.0" };
+        const peerDependencies = { "gone-lib": "^1.0.0" };
+
+        expect(() =>
+            assertLinked([{ dependencies, peerDependencies }], FIXTURES),
+        ).toThrow("gone-lib is not installed; run pnpm install");
+        expect(() => assertLinked([{ dependencies }], FIXTURES)).not.toThrow();
     });
 });
 
