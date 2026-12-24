@@ -1807,7 +1807,7 @@ translator.string("g");
 
 Add a handler to be executed in order to format a given class to a string during translation replacements.
 
-Exported as the `stringable` method of `Translator`. It takes the class and the handler. The handler runs for exact instances of the class, not for a subclass, and its output is cased like any other value. <!-- docs/php-parity/Translator/stringable.json, "stringable-handler-formats-its-class"; docs/php-parity/Translator/stringable.json, "stringable-handler-output-is-cased"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
+Exported as the `stringable` method of `Translator`. It takes the class and the handler. The handler runs for exact instances of the class, not for a subclass, and its output is cased like any other value. The handler of `Date` also gets a `Date` from another frame, such as an iframe. <!-- docs/php-parity/Translator/stringable.json, "stringable-handler-formats-its-class"; docs/php-parity/Translator/stringable.json, "stringable-handler-output-is-cased"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
 
 Laravel: [`Object Replacement Formatting`](https://laravel.com/docs/localization#object-replacement-formatting)
 
@@ -2043,7 +2043,7 @@ makeReplacements("<b>hi</b>", { b: (text) => `<i>${text}</i>` });
 
 ### Objects need a handler
 
-PHP can print an object that has `__toString`, an enum case, and a Carbon date. In JavaScript only an object with its own `toString` and an `@tolki/enum` case can. A `Date`, or any object without its own `toString`, throws `TypeError`, as PHP throws for a `DateTime`, unless `stringable(Class, handler)` covers its class. A handler runs for exact instances of the class, so register a subclass too. <!-- docs/php-parity/Translator/makeReplacements.json, "replace-opaque-object-throws"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
+PHP can print an object that has `__toString`, an enum case, and a Carbon date. In JavaScript only an object with its own `toString` and an `@tolki/enum` case can. A `Date`, or any object without its own `toString`, throws `TypeError`, as PHP throws for a `DateTime`, unless `stringable(Class, handler)` covers its class. A handler runs for exact instances of the class, so register a subclass too. The handler of `Date` also gets a `Date` from another frame, such as an iframe. <!-- docs/php-parity/Translator/makeReplacements.json, "replace-opaque-object-throws"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
 
 ```js
 import { Translator } from "@tolki/lang";

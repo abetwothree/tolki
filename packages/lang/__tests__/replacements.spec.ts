@@ -232,6 +232,18 @@ describe("makeReplacements", () => {
         }
     });
 
+    it("gives nothing but a Date to the handler of Date", () => {
+        // docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass"
+        // JS-only: a Date of another realm falls back to that handler, so no other object may.
+        const handlers: StringableHandlers = new Map([
+            [Date, (): string => "handled"],
+        ]);
+
+        expect(makeReplacements(":a", { a: new LangMoney(5) }, handlers)).toBe(
+            "$5",
+        );
+    });
+
     // docs/php-parity/Translator/makeReplacements.json, "replace-tag", "replace-tag-repeats"
     it("replaces a tag with its callback's answer", () => {
         expect(
