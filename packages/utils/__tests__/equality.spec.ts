@@ -618,6 +618,18 @@ describe("Utils", () => {
             );
         });
 
+        it("reads an instance as text when its toString() itself inherits nothing", () => {
+            // JS-only: PHP has no prototypes, so a method there cannot lose its own.
+            class Label {}
+
+            Object.defineProperty(Label.prototype, "toString", {
+                value: Object.setPrototypeOf(() => "a", null) as unknown,
+            });
+
+            expect(Utils.looseEqual(new Label(), "a")).toBe(true);
+            expect(Utils.looseEqual(new Label(), "b")).toBe(false);
+        });
+
         it("never casts a plain object to a string, however it spells toString", () => {
             // Probed as "array with a toString key and that string" and "object with a toString
             // property but no __toString", both false: a plain object models a PHP array here, and

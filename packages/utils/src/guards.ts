@@ -71,8 +71,23 @@ function isObjectPrototype(prototype: { toString?: unknown }): boolean {
     // A class's prototype inherits Object.prototype, so an instance is answered by the first test alone.
     return (
         Object.getPrototypeOf(prototype) === null &&
-        isBuiltInToString(prototype.toString)
+        realmRoot(prototype.toString) === prototype
     );
+}
+
+/**
+ * Get the `Object.prototype` of the realm that made a function.
+ *
+ * @param value - The function
+ * @returns The prototype two steps up, or null when the value is no function or has no such prototype
+ */
+function realmRoot(value: unknown): unknown {
+    // A function inherits its realm's Function.prototype, and that its realm's Object.prototype.
+    const parent: unknown = isFunction(value)
+        ? Object.getPrototypeOf(value)
+        : null;
+
+    return isNull(parent) ? null : Object.getPrototypeOf(parent);
 }
 
 /**
@@ -94,12 +109,7 @@ export function isBuiltInToString(value: unknown): boolean {
         return true;
     }
 
-    if (!isFunction(value)) {
-        return false;
-    }
-
-    // A built-in inherits its realm's Function.prototype, and that its realm's Object.prototype.
-    const root: unknown = Object.getPrototypeOf(Object.getPrototypeOf(value));
+    const root = realmRoot(value);
 
     return isObject(root) && root["toString"] === value;
 }

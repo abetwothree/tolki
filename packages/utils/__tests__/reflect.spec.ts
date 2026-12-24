@@ -125,28 +125,6 @@ describe("Utils", () => {
         });
     });
 
-    it("resolveDefault", () => {
-        // Direct values
-        expect(Utils.resolveDefault("hello")).toBe("hello");
-        expect(Utils.resolveDefault(42)).toBe(42);
-        expect(Utils.resolveDefault(true)).toBe(true);
-        expect(Utils.resolveDefault(null)).toBe(null);
-
-        // Functions
-        expect(Utils.resolveDefault(() => "world")).toBe("world");
-        expect(Utils.resolveDefault(() => 123)).toBe(123);
-
-        // Undefined
-        expect(Utils.resolveDefault(undefined)).toBe(null);
-    });
-
-    it("resolveDefault returns a class as is", () => {
-        // JS-only: PHP passes a class name string, and a JS class is the analog.
-        class Panel {}
-
-        expect(Utils.resolveDefault(Panel)).toBe(Panel);
-    });
-
     describe("value", () => {
         it("calls a function and returns its result", () => {
             // docs/php-parity/Helpers/value.json, "value-closure"
@@ -186,6 +164,27 @@ describe("Utils", () => {
     });
 
     describe("resolveDefault", () => {
+        it("returns any value but a function as is", () => {
+            // docs/php-parity/Helpers/value.json, "value-scalar" and "value-null"
+            expect(Utils.resolveDefault("hello")).toBe("hello");
+            expect(Utils.resolveDefault(42)).toBe(42);
+            expect(Utils.resolveDefault(true)).toBe(true);
+            expect(Utils.resolveDefault(null)).toBeNull();
+        });
+
+        it("calls a function and returns its result", () => {
+            // docs/php-parity/Helpers/value.json, "value-closure"
+            expect(Utils.resolveDefault(() => "world")).toBe("world");
+            expect(Utils.resolveDefault(() => 123)).toBe(123);
+        });
+
+        it("returns a class as is", () => {
+            // JS-only: PHP passes a class name string, and a JS class is the analog.
+            class Panel {}
+
+            expect(Utils.resolveDefault(Panel)).toBe(Panel);
+        });
+
         it("agrees with value() for everything but undefined", () => {
             class Foo {}
 

@@ -614,6 +614,13 @@ describe("Utils", () => {
             expect(Utils.hasOwnToString(Object.create(bare))).toBe(true);
         });
 
+        it("answers true for a toString() that itself inherits nothing", () => {
+            // JS-only: PHP has no prototypes, so a method there cannot lose its own.
+            const toString: unknown = Object.setPrototypeOf(() => "a", null);
+
+            expect(Utils.hasOwnToString({ toString })).toBe(true);
+        });
+
         it("answers false for a Date that Object.prototype.toString() does not name", () => {
             // JS-only: a Proxy hides the Date's own tag, and a subclass can set another one.
             class Stamp extends Date {

@@ -92,6 +92,31 @@ describe("Utils", () => {
             expect(Utils.isPlainObject(Object.create(bare))).toBe(false);
             expect(Utils.isPlainObject(Object.create(labelled))).toBe(false);
         });
+
+        it("returns false when the hand-made parent borrows the built-in toString()", () => {
+            // JS-only: PHP has no prototypes, so nothing there can borrow a method.
+            for (const toString of [
+                Object.prototype.toString,
+                vm.runInNewContext("({}).toString") as () => string,
+            ]) {
+                const parent = Object.assign(Object.create(null), {
+                    toString,
+                }) as object;
+
+                expect(Utils.isPlainObject(Object.create(parent))).toBe(false);
+            }
+        });
+
+        it("returns false when the parent's toString() inherits nothing or no root", () => {
+            // JS-only: PHP has no prototypes, so a function there cannot lose its own.
+            for (const above of [null, Object.create(null) as object]) {
+                const parent = Object.assign(Object.create(null), {
+                    toString: Object.setPrototypeOf(() => "a", above) as object,
+                }) as object;
+
+                expect(Utils.isPlainObject(Object.create(parent))).toBe(false);
+            }
+        });
     });
 
     describe("isBuiltInToString", () => {
@@ -119,6 +144,12 @@ describe("Utils", () => {
             ]) {
                 expect(Utils.isBuiltInToString(value)).toBe(false);
             }
+        });
+
+        it("returns false for a function that inherits nothing", () => {
+            const bare: unknown = Object.setPrototypeOf(() => "a", null);
+
+            expect(Utils.isBuiltInToString(bare)).toBe(false);
         });
     });
 
