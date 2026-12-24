@@ -21,6 +21,7 @@ import {
     checkedImports,
     declarationErrors,
     declarationInstall,
+    exitCode,
     exportsOf,
     findBreaks,
     importsIn,
@@ -444,6 +445,25 @@ describe("judgeBreaks", () => {
             unaccepted: [],
             stale: [accepted],
         });
+    });
+});
+
+describe("exitCode", () => {
+    const found = {
+        package: "@tolki/path",
+        entry: ".",
+        name: "a",
+        importers: ["x"],
+        reason: "Accepted by the owner.",
+    };
+
+    it.each([
+        ["nothing fails", [], [], [], 0],
+        ["a break is not accepted", [found], [], [], 1],
+        ["an accepted break is stale", [], [found], [], 1],
+        ["a declaration does not compile", [], [], ["consumer.ts: x"], 1],
+    ])("answers for a run where %s", (_, unaccepted, stale, errors, code) => {
+        expect(exitCode(unaccepted, stale, errors)).toBe(code);
     });
 });
 

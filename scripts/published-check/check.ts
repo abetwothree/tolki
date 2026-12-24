@@ -19,6 +19,7 @@ import {
     checkedImports,
     declarationErrors,
     declarationInstall,
+    exitCode,
     fetchWithRetries,
     findBreaks,
     importsIn,
@@ -236,7 +237,7 @@ async function check(dir: string): Promise<number> {
             `${unaccepted.length} unaccepted, ${stale.length} stale, ${errors.length} declaration errors`,
     );
 
-    return unaccepted.length + stale.length + errors.length > 0 ? 1 : 0;
+    return exitCode(unaccepted, stale, errors);
 }
 
 /**

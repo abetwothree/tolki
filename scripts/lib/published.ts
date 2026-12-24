@@ -678,6 +678,23 @@ export function judgeBreaks(
 }
 
 /**
+ * The exit code of a completed run.
+ *
+ * @param unaccepted - The breaks nobody accepted.
+ * @param stale - The accepted entries nothing needs.
+ * @param errors - The declaration errors.
+ * @returns 1 when any of the three holds something, else 0.
+ * @example exitCode([], [], []);
+ */
+export function exitCode(
+    unaccepted: readonly Break[],
+    stale: readonly AcceptedBreak[],
+    errors: readonly string[],
+): number {
+    return unaccepted.length + stale.length + errors.length > 0 ? 1 : 0;
+}
+
+/**
  * Refuses a run that looked at nothing.
  *
  * @param versions - How many published versions were read.
