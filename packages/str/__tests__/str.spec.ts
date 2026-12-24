@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Str from "@tolki/str";
 import { CaseTypes, Stringable } from "@tolki/str";
 import type MarkdownIt from "markdown-it";
@@ -998,6 +1000,20 @@ describe("Str tests", () => {
             expect(
                 String(Reflect.apply(capped.finish, capped, [Str.of("/")])),
             ).toBe("a/");
+        });
+
+        it("throws for a Date of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const date: unknown = vm.runInNewContext("new Date(0)");
+
+            expect(
+                () =>
+                    Reflect.apply(Str.finish, undefined, [date, "/"]) as string,
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
         });
     });
 
@@ -3006,6 +3022,16 @@ describe("Str tests", () => {
                 Str.replace(searches(), "0", ["FOO", "BOO"], false),
             ).toStrictEqual(["F00", "B00"]);
         });
+
+        it("replaces in each value of a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other = vm.runInNewContext("({ b: '1' })") as Record<
+                string,
+                string
+            >;
+
+            expect(Str.replace("1", "2", other)).toEqual({ b: "2" });
+        });
     });
 
     describe("replaceFirst", () => {
@@ -3361,7 +3387,7 @@ describe("Str tests", () => {
             ).toBe("ABc");
         });
 
-        it("replaceMatches with multiple patterns and fallback replacement", () => {
+        it("replaceMatches with fewer texts than patterns replaces the rest by nothing", () => {
             // docs/php-parity/Str/replaceMatches.json, "list-with-one-text"
             expect(
                 Str.replaceMatches(["/a/", "/b/", "/c/"], ["X"], "abc"),
@@ -3480,7 +3506,7 @@ describe("Str tests", () => {
             ).toEqual(["Aa", "bb"]);
         });
 
-        it("replaceMatches with replacement having $0 reference", () => {
+        it("replaceMatches keeps the text that follows a $1 reference", () => {
             // docs/php-parity/Str/back-references.json, "keeps-the-case-of-an-exclamation"
             expect(Str.replaceMatches("/(abc)/", "$1!", "abc")).toBe("abc!");
         });

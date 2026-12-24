@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Arr from "@tolki/arr";
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import { defineEnum, SortDirection } from "@tolki/enum";
@@ -4575,6 +4577,17 @@ describe("Collection", () => {
                 .groupBy(() => "g", true)
                 .each((group) => expectShape(group, "keyed"));
         });
+
+        it("throws for a Date of another realm under the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const date: unknown = vm.runInNewContext("new Date(0)");
+
+            expect(() => collect([{ k: date }]).groupBy("k")).toThrow(
+                new TypeError(
+                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+                ),
+            );
+        });
     });
 
     describe("keyBy", () => {
@@ -4788,6 +4801,22 @@ describe("Collection", () => {
             expectShape(collect([{ id: 0 }, { id: 1 }]).keyBy("id"), "keyed");
             expectShape(collect({ a: { id: 1 } }).keyBy("id"), "keyed");
             expectShape(collect<{ id: number }>([]).keyBy("id"), "keyed");
+        });
+
+        it("throws for a Date or a plain object of another realm under the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => collect([{ k: date }]).keyBy("k")).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+            expect(() => collect([{ k: plain }]).keyBy("k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 
@@ -15275,6 +15304,13 @@ describe("Collection", () => {
                 .all();
 
             expect(Object.keys(out)).toEqual(["m.2", "m.0"]);
+        });
+
+        it("flattens a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(collect([other]).dot().all()).toEqual({ "0.b": 1 });
         });
     });
 

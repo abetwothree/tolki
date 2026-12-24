@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Arr from "@tolki/arr";
 import { defineEnum, SortDirection } from "@tolki/enum";
 import * as Obj from "@tolki/obj";
@@ -3881,6 +3883,13 @@ describe("Arr", () => {
             // docs/php-parity/Arr/dot.json, "dot-nested-empty-leaf"
             expect(Arr.dot([new Map()])).toEqual({ 0: new Map() });
         });
+
+        it("flattens a plain object of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other: unknown = vm.runInNewContext("({ b: 1 })");
+
+            expect(Arr.dot([other])).toEqual({ "0.b": 1 });
+        });
     });
 
     describe("undot input", () => {
@@ -6307,6 +6316,22 @@ describe("Arr", () => {
             ];
 
             expect(Arr.keyBy(rows, "m.n")).toEqual({ 2: rows[0], 1: rows[1] });
+        });
+
+        it("throws for a Date or a plain object of another realm under the key", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const [date, plain] = vm.runInNewContext(
+                "[new Date(0), { b: 1 }]",
+            ) as unknown[];
+
+            expect(() => Arr.keyBy([{ k: date }], "k")).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+            expect(() => Arr.keyBy([{ k: plain }], "k")).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
+            );
         });
     });
 

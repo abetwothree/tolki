@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import type { StringableHandlers } from "@tolki/lang";
 import { makeReplacements } from "@tolki/lang";
 import { describe, expect, it } from "vitest";
@@ -285,5 +287,27 @@ describe("makeReplacements", () => {
             Reflect.apply(makeReplacements, undefined, [5, { a: "b" }]),
         ).toBe("5");
         expect(Reflect.apply(makeReplacements, undefined, [5, {}])).toBe(5);
+    });
+
+    it("throws for a Date or a plain object of another realm", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        for (const [source, type] of [
+            ["new Date(0)", "Date"],
+            ["({ b: 1 })", "array"],
+        ] as const) {
+            const value: unknown = vm.runInNewContext(source);
+
+            expect(
+                () =>
+                    Reflect.apply(makeReplacements, undefined, [
+                        "Due :value",
+                        { value },
+                    ]) as string,
+            ).toThrow(
+                new TypeError(
+                    `mb_ucfirst(): Argument #1 ($string) must be of type string, ${type} given`,
+                ),
+            );
+        }
     });
 });

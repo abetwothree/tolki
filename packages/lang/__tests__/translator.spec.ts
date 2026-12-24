@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import type { LangLines } from "@tolki/lang";
 import { localeTag, normalizeLocale, Translator } from "@tolki/lang";
 import { InvalidArgumentException } from "@tolki/utils";
@@ -506,6 +508,15 @@ describe("Translator", () => {
                     "pt-BR",
                 ),
             ).toBe("g.a");
+        });
+
+        it("reads a group of lines of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const lines = vm.runInNewContext(
+                "({ en: { messages: { hi: 'Hi' } } })",
+            ) as LangLines;
+
+            expect(new Translator(lines, "en").get("messages.hi")).toBe("Hi");
         });
     });
 

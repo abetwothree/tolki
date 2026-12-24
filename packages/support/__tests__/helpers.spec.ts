@@ -196,6 +196,12 @@ describe("blank", () => {
         // JS-only: PHP has no symbol
         expect(blank(Symbol("s"))).toBe(false);
     });
+
+    it("reads a plain object of another realm as an array", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        expect(blank(vm.runInNewContext("({})"))).toBe(true);
+        expect(blank(vm.runInNewContext("({ b: 1 })"))).toBe(false);
+    });
 });
 
 describe("classBasename", () => {
@@ -532,6 +538,15 @@ describe("e", () => {
         for (const name of names) {
             expect(e(`&${name};`, false)).toBe(`&${name};`);
         }
+    });
+
+    it("throws for a Date of another realm", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        const date: unknown = vm.runInNewContext("new Date(0)");
+
+        expect(() => Reflect.apply(e, undefined, [date]) as string).toThrow(
+            new Error("Object of class Date could not be converted to string"),
+        );
     });
 });
 
