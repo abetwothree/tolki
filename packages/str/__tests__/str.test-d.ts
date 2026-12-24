@@ -286,9 +286,18 @@ describe("str type tests", () => {
                 ).toEqualTypeOf<string[] | { [x: string]: string }>();
             });
 
+            it("accepts an object of strings with a key that functions have", () => {
+                const keys = { call: "Foo" };
+                expectTypeOf(Str.replace("o", "0", keys)).toEqualTypeOf<{
+                    call: string;
+                }>();
+            });
+
             it("rejects a subject that holds anything but strings", () => {
                 // @ts-expect-error - a number is no subject
                 Str.replace("o", "0", 5);
+                // @ts-expect-error - a function is no object of strings, though it has no keys of its own
+                Str.replace("o", "0", (value: string) => value);
                 // @ts-expect-error - a list of numbers is no subject
                 Str.replace("o", "0", [1, 2]);
                 // @ts-expect-error - a Map of numbers is no subject
@@ -347,9 +356,18 @@ describe("str type tests", () => {
                 ).toEqualTypeOf<string[] | { [x: string]: string }>();
             });
 
+            it("accepts an object of strings with a key that functions have", () => {
+                const keys = { call: "Foo" };
+                expectTypeOf(Str.remove("o", keys)).toEqualTypeOf<{
+                    call: string;
+                }>();
+            });
+
             it("rejects a subject that holds anything but strings", () => {
                 // @ts-expect-error - a number is no subject
                 Str.remove("o", 5);
+                // @ts-expect-error - a function is no object of strings, though it has no keys of its own
+                Str.remove("o", (value: string) => value);
                 // @ts-expect-error - a list of numbers is no subject
                 Str.remove("o", [1, 2]);
                 // @ts-expect-error - a Map of numbers is no subject
@@ -719,9 +737,20 @@ describe("str type tests", () => {
                 >();
             });
 
+            it("accepts an object of strings with a key that functions have", () => {
+                const keys = { call: "Foo" };
+                expectTypeOf(Str.replaceMatches(/o/, "0", keys)).toEqualTypeOf<{
+                    call: string;
+                } | null>();
+            });
+
             it("rejects a subject that holds anything but strings", () => {
                 // @ts-expect-error - a number is no subject
                 Str.replaceMatches("/o/", "0", 5);
+                // @ts-expect-error - a function is no object of strings, though it has no keys of its own
+                Str.replaceMatches(/a/g, "b", (match: string[]) =>
+                    match.join(),
+                );
                 // @ts-expect-error - a list of numbers is no subject
                 Str.replaceMatches("/o/", "0", [1, 2]);
                 const mixed: Mixed = { x: "Foo", y: 1 };
