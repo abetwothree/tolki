@@ -543,7 +543,7 @@ function phpScalarToString(value: unknown): string {
  * PHP-like strict equality comparison (=== operator).
  * Performs strict type checking for primitives but value-based comparison for arrays and objects:
  * like PHP's `===` on arrays, two plain objects need the same key/value pairs in the same order.
- * NOTE: For class instances (objects with constructors other than Object), uses reference equality.
+ * NOTE: an object that is not plain, such as a class instance or a Map, is equal only to itself.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -579,54 +579,25 @@ export function strictEqual(a: unknown, b: unknown): boolean {
         return true;
     }
 
-    // Handle deep comparison for plain objects with strict value comparison
-    // But NOT for class instances - those should only match by reference
-    if (
-        a !== null &&
-        b !== null &&
-        typeof a === "object" &&
-        typeof b === "object" &&
-        !Array.isArray(a) &&
-        !Array.isArray(b)
-    ) {
-        // Check if these are plain objects (constructor is Object)
-        // If they're class instances, they should only match by reference (already failed above)
-        const isPlainA =
-            a.constructor === Object || a.constructor === undefined;
-        const isPlainB =
-            b.constructor === Object || b.constructor === undefined;
-
-        if (!isPlainA || !isPlainB) {
-            // At least one is a class instance, use reference equality (already failed)
-            return false;
-        }
-
-        const keysA = Object.keys(a as Record<string, unknown>);
-        const keysB = Object.keys(b as Record<string, unknown>);
-
-        if (keysA.length !== keysB.length) {
-            return false;
-        }
-
-        for (const [index, key] of keysA.entries()) {
-            if (key !== keysB[index]) {
-                return false;
-            }
-
-            if (
-                !strictEqual(
-                    (a as Record<string, unknown>)[key],
-                    (b as Record<string, unknown>)[key],
-                )
-            ) {
-                return false;
-            }
-        }
-
-        return true;
+    // A plain object stands for a PHP array, so two match by value; any other object matches only itself, as above.
+    if (!isPlainObject(a) || !isPlainObject(b)) {
+        return false;
     }
 
-    return false;
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+
+    if (keysA.length !== keysB.length) {
+        return false;
+    }
+
+    for (const [index, key] of keysA.entries()) {
+        if (key !== keysB[index] || !strictEqual(a[key], b[key])) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**

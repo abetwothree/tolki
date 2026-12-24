@@ -1957,6 +1957,15 @@ describe("Collection", () => {
                 collect([{ a: 1 }]).containsStrict("a", undefined),
             ]).toEqual([true, false]);
         });
+
+        it("finds a row with a field named constructor, in the same key order", () => {
+            const rows = collect([{ constructor: "a", n: 1 }]);
+
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "containsStrict", "containsStrict-another-key-order"
+            expect(rows.containsStrict({ constructor: "a", n: 1 })).toBe(true);
+            expect(rows.containsStrict({ n: 1, constructor: "a" })).toBe(false);
+        });
     });
 
     describe("doesntContain", () => {
@@ -19845,6 +19854,15 @@ describe("Collection", () => {
                 "keyed",
             );
         });
+
+        it("finds a value with a field named constructor", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json, "whereStrict"
+            expect(
+                collect([{ by: { constructor: "a", n: 1 } }])
+                    .whereStrict("by", { constructor: "a", n: 1 })
+                    .count(),
+            ).toBe(1);
+        });
     });
 
     describe("whereIn", () => {
@@ -20041,6 +20059,15 @@ describe("Collection", () => {
                 collect({ x: { v: 1 }, y: { v: 2 } }).whereInStrict("v", [2]),
                 "keyed",
             );
+        });
+
+        it("finds a value with a field named constructor among the values", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json, "whereInStrict"
+            expect(
+                collect([{ by: { constructor: "a", n: 1 } }])
+                    .whereInStrict("by", [{ constructor: "a", n: 1 }])
+                    .count(),
+            ).toBe(1);
         });
     });
 
@@ -21218,6 +21245,23 @@ describe("Collection", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
             expectShape(collect([1, "1", 1]).uniqueStrict(), "list");
             expectShape(collect({ a: 1, b: 1 }).uniqueStrict(), "keyed");
+        });
+
+        it("keeps one of two equal rows with a field named constructor", () => {
+            const row = { constructor: "a", n: 1 };
+
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "uniqueStrict", "uniqueStrict-another-key-order"
+            expect(
+                collect([row, { ...row }])
+                    .uniqueStrict()
+                    .all(),
+            ).toEqual([row]);
+            expect(
+                collect([row, { n: 1, constructor: "a" }])
+                    .uniqueStrict()
+                    .count(),
+            ).toBe(2);
         });
     });
 

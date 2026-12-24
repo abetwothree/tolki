@@ -4539,6 +4539,17 @@ describe("Data", () => {
             // docs/php-parity/Collection/search.json, "search-collision-callback-order"
             expect(seen).toEqual([5, 0]);
         });
+
+        it("finds a row with a field named constructor in a strict search", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json, "search-strict"
+            expect(
+                Data.dataSearch(
+                    { x: 1, y: { constructor: "a", n: 1 } },
+                    { constructor: "a", n: 1 },
+                    true,
+                ),
+            ).toBe("y");
+        });
     });
 
     describe("dataBefore", () => {

@@ -4483,6 +4483,19 @@ describe("Arr", () => {
             // docs/php-parity/Collection/containsStrict.json, "containsStrict-stops-at-first-match"
             expect(seen).toEqual([0, 1]);
         });
+
+        it("finds a row with a field named constructor, in the same key order", () => {
+            const row = { constructor: "a", n: 1 };
+
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "containsStrict", "containsStrict-another-key-order"
+            expect(Arr.containsStrict([row], { constructor: "a", n: 1 })).toBe(
+                true,
+            );
+            expect(Arr.containsStrict([row], { n: 1, constructor: "a" })).toBe(
+                false,
+            );
+        });
     });
 
     describe("filter", () => {

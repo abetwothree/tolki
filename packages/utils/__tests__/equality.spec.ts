@@ -841,6 +841,65 @@ describe("Utils", () => {
             expect(Utils.strictEqual({ a: 1 }, [1])).toBe(false);
             expect(Utils.strictEqual([], {})).toBe(false);
         });
+
+        it("compares two plain objects with a field named constructor by value", () => {
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "containsStrict", "containsStrict-another-key-order"
+            expect(
+                Utils.strictEqual(
+                    { constructor: "a", n: 1 },
+                    { constructor: "a", n: 1 },
+                ),
+            ).toBe(true);
+            expect(
+                Utils.strictEqual(
+                    { constructor: "a", n: 1 },
+                    { n: 1, constructor: "a" },
+                ),
+            ).toBe(false);
+        });
+
+        it("compares an object without a prototype by value", () => {
+            // JS-only: PHP arrays have no prototype to leave out.
+            const bare = Object.assign(Object.create(null), { a: 1 }) as object;
+
+            expect(Utils.strictEqual(bare, { a: 1 })).toBe(true);
+            expect(Utils.strictEqual(bare, { a: 2 })).toBe(false);
+        });
+
+        it("compares a plain object of another realm by value, and an instance by identity", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm has an Object.prototype of its own.
+            const [plain, instance] = vm.runInNewContext(
+                "[{ a: 1 }, new (class { a = 1 })()]",
+            ) as unknown[];
+
+            expect(Utils.strictEqual(plain, { a: 1 })).toBe(true);
+            expect(Utils.strictEqual(instance, { a: 1 })).toBe(false);
+            expect(Utils.strictEqual(instance, instance)).toBe(true);
+        });
+
+        it("compares an instance by identity when its class hides the constructor", () => {
+            // JS-only: PHP compares two objects with === by identity, and has no constructor field to hide.
+            class Hidden {
+                a = 1;
+            }
+
+            Object.defineProperty(Hidden.prototype, "constructor", {
+                value: undefined,
+            });
+
+            expect(Utils.strictEqual(new Hidden(), new Hidden())).toBe(false);
+            expect(Utils.strictEqual(new Hidden(), { a: 1 })).toBe(false);
+        });
+
+        it("compares a Map and a Set by identity", () => {
+            // JS-only: PHP has no Map or Set.
+            const map = new Map([["a", 1]]);
+
+            expect(Utils.strictEqual(map, map)).toBe(true);
+            expect(Utils.strictEqual(map, new Map([["a", 1]]))).toBe(false);
+            expect(Utils.strictEqual(new Set([1]), new Set([1]))).toBe(false);
+        });
     });
 
     describe("operatorMatch", () => {

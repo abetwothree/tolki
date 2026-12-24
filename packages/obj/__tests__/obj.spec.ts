@@ -5057,6 +5057,19 @@ describe("Obj", () => {
                 ),
             ).toBe(true);
         });
+
+        it("finds a row with a field named constructor, in the same key order", () => {
+            const row = { constructor: "a", n: 1 };
+
+            // docs/php-parity/Collection/strict-constructor-key.json,
+            //   "containsStrict", "containsStrict-another-key-order"
+            expect(
+                Obj.containsStrict({ x: row }, { constructor: "a", n: 1 }),
+            ).toBe(true);
+            expect(
+                Obj.containsStrict({ x: row }, { n: 1, constructor: "a" }),
+            ).toBe(false);
+        });
     });
 
     describe("diff", () => {
