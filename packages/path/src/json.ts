@@ -44,11 +44,14 @@ const maxLevels = 512;
 /** What JSON that would hold more is refused with. */
 const limitMessage = `Maximum stack depth exceeded: JSON holds at most ${maxLevels} levels.`;
 
-/** What a first walk throws past that, for walkJson() alone. */
-const tooDeep = /* @__PURE__ */ new Error("The walk is too deep.");
+/** The first walks that may run inside each other: a circle through methods that start one would fill the stack. */
+const maxWalks = 32;
 
-/** Whether a first walk is running. */
-let isFirst = false;
+/** How many first walks are running, each inside a method that the one before it has called. */
+let walks = 0;
+
+/** Whether the running first walks have given up, which a method that catches the error cannot undo. */
+let isRefused = false;
 
 /** How many levels lie above the object whose method is running, where a walk that the method starts goes on. */
 let level = 0;
@@ -83,8 +86,8 @@ export function jsonEncodable(
 }
 
 /**
- * Run a conversion, and past 512 levels a second one, which keeps a circular structure and leaves each object with a
- * method to JSON.stringify() to ask for.
+ * Run a conversion, and past 512 levels or 32 walks inside each other a second one, which keeps a circular structure
+ * and leaves each object with a method to JSON.stringify() to ask for.
  *
  * @param options - What JsonWalk says of each
  * @param encode - Converts the outermost value with one of the functions below, at the depth that it is given
@@ -99,22 +102,26 @@ export function walkJson(
     options: Omit<JsonWalk, "copies">,
     encode: (walk: JsonWalk, depth: number) => unknown,
 ): unknown {
-    const outer = isFirst;
-    // A walk that a method starts inside a first one goes on at its level, so that the first one reaches the limit.
+    const outer = walks;
+    // A walk that a method starts inside a first one goes on at its level: 32 of 512 levels each would fill the stack.
     const depth = outer ? level : 0;
-    isFirst = true;
+    walks++;
 
     try {
         // To copy every container at once would cost too much, and few structures are circular.
-        return encode(options, depth);
+        const encoded = encode(options, depth);
+
+        if (outer || !isRefused) {
+            return encoded;
+        }
     } catch (error) {
-        // A method may start a walk inside a first one, as super.toJSON() does. It fails with that one, as the work
-        // would double at every such level were each to go on to a second walk.
-        if (outer || error !== tooDeep) {
+        // Only the outermost walk goes on to a second one, as the work would double at every level otherwise.
+        if (outer || !isRefused) {
             throw error;
         }
     } finally {
-        isFirst = outer;
+        walks = outer;
+        isRefused &&= walks > 0;
     }
 
     const asks = options.asks === "now" ? "later" : options.asks;
@@ -274,11 +281,11 @@ export function encodeJsonObject(
         const answer = callAtLevel(depth, toJSON, value, String(key));
 
         // JSON.stringify() asks the object again, so that a replacer finds it in what holds it. So it does for a boxed
-        // number or text, of which a copy would hold the fields alone.
+        // value that has the same toJSON(), of which a copy would hold the fields alone.
         if (
             !isTruthyObject(answer) ||
-            answer instanceof Number ||
-            answer instanceof String
+            ((answer as JsonMethods).toJSON === toJSON &&
+                [Boolean, Number, String].some((Box) => answer instanceof Box))
         ) {
             return walk.asks === "now" ? value : answer;
         }
@@ -399,9 +406,17 @@ export function encodeLater(
     let encoded: unknown;
 
     return {
-        // A replacer that looks for an object it has seen needs the same one when the text comes here again.
-        toJSON: (key: string) =>
-            (encoded ??= encode(value, walk, key, depth, "now")),
+        toJSON: (key: string) => {
+            try {
+                // A replacer that looks for an object it has seen needs the same one when the text comes here again.
+                return (encoded ??= encode(value, walk, key, depth, "now"));
+            } catch (error) {
+                // The copies around the error still hold what they were made of, and may be asked for again.
+                walk.copies?.clear();
+
+                throw error;
+            }
+        },
     };
 }
 
@@ -553,7 +568,7 @@ function copyFields(source: object): Record<string, unknown> {
  * @param walk - The walk
  * @param depth - How many levels lie above it
  * @returns The copy that a second walk made of it already, which needs no other one, or undefined
- * @throws TypeError past 512 levels, or in a first walk the error that starts the second one
+ * @throws TypeError past 512 levels, and in a first walk that has given up
  */
 function enter(
     source: object,
@@ -563,11 +578,11 @@ function enter(
     const known = walk.copies?.get(source);
 
     // Not returned unconverted: an object down there would show the fields that its jsonSerialize() leaves out.
-    if (!known && depth >= maxLevels) {
-        // The copies above it still hold what they were made of, and an object may be asked for again.
-        walk.copies?.clear();
+    // Once a walk has given up, it would follow every path past a method that catches the error.
+    if (!known && (depth >= maxLevels || walks > maxWalks || isRefused)) {
+        isRefused = walks > 0;
 
-        throw isFirst ? tooDeep : new TypeError(limitMessage);
+        throw new TypeError(limitMessage);
     }
 
     return known;

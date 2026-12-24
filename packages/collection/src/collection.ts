@@ -7491,7 +7491,8 @@ export class Collection<
      * @returns A JSON string representing the collection's items, each object at any depth written through its
      * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain
      * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure that the replacer does
-     * not cut; RangeError when the methods of objects give each other without an end
+     * not cut; RangeError when the methods of objects give each other without an end, as when the
+     * super.jsonSerialize() of a subclass comes to its own collection as an item
      */
     toJson(
         replacer?:
@@ -7515,7 +7516,8 @@ export class Collection<
      * @returns What jsonSerialize() returns, with each object at any depth replaced by what its own one returns, or a
      * toJSON() that is nearer on its prototype chain; a circular structure stays circular, with an object in the place
      * of each one that has a method, whose toJSON() asks that method only when the text is written
-     * @throws TypeError past 512 levels, and RangeError when the methods of objects give each other without an end
+     * @throws TypeError past 512 levels, and RangeError when the methods of objects give each other without an end, as
+     * when the super.jsonSerialize() of a subclass comes to its own collection as an item
      *
      * @example
      *
@@ -7534,7 +7536,8 @@ export class Collection<
      * @param space - The number of spaces or string to use for indentation in the JSON string
      * @returns A pretty-printed JSON string representing the collection's items
      * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure that the replacer does
-     * not cut; RangeError when the methods of objects give each other without an end
+     * not cut; RangeError when the methods of objects give each other without an end, as when the
+     * super.jsonSerialize() of a subclass comes to its own collection as an item
      */
     toPrettyJson(
         replacer?:

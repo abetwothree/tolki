@@ -404,6 +404,43 @@ describe("walkJson", () => {
         expect(deeper).toHaveBeenCalledTimes(2);
     });
 
+    it.each<[name: string, onError: (error: unknown) => unknown]>([
+        [
+            "let the error through",
+            (error) => {
+                throw error;
+            },
+        ],
+        ["catch the error", () => "caught"],
+    ])(
+        "does not walk twice as often for each method that starts a walk, where they %s",
+        (_, onError) => {
+            const calls = vi.fn();
+            let value: unknown = [1];
+
+            for (let time = 0; time < 40; time++) {
+                const held = value;
+                value = {
+                    toJSON: () => {
+                        calls();
+
+                        try {
+                            return calls.mock.calls.length > 20_000
+                                ? "too many"
+                                : jsonEncodable(held, true);
+                        } catch (error) {
+                            return onError(error);
+                        }
+                    },
+                };
+            }
+
+            // JS-only: PHP has no toJSON().
+            expect(jsonEncodable(value, true)).toStrictEqual([1]);
+            expect(calls.mock.calls.length).toBeLessThan(1000);
+        },
+    );
+
     it("lets any other error through", () => {
         const error = new TypeError("mine");
         const encode = vi.fn(() => {
