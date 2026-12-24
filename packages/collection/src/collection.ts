@@ -57,11 +57,12 @@ import {
 import type { SortDirection } from "@tolki/enum";
 import type { JsonWalk } from "@tolki/path";
 import {
-    encodeJson,
+    callAtLevel,
     encodeJsonAnswer,
     encodeJsonEntries,
     encodeJsonObject,
     encodeJsonRecord,
+    encodeLater,
     enumerableItems,
     isEnumerable,
     isNestedArray,
@@ -7477,8 +7478,8 @@ export class Collection<
      */
     jsonSerialize(): unknown[] | CollectionItems<unknown, TKey, TShape>;
     jsonSerialize(): unknown {
-        return walkJson({ callsMethods: false, encodeCollection }, (walk) =>
-            this.jsonItems(walk, 0),
+        return walkJson({ asks: "never", encodeCollection }, (walk, depth) =>
+            this.jsonItems(walk, depth),
         );
     }
 
@@ -7512,8 +7513,8 @@ export class Collection<
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
      * @returns What jsonSerialize() returns, with each object at any depth replaced by what its own one returns, or a
-     * toJSON() that is nearer on its prototype chain; a circular structure stays circular. Where the circle runs
-     * through a method that gives a new object each time, an object with a toJSON() stands for each such answer
+     * toJSON() that is nearer on its prototype chain; a circular structure stays circular, with an object in the place
+     * of each one that has a method, whose toJSON() asks that method only when the text is written
      * @throws TypeError past 512 levels, and RangeError when the methods of objects give each other without an end
      *
      * @example
@@ -8254,20 +8255,22 @@ export class Collection<
      * @returns What jsonSerialize() gives, with each object at any depth replaced by what its own methods give
      */
     protected jsonEncodableItems(): unknown {
-        const options = { callsMethods: true, encodeCollection };
+        const options = { asks: "now", encodeCollection } as const;
 
         // Without an override the items are converted in one walk, where jsonSerialize() would start a second one.
         if (serializesItems(this)) {
-            return walkJson(options, (walk) => this.jsonItems(walk, 0));
+            return walkJson(options, (walk, depth) =>
+                this.jsonItems(walk, depth),
+            );
         }
 
         const serialized: unknown = this.jsonSerialize();
 
         // It may give this collection, whose toJSON() ends here again.
-        return walkJson(options, (walk) =>
+        return walkJson(options, (walk, depth) =>
             serialized === this
-                ? encodeJsonObject(this, walk, "", 0, true, this.toJSON)
-                : encodeJson(serialized, walk, "", 0),
+                ? encodeJsonObject(this, walk, "", depth, "now", this.toJSON)
+                : encodeJsonAnswer(serialized, walk, "", depth),
         );
     }
 
@@ -9716,40 +9719,57 @@ function encodeJsonItem(
     }
 
     // encodeJsonObject() does this too, but a collection among the items is common enough to ask for it first.
-    const items = encodeCollection(value, walk, depth);
-
-    if (items) {
-        return items;
-    }
-
-    const converted = convertItem(value);
-
-    // Laravel's jsonSerialize() calls that of an item, and of nothing that an item converts to.
-    return converted === value
-        ? encodeJsonObject(value, walk, key, depth, true)
-        : encodeJsonAnswer(converted, walk, key, depth);
+    return (
+        encodeCollection(value, walk, depth) ??
+        encodeItemObject(value, walk, key, depth)
+    );
 }
 
 /**
- * Convert an item as Laravel does one without a jsonSerialize(): Jsonable first, then Arrayable.
+ * Convert an item as Laravel does: through its jsonSerialize(), else as Jsonable, else as Arrayable.
  *
- * @param value - The item to convert
- * @returns What the item converts to, or the item itself when it has a jsonSerialize() or neither method
+ * @param value - The item, which is an object of a class
+ * @param walk - The conversion that this one is part of
+ * @param key - The key of the item
+ * @param depth - How many levels lie above the item
+ * @param asks - When the item is written through its methods, which jsonSerialize() calls too
+ * @returns What the item serializes as, or the item itself when nothing in it needs a change
  */
-function convertItem(value: object): unknown {
+function encodeItemObject(
+    value: object & { toArray?: unknown; toJson?: unknown },
+    walk: JsonWalk,
+    key: PropertyKey,
+    depth: number,
+    asks: JsonWalk["asks"] = walk.asks === "later" ? "later" : "now",
+): unknown {
     if (!isObject(value) || toJsonSerializable(value)) {
-        return value;
+        return encodeJsonObject(value, walk, key, depth, asks);
     }
 
-    if (isFunction(value["toJson"])) {
-        const json = value["toJson"]();
-
-        // PHP's toJson() must answer a string; any other answer is taken as already decoded.
-        return isString(json) ? decodeJsonItem(json) : json;
-    }
-
+    const isJsonable = isFunction(value.toJson);
     // A toJSON() comes after both, even on a nearer class: only a jsonSerialize() gives way to a nearer one.
-    return toArrayable(value) ? value.toArray() : value;
+    const method = isJsonable ? value.toJson : value.toArray;
+
+    if (!isFunction(method)) {
+        return encodeJsonObject(value, walk, key, depth, asks);
+    }
+
+    if (asks === "later") {
+        return encodeLater(value, walk, depth, encodeItemObject);
+    }
+
+    const given = callAtLevel(depth, method, value);
+
+    // Laravel's jsonSerialize() calls that of an item, and of nothing that an item converts to.
+    if (given === value) {
+        return encodeJsonObject(value, walk, key, depth, asks);
+    }
+
+    // PHP's toJson() must answer a string; any other answer is taken as already decoded.
+    const answer =
+        isJsonable && isString(given) ? decodeJsonItem(given) : given;
+
+    return encodeJsonAnswer(answer, walk, key, depth);
 }
 
 /**

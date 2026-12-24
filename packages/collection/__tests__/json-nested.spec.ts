@@ -412,6 +412,11 @@ describe("the JSON of what a collection holds at any depth", () => {
         expect(collect([{ k: { jsonSerialize: () => 1 } }]).toJson()).toBe(
             '[{"k":{}}]',
         );
+        // So it is in what a method gives.
+        const data = { jsonSerialize: () => 1, a: 1 };
+        expect(
+            collect([new Serializable(data), { toJSON: () => data }]).toJson(),
+        ).toBe('[{"a":1},{"a":1}]');
     });
 
     it("writes a jsonSerialize() that a subclass overrides", () => {
@@ -731,6 +736,32 @@ describe("what JavaScript writes in its own way", () => {
         expect(item).toBe(answer);
         expect(holder.order).toBe(order);
         expect(at).toBe("1970-01-01T00:00:00.000Z");
+    });
+
+    it("does not ask a list of a class for its toArray(), but an object that this one gives", () => {
+        class ArrayableList extends Array<unknown> {
+            toArray() {
+                return ["other"];
+            }
+        }
+
+        class Itself extends JsonableUser {
+            override readonly toJson = undefined as never;
+
+            toArray() {
+                return this;
+            }
+
+            toJSON() {
+                return { id: this.id };
+            }
+        }
+
+        // JS-only: a PHP array is no object, and its toArray() gives no object.
+        expect(collect([ArrayableList.of(1, 2)]).toJson()).toBe("[[1,2]]");
+        expect(collect([new Itself(1)]).jsonSerialize()).toStrictEqual([
+            { id: 1 },
+        ]);
     });
 
     it("asks one method of an item, once, in jsonSerialize()", () => {
@@ -1256,6 +1287,52 @@ describe("the depth of what a collection writes", () => {
         expect(() => collect(itemOf(511)).toJson()).toThrow("512 levels");
     });
 
+    it("counts the levels above a method that starts a walk, but not above a text", () => {
+        const deep = nest([], 299, (held) => [held]);
+        const below = (methods: object) =>
+            nest(Object.assign(new Holder(1), methods), 300, (a) => [a]);
+        const itemsOf = () => collect([deep]);
+
+        // JS-only: the walk of a method that comes back to its own object has to end.
+        expect(() =>
+            collect([
+                below({ jsonSerialize: () => itemsOf().toJSON() }),
+            ]).toJson(),
+        ).toThrow("512 levels");
+        // Laravel encodes such a text by itself, with 512 levels of its own.
+        expect(
+            JSON.parse(
+                collect([
+                    below({ jsonSerialize: () => itemsOf().toJson() }),
+                ]).toJson(),
+            ).flat(Infinity),
+        ).toStrictEqual([itemsOf().toJson()]);
+    });
+
+    it("starts at no level again after an error", () => {
+        const error = new Error("mine");
+        const thrower = Object.assign(new Holder(1), {
+            jsonSerialize: () => {
+                throw error;
+            },
+        });
+        const list = (held: unknown) => [held];
+        const deepest = collect([nest([], 510, list)]);
+        const tooDeep = collect([nest([], 600, list)]);
+
+        for (const fail of [
+            () => collect([nest(thrower, 300, list)]).toJson(),
+            () => collect([thrower]).jsonSerialize(),
+            () => tooDeep.toJson(),
+            () => tooDeep.jsonSerialize(),
+        ]) {
+            expect(fail).toThrow();
+
+            // docs/php-parity/Collection/json-nested.json, "toJson-512-levels"
+            expect(deepest.toJson()).toHaveLength(1024);
+        }
+    });
+
     it("counts no level for the way back of a cycle", () => {
         const first: unknown[] = [];
         first.push(nest(first, 510, (held) => [held]));
@@ -1390,6 +1467,27 @@ describe("a circular structure", () => {
         // JS-only: PHP has no replacer, which may cut a cycle at an object that it has seen.
         expect(parents.size).toBe(1);
         expect(children[0]).toBe([...parents][0]);
+    });
+
+    it("asks an object once for a container that a replacer sees twice", () => {
+        const toJSON = vi.fn(() => ({ id: 1 }));
+        const shared = { model: { toJSON } };
+        const models = new Set<unknown>();
+        const shown = collect([treeOf(), shared, shared]).toJSON();
+        toJSON.mockClear();
+
+        const json = JSON.stringify(shown, (key, value) => {
+            if (key === "model") {
+                models.add(value);
+            }
+
+            return withoutParent(key, value);
+        });
+
+        // JS-only: PHP has no replacer.
+        expect(json).toBe(`[${tree},{"model":{"id":1}},{"model":{"id":1}}]`);
+        expect(models.size).toBe(1);
+        expect(toJSON).toHaveBeenCalledOnce();
     });
 
     it("keeps the class and the order of what it holds", () => {
@@ -1531,8 +1629,8 @@ describe("a circular structure", () => {
         const holder = Object.assign(new Holder(1), { jsonSerialize });
 
         expect(() => collect([{ holder }]).toJson()).toThrow("512 levels");
-        // Once in each of the three walks that data of such a depth may need.
-        expect(jsonSerialize).toHaveBeenCalledTimes(3);
+        // Once in the first walk, and once when JSON.stringify() asks.
+        expect(jsonSerialize).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -1594,11 +1692,34 @@ describe("a cycle through a method that gives a new object each time", () => {
         return first;
     };
 
-    const team: Record<string, unknown> = { id: 1 };
-    team["users"] = new Paginated([
-        Object.assign(new SerializableModel(2), { other: team }),
-        { id: 3, other: team },
-    ]);
+    /** A collection whose toJSON() writes it as a paginator does. */
+    class Wrapped extends Collection<unknown, number, "list"> {
+        override toJSON() {
+            return { data: super.toJSON() };
+        }
+    }
+
+    /** A collection with both methods, of which the toJSON() is nearer. */
+    class Both extends Paginated {
+        override toJSON() {
+            return { json: super.toJSON() };
+        }
+    }
+
+    /** Make a team whose users lead back to it, and to the collection that holds them. */
+    const teamOf = (Users: typeof Paginated | typeof Wrapped) => {
+        const team: { id: number; users?: Collection<unknown> } = { id: 1 };
+        const users = new Users([
+            Object.assign(new SerializableModel(2), { other: team }),
+            { id: 3, other: team },
+        ]);
+        users.push(Object.assign(new JsonModel(4), { other: users }));
+        team.users = users;
+
+        return { team, users };
+    };
+
+    const usersJson = '[{"id":2},{"id":3},{"id":4}]';
 
     const cut = (key: string, value: unknown) =>
         key === "other" ? undefined : value;
@@ -1622,13 +1743,23 @@ describe("a cycle through a method that gives a new object each time", () => {
         ],
         [
             "a subclass's jsonSerialize()",
-            team,
-            '{"id":1,"users":{"data":[{"id":2},{"id":3}]}}',
+            teamOf(Paginated).team,
+            `{"id":1,"users":{"data":${usersJson}}}`,
+        ],
+        [
+            "a subclass's toJSON()",
+            teamOf(Wrapped).team,
+            `{"id":1,"users":{"data":${usersJson}}}`,
+        ],
+        [
+            "a subclass's toJSON() that asks its jsonSerialize()",
+            teamOf(Both).team,
+            `{"id":1,"users":{"json":{"data":${usersJson}}}}`,
         ],
     ])("is written when a replacer cuts it: %s", (_, first, json) => {
         const items = collect([first, { first }]);
         const cutText = `[${json},{"first":${json}}]`;
-        const keys = ["first", "id", "users", "data"];
+        const keys = ["first", "id", "users", "data", "json"];
 
         // JS-only: PHP has no replacer.
         expect(items.toJson(cut)).toBe(cutText);
@@ -1639,6 +1770,154 @@ describe("a cycle through a method that gives a new object each time", () => {
         // JS-only: Laravel gives false there, which is no text.
         expect(() => items.toJson()).toThrow(TypeError);
         expect(() => JSON.stringify(items)).toThrow(TypeError);
+    });
+
+    it.each<[method: string, users: Collection<unknown>, toJson: string]>([
+        ["jsonSerialize()", teamOf(Paginated).users, `{"data":${usersJson}}`],
+        // Its own toJson() does not go through a toJSON().
+        ["toJSON()", teamOf(Wrapped).users, usersJson],
+    ])(
+        "is written when a replacer cuts it, from a collection whose %s calls that of its parent",
+        (_, users, toJson) => {
+            const keys = ["id", "data"];
+
+            // JS-only: PHP has no replacer.
+            expect(users.toJson(cut)).toBe(toJson);
+            expect(users.toJson(keys)).toBe(toJson);
+            expect(JSON.stringify(users, cut)).toBe(`{"data":${usersJson}}`);
+            expect(JSON.stringify(users, keys)).toBe(`{"data":${usersJson}}`);
+            // JS-only: Laravel gives false there, which is no text.
+            expect(() => users.toJson()).toThrow(TypeError);
+            expect(() => JSON.stringify(users)).toThrow(TypeError);
+        },
+    );
+
+    it.each<[method: string, methods: (other: () => unknown) => object]>([
+        [
+            "toJSON()",
+            (other) => ({ toJSON: () => ({ id: 1, other: other() }) }),
+        ],
+        [
+            "jsonSerialize()",
+            (other) => ({ jsonSerialize: () => ({ id: 1, other: other() }) }),
+        ],
+        [
+            "toArray()",
+            (other) => ({ toArray: () => ({ id: 1, other: other() }) }),
+        ],
+    ])(
+        "is written when a replacer cuts it, where an item's %s converts a collection",
+        (_, methods) => {
+            const circleOf = (Items: typeof Wrapped | typeof Paginated) => {
+                const items: Collection<unknown> = new Items([]);
+                const item = methods(() => collect([items]).toJSON());
+                items.push(Object.assign(new Holder(undefined), item));
+
+                return collect([items]);
+            };
+
+            // JS-only: PHP has no replacer.
+            for (const Items of [Paginated, Wrapped, Both]) {
+                const circle = circleOf(Items);
+
+                expect(circle.toJson(cut)).toContain('[{"id":1}]');
+                expect(JSON.stringify(circle, cut)).toBe(circle.toJson(cut));
+            }
+
+            // JS-only: Laravel gives false there, which is no text.
+            expect(() => circleOf(Paginated).toJson()).toThrow("512 levels");
+        },
+    );
+
+    it("is written when a replacer cuts it, from a collection that serializes as itself", () => {
+        class Itself extends Collection<unknown, number, "list"> {
+            override jsonSerialize() {
+                return this as never;
+            }
+        }
+
+        class Named extends Itself {
+            override toJSON() {
+                return { itself: super.toJSON() };
+            }
+        }
+
+        for (const Items of [Itself, Named]) {
+            const items = new Items([]);
+            items.push(Object.assign(new JsonModel(1), { other: items }));
+
+            // JS-only: PHP has no replacer.
+            expect(JSON.stringify(items, cut)).toContain('[{"id":1}]');
+            expect(collect([items]).toJson(cut)).toContain('[{"id":1}]');
+            expect(() => JSON.stringify(items)).toThrow(TypeError);
+        }
+    });
+
+    it("keeps the level of a method that starts one walk after another", () => {
+        const list = (held: unknown) => [held];
+        const jsonSerialize = vi.fn(() => {
+            collect([nest(user, 300, list)]).toJSON();
+
+            return collect([nest(1, 300, list)]).toJSON();
+        });
+
+        class Twice extends Wrapped {
+            override toJSON() {
+                collect([user]).toJSON();
+
+                return super.toJSON();
+            }
+        }
+
+        // The end of the first walk is not where the second one starts.
+        expect(collect([new Serializable(1), { jsonSerialize }]).toJson()).toBe(
+            "[1,{}]",
+        );
+        const holder = Object.assign(new Holder(1), { jsonSerialize });
+        expect(collect([holder]).toJson()).toHaveLength(605);
+        expect(jsonSerialize).toHaveBeenCalledOnce();
+        // JS-only: PHP has no replacer. The cycle reaches the limit, though a walk ends before each of its rounds.
+        expect(JSON.stringify(teamOf(Twice).users, cut)).toBe(
+            `{"data":${usersJson}}`,
+        );
+    });
+
+    it("gives a method that reads super.toJSON() what is written of each item", () => {
+        class Ids extends Collection<unknown, number, "list"> {
+            override toJSON() {
+                return (super.toJSON() as Array<{ id: number }>).map(
+                    ({ id }) => id,
+                );
+            }
+        }
+
+        const first = linked(new JsonModel(1), new JsonModel(2));
+        const ids = new Ids([user, new JsonModel(2), new ArrayableUser(3)]);
+
+        // JS-only: PHP has no replacer. The cycle beside the collection changes nothing in it.
+        expect(collect([{ first, ids }]).toJson(cut)).toBe(
+            '[{"first":{"id":1},"ids":[1,2,3]}]',
+        );
+    });
+
+    it("shows no field that is left out when a text is asked for again after an error", () => {
+        const deep = { held: { user } };
+        const chain = nest(deep, 507, (held) => [held]);
+        const first = linked(new JsonModel(1), new JsonModel(2));
+        const shown = collect([
+            { chain: [{ toJSON: () => [chain] }], first },
+            { toJSON: () => ({ deep }) },
+        ]).toJSON();
+
+        // JS-only: PHP has no replacer. The error comes from a level above the user.
+        expect(() => JSON.stringify(shown)).toThrow("512 levels");
+        expect(
+            JSON.stringify(shown, (key, value) =>
+                key === "chain" ? 0 : cut(key, value),
+            ),
+        ).toBe(
+            '[{"chain":0,"first":{"id":1}},{"deep":{"held":{"user":{"id":1}}}}]',
+        );
     });
 
     it("is written when a replacer cuts it: an item's toArray()", () => {
@@ -1701,8 +1980,8 @@ describe("a cycle through a method that gives a new object each time", () => {
             `[{"node":{"at":${time},"dated":${time},"list":[1],"last":1}}]`,
         );
         expect(seen).toStrictEqual([at]);
-        // JSON.stringify() asks before its replacer cuts, and the walk is one level ahead of it. Each key is text.
-        expect(asked).toStrictEqual(["child", "0", "0", "child"]);
+        // JSON.stringify() asks before its replacer cuts, and nothing asks ahead of it. Each key is text.
+        expect(asked).toStrictEqual(["node", "0", "child"]);
     });
 
     it("is written for a collection whose jsonSerialize() gives such an object", () => {
@@ -1749,16 +2028,16 @@ describe("a cycle through a method that gives a new object each time", () => {
     it("does not walk twice as often for each collection that calls super.toJSON()", () => {
         const calls = vi.fn();
 
-        class Wrapped extends Collection<unknown, number, "list"> {
+        class Counted extends Wrapped {
             override toJSON() {
                 calls();
 
-                return { data: super.toJSON() };
+                return super.toJSON();
             }
         }
 
         const first = linked(new JsonModel(1), new JsonModel(2));
-        const nested = nest(first, 12, (held) => new Wrapped([{ held }]));
+        const nested = nest(first, 12, (held) => new Counted([{ held }]));
 
         // JS-only: each of them starts a walk of its own, which cannot end either.
         expect(collect([nested]).toJson(cut)).toContain('[{"held":{"id":1}}]');

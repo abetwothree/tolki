@@ -188,7 +188,11 @@ describe("jsonEncodable", () => {
         expect(copy).not.toBe(first);
         expect(copy.list[0]).toBeInstanceOf(Holder);
         expect(copy.list[0]?.held).toBe(copy);
-        expect(copy.map).toStrictEqual({ user: { id: 1 } });
+        // The user is asked only when its text is written.
+        expect(copy.map).toStrictEqual({
+            user: { toJSON: expect.any(Function) },
+        });
+        expect(JSON.stringify(copy.map)).toBe('{"user":{"id":1}}');
         expect(first["map"]).toBeInstanceOf(Map);
         // docs/php-parity/Collection/json-nested.json, "toJson-circular-objects"
         expect(() => JSON.stringify(copy)).toThrow(TypeError);
@@ -371,16 +375,16 @@ describe("walkJson", () => {
 
     it("converts a collection in the same walk", () => {
         const items = new Items([new User(), new Items([new Map()])]);
-        const convert = (value: unknown, callsMethods: boolean) =>
-            walkJson({ callsMethods, encodeCollection }, (walk) =>
-                encodeJson(value, walk, "", 0),
+        const convert = (value: unknown, asks: "now" | "never") =>
+            walkJson({ asks, encodeCollection }, (walk, depth) =>
+                encodeJson(value, walk, "", depth),
             );
 
         // docs/php-parity/Collection/json-nested.json, "toJson-user-in-collection", "jsonSerialize-user-in-collection"
-        expect(convert({ items }, true)).toStrictEqual({
+        expect(convert({ items }, "now")).toStrictEqual({
             items: [{ id: 1 }, [[]]],
         });
-        expect(convert({ items }, false)).toStrictEqual({ items });
+        expect(convert({ items }, "never")).toStrictEqual({ items });
         expect(jsonEncodable(items, true)).toBe("its own");
     });
 
@@ -391,13 +395,13 @@ describe("walkJson", () => {
             );
         const deepest = encodeFrom(510);
         const deeper = encodeFrom(511);
-        const options = Object.freeze({ callsMethods: true });
+        const options = Object.freeze({ asks: "now" } as const);
 
         // docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels"
         expect(walkJson(options, deepest)).toStrictEqual([[]]);
         expect(deepest).toHaveBeenCalledOnce();
         expect(() => walkJson(options, deeper)).toThrow("512 levels");
-        expect(deeper).toHaveBeenCalledTimes(3);
+        expect(deeper).toHaveBeenCalledTimes(2);
     });
 
     it("lets any other error through", () => {
@@ -407,7 +411,7 @@ describe("walkJson", () => {
         });
 
         // JS-only: PHP gives the caller the exception of a jsonSerialize() too.
-        expect(() => walkJson({ callsMethods: true }, encode)).toThrow(error);
+        expect(() => walkJson({ asks: "now" }, encode)).toThrow(error);
         expect(encode).toHaveBeenCalledOnce();
     });
 });

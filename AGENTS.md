@@ -540,8 +540,9 @@ export function dataCollapse(data: unknown): unknown {
   - of an object's `jsonSerialize()` and `toJSON()`, the one nearer on its prototype chain writes it, and `jsonSerialize()` on a tie
   - what a `toJSON()` gives is walked too; an object whose `toJSON()` gives no object, such as a `Date`, stays in place for the replacer
   - a circular structure becomes a circular copy, so that a replacer can cut it and `JSON.stringify()` refuses it otherwise; never put an unconverted original into that copy
-  - where the circle runs through a method that gives a new object each time, `encodeJsonAnswer()` puts an object in its place whose `toJSON()` converts the answer, so `JSON.stringify()` asks only as far as the replacer lets it; a walk that follows the answers itself would take every path between objects that name each other
+  - the first walk calls each method at once and keeps nothing; only data past 512 levels, as every circular structure is, gets a second one, which keeps each copy and calls no method below the outermost value: `encodeLater()` puts an object in the place of the one with the method, and its `toJSON()` asks when `JSON.stringify()` gets there, so nothing is asked that a replacer has cut
 - A class that stands for a PHP array starts the same walk with `walkJson(options, encode)`, and converts its items inside it with `encodeJsonEntries(source, readEntries, encodeItem, walk, depth)` and `encodeJson(value, walk, key, depth)`, where `depth` is the number of levels above the value; `jsonArray(entries)` makes the list or the record that PHP writes, without converting the items
+- Call a method of an object that is being converted with `callAtLevel(depth, method, value)`: the method may start a walk of its own, as `super.toJSON()` does, and only with the level of its object does a circle through such methods reach the limit before it fills the stack
 - Ask with `isNestedArray(items, item)` whether an item's items are walked, as `Arr::flatten()` and `Arr::collapse()` walk an array; `items` is what `enumerableItems(item)` gave, so `all()` is read once
 - use `@tolki/types` for type definitions
 
