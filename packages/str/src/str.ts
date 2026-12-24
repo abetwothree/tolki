@@ -1994,14 +1994,8 @@ export function replaceMatches(
     subject: unknown,
     limit = -1,
 ): unknown {
-    // Laravel parity notes:
-    // - Accept single or array of patterns; each pattern is applied sequentially.
-    // - Patterns may be PCRE style strings with delimiters (e.g. /foo/i) or plain strings.
-    // - All matches are replaced (global) unless a positive limit is provided.
-    // - An array may have keys, as a plain object or a Map: only the order of its values counts.
-    // - If replacement is an array and fewer items than patterns, missing entries become empty strings.
-    // - If replacement is a function, it gets the whole match and its groups, without PHP's keys for named groups.
-    // - On regex construction error, return null (preg_replace returns null on error).
+    // PHP reads a list by the order of its values, not by their keys. A pattern past the last replacement gets "".
+    // A callback gets the groups by their number only, where PHP adds the names of named groups.
 
     const toArray = <T>(v: T | T[]): T[] => (isArray(v) ? v : [v]);
 

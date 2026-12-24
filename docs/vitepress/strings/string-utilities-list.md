@@ -1943,8 +1943,6 @@ These results differ from Laravel's:
 - A closure finds a named group, such as `(?<word>a)`, under its number only. Laravel adds it under its name too. <!-- docs/php-parity/Str/replaceMatches.json, "callback-named-group" -->
 - A group inside a repeat, such as `(?:(a)|b)+`, gives no text when the last round of the repeat did not use it. Laravel gives the text it matched in an earlier round. <!-- docs/php-parity/Str/replaceMatches.json, "repeated-group-keeps-its-text" -->
 - One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "one-pattern-with-a-list" -->
-- A class passed as the replacement is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name" -->
-- A `Date`, or an instance without a `toString()`, passed as the replacement throws an `Error`. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "object-replacement" -->
 - A collection gives back what its `all()` holds, and any other iterable gives a list, with each text changed. Laravel changes the JSON text of a collection, and throws a `TypeError` for an iterator. <!-- docs/php-parity/Str/replaceMatches.json, "collection-subject", "iterator-subject" -->
 - A pattern that is not a valid regular expression gives `null`, also for a list or an object of texts. Laravel gives `[]` for those after a PHP warning, which a full Laravel app turns into an exception. <!-- docs/php-parity/Str/replaceMatches.json, "string-subject-with-a-broken-pattern", "list-subject-with-a-broken-pattern", "keyed-subject-with-a-broken-pattern", "handleError-warning" -->
 
@@ -1960,6 +1958,18 @@ replaceMatches(/(?:(a)|b)+/g, "[$1]", "ab");
 replaceMatches(/a/g, ["X"], "abc");
 // => "Xbc"
 
+replaceMatches("/(/", "X", ["a", "b"]);
+// => null
+```
+
+TypeScript refuses the values below as the replacement. They matter in plain JavaScript and for data without types:
+
+- A class is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name" -->
+- A `Date`, or an instance without a `toString()`, throws an `Error`. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "object-replacement" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
 class Panel {}
 
 replaceMatches(/a/g, Panel, "a") === String(Panel);
@@ -1967,9 +1977,6 @@ replaceMatches(/a/g, Panel, "a") === String(Panel);
 
 replaceMatches(/a/g, new Date(0), "a");
 // => throws Error
-
-replaceMatches("/(/", "X", ["a", "b"]);
-// => null
 ```
 
 ### replaceStart
