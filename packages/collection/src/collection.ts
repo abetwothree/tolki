@@ -58,6 +58,7 @@ import type { SortDirection } from "@tolki/enum";
 import type { JsonWalk } from "@tolki/path";
 import {
     encodeJson,
+    encodeJsonAnswer,
     encodeJsonEntries,
     encodeJsonObject,
     encodeJsonRecord,
@@ -7511,7 +7512,8 @@ export class Collection<
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
      * @returns What jsonSerialize() returns, with each object at any depth replaced by what its own one returns, or a
-     * toJSON() that is nearer on its prototype chain; a circular structure stays circular
+     * toJSON() that is nearer on its prototype chain; a circular structure stays circular. Where the circle runs
+     * through a method that gives a new object each time, an object with a toJSON() stands for each such answer
      * @throws TypeError past 512 levels, and RangeError when the methods of objects give each other without an end
      *
      * @example
@@ -9725,7 +9727,7 @@ function encodeJsonItem(
     // Laravel's jsonSerialize() calls that of an item, and of nothing that an item converts to.
     return converted === value
         ? encodeJsonObject(value, walk, key, depth, true)
-        : encodeJson(converted, walk, key, depth);
+        : encodeJsonAnswer(converted, walk, key, depth);
 }
 
 /**
@@ -9746,7 +9748,7 @@ function convertItem(value: object): unknown {
         return isString(json) ? decodeJsonItem(json) : json;
     }
 
-    // JavaScript's own toJSON hook comes last, so it never overrides one of PHP's interfaces.
+    // A toJSON() comes after both, even on a nearer class: only a jsonSerialize() gives way to a nearer one.
     return toArrayable(value) ? value.toArray() : value;
 }
 

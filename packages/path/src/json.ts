@@ -31,21 +31,21 @@ export interface JsonWalk {
         depth: number,
     ) => object | undefined;
 
-    /** Each copy by its source, in the second walk that walkJson() may need. */
+    /** Each copy by its source, in the second and the third walk that walkJson() may need. */
     readonly copies?: Map<object, object>;
+
+    /** Whether what a method gave is converted only when JSON.stringify() asks for it, as in the third walk. */
+    readonly asksLater?: boolean;
 }
 
 /** The levels of arrays and objects that PHP's json_encode() writes, the outermost one included. */
 const maxLevels = 512;
 
-/** What a first walk throws past that, for walkJson() alone. */
-const tooDeep = /* @__PURE__ */ new Error("The first walk is too deep.");
+/** What the first two walks throw past that, for walkJson() alone. */
+const tooDeep = /* @__PURE__ */ new Error("The walk is too deep.");
 
-/**
- * Whether a second walk is running. A walk that an object's method starts inside it, as a subclass does that calls
- * super.jsonSerialize(), is then a second one at once: two walks for each such level would double the work each time.
- */
-let isWalkingAgain = false;
+/** Which walk is running, 1 or 2, or 0 for none. A third one counts as none, as a walk inside it ends by itself. */
+let running = 0;
 
 /**
  * Convert the parts of a value that JSON.stringify() writes in another way than PHP's json_encode().
@@ -57,7 +57,8 @@ let isWalkingAgain = false;
  * on its prototype chain, or its fields without either; otherwise an object of a class stays as it is, and so does a
  * Map that it holds
  * @returns The value itself when nothing in it needs a change, otherwise a copy of what is around each change; for a
- * circular structure a circular copy, which JSON.stringify() refuses unless a replacer cuts it
+ * circular structure a circular copy, which JSON.stringify() refuses unless a replacer cuts it. Where the circle runs
+ * through a method that gives a new object each time, an object with a toJSON() stands for each such answer
  * @throws TypeError past 512 levels
  *
  * @example
@@ -75,10 +76,11 @@ export function jsonEncodable(
 }
 
 /**
- * Run a conversion, and a second one that can keep a circular structure when the first goes past 512 levels.
+ * Run a conversion, and past 512 levels a second one that keeps a circular structure. Where the circle runs through
+ * a method that gives a new object each time, a third one leaves each such object to JSON.stringify() to ask for.
  *
- * @param options - What JsonWalk says of both
- * @param encode - Converts the outermost value with one of the functions below, and is called once or twice
+ * @param options - What JsonWalk says of each
+ * @param encode - Converts the outermost value with one of the functions below, and is called up to three times
  * @returns What `encode` gives
  * @throws TypeError past 512 levels
  *
@@ -90,25 +92,31 @@ export function walkJson(
     options: Omit<JsonWalk, "copies">,
     encode: (walk: JsonWalk) => unknown,
 ): unknown {
-    if (!isWalkingAgain) {
+    const outer = running;
+
+    // A method may start a walk inside another one, as super.toJSON() does. Were each to go on to its own next walk,
+    // the work would double at every such level. So the inner one runs as the outer one does, and fails with it.
+    for (let walk = outer || 1; ; walk++) {
+        running = walk % 3;
+
         try {
-            return encode(options);
+            // To copy every container at once would cost too much, and few structures are circular.
+            return encode(
+                walk === 1
+                    ? options
+                    : {
+                          ...options,
+                          copies: new Map(),
+                          asksLater: walk === 3 && options.callsMethods,
+                      },
+            );
         } catch (error) {
-            // An object's own method cannot throw this one, as a walk that it starts ends here too.
-            if (error !== tooDeep) {
+            if (error !== tooDeep || outer) {
                 throw error;
             }
+        } finally {
+            running = outer;
         }
-    }
-
-    const wasWalkingAgain = isWalkingAgain;
-    isWalkingAgain = true;
-
-    try {
-        // To copy every container at once would cost too much, and few structures are circular.
-        return encode({ ...options, copies: new Map() });
-    } finally {
-        isWalkingAgain = wasWalkingAgain;
     }
 }
 
@@ -212,7 +220,7 @@ export function encodeJsonObject(
 
             // json_encode() writes an object that serializes as itself by its public properties.
             if (serialized !== value || !walk.callsMethods) {
-                return encodeJson(serialized, walk, key, depth);
+                return encodeJsonAnswer(serialized, walk, key, depth);
             }
         }
     }
@@ -227,19 +235,17 @@ export function encodeJsonObject(
 
         const answer = toJSON.call(value, String(key));
 
-        if (isTruthyObject(answer)) {
-            return encodeJsonObject(
-                answer,
-                walk,
-                key,
-                depth,
-                walk.callsMethods,
-                toJSON,
-            );
+        // JSON.stringify() asks the object again, so that a replacer finds it in what holds it. So it does for a boxed
+        // number or text, of which a copy would hold the fields alone.
+        if (
+            !isTruthyObject(answer) ||
+            answer instanceof Number ||
+            answer instanceof String
+        ) {
+            return walk.callsMethods ? value : answer;
         }
 
-        // JSON.stringify() asks the object again, so that a replacer finds it in what holds it.
-        return walk.callsMethods ? value : answer;
+        return encodeJsonAnswer(answer, walk, key, depth, toJSON);
     }
 
     if (isMap(value)) {
@@ -259,9 +265,41 @@ export function encodeJsonObject(
 }
 
 /**
+ * Convert what a method of an object gave for it.
+ *
+ * @param answer - What the method gave
+ * @param walk - The walk that walkJson() gave
+ * @param key - The key that the object is written under
+ * @param depth - How many levels lie above the object
+ * @param asked - The method, if it is a toJSON(), which JSON.stringify() does not call on its answer
+ * @returns What is written in the place of the object, or in a third walk an object whose toJSON() gives that
+ * @throws TypeError past 512 levels
+ *
+ * @example
+ * walkJson({ callsMethods: true }, (walk) => encodeJsonAnswer(new Map([[0, "a"]]), walk, "", 0)); -> ["a"]
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function encodeJsonAnswer(
+    answer: unknown,
+    walk: JsonWalk,
+    key: PropertyKey,
+    depth: number,
+    asked?: unknown,
+): unknown {
+    if (!isTruthyObject(answer)) {
+        return answer;
+    }
+
+    // Nobody asks for the outermost value.
+    return walk.asksLater && depth > 0
+        ? answerLater(answer, walk, key, depth, asked)
+        : encodeJsonObject(answer, walk, key, depth, walk.callsMethods, asked);
+}
+
+/**
  * Convert the entries of an object that stands for a PHP array.
  *
- * @param source - The object, by which a second walk finds the copy that it made
+ * @param source - The object, by which a later walk finds the copy that it made
  * @param readEntries - Gives the entries of the object that it is given
  * @param encodeItem - Converts one item, which lies one level further down
  * @param walk - The walk that walkJson() gave
@@ -301,6 +339,43 @@ export function encodeJsonEntries<TSource extends object>(
     }
 
     return array;
+}
+
+/**
+ * Leave what a method gave to JSON.stringify(), which asks for it before the replacer sees it, and goes no further
+ * when the replacer cuts it.
+ *
+ * @param answer - What the method gave
+ * @param walk - The third walk
+ * @param key - The key that the object is written under
+ * @param depth - How many levels lie above the object
+ * @param asked - The method, if it is a toJSON()
+ * @returns An object whose toJSON() converts the answer, and shows nothing else of it
+ */
+function answerLater(
+    answer: object,
+    walk: JsonWalk,
+    key: PropertyKey,
+    depth: number,
+    asked: unknown,
+): object {
+    return {
+        toJSON() {
+            const encoded = encodeJsonObject(
+                answer,
+                walk,
+                key,
+                depth,
+                walk.callsMethods,
+                asked,
+            ) as JsonMethods | null | undefined;
+
+            // JSON.stringify() asks once, and this may be a Date, or an object that a method of the answer gave.
+            return isFunction(encoded?.toJSON)
+                ? encoded.toJSON(String(key))
+                : encoded;
+        },
+    };
 }
 
 /**
@@ -450,8 +525,8 @@ function copyFields(source: object): Record<string, unknown> {
  * @param source - The container
  * @param walk - The walk
  * @param depth - How many levels lie above it
- * @returns The copy that a second walk made of it already, which needs no other one, or undefined
- * @throws TypeError past 512 levels, or in a first walk the error that starts a second one
+ * @returns The copy that a later walk made of it already, which needs no other one, or undefined
+ * @throws TypeError past 512 levels, or in the first two walks the error that starts the next one
  */
 function enter(
     source: object,
@@ -462,18 +537,18 @@ function enter(
 
     // Not returned unconverted: an object down there would show the fields that its jsonSerialize() leaves out.
     if (!known && depth >= maxLevels) {
-        throw walk.copies
-            ? new TypeError(
+        throw running
+            ? tooDeep
+            : new TypeError(
                   `Maximum stack depth exceeded: JSON holds at most ${maxLevels} levels.`,
-              )
-            : tooDeep;
+              );
     }
 
     return known;
 }
 
 /**
- * Keep the copy of a container before a second walk converts an object in it, which may lead back to the container.
+ * Keep the copy of a container before a later walk converts an object in it, which may lead back to the container.
  *
  * @param source - The container
  * @param copy - Its copy, which still holds what the container holds

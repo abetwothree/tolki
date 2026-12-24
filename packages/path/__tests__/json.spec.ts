@@ -194,6 +194,45 @@ describe("jsonEncodable", () => {
         expect(() => JSON.stringify(copy)).toThrow(TypeError);
     });
 
+    it("leaves an answer to JSON.stringify() where a cycle runs through new objects", () => {
+        class Model extends User {
+            other: unknown = this;
+
+            override jsonSerialize() {
+                return { id: this.id, other: this.other };
+            }
+        }
+
+        const model = new Model();
+        const cut = (key: string, value: unknown) =>
+            key === "last" ? undefined : value;
+        model.other = { model, at: new Date(0), last: model };
+
+        // JS-only: PHP has no replacer.
+        const shown = jsonEncodable(model, true) as Record<string, object>;
+        expect(Object.keys(shown)).toStrictEqual(["id", "other"]);
+        expect(Object.keys(shown["other"] ?? {})).toStrictEqual([
+            "model",
+            "at",
+            "last",
+        ]);
+
+        const circle = new Model();
+        const [list] = jsonEncodable([[circle]], true) as [[Model]];
+        expect(Object.keys(list[0])).toStrictEqual(["toJSON"]);
+        expect(
+            JSON.stringify(list, (key, value) =>
+                key === "other" ? undefined : value,
+            ),
+        ).toBe('[{"id":1}]');
+        expect(
+            JSON.stringify(shown, (key, value) =>
+                key === "model" ? 0 : cut(key, value),
+            ),
+        ).toBe('{"id":1,"other":{"model":0,"at":"1970-01-01T00:00:00.000Z"}}');
+        expect(() => JSON.stringify(list)).toThrow("512 levels");
+    });
+
     it("copies the object around a change with its class and its keys", () => {
         const key = Symbol("k");
         const setter = vi.fn();
@@ -345,7 +384,7 @@ describe("walkJson", () => {
         expect(jsonEncodable(items, true)).toBe("its own");
     });
 
-    it("walks a second time only past 512 levels", () => {
+    it("walks again only past 512 levels", () => {
         const encodeFrom = (depth: number) =>
             vi.fn((walk: Parameters<typeof encodeJson>[1]) =>
                 encodeJson([[]], walk, "", depth),
@@ -358,7 +397,7 @@ describe("walkJson", () => {
         expect(walkJson(options, deepest)).toStrictEqual([[]]);
         expect(deepest).toHaveBeenCalledOnce();
         expect(() => walkJson(options, deeper)).toThrow("512 levels");
-        expect(deeper).toHaveBeenCalledTimes(2);
+        expect(deeper).toHaveBeenCalledTimes(3);
     });
 
     it("lets any other error through", () => {
