@@ -1744,6 +1744,27 @@ describe("Translator", () => {
 
             expect(translator.get(":A", { a: new LangMoney(5) })).toBe("M5");
         });
+
+        it("formats a Date of another realm, but no subclass of Date", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const translator = new Translator({}, "en");
+            const [date, dueDate] = vm.runInNewContext(
+                "[new Date(0), new (class DueDate extends Date {})(0)]",
+            ) as [Date, Date];
+
+            translator.stringable(Date, (d) => d.toISOString().slice(0, 10));
+
+            expect(translator.get("Due :date", { date })).toBe(
+                "Due 1970-01-01",
+            );
+            expect(() =>
+                translator.get("Due :date", { date: dueDate }),
+            ).toThrow(
+                new TypeError(
+                    "mb_ucfirst(): Argument #1 ($string) must be of type string, DueDate given",
+                ),
+            );
+        });
     });
 
     // JS-only: a lines object read through the prototype would answer a function for "constructor".

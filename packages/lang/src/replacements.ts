@@ -5,9 +5,11 @@ import {
     hasOwnToString,
     isBoolean,
     isClassConstructor,
+    isDate,
     isEnumCase,
     isNull,
     isObject,
+    isPlainObject,
     isString,
     isUndefined,
     phpDebugType,
@@ -45,6 +47,28 @@ function castReplacement(value: unknown): string {
     throw new TypeError(
         `mb_ucfirst(): Argument #1 ($string) must be of type string, ${phpDebugType(value)} given`,
     );
+}
+
+/**
+ * Get the handler that formats an object.
+ *
+ * @param value - The object
+ * @param handlers - Handlers keyed by the exact class of an object value
+ * @returns The handler of its exact class, or undefined when there is none
+ */
+function handlerFor(
+    value: object,
+    handlers?: StringableHandlers,
+): ((value: never) => unknown) | undefined {
+    const prototype = Object.getPrototypeOf(value);
+    const handler = handlers?.get(prototype?.constructor);
+
+    // A plain Date of another realm counts as one: its prototype inherits Object's, where a subclass's inherits Date's.
+    if (!handler && isDate(value) && isPlainObject(prototype)) {
+        return handlers?.get(Date);
+    }
+
+    return handler;
 }
 
 /**
@@ -96,9 +120,7 @@ export function makeReplacements(
         let value: unknown = entry;
 
         if (isObject(value)) {
-            const handler = handlers?.get(
-                Object.getPrototypeOf(value)?.constructor,
-            );
+            const handler = handlerFor(value, handlers);
 
             if (handler) {
                 value = handler(value as never);

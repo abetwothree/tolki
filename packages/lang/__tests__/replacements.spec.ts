@@ -184,6 +184,54 @@ describe("makeReplacements", () => {
         );
     });
 
+    it("gives a Date of another realm to the handler of Date", () => {
+        // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+        const value = vm.runInNewContext("new Date(0)") as Date;
+        const handlers = new Map([
+            [Date, (date: Date) => date.toISOString().slice(0, 10)],
+        ]);
+
+        expect(makeReplacements("Due :value", { value }, handlers)).toBe(
+            "Due 1970-01-01",
+        );
+
+        handlers.set(value.constructor as DateConstructor, () => "its own");
+
+        expect(makeReplacements("Due :value", { value }, handlers)).toBe(
+            "Due its own",
+        );
+    });
+
+    it("gives no subclass of Date to the handler of Date", () => {
+        // docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass"
+        // JS-only: PHP has no realms; the last two come from another one, and one of them is named Date as well.
+        class DueDate extends Date {}
+
+        const handlers = new Map([[Date, (): string => "handled"]]);
+
+        for (const [value, type] of [
+            [new DueDate(0), "DueDate"],
+            [
+                vm.runInNewContext("new (class DueDate extends Date {})(0)"),
+                "DueDate",
+            ],
+            [
+                vm.runInNewContext(
+                    "const Base = Date; new (class Date extends Base {})(0)",
+                ),
+                "Date",
+            ],
+        ] as [Date, string][]) {
+            expect(() =>
+                makeReplacements("Due :value", { value }, handlers),
+            ).toThrow(
+                new TypeError(
+                    `mb_ucfirst(): Argument #1 ($string) must be of type string, ${type} given`,
+                ),
+            );
+        }
+    });
+
     // docs/php-parity/Translator/makeReplacements.json, "replace-tag", "replace-tag-repeats"
     it("replaces a tag with its callback's answer", () => {
         expect(
