@@ -730,6 +730,8 @@ export function declarationInstall(
         [...top].map(([name, { one }]) => [name, one] as const),
     );
     const visited = new Set<string>();
+    // What each nested placement sees, the folders beside and above it, whoever visits it first.
+    const views = new Map<string, ReadonlyMap<string, Placed>>();
 
     const visit = (
         { path, one }: Placed,
@@ -777,6 +779,7 @@ export function declarationInstall(
 
             install.set(nested, reached);
             inner.set(name, { path: nested, one: reached });
+            views.set(nested, inner);
             below.push(name);
         }
 
@@ -784,7 +787,7 @@ export function declarationInstall(
             const placed = inner.get(name);
 
             if (placed) {
-                visit(placed, placed.path === name ? top : inner);
+                visit(placed, views.get(placed.path) ?? top);
             }
         }
     };

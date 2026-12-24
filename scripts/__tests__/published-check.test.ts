@@ -544,6 +544,40 @@ describe("declarationInstall", () => {
         );
     });
 
+    it("gives a sibling its own dependency, whoever reaches it first", () => {
+        const ranges = (...names: string[]) =>
+            Object.fromEntries(names.map((name) => [name, "^1.0.0"]));
+        const install = declarationInstall(
+            [
+                release(
+                    "@tolki/arr",
+                    "1.0.0",
+                    ranges("@tolki/obj", "@tolki/str"),
+                    true,
+                ),
+                release(
+                    "@tolki/obj",
+                    "1.0.0",
+                    ranges("@tolki/str", "@tolki/utils"),
+                ),
+                release("@tolki/str", "1.0.0", ranges("@tolki/utils")),
+                release("@tolki/utils", "1.0.0"),
+            ],
+            new Map([
+                ["@tolki/arr", "1.0.0"],
+                ["@tolki/obj", "2.0.0"],
+                ["@tolki/str", "2.0.0"],
+                ["@tolki/utils", "2.0.0"],
+            ]),
+            ["@tolki/arr"],
+            ["@tolki/obj", "@tolki/str", "@tolki/utils"],
+        );
+
+        expect([...install.keys()]).toContain(
+            "@tolki/arr/node_modules/@tolki/str/node_modules/@tolki/utils",
+        );
+    });
+
     it("refuses a compiled package that was never published", () => {
         expect(() =>
             declarationInstall(
