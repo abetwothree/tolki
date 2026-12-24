@@ -130,7 +130,7 @@ c.all().a;
   ```
 
   `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When one of those integer keys comes after a larger one, or after a negative or string key, their result is not an ordinary object:
-  - `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, throw on it. They also throw when something inside the collection gives such keys: a `Map` at any depth, an item that is a collection, or an item whose own `toJson()`, `toJSON()`, `jsonSerialize()` or `toArray()` gives them. In the result of `toJSON()`, a collection further down gives them too, and so does an object there with a `toJSON()` or a `jsonSerialize()`.
+  - `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, throw on it. They also throw when something inside the collection gives such keys: a `Map` in arrays and plain objects at any depth, an item that is a collection, or an item whose own `toJson()`, `toJSON()`, `jsonSerialize()` or `toArray()` gives them. `toJSON()` also converts collections and objects with `toJSON()` or `jsonSerialize()` further down, so their keys can make the copy fail too.
   - Pass them `JSON.parse(collection.toJson())` instead. This copy holds plain objects, so it lists those keys from low to high: `3`, then `7` here. To keep the order, send the text from `collection.toJson()` and read it with `Collection.fromJson()` on the other side. That keeps the order of the top-level keys.
   - As in any JSON, a `Date` becomes text, a `Set` becomes `{}`, and an `undefined` field is left out. A `BigInt` makes `toJson()` throw. [JSON](#json) tells what a `Map` becomes.
   - `toArray()` keeps those values, but it also keeps a field that an item's `jsonSerialize()` leaves out, such as a password. It leaves a collection inside a plain array or object as it is, and `structuredClone()` then copies that collection's internal fields, with no error. `structuredClone()` still throws on the result when an item's own `toArray()` returns the `jsonSerialize()` of a collection with such keys.
@@ -164,7 +164,7 @@ c.all().a;
   // => [[1], [2]]
   ```
 
-- Your own subclass can leave items out in its `all()` method, and Laravel's rule for it holds here too. `toJson()`, `dot()`, `undot()` and `combine()` show only what `all()` gives, and so does a method that takes the collection as its argument, such as `merge()` or `diff()`. A loop reads every item that the collection holds, and so do `each()`, `map()` and `count()`. `concat()` loops over its argument, so it adds the items that `all()` leaves out. Pass it `user.all()` to keep them out. <!-- docs/php-parity/Collection/subclass-all.json, "toJson", "dot-subclass", "undot", "combine", "merge", "diff", "each", "map-subclass", "count", "concat" -->
+- Your own subclass can leave items out in its `all()` method, and Laravel's rule for it holds here too. `toJson()`, `dot()`, `undot()` and `combine()` show only what `all()` gives, and so does a method that takes the collection as its argument, such as `merge()` or `diff()`. A `for...of` loop, `each()`, `map()` and `count()` read every item that the collection holds. `concat()` loops over its argument, so it adds the items that `all()` leaves out. Pass it `user.all()` to keep them out. <!-- docs/php-parity/Collection/subclass-all.json, "toJson", "dot-subclass", "undot", "combine", "merge", "diff", "each", "map-subclass", "count", "concat" -->
 
   ```js
   import { Collection, collect } from "@tolki/collection";
@@ -252,7 +252,36 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
   // => '[{"user":{"guest":true}}]'
   ```
 
-- In your own subclass of `Collection`, override `jsonSerialize()` to change its JSON. `toJson()` of that collection does not call an overridden `toJSON()`, but `JSON.stringify(collection)` does. `JSON.stringify()` then writes the objects that your `toJSON()` gives as JavaScript does, with the fields that their `jsonSerialize()` leaves out. If you need a `toJSON()`, build its answer from `super.toJSON()`, which has converted the objects.
+- In your own subclass of `Collection`, override `jsonSerialize()` to change its JSON, and build the answer from `super.jsonSerialize()`. `toJson()`, `toPrettyJson()`, `JSON.stringify(collection)` and the string cast all use it, and convert the objects in your answer.
+
+  ```js
+  import { Collection } from "@tolki/collection";
+
+  class User {
+    id = 1;
+    password = "secret";
+
+    jsonSerialize() {
+      return { id: this.id };
+    }
+  }
+
+  class Page extends Collection {
+    jsonSerialize() {
+      return { data: super.jsonSerialize() };
+    }
+  }
+
+  const page = new Page([{ user: new User() }]);
+
+  page.toJson();
+  // => '{"data":[{"user":{"id":1}}]}'
+
+  JSON.stringify(page);
+  // => '{"data":[{"user":{"id":1}}]}'
+  ```
+
+- `toJson()` of a collection does not call an overridden `toJSON()`, but `JSON.stringify(collection)` does. For the objects that your `toJSON()` gives, `JSON.stringify()` then ignores `jsonSerialize()`, so a field such as a password reaches the text. If you need a `toJSON()`, build its answer from `super.toJSON()`, which has converted the objects. In circular data, or data deeper than 512 levels, that result can hold objects with only a `toJSON()` method in place of your own objects, so do not read their fields there.
 
   ```js
   import { Collection } from "@tolki/collection";
@@ -288,7 +317,7 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
   // => '[{"id":1}]'
   ```
 
-- `jsonSerialize()` called on its own converts the items and every `Map`, and leaves an object further down as it is, as in Laravel. PHP's `json_encode()` converts such an object later, but `JSON.stringify()` does not: it writes every field of it. Call `toJSON()` instead, which converts the objects at any depth. <!-- docs/php-parity/Collection/json-nested.json, "jsonSerialize-user-item", "jsonSerialize-user-in-item" -->
+- `jsonSerialize()` called on its own converts each item that is a collection, or that has a method such as `jsonSerialize()` or `toArray()`. It also converts a `Map` in arrays and plain objects at any depth. It leaves an object of your own class further down as it is, as in Laravel. PHP's `json_encode()` converts such an object later, but `JSON.stringify()` does not: it writes every field of it. Call `toJSON()` instead, which converts the objects at any depth. <!-- docs/php-parity/Collection/json-nested.json, "jsonSerialize-user-item", "jsonSerialize-user-in-item" -->
 - A `Map` at any depth is written as the PHP array that it stands for. It is a list when its keys are 0, 1, 2 and so on, in that order, and when it is empty. Any other `Map` is an object, with its keys in the order of the `Map`. A list with a missing index is an object too. <!-- docs/php-parity/Collection/json-nested.json, "toJson-array-in-item", "toJson-list-item", "toJson-empty-in-item", "toJson-out-of-order-in-item", "toJson-missing-index-in-item" -->
 - A plain object inside the collection is always written as an object. When it is empty, or its keys are 0, 1, 2 and so on, PHP writes a list. Use an array, a `Map` or a collection where you need a list. <!-- docs/php-parity/Collection/json-nested.json, "toJson-empty-in-item", "toJson-list-item" -->
 
@@ -308,8 +337,8 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
   // => '[{"sizes":{"0":1,"2":3}}]'
   ```
 
-- Data that is more than 512 levels deep throws a `TypeError`, with a replacer too. The collection itself is the first level. Laravel's `toJson()` gives `false` for it. `jsonSerialize()` throws for it too. <!-- docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels" -->
-- Data that holds itself, such as two objects that hold each other, makes `toJson()` throw a `TypeError`. Laravel's gives `false`. It works with a replacer that leaves out the field that closes the circle. <!-- docs/php-parity/Collection/json-nested.json, "toJson-circular-objects" -->
+- Data that is more than 512 levels deep makes `toJson()` throw a `TypeError`. The collection itself is the first level. In this package, `jsonSerialize()` also throws when arrays and plain objects are that deep. Laravel's `toJson()` gives `false`. <!-- docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels" -->
+- Data that holds itself, such as two objects that hold each other, makes `toJson()` throw a `TypeError`. Laravel's gives `false`. `toJson()` works when your replacer leaves out the field that closes the circle. <!-- docs/php-parity/Collection/json-nested.json, "toJson-circular-objects" -->
 - A replacer gets the converted values: what `jsonSerialize()` gives and not the object, and a list or an object and not the `Map`. An array or a plain object that holds a converted value is a copy. So do not look for your own objects with `===` or `instanceof` there. A `Date` is not converted: read it as `this[key]`, as in any replacer.
 
   ```js

@@ -13051,7 +13051,8 @@ describe("Obj", () => {
         });
 
         it("hands a null row's key alone, as appending the key makes the row an array", () => {
-            // docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-null-row", "keyed"
+            // JS-only: Laravel refuses a null row, and this port gives the key alone, per
+            // docs/php-parity/Collection/spread-null-row.json, "mapSpread-null-row-keyed"
             expect(Obj.mapSpread({ x: null }, (...args) => args)).toEqual({
                 x: ["x"],
             });

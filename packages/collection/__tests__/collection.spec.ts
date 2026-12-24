@@ -17266,7 +17266,8 @@ describe("Collection", () => {
         });
 
         it("hands a null row's key alone, as appending the key makes the row an array", () => {
-            // docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-null-row"
+            // JS-only: Laravel refuses a null row, and this port gives the key alone, per
+            // docs/php-parity/Collection/spread-null-row.json, "eachSpread-null-row", "eachSpread-null-row-keyed"
             const seen: unknown[] = [];
 
             collect([null, [1]]).eachSpread((...args) => {
@@ -18117,7 +18118,8 @@ describe("Collection", () => {
         });
 
         it("hands a null row's key alone, as appending the key makes the row an array", () => {
-            // docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-null-row"
+            // JS-only: Laravel refuses a null row, and this port gives the key alone, per
+            // docs/php-parity/Collection/spread-null-row.json, "mapSpread-null-row", "mapSpread-null-row-keyed"
             expect(
                 collect([null, [1]])
                     .mapSpread((...args) => args)

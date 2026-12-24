@@ -6710,7 +6710,8 @@ describe("Arr", () => {
         });
 
         it("hands a null row's key alone, as appending the key makes the row an array", () => {
-            // docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-null-row", "list"
+            // JS-only: Laravel refuses a null row, and this port gives the key alone, per
+            // docs/php-parity/Collection/spread-null-row.json, "mapSpread-null-row"
             expect(Arr.mapSpread([null, [1]], (...args) => args)).toEqual([
                 [0],
                 [1, 1],

@@ -335,8 +335,8 @@ These functions keep a missing index in the list that they return, as Laravel ke
 In these places the result differs from Laravel's:
 
 - Functions such as `filter`, `sort` and `slice` number the items of the new list from 0. Laravel keeps each item's key. <!-- docs/php-parity/Arr/missing-index.json, "sort-missing-index", "whereNotNull", "reject"; docs/php-parity/Collection/missing-index.json, "filter", "slice" -->
-- `union` and `replace` put an item with the key `1` at index 1, between the others. Laravel puts it last. `dataUnion`, `dataReplace` and `dataReplaceRecursive` give an object for a list with a missing index, so that every key is the one Laravel gives. <!-- docs/php-parity/Collection/missing-index.json, "union", "replace-missing-index", "replaceRecursive" -->
-- `shift` closes a gap at the start of the list only: from `[1, , 3]` it leaves `[3]`, and from `[1, 2, , 4]` it leaves `[2, , 4]`. Laravel numbers every item again. <!-- docs/php-parity/Collection/missing-index.json, "shift"; docs/php-parity/Collection/shift.json, "shift-negative-int-keys" -->
+- `set`, `add`, `union` and `replace` put an item with the key `1` at index 1, between the others. Laravel puts it last. `dataUnion`, `dataReplace` and `dataReplaceRecursive` give an object for a list with a missing index, so that every key is the one Laravel gives. <!-- docs/php-parity/Arr/missing-index.json, "set-missing-index", "add"; docs/php-parity/Collection/missing-index.json, "union", "replace-missing-index", "replaceRecursive" -->
+- After `shift`, only a gap at the new start of the list is closed. From `[1, , 3]` it leaves `[3]`, and from `[1, 2, , 4]` it leaves `[2, , 4]`. Laravel numbers every item again. <!-- docs/php-parity/Collection/missing-index.json, "shift"; docs/php-parity/Collection/shift.json, "shift-negative-int-keys" -->
 
 `values` gives the items as a list without gaps. A `Collection` keeps the keys `0` and `2` instead: see [Keys and order](../collections/differences.md#keys-and-order).
 
