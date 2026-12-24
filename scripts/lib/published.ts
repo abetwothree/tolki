@@ -866,20 +866,17 @@ export function declarationInstall(
 /**
  * The third-party modules that an installed package declares and the workspace no longer has.
  *
- * @param folders - The installed package folders.
+ * @param folder - The installed package folder.
  * @param modules - The consumer's `node_modules`.
  * @returns The module names, also for a missing `@types` package.
- * @example droppedModules(["/cache/x"], "/tmp/consumer/node_modules");
+ * @example droppedModules("/cache/x", "/tmp/consumer/node_modules");
  */
-function droppedModules(folders: Iterable<string>, modules: string): string[] {
-    return [...folders]
-        .flatMap((folder) => {
-            const { dependencies, peerDependencies } = JSON.parse(
-                readFileSync(join(folder, "package.json"), "utf8"),
-            ) as PackageJson;
+function droppedModules(folder: string, modules: string): string[] {
+    const { dependencies, peerDependencies } = JSON.parse(
+        readFileSync(join(folder, "package.json"), "utf8"),
+    ) as PackageJson;
 
-            return Object.keys({ ...dependencies, ...peerDependencies });
-        })
+    return Object.keys({ ...dependencies, ...peerDependencies })
         .filter(
             (name) =>
                 !name.startsWith("@tolki/") && !existsSync(join(modules, name)),
@@ -935,10 +932,13 @@ export function declarationErrors(
             throw new Error(EMPTY);
         }
 
-        const dropped = droppedModules(
-            folders.values(),
-            join(dir, "node_modules"),
-        );
+        // Longest first, so a file of a nested older copy is not read as one of the package around it.
+        const owners = [...folders]
+            .sort(([first], [second]) => second.length - first.length)
+            .map(([path, folder]) => ({
+                prefix: `node_modules/${path}/`,
+                dropped: droppedModules(folder, join(dir, "node_modules")),
+            }));
         const consumer = join(dir, "consumer.ts");
 
         writeFileSync(join(dir, "package.json"), '{"type":"module"}');
@@ -948,7 +948,7 @@ export function declarationErrors(
             specifiers.map((specifier) => `import "${specifier}";`).join("\n"),
         );
 
-        const program = ts.createProgram([consumer], {
+        const options: ts.CompilerOptions = {
             module: ts.ModuleKind.NodeNext,
             moduleResolution: ts.ModuleResolutionKind.NodeNext,
             target: ts.ScriptTarget.ESNext,
@@ -959,13 +959,37 @@ export function declarationErrors(
             // Off, as TypeScript 5 has it, a bare import that resolves to nothing passes.
             noUncheckedSideEffectImports: true,
             types: [],
-        });
-        const errors: string[] = [];
+        };
+        const program = ts.createProgram([consumer], options);
+        const host = ts.createCompilerHost(options);
+        // A bare import passes over an entry of JavaScript alone. The compiler reports one that resolves to nothing.
+        const errors = specifiers
+            .filter((specifier) => {
+                const { resolvedModule } = ts.resolveModuleName(
+                    specifier,
+                    consumer,
+                    options,
+                    host,
+                    undefined,
+                    undefined,
+                    ts.ModuleKind.ESNext,
+                );
+
+                return (
+                    resolvedModule !== undefined &&
+                    !DECLARATION_FILE.test(resolvedModule.resolvedFileName)
+                );
+            })
+            .map(
+                (specifier) =>
+                    `consumer.ts: '${specifier}' has no declaration file`,
+            );
         const unverifiable = new Set<string>();
 
         for (const diagnostic of ts.getPreEmitDiagnostics(program)) {
+            // `relative()` answers with backslashes on Windows.
             const file = diagnostic.file
-                ? relative(dir, diagnostic.file.fileName)
+                ? relative(dir, diagnostic.file.fileName).replaceAll("\\", "/")
                 : "tsc";
             const message = ts.flattenDiagnosticMessageText(
                 diagnostic.messageText,
@@ -975,10 +999,12 @@ export function declarationErrors(
                 ? /'([^']+)'/.exec(message)?.[1]
                 : undefined;
 
-            // The published version still installs what it declares, so this says nothing about the next release.
+            const owner = owners.find(({ prefix }) => file.startsWith(prefix));
+
+            // The package that owns the file still installs what it declares: this says nothing about the next release.
             if (
                 module !== undefined &&
-                dropped.some(
+                owner?.dropped.some(
                     (name) => module === name || module.startsWith(`${name}/`),
                 )
             ) {

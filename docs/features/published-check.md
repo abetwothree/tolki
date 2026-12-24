@@ -15,15 +15,15 @@ Two checks compare the sides:
 
 ## Reading a failure
 
-| Line                                 | Meaning                                                                                                                                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BREAK`                              | The next release drops a name, or a whole entry, that the listed published versions import.                                                                                                |
-| `STALE`                              | An accepted break that no published import needs any more. Remove it from the list.                                                                                                        |
-| `DECLARATION`                        | A TypeScript error from compiling the published declarations against the next build.                                                                                                       |
-| `UNVERIFIABLE`                       | A published import that cannot be checked: its names cannot be read, or it takes a third-party module that the workspace no longer has. It does not fail the run.                          |
-| `UNPUBLISHED`                        | npm answered that it has no such package, so none of its versions is checked. It does not fail the run, but the run stops if a compiled package needs a published version of it.           |
-| `published:check: <n> relevant of …` | The summary of a completed run, passing or failing: versions, imports, accepted and unaccepted breaks, stale entries and declaration errors.                                               |
-| `published:check: <error>`           | Any other text after the prefix is the error that stopped the run: npm cannot be reached after three tries, nothing was found to check, an accepted break has no reason, or a similar one. |
+| Line                                 | Meaning                                                                                                                                                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BREAK`                              | The next release drops a name, or a whole entry, that the listed published versions import.                                                                                                                              |
+| `STALE`                              | An accepted break that no published import needs any more. Remove it from the list.                                                                                                                                      |
+| `DECLARATION`                        | A TypeScript error from compiling the published declarations against the next build.                                                                                                                                     |
+| `UNVERIFIABLE`                       | A published import that cannot be checked: its names cannot be read, or it takes a third-party module that the workspace no longer has, whose types then become `any` and can hide a mismatch. It does not fail the run. |
+| `UNPUBLISHED`                        | npm answered that it has no such package, so none of its versions is checked. It does not fail the run, but the run stops if a compiled package needs a published version of it.                                         |
+| `published:check: <n> relevant of …` | The summary of a completed run, passing or failing: versions, imports, accepted and unaccepted breaks, stale entries and declaration errors.                                                                             |
+| `published:check: <error>`           | Any other text after the prefix is the error that stopped the run: npm cannot be reached after three tries, nothing was found to check, an accepted break has no reason, or a similar one.                               |
 
 Exit code 0 means that nothing fails. Exit code 1 means a `BREAK`, `STALE` or `DECLARATION` line, or a run that stopped with an error. Exit code 2 is a usage error.
 

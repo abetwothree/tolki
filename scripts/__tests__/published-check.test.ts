@@ -835,20 +835,20 @@ describe("declarationErrors", () => {
     /**
      * Compiles a published str that holds one declaration file.
      *
-     * @param dependencies - What its `package.json` declares.
+     * @param declared - The dependency fields of its `package.json`.
      * @param declarations - The text of `index.d.ts`.
      * @param installed - Third-party folders that the consumer has.
      * @returns What the compiler says.
-     * @example compileStr({ pluralize: "*" }, 'import "pluralize";');
+     * @example compileStr({ dependencies: { pluralize: "*" } }, 'import "pluralize";');
      */
     function compileStr(
-        dependencies: Record<string, string>,
+        declared: Record<string, Record<string, string>>,
         declarations: string,
         installed: [string, string][] = [],
     ) {
         const manifest = {
             name: "@tolki/str",
-            dependencies,
+            ...declared,
             exports: { ".": { types: "./index.d.ts" } },
         };
         const str = folderWith({
@@ -884,18 +884,34 @@ describe("declarationErrors", () => {
     });
 
     it.each([
-        ["the module", "gone-lib", "gone-lib"],
-        ["a path inside it", "gone-lib", "gone-lib/lib/token.mjs"],
-        ["a scoped module", "@gone/lib", "@gone/lib"],
-        ["the types of a module", "@types/gone-lib", "gone-lib"],
-        ["the types of a scoped module", "@types/gone__lib", "@gone/lib"],
-    ])("cannot check %s that the workspace dropped", (_, dependency, from) => {
+        ["the module", "dependencies", "gone-lib", "gone-lib"],
+        ["a peer", "peerDependencies", "gone-lib", "gone-lib"],
+        [
+            "a path inside it",
+            "dependencies",
+            "gone-lib",
+            "gone-lib/a/token.mjs",
+        ],
+        ["a scoped module", "dependencies", "@gone/lib", "@gone/lib"],
+        [
+            "the types of a module",
+            "dependencies",
+            "@types/gone-lib",
+            "gone-lib",
+        ],
+        [
+            "the types of a scoped module",
+            "dependencies",
+            "@types/gone__lib",
+            "@gone/lib",
+        ],
+    ])("cannot check %s that the workspace dropped", (_, field, name, from) => {
         const declarations = [
             `export type { A } from "${from}";`,
             `export type { B } from "${from}";`,
         ].join("\n");
 
-        expect(compileStr({ [dependency]: "*" }, declarations)).toEqual({
+        expect(compileStr({ [field]: { [name]: "*" } }, declarations)).toEqual({
             errors: [],
             unverifiable: [
                 `node_modules/@tolki/str/index.d.ts imports ${from}`,
@@ -904,7 +920,10 @@ describe("declarationErrors", () => {
     });
 
     it("cannot check a bare import of a module that the workspace dropped", () => {
-        const report = compileStr({ "gone-lib": "*" }, 'import "gone-lib";');
+        const report = compileStr(
+            { dependencies: { "gone-lib": "*" } },
+            'import "gone-lib";',
+        );
 
         expect(report.errors).toEqual([]);
         expect(report.unverifiable).toHaveLength(1);
@@ -916,7 +935,7 @@ describe("declarationErrors", () => {
             "index.js": "module.exports = {};",
         });
         const report = compileStr(
-            { "@types/untyped-lib": "*" },
+            { dependencies: { "@types/untyped-lib": "*" } },
             'export type { A } from "untyped-lib";',
             [["untyped-lib", untyped]],
         );
@@ -929,14 +948,94 @@ describe("declarationErrors", () => {
 
     it.each([
         ["no package declares", {}],
-        ["only starts like a declared one", { gone: "*" }],
-    ])("fails on a module that %s", (_, dependencies) => {
+        ["only starts like a declared one", { dependencies: { gone: "*" } }],
+    ])("fails on a module that %s", (_, declared) => {
         const declarations = 'export type { A } from "gone-lib";';
 
-        expect(compileStr(dependencies, declarations)).toEqual({
+        expect(compileStr(declared, declarations)).toEqual({
             errors: [expect.stringContaining("'gone-lib'")],
             unverifiable: [],
         });
+    });
+
+    /**
+     * A throwaway package that declares and imports what it is told.
+     *
+     * @param name - The package name.
+     * @param version - Its version.
+     * @param declarations - The text of `index.d.ts`.
+     * @param dependencies - What its `package.json` declares.
+     * @returns The package folder.
+     * @example typed("@tolki/types", "1.0.0", "export type A = 1;");
+     */
+    function typed(
+        name: string,
+        version: string,
+        declarations: string,
+        dependencies: Record<string, string> = {},
+    ): string {
+        const exports = { ".": { types: "./index.d.ts" } };
+        const manifest = { name, version, dependencies, exports };
+
+        return folderWith({
+            "package.json": JSON.stringify(manifest),
+            "index.d.ts": declarations,
+        });
+    }
+
+    const usesGone = 'export type { A } from "gone-lib";';
+    const usesTypes = 'export type { A } from "@tolki/types";';
+    const declaresGone = { "gone-lib": "*" };
+
+    it("fails on a dropped module that only another package declares", () => {
+        const folders = new Map([
+            [
+                "@tolki/str",
+                typed("@tolki/str", "1.0.0", usesTypes, declaresGone),
+            ],
+            ["@tolki/types", typed("@tolki/types", "1.0.0", usesGone)],
+        ]);
+
+        expect(declarationErrors(folders, ["@tolki/str"])).toEqual({
+            errors: [expect.stringContaining("'gone-lib'")],
+            unverifiable: [],
+        });
+    });
+
+    it("judges a nested older copy by what that copy declares", () => {
+        const older = "@tolki/str/node_modules/@tolki/types";
+        const folders = new Map([
+            ["@tolki/arr", typed("@tolki/arr", "1.0.0", usesTypes)],
+            ["@tolki/str", typed("@tolki/str", "1.0.0", usesTypes)],
+            ["@tolki/types", typed("@tolki/types", "2.0.0", usesGone)],
+            [older, typed("@tolki/types", "1.0.0", usesGone, declaresGone)],
+        ]);
+
+        expect(
+            declarationErrors(folders, ["@tolki/arr", "@tolki/str"]),
+        ).toEqual({
+            errors: [
+                expect.stringMatching(/^node_modules\/@tolki\/types\/index/),
+            ],
+            unverifiable: [`node_modules/${older}/index.d.ts imports gone-lib`],
+        });
+    });
+
+    it("reports an entry that resolves to JavaScript alone", () => {
+        const entry = { types: "./gone.d.ts", import: "./index.js" };
+        const str = folderWith({
+            "package.json": JSON.stringify({
+                name: "@tolki/str",
+                type: "module",
+                exports: { ".": entry },
+            }),
+            "index.js": "export const a = 1;",
+        });
+
+        expect(
+            declarationErrors(new Map([["@tolki/str", str]]), ["@tolki/str"])
+                .errors,
+        ).toEqual(["consumer.ts: '@tolki/str' has no declaration file"]);
     });
 
     it("refuses to compile no entry", () => {
