@@ -380,6 +380,28 @@ describe("str type tests", () => {
     });
 
     describe("replaceMatches", () => {
+        it("reads a string or a list of strings as one signature, for an assignment and ReturnType", () => {
+            const clean: (
+                pattern: RegExp,
+                replace: string,
+                subject: string | string[],
+            ) => string | string[] | null = Str.replaceMatches;
+            expectTypeOf(clean).returns.toEqualTypeOf<
+                string | string[] | null
+            >();
+            expectTypeOf(Str.replaceMatches).not.toExtend<
+                (
+                    pattern: RegExp,
+                    replace: string,
+                    subject: string | string[],
+                ) => string
+            >();
+
+            type Result = ReturnType<typeof Str.replaceMatches>;
+            expectTypeOf<Result>().toEqualTypeOf<string | string[] | null>();
+            expectTypeOf<Result>().not.toEqualTypeOf<string | null>();
+        });
+
         describe("String subject returns string | null", () => {
             it("returns string | null when subject is a string literal", () => {
                 const result = Str.replaceMatches(

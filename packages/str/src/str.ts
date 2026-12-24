@@ -1982,6 +1982,13 @@ export function replaceMatches<TSubject extends StringSubject<TSubject>>(
     subject: TSubject,
     limit?: number,
 ): StringSubjectResult<TSubject> | null;
+// Last, though not the most general: an assignment and ReturnType read the last overload.
+export function replaceMatches(
+    pattern: string | string[] | RegExp | RegExp[],
+    replace: string | string[] | ((match: string[]) => string),
+    subject: string | string[],
+    limit?: number,
+): string | string[] | null;
 /* @__NO_SIDE_EFFECTS__ */
 export function replaceMatches(
     pattern: string | string[] | RegExp | RegExp[],
