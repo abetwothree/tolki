@@ -777,6 +777,22 @@ describe("a subclass that assigns a list to its items", () => {
         });
     });
 
+    it("copies and dumps the list in its own order when all() gives a record of it", () => {
+        class Recorded extends Users {
+            override all(): never {
+                return { ...this.items } as never;
+            }
+        }
+        const recorded = new Recorded(outOfOrder()).reset(["x", "y", "z"]);
+
+        // JS-only: PHP's array holds its own order, so assigning another one leaves nothing of the old order.
+        expect(logged(recorded)).toStrictEqual([[{ 0: "x", 1: "y", 2: "z" }]]);
+        expect(order(collect(recorded))).toStrictEqual({
+            keys: [0, 1, 2],
+            values: ["x", "y", "z"],
+        });
+    });
+
     it("walks the items held at the start while the loop pushes one", () => {
         const users = resetUsers();
         const walked: string[] = [];
@@ -990,7 +1006,7 @@ describe("put", () => {
         }
         const kept = new Spreading({ a: 1 }).put("b", 2).filter(() => true);
 
-        // JS-only: PHP has one array type, where spreading a Map in place of a plain object loses every item.
+        // JS-only: PHP has one array type; in JS, a constructor that spreads a Map loses every item.
         expect(kept.all()).toStrictEqual({ a: 1, b: 2 });
     });
 });

@@ -960,9 +960,10 @@ export class Collection<
     protected items: TValue[] | Record<TKey, TValue>;
 
     /**
-     * The keys in PHP's order, each as PHP stores it, for a record that may list them in another one: a plain object
-     * lists its array indexes first (ECMA-262 `OrdinaryOwnPropertyKeys`). Unset while the record holds the order
-     * itself and no new index was written to it; a list never has one. Only setKeyOrder() writes it.
+     * The keys in PHP's order, each as PHP stores it, for a record that may list them in another one, its array indexes
+     * first (ECMA-262 `OrdinaryOwnPropertyKeys`). Unset while the record holds the order itself and no new index was
+     * written to it, and ignored while the items are a list. Read it through orderedEntries(); only setKeyOrder()
+     * writes it.
      */
     declare protected keyOrder: Set<TKey> | undefined;
 
@@ -989,9 +990,11 @@ export class Collection<
     constructor(items: readonly TValue[]);
     constructor(items: ReadonlyMap<TKey, TValue>);
     constructor(items: { toArray(): readonly TValue[] });
+    constructor(items: { toArray(): ReadonlyMap<TKey, TValue> });
     constructor(items: { toArray(): Record<TKey, TValue> });
     constructor(items: Iterable<TValue> & object);
     constructor(items: { jsonSerialize(): readonly TValue[] });
+    constructor(items: { jsonSerialize(): ReadonlyMap<TKey, TValue> });
     constructor(items: { jsonSerialize(): Record<TKey, TValue> });
     constructor(items?: null | undefined);
     constructor(items: readonly TValue[] | null | undefined);
@@ -1003,8 +1006,18 @@ export class Collection<
             | DataIterableItems<TValue, TKey>
             | Collection<TValue, TKey, TShape>
             | ReadonlyMap<TKey, TValue>
-            | { toArray(): readonly TValue[] | Record<TKey, TValue> }
-            | { jsonSerialize(): readonly TValue[] | Record<TKey, TValue> }
+            | {
+                  toArray():
+                      | readonly TValue[]
+                      | ReadonlyMap<TKey, TValue>
+                      | Record<TKey, TValue>;
+              }
+            | {
+                  jsonSerialize():
+                      | readonly TValue[]
+                      | ReadonlyMap<TKey, TValue>
+                      | Record<TKey, TValue>;
+              }
             | (TValue & (string | number | boolean | symbol))
             | null,
     );
@@ -6133,12 +6146,13 @@ export class Collection<
      */
     dump(...args: unknown[]) {
         const items: unknown = this.all();
+        const stored = this.orderedEntries();
         let dumped = items;
 
-        if (this.keyOrder && isPlainObject(items)) {
-            // Only the order comes from the stored keys: a subclass's all() may hide or add an item.
+        if (stored && isPlainObject(items)) {
+            // Only the order comes from the stored entries: a subclass's all() may hide, change or add an item.
             const ordered = valuesInOrder(items, [
-                ...this.keyOrder,
+                ...stored.map(([key]) => key),
                 ...Object.keys(items).map((key) => phpArrayKey(key)),
             ]);
 
@@ -8498,8 +8512,12 @@ export class Collection<
 
         const adopted = this.getRawItems(items);
 
-        // A subclass's all() may hand back a list, which holds its own order.
-        if (items instanceof Collection && !isArray(adopted)) {
+        // A list holds its own order, whether a subclass's all() hands it back or a subclass assigned it to the items.
+        if (
+            items instanceof Collection &&
+            !isArray(adopted) &&
+            !isArray(items.items)
+        ) {
             this.setKeyOrder(items.keyOrder && new Set(items.keyOrder));
         }
 

@@ -491,6 +491,16 @@ describe("collection foundation type tests", () => {
             >();
         });
 
+        it("reads the Map an Arrayable or a JsonSerializable gives as it reads a Map", () => {
+            // Nothing infers the keyed shape of integer keys here, as for a Map that is passed itself.
+            expectTypeOf(new Collection(new ArrayableMap())).toEqualTypeOf<
+                Collection<string, number, "list">
+            >();
+            expectTypeOf(new Collection(new SerializesMap())).toEqualTypeOf<
+                Collection<number, "x" | "y", "keyed">
+            >();
+        });
+
         it("keeps another collection's types", () => {
             expectTypeOf(new Collection(numberKeyedCollection)).toEqualTypeOf<
                 Collection<string, number, "keyed">
@@ -542,6 +552,26 @@ describe("collection foundation type tests", () => {
 
             expectTypeOf(new Forwarding(new ArrayableNumbers())).toExtend<
                 Collection<number, number>
+            >();
+        });
+
+        it("takes a list, or an object whose method gives a Map, that a subclass's constructor hands on", () => {
+            class Names extends Collection<string, number> {
+                constructor(items: readonly string[] | ArrayableMap) {
+                    super(items);
+                }
+            }
+            class Totals extends Collection<number, "x" | "y"> {
+                constructor(items: readonly number[] | SerializesMap) {
+                    super(items);
+                }
+            }
+
+            expectTypeOf(new Names(new ArrayableMap())).toExtend<
+                Collection<string, number>
+            >();
+            expectTypeOf(new Totals(new SerializesMap())).toExtend<
+                Collection<number, "x" | "y">
             >();
         });
     });
