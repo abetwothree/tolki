@@ -301,7 +301,7 @@ describe("exportsOf", () => {
         );
     });
 
-, () => {
+    it("answers null for an entry that names a folder", () => {
         expect(
             exportsOf(join(FIXTURES, "next/folder-entry"), "./src"),
         ).toBeNull();
