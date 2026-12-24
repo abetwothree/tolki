@@ -3713,7 +3713,7 @@ export class Collection<
             prepended &&
             (isArray(prepended) || Object.keys(prepended)[0] === String(ownKey))
         ) {
-            this.items = prepended;
+            this.replaceItems(prepended);
 
             return this;
         }

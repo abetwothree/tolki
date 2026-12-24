@@ -807,6 +807,16 @@ describe("a subclass that assigns a list to its items", () => {
         });
     });
 
+    it("drops the old order when prepend() turns an emptied list into a record", () => {
+        const users = new Users(outOfOrder()).reset([]).prepend("w", "a");
+
+        // JS-only: PHP's array holds its own order, so assigning another one leaves nothing of the old order.
+        expect(order(users.put("b", "z"))).toStrictEqual({
+            keys: ["a", "b"],
+            values: ["w", "z"],
+        });
+    });
+
     it("copies and dumps the list in its own order when all() gives a record of it", () => {
         class Recorded extends Users {
             override all(): never {
