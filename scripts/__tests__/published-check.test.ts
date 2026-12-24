@@ -145,6 +145,29 @@ describe("importsOf", () => {
         ]);
     });
 
+    it("skips a local name that hides a namespace", () => {
+        const source = [
+            'import * as e from "@tolki/path";',
+            "e.a();",
+            "export const f = (e) => e.message;",
+            "export const g = () => { const e = 1; return { e }; };",
+            "export const h = { e: 2 };",
+        ].join("\n");
+
+        expect(importsOf("x", source).map(({ name }) => name)).toEqual(["a"]);
+    });
+
+    it.each(["use({ ns });", "export { ns };", "export { ns as other };"])(
+        "needs the whole entry when a namespace leaves through %s",
+        (use) => {
+            const source = `import * as ns from "@tolki/path";\n${use}`;
+
+            expect(importsOf("x", source).map(({ name }) => name)).toEqual([
+                null,
+            ]);
+        },
+    );
+
     it("needs the whole entry when a namespace is passed on", () => {
         const source = 'import * as ns from "@tolki/path";\nuse(ns);';
 

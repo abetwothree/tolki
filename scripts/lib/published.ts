@@ -104,25 +104,80 @@ export function acceptsNext(range: string, next: string): boolean {
 }
 
 /**
+ * A checker over one parsed file alone, which tells which declaration a name in it means.
+ *
+ * @param source - The parsed file.
+ * @returns The checker.
+ * @example checkerOf(sourceFile).getSymbolAtLocation(identifier);
+ */
+function checkerOf(source: ts.SourceFile): ts.TypeChecker {
+    const host = ts.createCompilerHost({});
+
+    return ts
+        .createProgram(
+            [source.fileName],
+            { noLib: true, noResolve: true, types: [] },
+            {
+                ...host,
+                getSourceFile: (name) =>
+                    name === source.fileName ? source : undefined,
+            },
+        )
+        .getTypeChecker();
+}
+
+/**
+ * The declaration an identifier reads, also where its own symbol is that of a property or an export.
+ *
+ * @param checker - The file's checker.
+ * @param node - The identifier.
+ * @returns The symbol, or undefined when nothing declares the name.
+ * @example symbolRead(checkerOf(sourceFile), identifier);
+ */
+function symbolRead(
+    checker: ts.TypeChecker,
+    node: ts.Identifier,
+): ts.Symbol | undefined {
+    const { parent } = node;
+
+    if (ts.isShorthandPropertyAssignment(parent)) {
+        return checker.getShorthandAssignmentValueSymbol(parent);
+    }
+
+    if (ts.isExportSpecifier(parent)) {
+        return checker.getExportSpecifierLocalTargetSymbol(parent);
+    }
+
+    return checker.getSymbolAtLocation(node);
+}
+
+/**
  * Every name a source reads through a namespace import, with null when the namespace is used any other way.
  *
  * @param source - The parsed file.
- * @param namespace - The namespace's local name.
+ * @param namespace - The name the import declares.
  * @returns The names read.
- * @example namespaceReads(sourceFile, "ns");
+ * @example namespaceReads(sourceFile, bindings.name);
  */
 function namespaceReads(
     source: ts.SourceFile,
-    namespace: string,
+    namespace: ts.Identifier,
 ): (string | null)[] {
     const names: (string | null)[] = [];
+    // Minified code reuses a name in an inner scope, so the text alone does not tell the namespace.
+    const checker = checkerOf(source);
+    const symbol = checker.getSymbolAtLocation(namespace);
 
     const visit = (node: ts.Node): void => {
         if (ts.isImportDeclaration(node)) {
             return;
         }
 
-        if (ts.isIdentifier(node) && node.text === namespace) {
+        if (
+            ts.isIdentifier(node) &&
+            node.text === namespace.text &&
+            symbolRead(checker, node) === symbol
+        ) {
             const { parent } = node;
 
             if (
@@ -175,7 +230,7 @@ function importedNames(
             ),
         );
     } else if (bindings) {
-        names.push(...namespaceReads(source, bindings.name.text));
+        names.push(...namespaceReads(source, bindings.name));
     }
 
     return names;
