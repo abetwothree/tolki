@@ -3073,20 +3073,130 @@ describe("Str tests", () => {
             },
         );
 
-        it("throws for an object without its own toString() as an item of the subject", () => {
-            // docs/php-parity/Str/replace-items.json, "replace-item-that-is-an-object"
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "1", "Closure"],
+        ])("throws for %s as an item of the subject", (_kind, item, type) => {
+            // docs/php-parity/Str/replace-items.json, "replace-item-that-is-an-object",
+            //   "replace-item-that-is-a-closure"
             expect(() =>
-                Reflect.apply(Str.replace, undefined, [
-                    "1",
-                    "2",
-                    [new Date(0)],
-                ]),
+                Reflect.apply(Str.replace, undefined, ["1", "2", [item]]),
             ).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    `Object of class ${type} could not be converted to string`,
                 ),
             );
         });
+
+        it.each([true, false])(
+            "casts each search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-search-items", "replace-search-items-ignoring-case"
+                const text = "1.5 1 true false null Array";
+                const replaced = [true, false, null, 1.5, ["1"]].map((search) =>
+                    Reflect.apply(Str.replace, undefined, [
+                        [search],
+                        ["x"],
+                        text,
+                        caseSensitive,
+                    ]),
+                );
+
+                expect(replaced).toStrictEqual([
+                    "x.5 x true false null Array",
+                    text,
+                    text,
+                    "x 1 true false null Array",
+                    "1.5 1 true false null x",
+                ]);
+            },
+        );
+
+        it.each([true, false])(
+            "casts each replacement in a list, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-replacement-items",
+                //   "replace-replacement-items-ignoring-case"
+                const replaced = [true, false, null, 1.5, ["1"]].map(
+                    (replacement) =>
+                        Reflect.apply(Str.replace, undefined, [
+                            ["a"],
+                            [replacement],
+                            "[a]",
+                            caseSensitive,
+                        ]),
+                );
+
+                expect(replaced).toStrictEqual([
+                    "[1]",
+                    "[]",
+                    "[]",
+                    "[1.5]",
+                    "[Array]",
+                ]);
+            },
+        );
+
+        it.each([true, false])(
+            "pairs each replacement with its search text when one is skipped, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-skipped-search-items-keep-their-replacement",
+                //   "replace-skipped-search-items-keep-their-replacement-ignoring-case"
+                expect(
+                    Reflect.apply(Str.replace, undefined, [
+                        [null, "a", false, "b"],
+                        ["W", "X", "Y", "Z"],
+                        "ab",
+                        caseSensitive,
+                    ]),
+                ).toBe("XZ");
+            },
+        );
+
+        it.each([true, false])(
+            "throws for a function as a search text or its replacement, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-search-item-that-is-a-closure",
+                //   "replace-replacement-item-that-is-a-closure", and both with "-ignoring-case"
+                const error = new Error(
+                    "Object of class Closure could not be converted to string",
+                );
+                const callback = (): string => "1";
+
+                expect(() =>
+                    Reflect.apply(Str.replace, undefined, [
+                        [callback],
+                        ["x"],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toThrow(error);
+                expect(() =>
+                    Reflect.apply(Str.replace, undefined, [
+                        ["z"],
+                        [callback],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toThrow(error);
+            },
+        );
+
+        it.each([true, false])(
+            "does not read a replacement without a search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-replacement-item-without-a-search-item",
+                //   "replace-replacement-item-without-a-search-item-ignoring-case"
+                expect(
+                    Reflect.apply(Str.replace, undefined, [
+                        ["a"],
+                        ["x", () => "1"],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toBe("x");
+            },
+        );
     });
 
     describe("replaceFirst", () => {
@@ -4204,34 +4314,68 @@ describe("Str tests", () => {
             }
         });
 
-        it("throws for an object without its own toString() as an item of the subject", () => {
-            // docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-an-object"
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "1", "Closure"],
+        ])("throws for %s as an item of the subject", (_kind, item, type) => {
+            // docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-an-object",
+            //   "subject-item-that-is-a-closure"
             expect(() =>
                 Reflect.apply(Str.replaceMatches, undefined, [
                     "/1/",
                     "2",
-                    [new Date(0)],
+                    [item],
                 ]),
             ).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    `Object of class ${type} could not be converted to string`,
                 ),
             );
         });
 
-        it("reads a class or a function as an item of the subject by its source", () => {
-            // JS-only: PHP gives a class by its name, which a minifier changes here. Laravel throws for a closure:
-            //   docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-a-closure"
+        it("reads a class as an item of the subject by its source", () => {
+            // JS-only: PHP gives a class by its name, which a minifier changes here.
             class Panel {}
-            const callback = (): string => "a";
 
             expect(
                 Reflect.apply(Str.replaceMatches, undefined, [
                     "/zz/",
                     "2",
-                    [Panel, callback],
+                    [Panel],
                 ]),
-            ).toStrictEqual([String(Panel), String(callback)]);
+            ).toStrictEqual([String(Panel)]);
+        });
+
+        it("casts a Stringable pattern to its text", () => {
+            // docs/php-parity/Str/replaceMatches.json, "stringable-patterns"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    Str.of("/(a)/"),
+                    "<$1>",
+                    "ab",
+                ]),
+            ).toBe("<a>b");
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    [Str.of("/a/"), "/b/"],
+                    ["X", "Y"],
+                    "ab",
+                ]),
+            ).toBe("XY");
+        });
+
+        it("keeps the flags of a RegExp of another realm", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
+            const other = vm.runInNewContext("/A(b)/i") as RegExp;
+
+            expect(Str.replaceMatches(other, "$1", "ab AB")).toBe("b B");
+        });
+
+        it("gives null for null as the pattern", () => {
+            // JS-only: PHP reads null as an empty pattern, which is no valid one, and gives null as well.
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [null, "X", "ab"]),
+            ).toBeNull();
         });
     });
 
@@ -4361,13 +4505,15 @@ describe("Str tests", () => {
             // JS-only: a plain object models a PHP array, so its all key is an item, even one holding a function.
             expect(Str.remove("o", { all: "Foo" })).toStrictEqual({ all: "F" });
 
-            const items = {
-                all: (): string[] => ["Foo"],
-                x: "Foo",
-            } as unknown as Record<string, string>;
-            const removed = Str.remove("o", items);
-            expect(Object.keys(removed)).toStrictEqual(["all", "x"]);
-            expect(removed["x"]).toBe("F");
+            // docs/php-parity/Str/remove-items.json, "remove-item-that-is-a-closure"
+            const items = { all: (): string[] => ["Foo"], x: "Foo" };
+            expect(() =>
+                Reflect.apply(Str.remove, undefined, ["o", items]),
+            ).toThrow(
+                new Error(
+                    "Object of class Closure could not be converted to string",
+                ),
+            );
         });
 
         it("reads a Set and a generator as lists", () => {
@@ -4475,16 +4621,62 @@ describe("Str tests", () => {
             },
         );
 
-        it("throws for an object without its own toString() as an item of the subject", () => {
-            // docs/php-parity/Str/remove-items.json, "remove-item-that-is-an-object"
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "1", "Closure"],
+        ])("throws for %s as an item of the subject", (_kind, item, type) => {
+            // docs/php-parity/Str/remove-items.json, "remove-item-that-is-an-object",
+            //   "remove-item-that-is-a-closure"
             expect(() =>
-                Reflect.apply(Str.remove, undefined, ["1", [new Date(0)]]),
+                Reflect.apply(Str.remove, undefined, ["1", [item]]),
             ).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    `Object of class ${type} could not be converted to string`,
                 ),
             );
         });
+
+        it.each([true, false])(
+            "casts each search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/remove-items.json, "remove-search-items", "remove-search-items-ignoring-case"
+                const text = "1.5 1 true false null Array";
+                const removed = [true, false, null, 1.5, ["1"]].map((search) =>
+                    Reflect.apply(Str.remove, undefined, [
+                        [search],
+                        text,
+                        caseSensitive,
+                    ]),
+                );
+
+                expect(removed).toStrictEqual([
+                    ".5  true false null Array",
+                    text,
+                    text,
+                    " 1 true false null Array",
+                    "1.5 1 true false null ",
+                ]);
+            },
+        );
+
+        it.each([true, false])(
+            "throws for a function as a search text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/remove-items.json, "remove-search-item-that-is-a-closure",
+                //   "remove-search-item-that-is-a-closure-ignoring-case"
+                expect(() =>
+                    Reflect.apply(Str.remove, undefined, [
+                        [() => "1"],
+                        "a",
+                        caseSensitive,
+                    ]),
+                ).toThrow(
+                    new Error(
+                        "Object of class Closure could not be converted to string",
+                    ),
+                );
+            },
+        );
     });
 
     describe("reverse", () => {

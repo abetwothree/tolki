@@ -156,4 +156,6 @@ probe('subject-item-that-is-an-object', "Str::replaceMatches('/1/', '2', [new Da
 probe('subject-item-that-is-a-closure', "Str::replaceMatches('/1/', '2', [fn () => '1'])", fn () => Str::replaceMatches('/1/', '2', [fn () => '1']));
 probe('scalar-subjects', "Str::replaceMatches('/1/', '2', \$subject) for true, false and 1.50", fn () => array_map(fn ($subject) => Str::replaceMatches('/1/', '2', $subject), [true, false, 1.50]));
 
+probe('stringable-patterns', "Str::replaceMatches(Str::of('/(a)/'), '<\$1>', 'ab') and Str::replaceMatches([Str::of('/a/'), '/b/'], ['X', 'Y'], 'ab')", fn () => [Str::replaceMatches(Str::of('/(a)/'), '<$1>', 'ab'), Str::replaceMatches([Str::of('/a/'), '/b/'], ['X', 'Y'], 'ab')]);
+
 emit();

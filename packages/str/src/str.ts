@@ -6,7 +6,6 @@ import {
     isFunction,
     isIterable,
     isMap,
-    isNull,
     isNumber,
     isObject,
     isPlainObject,
@@ -1674,7 +1673,8 @@ export function toStringOr(value: unknown, fallback: string): string {
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
  * @throws TypeError when the search term is a string but the replacement is a list, mirroring PHP's str_replace
- * @throws Error when an item of the subject is a Date or an instance without a toString() of its own
+ * @throws Error when an item of a list or of the subject is a function, a Date or an instance without a toString() of
+ * its own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replace
  */
@@ -1693,10 +1693,13 @@ export function replace<TSubject extends StringSubject<TSubject>>(
 
     const searches = isString(search)
         ? [search]
-        : Array.from(search, (s) => stringifyValue(s));
+        : Array.from(search, (item) => castToText(item));
+    // PHP reads no replacement past the last search text, so one there cannot throw.
     const replacements = isString(replacement)
         ? searches.map(() => replacement)
-        : Array.from(replacement, (r) => stringifyValue(r));
+        : Array.from(replacement)
+              .slice(0, searches.length)
+              .map((item) => castToText(item));
 
     const apply = (input: string): string => {
         if (!caseSensitive) {
@@ -1761,15 +1764,14 @@ function replaceWhileIgnoringCase(
  * @param subject - The string, or the strings in a list, object, Map, collection or iterable
  * @param transform - The transform to apply to each string
  * @returns The transformed string, or the transformed strings in the subject's shape
- * @throws Error `Object of class X could not be converted to string` for an item that is an object without a text
+ * @throws Error `Object of class X could not be converted to string` for an item that castToText() cannot cast
  */
 function mapSubject(
     subject: unknown,
     transform: (value: string) => string,
 ): unknown {
     const change = (item: unknown): string => {
-        // A function keeps its source text here, where Laravel throws for a closure.
-        return transform(isFunction(item) ? String(item) : phpStringCast(item));
+        return transform(castToText(item));
     };
 
     const mapOwnValues = (items: object): Record<string, string> => {
@@ -1819,21 +1821,6 @@ function mapSubject(
     }
 
     return change(subject);
-}
-
-/**
- * Convert a value inside a search or replacement list to a string,
- * casting null and undefined to an empty string the way PHP casts them.
- *
- * @param value - The value to convert.
- * @returns The string value.
- */
-function stringifyValue(value: unknown): string {
-    if (isNull(value) || isUndefined(value)) {
-        return "";
-    }
-
-    return String(value);
 }
 
 /**
@@ -1972,8 +1959,8 @@ export function replaceEnd(
  * @param subject - The string, or the strings in a list, object, Map, collection or iterable
  * @param limit - The maximum number of replacements per pattern in each string (-1 for no limit)
  * @returns The resulting string, the strings in the subject's shape as replace() gives them, or null on error
- * @throws Error when a replacement, a callback's answer or an item of the subject is a Date or an instance without a
- * toString() of its own, or when a replacement in a list or a callback's answer is a function that is not a class
+ * @throws Error when a Date or an instance without a toString() of its own has to become text, or a function that is
+ * neither the callback nor a pattern
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replacematches
  */
@@ -2013,7 +2000,10 @@ export function replaceMatches(
 
     const toArray = <T>(v: T | T[]): T[] => (isArray(v) ? v : [v]);
 
-    const rawPatterns = toArray(valuesOfArray(pattern) as typeof pattern);
+    // Only an object is cast, such as a Stringable: null is an error below, as it is for PHP.
+    const rawPatterns = toArray(valuesOfArray(pattern) as typeof pattern).map(
+        (p) => (isObject(p) && !(p instanceof RegExp) ? castToText(p) : p),
+    );
 
     // Convert a PHP-style pattern string or RegExp to a global, unicode-aware RegExp.
     function buildRegex(p: string | RegExp): RegExp | null {
@@ -2075,7 +2065,7 @@ export function replaceMatches(
     const replacements = valuesOfArray(replace);
     // A list holds one text for each pattern; a plain string serves every pattern.
     const textFor = (index: number): string => {
-        return replacementText(
+        return castToText(
             isArray(replacements) ? replacements[index] : replacements,
         );
     };
@@ -2097,7 +2087,7 @@ export function replaceMatches(
                 const groups = [full, ...capturedGroups(rest)];
 
                 return isFunctionReplace
-                    ? replacementText(
+                    ? castToText(
                           (replace as (match: string[]) => string)(groups),
                       )
                     : expandReplacement(text, groups);
@@ -2125,13 +2115,13 @@ function valuesOfArray(value: unknown): unknown {
 }
 
 /**
- * Cast a replacement, or what a callback gives, to its text as PHP does.
+ * Cast a value to its text as PHP does.
  *
- * @param value - The replacement of one pattern, or the callback's answer
+ * @param value - A pattern, a search text, a replacement, a callback's answer or an item of a subject
  * @returns The text, which is the source of a class
  * @throws Error `Object of class X could not be converted to string` for any other function or object without a text
  */
-function replacementText(value: unknown): string {
+function castToText(value: unknown): string {
     // PHP writes a class's name, which a minifier changes here, so a class is its source text.
     return isClassConstructor(value) ? String(value) : phpStringCast(value);
 }
@@ -2208,7 +2198,8 @@ export function stripTags(value: string): string {
  * @param caseSensitive - Whether the search should be case-sensitive (default: true)
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
- * @throws Error when an item of the subject is a Date or an instance without a toString() of its own
+ * @throws Error when an item of the search or of the subject is a function, a Date or an instance without a toString()
+ * of its own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#remove
  */

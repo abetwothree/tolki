@@ -623,6 +623,14 @@
                 "",
                 "2.5"
             ]
+        },
+        {
+            "label": "stringable-patterns",
+            "php": "Str::replaceMatches(Str::of('/(a)/'), '<$1>', 'ab') and Str::replaceMatches([Str::of('/a/'), '/b/'], ['X', 'Y'], 'ab')",
+            "value": [
+                "<a>b",
+                "XY"
+            ]
         }
     ]
 }

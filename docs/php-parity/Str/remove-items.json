@@ -77,6 +77,84 @@
                 "",
                 ".5"
             ]
+        },
+        {
+            "label": "remove-search-items",
+            "php": "gh203WithNotices(fn () => Str::remove([$search], '1.5 1 true false null Array')) for true, false, null, 1.50 and ['1']",
+            "value": [
+                {
+                    "result": ".5  true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": " 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null ",
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "remove-search-item-that-is-a-closure",
+            "php": "Str::remove([fn () => '1'], '1.5 1 true false null Array')",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "remove-search-items-ignoring-case",
+            "php": "gh203WithNotices(fn () => Str::remove([$search], '1.5 1 true false null Array', false)) for true, false, null, 1.50 and ['1']",
+            "value": [
+                {
+                    "result": ".5  true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": " 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null ",
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "remove-search-item-that-is-a-closure-ignoring-case",
+            "php": "Str::remove([fn () => '1'], '1.5 1 true false null Array', false)",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
         }
     ]
 }

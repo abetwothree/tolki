@@ -77,6 +77,178 @@
                 "",
                 "2.5"
             ]
+        },
+        {
+            "label": "replace-search-items",
+            "php": "gh203WithNotices(fn () => Str::replace([$search], ['x'], '1.5 1 true false null Array')) for true, false, null, 1.50 and ['1']",
+            "value": [
+                {
+                    "result": "x.5 x true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "x 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null x",
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "replace-replacement-items",
+            "php": "gh203WithNotices(fn () => Str::replace(['a'], [$replacement], '[a]')) for true, false, null, 1.50 and ['1']",
+            "value": [
+                {
+                    "result": "[1]",
+                    "notices": []
+                },
+                {
+                    "result": "[]",
+                    "notices": []
+                },
+                {
+                    "result": "[]",
+                    "notices": []
+                },
+                {
+                    "result": "[1.5]",
+                    "notices": []
+                },
+                {
+                    "result": "[Array]",
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "replace-skipped-search-items-keep-their-replacement",
+            "php": "Str::replace([null, 'a', false, 'b'], ['W', 'X', 'Y', 'Z'], 'ab')",
+            "value": "XZ"
+        },
+        {
+            "label": "replace-search-item-that-is-a-closure",
+            "php": "Str::replace([fn () => '1'], ['x'], '1.5 1 true false null Array')",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "replace-replacement-item-that-is-a-closure",
+            "php": "Str::replace(['z'], [fn () => '1'], 'a')",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "replace-replacement-item-without-a-search-item",
+            "php": "Str::replace(['a'], ['x', fn () => '1'], 'a')",
+            "value": "x"
+        },
+        {
+            "label": "replace-search-items-ignoring-case",
+            "php": "gh203WithNotices(fn () => Str::replace([$search], ['x'], '1.5 1 true false null Array', false)) for true, false, null, 1.50 and ['1']",
+            "value": [
+                {
+                    "result": "x.5 x true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "x 1 true false null Array",
+                    "notices": []
+                },
+                {
+                    "result": "1.5 1 true false null x",
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "replace-replacement-items-ignoring-case",
+            "php": "gh203WithNotices(fn () => Str::replace(['a'], [$replacement], '[a]', false)) for true, false, null, 1.50 and ['1']",
+            "value": [
+                {
+                    "result": "[1]",
+                    "notices": []
+                },
+                {
+                    "result": "[]",
+                    "notices": []
+                },
+                {
+                    "result": "[]",
+                    "notices": []
+                },
+                {
+                    "result": "[1.5]",
+                    "notices": []
+                },
+                {
+                    "result": "[Array]",
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "replace-skipped-search-items-keep-their-replacement-ignoring-case",
+            "php": "Str::replace([null, 'a', false, 'b'], ['W', 'X', 'Y', 'Z'], 'ab', false)",
+            "value": "XZ"
+        },
+        {
+            "label": "replace-search-item-that-is-a-closure-ignoring-case",
+            "php": "Str::replace([fn () => '1'], ['x'], '1.5 1 true false null Array', false)",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "replace-replacement-item-that-is-a-closure-ignoring-case",
+            "php": "Str::replace(['z'], [fn () => '1'], 'a', false)",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "replace-replacement-item-without-a-search-item-ignoring-case",
+            "php": "Str::replace(['a'], ['x', fn () => '1'], 'a', false)",
+            "value": "x"
         }
     ]
 }
