@@ -3362,11 +3362,66 @@ describe("Str tests", () => {
         });
 
         it("replaceMatches with multiple patterns and fallback replacement", () => {
-            // When replacementArray[i] is undefined, use first replacement
+            // docs/php-parity/Str/replaceMatches.json, "list-with-one-text"
             expect(
                 Str.replaceMatches(["/a/", "/b/", "/c/"], ["X"], "abc"),
-            ).toBe("XXX");
+            ).toBe("X");
         });
+
+        it("gives each pattern its own text of a list, and a string to every pattern", () => {
+            const patterns = ["/a/", "/b/", "/c/"];
+
+            // docs/php-parity/Str/replaceMatches.json,
+            //   "list-with-two-texts", "empty-list", "string-for-every-pattern"
+            expect(Str.replaceMatches(patterns, ["X", "Y"], "abc")).toBe("XY");
+            expect(Str.replaceMatches(patterns, [], "abcd")).toBe("d");
+            expect(Str.replaceMatches(patterns, "X", "abc")).toBe("XXX");
+        });
+
+        it.each([
+            // docs/php-parity/Str/replaceMatches.json, "callback-group-missing-in-the-middle"
+            ["one in the middle", "/(a)(b)?(c)/", "ac", [["ac", "a", "", "c"]]],
+            // docs/php-parity/Str/replaceMatches.json, "callback-group-missing-at-the-end"
+            [
+                "one at the end",
+                "/(a)(b)?/",
+                "aba",
+                [
+                    ["ab", "a", "b"],
+                    ["a", "a"],
+                ],
+            ],
+            // docs/php-parity/Str/replaceMatches.json, "callback-groups-missing-in-the-middle-and-at-the-end"
+            [
+                "one in the middle and one at the end",
+                "/(a)(b)?(c)(d)?/",
+                "ac",
+                [["ac", "a", "", "c"]],
+            ],
+            // docs/php-parity/Str/replaceMatches.json, "callback-every-group-missing"
+            ["every one", "/a(b)?(c)?/", "a", [["a"]]],
+            // docs/php-parity/Str/replaceMatches.json, "callback-empty-group-at-the-end"
+            ["none, the last one empty", "/(a)(b*)/", "a", [["a", "a", ""]]],
+            // docs/php-parity/Str/replaceMatches.json, "callback-named-group-missing-at-the-end"
+            ["a named one at the end", "/(a)(?<word>b)?/", "a", [["a", "a"]]],
+        ])(
+            "hands a callback the groups when the match skips %s",
+            (_title, pattern, subject, groups) => {
+                const seen: string[][] = [];
+
+                Str.replaceMatches(
+                    pattern,
+                    (match) => {
+                        seen.push(match);
+
+                        return "";
+                    },
+                    subject,
+                );
+
+                expect(seen).toStrictEqual(groups);
+            },
+        );
 
         it("replaceMatches with pattern where lastSlash is exactly 1", () => {
             // Pattern like "//" where lastSlash would be 1 (> 0 but source is empty)

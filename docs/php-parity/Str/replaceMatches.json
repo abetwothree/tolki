@@ -1,0 +1,110 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "list-with-one-text",
+            "php": "Str::replaceMatches(['/a/', '/b/', '/c/'], ['X'], 'abc')",
+            "value": "X"
+        },
+        {
+            "label": "string-for-every-pattern",
+            "php": "Str::replaceMatches(['/a/', '/b/', '/c/'], 'X', 'abc')",
+            "value": "XXX"
+        },
+        {
+            "label": "list-with-two-texts",
+            "php": "Str::replaceMatches(['/a/', '/b/', '/c/'], ['X', 'Y'], 'abc')",
+            "value": "XY"
+        },
+        {
+            "label": "empty-list",
+            "php": "Str::replaceMatches(['/a/', '/b/', '/c/'], [], 'abcd')",
+            "value": "d"
+        },
+        {
+            "label": "callback-group-missing-in-the-middle",
+            "php": "the arrays Str::replaceMatches('/(a)(b)?(c)/', $callback, 'ac') hands its callback",
+            "value": [
+                [
+                    "ac",
+                    "a",
+                    "",
+                    "c"
+                ]
+            ]
+        },
+        {
+            "label": "callback-group-missing-at-the-end",
+            "php": "the arrays Str::replaceMatches('/(a)(b)?/', $callback, 'aba') hands its callback",
+            "value": [
+                [
+                    "ab",
+                    "a",
+                    "b"
+                ],
+                [
+                    "a",
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "callback-groups-missing-in-the-middle-and-at-the-end",
+            "php": "the arrays Str::replaceMatches('/(a)(b)?(c)(d)?/', $callback, 'ac') hands its callback",
+            "value": [
+                [
+                    "ac",
+                    "a",
+                    "",
+                    "c"
+                ]
+            ]
+        },
+        {
+            "label": "callback-every-group-missing",
+            "php": "the arrays Str::replaceMatches('/a(b)?(c)?/', $callback, 'a') hands its callback",
+            "value": [
+                [
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "callback-empty-group-at-the-end",
+            "php": "the arrays Str::replaceMatches('/(a)(b*)/', $callback, 'a') hands its callback",
+            "value": [
+                [
+                    "a",
+                    "a",
+                    ""
+                ]
+            ]
+        },
+        {
+            "label": "callback-named-group",
+            "php": "the arrays Str::replaceMatches('/(?<word>a)(b)?/', $callback, 'ab') hands its callback",
+            "value": [
+                {
+                    "0": "ab",
+                    "word": "a",
+                    "1": "a",
+                    "2": "b"
+                }
+            ]
+        },
+        {
+            "label": "callback-named-group-missing-at-the-end",
+            "php": "the arrays Str::replaceMatches('/(a)(?<word>b)?/', $callback, 'a') hands its callback",
+            "value": [
+                [
+                    "a",
+                    "a"
+                ]
+            ]
+        }
+    ]
+}

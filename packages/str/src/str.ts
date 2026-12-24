@@ -2001,7 +2001,7 @@ export function replaceMatches(
     // - Patterns may be PCRE style strings with delimiters (e.g. /foo/i) or plain strings.
     // - All matches are replaced (global) unless a positive limit is provided.
     // - If replacement is an array and fewer items than patterns, missing entries become empty strings.
-    // - If replacement is a function, it's invoked with the full match text (simple parity – capturing groups not individually passed like PHP's $matches array).
+    // - If replacement is a function, it gets the whole match and its groups, without PHP's keys for named groups.
     // - On regex construction error, return null (preg_replace returns null on error).
 
     const toArray = <T>(v: T | T[]): T[] => (isArray(v) ? v : [v]);
@@ -2065,19 +2065,19 @@ export function replaceMatches(
     }
 
     const isFunctionReplace = useAsCallable(replace);
-    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
-    const replacementArray = !isFunctionReplace
-        ? toArray(replace as string | string[]).map((text) => {
-              return isClassConstructor(text) ? String(text) : text;
-          })
-        : [];
+    // A list holds one text for each pattern; a plain string serves every pattern.
+    const textFor = (index: number): string => {
+        const text = (isArray(replace) ? replace[index] : replace) ?? "";
+
+        // PHP writes a class's name, which a minifier changes here, so a class is its source text.
+        return isClassConstructor(text) ? String(text) : (text as string);
+    };
 
     const applyToString = (input: string): string => {
         let result = input;
 
         for (const [i, regex] of patternsCompiled.entries()) {
-            const text =
-                replacementArray[replacementArray.length === 1 ? 0 : i] ?? "";
+            const text = isFunctionReplace ? "" : textFor(i);
             let count = 0;
 
             result = result.replace(regex, (full: string, ...rest) => {
@@ -2087,9 +2087,7 @@ export function replaceMatches(
 
                 count++;
 
-                // The groups come before the offset, the subject and, for a pattern that names a group, the names.
-                const names = isObject(rest.at(-1)) ? 1 : 0;
-                const groups = [full, ...rest.slice(0, -2 - names)] as string[];
+                const groups = [full, ...capturedGroups(rest)];
 
                 return isFunctionReplace
                     ? (replace as (match: string[]) => string)(groups)
@@ -2108,16 +2106,30 @@ export function replaceMatches(
 }
 
 /**
+ * List the groups of a match as PHP does: "" for one that took no part, and none after the last one that did.
+ *
+ * @param rest - What `String.prototype.replace` hands its callback after the whole match
+ * @returns The text of each group
+ */
+function capturedGroups(rest: readonly unknown[]): string[] {
+    // The offset, the subject and, for a pattern that names a group, the names follow the groups.
+    const groups = rest.slice(0, isObject(rest.at(-1)) ? -3 : -2) as (
+        | string
+        | undefined
+    )[];
+    const last = groups.findLastIndex((group) => !isUndefined(group));
+
+    return groups.slice(0, last + 1).map((group) => group ?? "");
+}
+
+/**
  * Expand the references in a replacement text as PHP's `preg_replace()` does: `$n`, `${n}` and `\n`, up to two digits.
  *
  * @param text - The replacement text, where a backslash escapes a backslash or a dollar sign
- * @param groups - The whole match, then the text of each group, undefined for one that took no part
- * @returns The text with each reference replaced, by nothing when no such group matched
+ * @param groups - The whole match, then the text of each group
+ * @returns The text with each reference replaced, by nothing when there is no such group
  */
-function expandReplacement(
-    text: string,
-    groups: readonly (string | undefined)[],
-): string {
+function expandReplacement(text: string, groups: readonly string[]): string {
     return text.replace(
         /\\([\\$])|[\\$](\d{1,2})|\$\{(\d{1,2})\}/g,
         (_reference, escaped?: string, digits?: string, braced?: string) => {
