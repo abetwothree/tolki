@@ -3875,6 +3875,164 @@ describe("Str tests", () => {
                 ["b", "c"],
             );
         });
+
+        it.each([
+            ["a Stringable", Str.of("<$1>"), "<a>"],
+            ["a number", 5, "5"],
+            ["a float", 1.5, "1.5"],
+            ["true", true, "1"],
+        ])("casts %s as the replacement to its text", (_kind, value, text) => {
+            // docs/php-parity/Str/replaceMatches.json, "stringable-replacement", "number-replacement",
+            //   "float-replacement", "true-replacement"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    value,
+                    "a",
+                ]),
+            ).toBe(text);
+        });
+
+        it("replaces by nothing for null as the replacement", () => {
+            // docs/php-parity/Str/replaceMatches.json, "null-replacement"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    null,
+                    "[a]",
+                ]),
+            ).toBe("[]");
+        });
+
+        it("casts each replacement in a list to its text", () => {
+            // docs/php-parity/Str/replaceMatches.json, "replacement-list-with-other-types",
+            //   "replacement-list-with-an-array"
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    ["/a/", "/b/", "/c/", "/d/", "/e/"],
+                    [Str.of("<$0>"), 5, null, true, 1.5],
+                    "[a][b][c][d][e]",
+                ]),
+            ).toBe("[<a>][5][][1][1.5]");
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    ["/a/"],
+                    [["x"]],
+                    "a",
+                ]),
+            ).toBe("Array");
+        });
+
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "x", "Closure"],
+        ])(
+            "throws for %s in a list of replacements, a match or not",
+            (_kind, value, type) => {
+                // docs/php-parity/Str/replaceMatches.json, "replacement-list-with-an-object",
+                //   "replacement-list-with-an-object-and-no-match", "replacement-list-with-a-closure"
+                for (const subject of ["a", "b"]) {
+                    expect(() =>
+                        Reflect.apply(Str.replaceMatches, undefined, [
+                            ["/a/"],
+                            [value],
+                            subject,
+                        ]),
+                    ).toThrow(
+                        new Error(
+                            `Object of class ${type} could not be converted to string`,
+                        ),
+                    );
+                }
+            },
+        );
+
+        it("throws for an object without its own toString() as the replacement", () => {
+            // Laravel throws a TypeError here: docs/php-parity/Str/replaceMatches.json, "object-replacement"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    new Date(0),
+                    "a",
+                ]),
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+        });
+
+        it.each([
+            ["a Stringable", Str.of("<$1>"), "[<$1>]"],
+            ["a number", 5, "[5]"],
+            ["null", null, "[]"],
+            ["true", true, "[1]"],
+            ["false", false, "[]"],
+            ["an array", ["x"], "[Array]"],
+        ])(
+            "casts %s that a callback gives to its text",
+            (_kind, value, text) => {
+                // docs/php-parity/Str/replaceMatches.json, "callback-gives-a-stringable", "callback-gives-a-number",
+                //   "callback-gives-null", "callback-gives-true", "callback-gives-false", "callback-gives-an-array"
+                expect(
+                    Reflect.apply(Str.replaceMatches, undefined, [
+                        "/(a)/",
+                        () => value,
+                        "[a]",
+                    ]),
+                ).toBe(text);
+            },
+        );
+
+        it.each([
+            ["an object without its own toString()", new Date(0), "Date"],
+            ["a function", () => "x", "Closure"],
+        ])("throws when a callback gives %s", (_kind, value, type) => {
+            // docs/php-parity/Str/replaceMatches.json, "callback-gives-an-object", "callback-gives-a-closure"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/(a)/",
+                    () => value,
+                    "a",
+                ]),
+            ).toThrow(
+                new Error(
+                    `Object of class ${type} could not be converted to string`,
+                ),
+            );
+        });
+
+        it("writes the source of a class that a callback gives", () => {
+            // JS-only: PHP gives a class by its name, which a minifier changes here.
+            class Panel {}
+
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/a/",
+                    () => Panel,
+                    "a",
+                ]),
+            ).toBe(String(Panel));
+        });
+
+        it("counts the limit anew for each pattern", () => {
+            // docs/php-parity/Str/replaceMatches.json, "limit-for-each-pattern"
+            expect(Str.replaceMatches(["/a/", "/b/"], "X", "aabb", 1)).toBe(
+                "XaXb",
+            );
+        });
+
+        it("leaves a reference in a callback's answer alone", () => {
+            // docs/php-parity/Str/replaceMatches.json, "reference-in-a-callback-answer"
+            expect(Str.replaceMatches("/(a)/", () => "$1 \\1 ${1}", "a")).toBe(
+                "$1 \\1 ${1}",
+            );
+        });
+
+        it("reads braces only after a dollar sign", () => {
+            // docs/php-parity/Str/replaceMatches.json, "braces-after-a-backslash"
+            expect(Str.replaceMatches("/(a)/", "[\\{1}]", "a")).toBe("[\\{1}]");
+        });
     });
 
     describe("stripTags", () => {

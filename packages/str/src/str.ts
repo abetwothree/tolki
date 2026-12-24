@@ -2067,10 +2067,7 @@ export function replaceMatches(
     const isFunctionReplace = useAsCallable(replace);
     // A list holds one text for each pattern; a plain string serves every pattern.
     const textFor = (index: number): string => {
-        const text = (isArray(replace) ? replace[index] : replace) ?? "";
-
-        // PHP writes a class's name, which a minifier changes here, so a class is its source text.
-        return isClassConstructor(text) ? String(text) : (text as string);
+        return replacementText(isArray(replace) ? replace[index] : replace);
     };
 
     const applyToString = (input: string): string => {
@@ -2090,7 +2087,9 @@ export function replaceMatches(
                 const groups = [full, ...capturedGroups(rest)];
 
                 return isFunctionReplace
-                    ? (replace as (match: string[]) => string)(groups)
+                    ? replacementText(
+                          (replace as (match: string[]) => string)(groups),
+                      )
                     : expandReplacement(text, groups);
             });
         }
@@ -2099,6 +2098,18 @@ export function replaceMatches(
     };
 
     return mapSubject(subject, applyToString);
+}
+
+/**
+ * Cast a replacement, or what a callback gives, to its text as PHP does.
+ *
+ * @param value - The replacement of one pattern, or the callback's answer
+ * @returns The text, which is the source of a class
+ * @throws Error `Object of class X could not be converted to string` for any other function or object without a text
+ */
+function replacementText(value: unknown): string {
+    // PHP writes a class's name, which a minifier changes here, so a class is its source text.
+    return isClassConstructor(value) ? String(value) : phpStringCast(value);
 }
 
 /**
