@@ -2345,7 +2345,12 @@ export function from(items: unknown): Record<string, unknown>;
 export function from(items: unknown): Record<string, unknown> {
     // Arr::from() asks a collection for all(): the fields of its class are no items.
     if (isEnumerable(items)) {
-        return from(enumerableItems(items));
+        const shown = enumerableItems(items);
+
+        // An all() that gives a collection, itself perhaps, is not asked again.
+        return isEnumerable(shown)
+            ? (shown as unknown as Record<string, unknown>)
+            : from(shown);
     }
 
     if (isMap(items)) {
@@ -3856,7 +3861,12 @@ export function mapWithKeys<
     for (const [key, value] of keyedEntries<TValue>(data)) {
         const mappedObject = callback(value, phpArrayKey(key) as TKey);
 
-        for (const [mapKey, mapValue] of Object.entries(mappedObject)) {
+        // Laravel loops over what the callback returned, a collection too.
+        const entries = isEnumerable(mappedObject)
+            ? keyedEntries(storedItems(mappedObject) as object)
+            : Object.entries(mappedObject);
+
+        for (const [mapKey, mapValue] of entries) {
             defineKey(
                 result as Record<string, TMapWithKeysValue>,
                 mapKey,
@@ -4208,6 +4218,9 @@ export function query(data: unknown): string {
                     }
                 }
             }
+        } else if (isKeyedCollection(obj)) {
+            // http_build_query() reads an object's public properties, and a collection has none.
+            return parts;
         } else if (isObject(obj) && !isNull(obj)) {
             // keyedEntries reads a Map, top-level or nested, which Object.entries would see as empty.
             for (const [objKey, value] of keyedEntries(obj)) {

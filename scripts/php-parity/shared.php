@@ -1277,6 +1277,26 @@ class Gh201FirstTwo extends Collection
     }
 }
 
+/** A Collection whose all() gives the collection itself, and no array. */
+class Gh201Itself extends Collection
+{
+    /** Hand out the collection. */
+    public function all()
+    {
+        return $this;
+    }
+}
+
+/** A Collection that adds a "!" to a copy of every value it is given. */
+class Gh201Loud extends Collection
+{
+    /** Read the items as every collection does, then change them. */
+    protected function getArrayableItems($items)
+    {
+        return array_map(fn (mixed $value) => $value . '!', parent::getArrayableItems($items));
+    }
+}
+
 /** A JsonSerializable that leaves its public token out of its JSON. */
 class Gh201User implements JsonSerializable
 {

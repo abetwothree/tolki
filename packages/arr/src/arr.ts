@@ -1854,7 +1854,14 @@ function fromItems(items: unknown): unknown[] | Record<string, unknown> {
     if (isEnumerable(items)) {
         const shown = enumerableItems(items);
 
-        return isPlainObject(shown) ? { ...shown } : fromItems(shown);
+        if (isPlainObject(shown)) {
+            return { ...shown };
+        }
+
+        // An all() that gives a collection, itself perhaps, is not asked again.
+        return isEnumerable(shown)
+            ? (shown as unknown as Record<string, unknown>)
+            : fromItems(shown);
     }
 
     // Arrays
@@ -2918,8 +2925,13 @@ export function mapWithKeys<
 
         const mappedObject = callback(value, i as TKey);
 
+        // Laravel loops over what the callback returned, a collection too.
+        const entries = isEnumerable(mappedObject)
+            ? keyedEntries(storedItems(mappedObject) as object)
+            : Object.entries(mappedObject);
+
         // Merge all key/value pairs from the returned object
-        for (const [mapKey, mapValue] of Object.entries(mappedObject)) {
+        for (const [mapKey, mapValue] of entries) {
             defineKey(
                 result as Record<string, TMapWithKeysValue>,
                 mapKey,
@@ -3225,6 +3237,9 @@ export function query(data: unknown): string {
                     }
                 }
             }
+        } else if (isKeyedCollection(obj)) {
+            // http_build_query() reads an object's public properties, and a collection has none.
+            return parts;
         } else if (isObject(obj) && !isNull(obj)) {
             for (const [objKey, value] of Object.entries(obj)) {
                 const key = prefix ? `${prefix}[${objKey}]` : objKey;

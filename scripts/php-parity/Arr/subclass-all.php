@@ -9,6 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 // Gh201PublicUser hides `secret` from all(), and Gh201FirstTwo everything after its first two items.
 $secretFirst = "new Gh201PublicUser(['secret' => 'x', 'id' => 1])";
@@ -63,6 +64,35 @@ $answers = [
     ],
     'pluck-item' => ["Arr::pluck([{$secretLast}], 'secret')", fn () => Arr::pluck([$l()], 'secret')],
     'pluck-item-first-two' => ["Arr::pluck([{$three}], '2')", fn () => Arr::pluck([$t()], '2')],
+];
+
+// Methods that loop over what their callback returns, or that hand the data to a function of PHP.
+// http_build_query() reads the public properties of an object, and a collection has none; reading them is deprecated.
+$plain = "new Collection(['a' => 1])";
+$c = fn () => new Collection(['a' => 1]);
+
+$answers += [
+    'mapWithKeys-collection' => ["Arr::mapWithKeys([1], fn () => {$plain})", fn () => Arr::mapWithKeys([1], $c)],
+    'mapWithKeys-subclass' => ["Arr::mapWithKeys([1], fn () => {$secretLast})", fn () => Arr::mapWithKeys([1], $l)],
+    'mapWithKeys-first-two' => ["Arr::mapWithKeys([1], fn () => {$three})", fn () => Arr::mapWithKeys([1], $t)],
+    'query-collection' => ["Arr::query({$plain})", fn () => @Arr::query($c())],
+    'query-collection-item' => [
+        "Arr::query(['p' => {$plain}, 'q' => 2])",
+        fn () => @Arr::query(['p' => $c(), 'q' => 2]),
+    ],
+    'query-collection-nested' => [
+        "Arr::query(['p' => ['c' => {$plain}], 'q' => 2])",
+        fn () => @Arr::query(['p' => ['c' => $c()], 'q' => 2]),
+    ],
+    'query-subclass' => ["Arr::query({$secretLast})", fn () => @Arr::query($l())],
+    'query-subclass-item' => [
+        "Arr::query(['p' => {$secretLast}, 'q' => 2])",
+        fn () => @Arr::query(['p' => $l(), 'q' => 2]),
+    ],
+    'query-subclass-nested' => [
+        "Arr::query(['p' => ['c' => {$secretLast}], 'q' => 2])",
+        fn () => @Arr::query(['p' => ['c' => $l()], 'q' => 2]),
+    ],
 ];
 
 foreach ($answers as $label => [$call, $run]) {
@@ -132,5 +162,12 @@ foreach ($callbacks as $label => [$call, $answer, $run]) {
 probe('mapSpread', "Arr::mapSpread({$secretLast}, fn (...\$args) => count(\$args))", fn () => withoutCallSite(
     fn () => Arr::mapSpread($l(), fn (...$args) => count($args)),
 ));
+
+// from() gives what all() does, whatever it is, and asks a collection among it for nothing.
+probe('from-all-itself', "\$c = new Gh201Itself(['a' => 1]); Arr::from(\$c) === \$c", function () {
+    $itself = new Gh201Itself(['a' => 1]);
+
+    return Arr::from($itself) === $itself;
+});
 
 emit();

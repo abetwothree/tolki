@@ -1237,7 +1237,7 @@ export class Collection<
         // Laravel ends on the all() of a new instance, whose class may leave out some of them.
         return this.newInstance<string | number, number, "list">(
             handOver(modes),
-        ).visibleItems() as Array<string | number>;
+        ).visibleValues();
     }
 
     /**
@@ -8066,22 +8066,9 @@ export class Collection<
                 : undefined,
         );
 
-        if (!reordered) {
-            return Object.fromEntries(entries) as Record<TKey, TValue>;
-        }
-
-        const names: Array<[PropertyKey, TValue]> = [];
-        const indexes: Array<[PropertyKey, TValue]> = [];
-
-        for (const entry of entries) {
-            (isArrayIndex(entry[0]) ? indexes : names).push(entry);
-        }
-
-        // V8 is slow at writing an index between other keys, and a record lists its indexes first either way.
-        return Object.fromEntries([...names, ...indexes]) as Record<
-            TKey,
-            TValue
-        >;
+        return reordered
+            ? recordOf(entries)
+            : (Object.fromEntries(entries) as Record<TKey, TValue>);
     }
 
     /**
@@ -8603,38 +8590,35 @@ export class Collection<
     /**
      * Read items INTO this collection, storing the order a plain object cannot hold.
      *
-     * Only this method stores an order at construction time. `getRawItems` just notes the one its record cannot list,
-     * so reading an operand can never overwrite the receiver's own order.
+     * Only this method stores an order at construction time; `getRawItems` stays pure, so reading an operand can
+     * never overwrite the receiver's own order.
      *
      * @param items - The items this collection is being built from
      * @returns The items preserving their original structure
      */
     protected adoptRawItems(items: unknown): DataItems<TValue, TKey> {
         // A builder's fresh items need no copy; anything a caller can still reach is copied, as PHP copies an array.
-        const handedOver = isTruthyObject(items) && owned.delete(items);
-
-        if (!handedOver) {
-            items = readInOrder(items);
+        if (isTruthyObject(items) && owned.delete(items)) {
+            return isMap<PropertyKey, TValue>(items)
+                ? this.adoptEntries(items)
+                : (items as DataItems<TValue, TKey>);
         }
 
-        if (isMap<PropertyKey, TValue>(items)) {
-            return this.adoptEntries(
-                handedOver ? items : new Map(this.mapEntries(items)),
-            );
-        }
-
-        if (handedOver) {
-            return items as DataItems<TValue, TKey>;
-        }
+        const source = readInOrder(items);
 
         // Laravel's constructor calls getArrayableItems(), which a subclass may override.
-        const adopted = this.getRawItems(items);
-        const order = sourceOrders.get(adopted);
+        const adopted = this.getRawItems(source);
+        const order = isMap<PropertyKey, unknown>(source)
+            ? Array.from(source.keys(), (key) => phpArrayKey(key))
+            : isOwnCollection(source) && !isArray(source.items)
+              ? source.keyOrder
+              : undefined;
 
-        if (order) {
+        // A list holds its own order, and so does a record whose integer keys come first, ascending.
+        if (order && !isArray(adopted) && reordersKeys(order)) {
             const keys = new Set(order as Iterable<TKey>);
 
-            // A key that all() added has no place in the source's order, so a later put() would land before it.
+            // A key that the source lacks has no place in its order, so a later put() would land before it.
             for (const key of Object.keys(adopted)) {
                 keys.add(phpArrayKey(key) as TKey);
             }
@@ -8654,22 +8638,9 @@ export class Collection<
     protected getRawItems(items: unknown): DataItems<TValue, TKey> {
         items = readInOrder(items);
 
-        // readInOrder() has read a collection of another copy already.
+        // readInOrder() has read any other collection than one of this copy without an all() of its own.
         if (isOwnCollection(items)) {
-            const shown: unknown = items.all();
-            const read = this.castToItems(shown);
-
-            // A list holds its own order, whether all() hands it back or a subclass assigned it to the items. Ask what
-            // all() gave, as a list with a missing index may be a record by now.
-            if (
-                items.keyOrder &&
-                isPlainObject(shown) &&
-                !isArray(items.items)
-            ) {
-                sourceOrders.set(read, items.keyOrder);
-            }
-
-            return read;
+            return this.castToItems(items.all());
         }
 
         // A plain object models a PHP array, so a toArray, toJson or jsonSerialize member on one is data.
@@ -8822,22 +8793,13 @@ export class Collection<
         }
 
         if (isMap(value)) {
-            const entries = this.mapEntries(value);
-            const record = {} as Record<TKey, TValue>;
+            return recordOf(this.mapEntries(value));
+        }
 
-            for (const [key, item] of entries) {
-                defineKey(record as Record<string, TValue>, key, item);
-            }
-
-            const keys = entries
-                .map(([key]) => key)
-                .filter((key) => !isSymbol(key));
-
-            if (reordersKeys(keys)) {
-                sourceOrders.set(record, keys);
-            }
-
-            return record;
+        if (isCollection(value)) {
+            throw new TypeError(
+                "The all() of a collection must return its items, not a collection.",
+            );
         }
 
         // A spread defines each own key, "__proto__" included, where an assignment would run a setter.
@@ -8910,12 +8872,6 @@ type EnsuredType<TSpec> = TSpec extends keyof EnsureTypeMap
 
 /** Items a builder created for a new instance; the constructor adopts them instead of copying. */
 const owned = /* @__PURE__ */ new WeakSet<object>();
-
-/** The order of the keys of a record that getRawItems() read, when the record itself lists them in another one. */
-const sourceOrders = /* @__PURE__ */ new WeakMap<
-    object,
-    Iterable<PropertyKey>
->();
 
 /**
  * Hand items a builder just created to the constructor it calls next, which adopts them without a copy.
@@ -9500,6 +9456,26 @@ function topLevelKeys(json: string): string[] {
 }
 
 /**
+ * Build a record from entries that it may list in another order.
+ *
+ * @param entries - The entries, one for each key
+ * @returns A new record that holds them
+ */
+function recordOf<TValue, TKey extends PropertyKey>(
+    entries: Iterable<readonly [PropertyKey, TValue]>,
+): Record<TKey, TValue> {
+    const names: Array<readonly [PropertyKey, TValue]> = [];
+    const indexes: Array<readonly [PropertyKey, TValue]> = [];
+
+    for (const entry of entries) {
+        (isArrayIndex(entry[0]) ? indexes : names).push(entry);
+    }
+
+    // V8 is slow at writing an index between other keys, and a record lists its indexes first either way.
+    return Object.fromEntries([...names, ...indexes]) as Record<TKey, TValue>;
+}
+
+/**
  * Determine whether a value is a collection of this copy of the package, whose protected members can be read.
  *
  * @param value - The value to test
@@ -9574,12 +9550,13 @@ function entriesOf<TValue, TKey extends PropertyKey>(
 }
 
 /**
- * Read a value whose items come from a method, in the order the method lists them: another copy's collection through
- * all(), an Arrayable through toArray(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(),
- * each as Arr::from() does.
+ * Read a value whose items come from a method, in the order the method lists them: a collection through all(), an
+ * Arrayable through toArray(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(), each as
+ * Arr::from() does.
  *
  * @param items - The value a collection is given
- * @returns What the method gives, or a Map when a plain object lists its keys in another order; any other value as is
+ * @returns What the method gives, or a Map when a plain object lists its keys in another order; any other value as is,
+ * and so is a collection of this copy without an all() of its own, whose items need no call
  */
 function readInOrder(items: unknown): unknown {
     // Few values have one of these members, so `in` looks for them first, which runs no getter. On a plain object,
@@ -9592,7 +9569,7 @@ function readInOrder(items: unknown): unknown {
             "jsonSerialize" in items
         ) ||
         isPlainObject(items as unknown) ||
-        isOwnCollection(items)
+        (isOwnCollection(items) && items["showsAllItems"]())
     ) {
         return items;
     }

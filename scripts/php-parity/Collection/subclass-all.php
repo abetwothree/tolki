@@ -157,6 +157,10 @@ $rows = "new Gh201FirstTwo([['v' => 1], ['v' => 2], ['v' => 3]])";
 $t = fn () => new Gh201FirstTwo([1, 2, 3]);
 $ends = [
     'mode-first-two' => ["{$three}->mode()", fn () => $t()->mode()],
+    'mode-subclass' => [
+        "new Gh201PublicUser(['id' => 1, 'b' => 1, 'secret' => 'x'])->mode()",
+        fn () => (new Gh201PublicUser(['id' => 1, 'b' => 1, 'secret' => 'x']))->mode(),
+    ],
     'implode-callback' => ["{$three}->implode(fn (\$v) => \$v, ',')", fn () => $t()->implode(fn ($v) => $v, ',')],
     'implode-field' => ["{$rows}->implode('v', ',')", fn () => (new Gh201FirstTwo(
         [['v' => 1], ['v' => 2], ['v' => 3]],
@@ -199,6 +203,19 @@ probe('out-of-order-toJson', "{$unordered}->toJson()", fn () => $o()->toJson());
 probe('out-of-order-dot', "{$unordered}->dot()", fn () => gh201Shown($o()->dot()));
 probe('out-of-order-merge', "new Collection(['a' => 0])->merge({$unordered})", fn () => gh201Shown(
     (new Collection(['a' => 0]))->merge($o()),
+));
+
+// The constructor reads a collection through getArrayableItems(), and keeps the order of what an override gives.
+probe('constructor-override', "new Gh201Loud(new Collection([2 => 'c', 0 => 'a']))->toJson()", fn () => (
+    new Gh201Loud(new Collection([2 => 'c', 0 => 'a']))
+)->toJson());
+probe('constructor-override-subclass', "new Gh201Loud({$unordered})->toJson()", fn () => (
+    new Gh201Loud($o())
+)->toJson());
+
+// An all() that gives a collection where PHP's functions take an array only.
+probe('toJson-all-itself', "new Gh201Itself(['a' => 1])->toJson()", fn () => withoutCallSite(
+    fn () => (new Gh201Itself(['a' => 1]))->toJson(),
 ));
 
 emit();

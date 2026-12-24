@@ -204,7 +204,13 @@ export function isEnumerable(value: unknown): value is { all(): unknown } {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function isKeyedCollection(value: unknown): value is object {
-    return isEnumerable(value) && isArrayAccess(value);
+    // Most values are plain data, for which `in` costs less than a look at the prototype, and it runs no getter.
+    return (
+        isObject(value) &&
+        "offsetGet" in value &&
+        isEnumerable(value) &&
+        isArrayAccess(value)
+    );
 }
 
 /**

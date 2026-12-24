@@ -796,6 +796,21 @@
             }
         },
         {
+            "label": "mode-subclass",
+            "php": "new Gh201PublicUser(['id' => 1, 'b' => 1, 'secret' => 'x'])->mode()",
+            "value": {
+                "all": [
+                    1
+                ],
+                "values": [
+                    1
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
             "label": "implode-callback",
             "php": "new Gh201FirstTwo([1, 2, 3])->implode(fn ($v) => $v, ',')",
             "value": "1,2"
@@ -908,6 +923,22 @@
                     2
                 ]
             }
+        },
+        {
+            "label": "constructor-override",
+            "php": "new Gh201Loud(new Collection([2 => 'c', 0 => 'a']))->toJson()",
+            "value": "{\"2\":\"c!\",\"0\":\"a!\"}"
+        },
+        {
+            "label": "constructor-override-subclass",
+            "php": "new Gh201Loud(new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b']))->toJson()",
+            "value": "{\"2\":\"c!\",\"0\":\"a!\",\"1\":\"b!\"}"
+        },
+        {
+            "label": "toJson-all-itself",
+            "php": "new Gh201Itself(['a' => 1])->toJson()",
+            "threw": "TypeError",
+            "message": "array_map(): Argument #2 ($array) must be of type array, Gh201Itself given"
         }
     ]
 }

@@ -31,6 +31,7 @@
     "dependencies": {
         "@tolki/arr": "workspace:^",
         "@tolki/obj": "workspace:^",
+        "@tolki/path": "workspace:^",
         "@tolki/types": "workspace:^",
         "@tolki/utils": "workspace:^"
     },

@@ -302,6 +302,90 @@
             }
         },
         {
+            "label": "mapWithKeys-collection",
+            "php": "Arr::mapWithKeys([1], fn () => new Collection(['a' => 1]))",
+            "value": {
+                "all": {
+                    "a": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "a"
+                ]
+            }
+        },
+        {
+            "label": "mapWithKeys-subclass",
+            "php": "Arr::mapWithKeys([1], fn () => new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1,
+                    "secret": "x"
+                },
+                "values": [
+                    1,
+                    "x"
+                ],
+                "keys": [
+                    "id",
+                    "secret"
+                ]
+            }
+        },
+        {
+            "label": "mapWithKeys-first-two",
+            "php": "Arr::mapWithKeys([1], fn () => new Gh201FirstTwo([1, 2, 3]))",
+            "value": {
+                "all": [
+                    1,
+                    2,
+                    3
+                ],
+                "values": [
+                    1,
+                    2,
+                    3
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "query-collection",
+            "php": "Arr::query(new Collection(['a' => 1]))",
+            "value": ""
+        },
+        {
+            "label": "query-collection-item",
+            "php": "Arr::query(['p' => new Collection(['a' => 1]), 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "query-collection-nested",
+            "php": "Arr::query(['p' => ['c' => new Collection(['a' => 1])], 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "query-subclass",
+            "php": "Arr::query(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": ""
+        },
+        {
+            "label": "query-subclass-item",
+            "php": "Arr::query(['p' => new Gh201PublicUser(['id' => 1, 'secret' => 'x']), 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "query-subclass-nested",
+            "php": "Arr::query(['p' => ['c' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])], 'q' => 2])",
+            "value": "q=2"
+        },
+        {
             "label": "first-callback",
             "php": "Arr::first(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn ($v) => $v === 'x'), its result and the arguments of each call",
             "value": {
@@ -481,6 +565,11 @@
             "php": "Arr::mapSpread(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn (...$args) => count($args))",
             "threw": "TypeError",
             "message": "Illuminate\\Support\\Arr::mapSpread(): Argument #1 ($array) must be of type array, Gh201PublicUser given"
+        },
+        {
+            "label": "from-all-itself",
+            "php": "$c = new Gh201Itself(['a' => 1]); Arr::from($c) === $c",
+            "value": true
         }
     ]
 }

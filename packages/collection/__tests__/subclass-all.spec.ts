@@ -93,6 +93,11 @@ describe("a subclass's own all()", () => {
         ],
         ["toArray-item", () => collect([user()]).toArray(), [{ id: 1 }]],
         ["mode-first-two", () => three().mode(), [1, 2]],
+        [
+            "mode-subclass",
+            () => new PublicUser({ id: 1, b: 1, secret: "x" }).mode(),
+            [1],
+        ],
         ["implode-callback", () => three().implode((v) => v, ","), "1,2"],
         [
             "implode-field",
@@ -375,6 +380,18 @@ describe("an all() that gives a Map", () => {
         ]);
     });
 
+    it("gives the values that mode() shows as a list", () => {
+        class Mapped extends Collection<number, Key> {
+            override all(): never {
+                return new Map(Object.entries(super.all())) as never;
+            }
+        }
+
+        // docs/php-parity/Collection/subclass-all.json, "mode-subclass"
+        // JS-only: a Map stands for a PHP array.
+        expect(new Mapped({ id: 1, b: 1 }).mode()).toStrictEqual([1]);
+    });
+
     it("is read by value as an operand that a record would reorder", () => {
         // JS-only: a Map stands for a PHP array.
         expect(collect([1, 2, 3]).zip(new MappedUser()).toArray()).toEqual([
@@ -441,6 +458,31 @@ describe("an all() that gives something else", () => {
     });
 });
 
+describe("an all() that gives a collection", () => {
+    it("throws in toJson(), where the class's own fields would be written", () => {
+        class Itself extends Collection<unknown, Key> {
+            override all(): never {
+                return this as never;
+            }
+        }
+
+        // docs/php-parity/Collection/subclass-all.json, "toJson-all-itself"
+        expect(() => new Itself({ a: 1 }).toJson()).toThrow(TypeError);
+        expect(() => JSON.stringify([new Itself({ a: 1 })])).toThrow(TypeError);
+    });
+
+    it("throws for a collection of another class too", () => {
+        class Handed extends Collection<unknown, Key> {
+            override all(): never {
+                return collect({ a: 1 }) as never;
+            }
+        }
+
+        // docs/php-parity/Collection/subclass-all.json, "toJson-all-itself"
+        expect(() => new Handed().toJson()).toThrow(TypeError);
+    });
+});
+
 describe("a class without an all() of its own", () => {
     it("is not asked for what it shows", () => {
         const plain = collect([1]);
@@ -477,7 +519,6 @@ describe("the constructor", () => {
             protected override getRawItems(items: unknown) {
                 const read = super.getRawItems(items) as Record<Key, unknown>;
 
-                // Changed in place, as the order of the keys goes with the record.
                 for (const key of Object.keys(read)) {
                     read[key] = `${String(read[key])}${String(read[key])}`;
                 }
@@ -498,6 +539,35 @@ describe("the constructor", () => {
         ]);
     });
 
+    it("keeps the order of the source when an override gives a copy", () => {
+        class Loud extends Collection<unknown, Key> {
+            protected override getRawItems(items: unknown) {
+                return Object.fromEntries(
+                    Object.entries(super.getRawItems(items)).map(
+                        ([key, value]) => [key, `${String(value)}!`],
+                    ),
+                );
+            }
+        }
+
+        const ordered = () =>
+            new Map<Key, unknown>([
+                [2, "c"],
+                [0, "a"],
+            ]);
+
+        // docs/php-parity/Collection/subclass-all.json, "constructor-override"
+        expect(new Loud(collect(ordered())).toJson()).toBe(
+            '{"2":"c!","0":"a!"}',
+        );
+        // JS-only: a Map stands for a PHP array.
+        expect(new Loud(ordered()).toJson()).toBe('{"2":"c!","0":"a!"}');
+        // docs/php-parity/Collection/subclass-all.json, "constructor-override-subclass"
+        expect(new Loud(unordered()).toJson()).toBe(
+            '{"2":"c!","0":"a!","1":"b!"}',
+        );
+    });
+
     it("takes the items of an override as they are", () => {
         class Fixed extends Collection<unknown, Key> {
             protected override getRawItems() {
@@ -509,6 +579,77 @@ describe("the constructor", () => {
         expect(stored(new Fixed(unordered()))).toStrictEqual([
             ["b", 1],
             ["a", 2],
+        ]);
+    });
+
+    it("takes a list that an override gives in the list's order", () => {
+        class Listed extends Collection<unknown, Key> {
+            protected override getRawItems(items: unknown) {
+                return Object.values(super.getRawItems(items));
+            }
+        }
+
+        const listed = new Listed(unordered());
+
+        // JS-only: as above. A list needs no stored order, which each write would have to keep.
+        expect(listed["keyOrder"]).toBeUndefined();
+        expect(stored(listed)).toStrictEqual([
+            [0, "a"],
+            [1, "b"],
+            [2, "c"],
+        ]);
+    });
+
+    it("takes a list that a subclass assigned to its items in the list's order", () => {
+        class Assigned extends Collection<unknown, Key> {
+            assign(items: unknown[]) {
+                this.items = items as never;
+
+                return this;
+            }
+        }
+
+        const source = new Assigned(
+            new Map([
+                [2, "c"],
+                [0, "a"],
+            ]),
+        );
+        source.assign(Object.assign(new Array<unknown>(3), { 0: 1, 2: 3 }));
+
+        // JS-only: a list with a missing index becomes a record, which could take the order the source had before.
+        expect(stored(collect(source))).toStrictEqual([
+            [0, 1],
+            [2, 3],
+        ]);
+    });
+
+    it("stores no order that a record holds itself", () => {
+        const names = collect(
+            new Map([
+                ["b", 1],
+                ["a", 2],
+            ]),
+        );
+
+        // JS-only: PHP's array holds its order. Here a stored one is walked by each method, at a cost.
+        expect(names["orderedEntries"]()).toBeUndefined();
+    });
+
+    it("gives a symbol key of a Map no place in the order", () => {
+        const items = collect(
+            new Map<PropertyKey, unknown>([
+                [2, "c"],
+                [Symbol("mark"), "x"],
+                [0, "a"],
+            ]),
+        );
+
+        // JS-only: PHP has no symbol key. As text it would be the key put here, which is a new one and comes last.
+        expect(stored(items.put("Symbol(mark)", "d"))).toStrictEqual([
+            [2, "c"],
+            [0, "a"],
+            ["Symbol(mark)", "d"],
         ]);
     });
 

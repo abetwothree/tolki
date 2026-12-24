@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import {
     FirstTwoTarget,
+    ItemsTarget,
     PublicUserTarget,
+    StoredItemsTarget,
 } from "../../path/__tests__/item-rows.js";
 
 /** A collection that hides its secret, which it holds last. */
@@ -22,6 +24,16 @@ const secretFirst = () =>
 
 /** A collection of three items that shows two. */
 const three = () => new FirstTwoTarget([1, 2, 3]);
+
+/** A collection with an all() of the class that lists its entries, so that it hides nothing. */
+const plain = () => new StoredItemsTarget([["a", 1]]);
+
+/** A collection whose all() gives the collection itself. */
+class ItselfTarget extends ItemsTarget {
+    override all(): never {
+        return this as never;
+    }
+}
 
 type Method = keyof typeof Arr;
 
@@ -223,6 +235,14 @@ describe("collapse", () => {
         expect(call("collapse", [secretLast()])).toStrictEqual({ id: 1 });
         expect(call("collapse", [three()])).toStrictEqual([1, 2]);
     });
+
+    it("leaves out a Map among the items of the collection it is given", () => {
+        const rows = [new Map([["a", 1]]), [2]];
+
+        // JS-only: PHP has no Map, and one inside a list is no array that collapse() walks.
+        expect(call("collapse", rows)).toStrictEqual([2]);
+        expect(call("collapse", new FirstTwoTarget(rows))).toStrictEqual([2]);
+    });
 });
 
 describe("from", () => {
@@ -230,6 +250,22 @@ describe("from", () => {
         // docs/php-parity/Arr/subclass-all.json, "from", "from-first-two"
         expect(call("from", secretLast())).toStrictEqual({ id: 1 });
         expect(call("from", three())).toStrictEqual([1, 2]);
+    });
+
+    it("gives a copy, which a write does not take back to the collection", () => {
+        const items = { id: 1 };
+        const given = call("from", new ItemsTarget(items));
+        Reflect.set(given as object, "id", 2);
+
+        // JS-only: PHP copies an array when it is written to.
+        expect(items).toStrictEqual({ id: 1 });
+    });
+
+    it("asks a collection for all() once, whatever it gives", () => {
+        const itself = new ItselfTarget({ a: 1 });
+
+        // docs/php-parity/Arr/subclass-all.json, "from-all-itself"
+        expect(call("from", itself)).toBe(itself);
     });
 });
 
@@ -307,5 +343,48 @@ describe("mapSpread", () => {
                 ["x", 1],
             ],
         });
+    });
+});
+
+describe("mapWithKeys", () => {
+    it("loops over the stored items of a collection that the callback returns", () => {
+        // docs/php-parity/Arr/subclass-all.json, "mapWithKeys-collection", "mapWithKeys-subclass"
+        expect(call("mapWithKeys", [1], plain)).toStrictEqual({ a: 1 });
+        expect(call("mapWithKeys", [1], secretLast)).toStrictEqual({
+            id: 1,
+            secret: "x",
+        });
+        // docs/php-parity/Arr/subclass-all.json, "mapWithKeys-first-two"; a list is a record here
+        expect(call("mapWithKeys", [1], three)).toStrictEqual({
+            0: 1,
+            1: 2,
+            2: 3,
+        });
+    });
+});
+
+describe("query", () => {
+    it.each([
+        ["collection", plain],
+        ["subclass", secretLast],
+    ])("writes nothing for a %s", (_, make) => {
+        // docs/php-parity/Arr/subclass-all.json, "query-collection", "query-subclass"
+        expect(call("query", make())).toBe("");
+        // docs/php-parity/Arr/subclass-all.json, "query-collection-item", "query-subclass-item"
+        expect(call("query", { p: make(), q: 2 })).toBe("q=2");
+        // docs/php-parity/Arr/subclass-all.json, "query-collection-nested", "query-subclass-nested"
+        expect(call("query", { p: { c: make() }, q: 2 })).toBe("q=2");
+        // JS-only: a list, at each depth, for which no row asks.
+        expect(call("query", [make(), 2])).toBe("1=2");
+        expect(call("query", [[make()], 2])).toBe("1=2");
+    });
+
+    it("writes the fields of any other class", () => {
+        class Point {
+            x = 1;
+        }
+
+        // JS-only: PHP writes public properties alone, and a JavaScript class shows all of its fields.
+        expect(call("query", { p: new Point() })).toBe("p%5Bx%5D=1");
     });
 });

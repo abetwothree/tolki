@@ -177,6 +177,7 @@ import {
     where as objWhere,
     whereNotNull as objWhereNotNull,
 } from "@tolki/obj";
+import { isKeyedCollection } from "@tolki/path";
 import type {
     ArrayItems,
     DataItems,
@@ -1766,7 +1767,10 @@ export const dataQuery = dataQueryImpl as unknown as Dispatched<
 /** Forwards `dataQuery` to its delegate. */
 /* @__NO_SIDE_EFFECTS__ */
 function dataQueryImpl(data: unknown, ...rest: readonly unknown[]): unknown {
-    return forwardData(arrQuery, objQuery, data, rest);
+    // http_build_query() writes nothing for a collection, so arr gets one as it is, and not a list of its values.
+    return forwardData(arrQuery, objQuery, data, rest, (items) =>
+        isKeyedCollection(items) ? items : toPositionalBacking(items),
+    );
 }
 
 /**

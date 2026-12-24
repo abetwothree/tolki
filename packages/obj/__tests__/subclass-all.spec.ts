@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import {
     FirstTwoTarget,
+    ItemsTarget,
     PublicUserTarget,
+    StoredItemsTarget,
 } from "../../path/__tests__/item-rows.js";
 
 /** A collection that hides its secret, which it holds last. */
@@ -22,6 +24,16 @@ const secretFirst = () =>
 
 /** A collection of three items that shows two. */
 const three = () => new FirstTwoTarget([1, 2, 3]);
+
+/** A collection with an all() of the class that lists its entries, so that it hides nothing. */
+const plain = () => new StoredItemsTarget([["a", 1]]);
+
+/** A collection whose all() gives the collection itself. */
+class ItselfTarget extends ItemsTarget {
+    override all(): never {
+        return this as never;
+    }
+}
 
 type Method = keyof typeof Obj;
 
@@ -245,6 +257,13 @@ describe("from", () => {
         expect(call("from", secretLast())).toStrictEqual({ id: 1 });
         expect(call("from", three())).toStrictEqual({ 0: 1, 1: 2 });
     });
+
+    it("asks a collection for all() once, whatever it gives", () => {
+        const itself = new ItselfTarget({ a: 1 });
+
+        // docs/php-parity/Arr/subclass-all.json, "from-all-itself"
+        expect(call("from", itself)).toBe(itself);
+    });
 });
 
 describe("pluck", () => {
@@ -322,5 +341,48 @@ describe("mapSpread", () => {
                 ["x", "secret"],
             ],
         });
+    });
+});
+
+describe("mapWithKeys", () => {
+    it("loops over the stored items of a collection that the callback returns", () => {
+        // docs/php-parity/Arr/subclass-all.json, "mapWithKeys-collection", "mapWithKeys-subclass"
+        expect(call("mapWithKeys", { k: 1 }, plain)).toStrictEqual({ a: 1 });
+        expect(call("mapWithKeys", { k: 1 }, secretLast)).toStrictEqual({
+            id: 1,
+            secret: "x",
+        });
+        // docs/php-parity/Arr/subclass-all.json, "mapWithKeys-first-two"; a list is a record here
+        expect(call("mapWithKeys", { k: 1 }, three)).toStrictEqual({
+            0: 1,
+            1: 2,
+            2: 3,
+        });
+    });
+});
+
+describe("query", () => {
+    it.each([
+        ["collection", plain],
+        ["subclass", secretLast],
+    ])("writes nothing for a %s", (_, make) => {
+        // docs/php-parity/Arr/subclass-all.json, "query-collection", "query-subclass"
+        expect(call("query", make())).toBe("");
+        // docs/php-parity/Arr/subclass-all.json, "query-collection-item", "query-subclass-item"
+        expect(call("query", { p: make(), q: 2 })).toBe("q=2");
+        // docs/php-parity/Arr/subclass-all.json, "query-collection-nested", "query-subclass-nested"
+        expect(call("query", { p: { c: make() }, q: 2 })).toBe("q=2");
+        // JS-only: a list and a Map, which stands for a PHP array, for which no row asks.
+        expect(call("query", { p: [make()], q: 2 })).toBe("q=2");
+        expect(call("query", new Map([["p", make()]]))).toBe("");
+    });
+
+    it("writes the fields of any other class", () => {
+        class Point {
+            x = 1;
+        }
+
+        // JS-only: PHP writes public properties alone, and a JavaScript class shows all of its fields.
+        expect(call("query", { p: new Point() })).toBe("p%5Bx%5D=1");
     });
 });

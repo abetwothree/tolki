@@ -106,6 +106,7 @@ const readable: PropertyKey[] = [
     "all",
     "entriesInOrder",
     "has",
+    "jsonSerialize",
     "offsetExists",
     "offsetGet",
     "offsetUnset",
@@ -252,6 +253,7 @@ describe("another copy's subclass with an all() of its own", () => {
         // docs/php-parity/Collection/subclass-all.json, "make", "unwrap", "toJson-item"
         expect(collect(make()).all()).toStrictEqual({ id: 1 });
         expect(Collection.unwrap(make())).toStrictEqual({ id: 1 });
+        expect(collect([make()]).toJson()).toBe('[{"id":1}]');
         // docs/php-parity/Collection/subclass-all.json, "merge", "union", "replace-subclass", "zip"
         expect(collect({ a: 0 }).merge(make()).all()).toStrictEqual({
             a: 0,
