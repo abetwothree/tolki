@@ -431,21 +431,17 @@ More detailed description of the packages to be implemented:
   - The other stubs in `packages/collection/stubs/` are helper classes used by the `Collection` class. The methods from these helper classes should be integrated into the `Collection` class as needed.
     - The helper stubs are:
       - Classes
-        - `packages/collection/stubs/LazyCollection.php` - class for lazy collections
+        - `packages/collection/stubs/HigherOrderCollectionProxy.php` - the proxy behind `$collection->map->name`
       - Traits
         - `packages/collection/stubs/Conditionable.php` - trait for conditional methods
         - `packages/collection/stubs/EnumeratesValues.php` - trait for enumerating values
-        - `packages/collection/stubs/Macroable.php` - trait for macros
-        - `packages/collection/stubs/TransformsToResourceCollection.php` - trait for transforming to resource collection
       - Interfaces
-        - `packages/collection/stubs/ArrayAccess.php` - interface for array access
         - `packages/collection/stubs/CanBeEscapedWhenCastToString.php` - interface for escaping when cast to string
-        - `packages/collection/stubs/Countable.php` - interface for countable count method
         - `packages/collection/stubs/Enumerable.php` - interface for enumerable collections
-        - `packages/collection/stubs/IteratorAggregate.php` - interface for the getIterator method
         - `packages/collection/stubs/Jsonable.php` - interface for json serialization toJson method
-        - `packages/collection/stubs/JsonSerializable.php` - interface for json serialization jsonSerialize method
+    - PHP itself defines `ArrayAccess`, `Countable`, `IteratorAggregate` and `JsonSerializable`, and `LazyCollection`, `Macroable` and `TransformsToResourceCollection` are not ported, so none of them has a stub here.
   - The test stub is `packages/collection/stubs/CollectionTest.php` which contains the tests for the `Collection` class and its methods from the Laravel codebase to use as inspiration for the JS tests.
+  - `packages/collection/stubs/Common.php` holds the fixtures of `CollectionTest.php`.
 - use `@tolki/data` for handling whether an operation is on an array or object and the functionality to run on that data structure
 - use `@tolki/utils` for utility functions
 - use `@tolki/types` for type definitions
