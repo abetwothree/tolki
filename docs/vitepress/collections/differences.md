@@ -197,7 +197,7 @@ c.all().a;
   - `only(Panel)` keeps nothing, where PHP keeps the name's key.
   - `toJson()` writes `null` for a class in a list and leaves it out of a keyed collection, where PHP writes the name.
 
-A `Map` or `Set` from another frame, such as an iframe, is not read as one: `collect(other)` makes a list of pairs from such a `Map`, and `filter()` keeps an empty one. Copy it first, with `new Map(other)` or `new Set(other)`.
+A `Map` or `Set` from another frame, such as an iframe, is not read as one: `collect(other)` makes a list of pairs from such a `Map`, and `filter()` keeps an empty one among the items. Copy it first, with `new Map(other)` or `new Set(other)`.
 
 ## JavaScript-only additions
 
