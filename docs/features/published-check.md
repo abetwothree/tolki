@@ -20,12 +20,20 @@ Two checks compare the sides:
 | `BREAK`                              | The next release drops a name, or a whole entry, that the listed published versions import.                                                                                                |
 | `STALE`                              | An accepted break that no published import needs any more. Remove it from the list.                                                                                                        |
 | `DECLARATION`                        | A TypeScript error from compiling the published declarations against the next build.                                                                                                       |
+| `UNVERIFIABLE`                       | A published import whose names cannot be read. It does not fail the run.                                                                                                                   |
 | `published:check: <n> relevant of …` | The summary of a completed run, passing or failing: versions, imports, accepted and unaccepted breaks, stale entries and declaration errors.                                               |
 | `published:check: <error>`           | Any other text after the prefix is the error that stopped the run: npm cannot be reached after three tries, nothing was found to check, an accepted break has no reason, or a similar one. |
 
 Exit code 0 means that nothing fails. Exit code 1 means a `BREAK`, `STALE` or `DECLARATION` line, or a run that stopped with an error. Exit code 2 is a usage error.
 
-To fix a `BREAK`, keep the export and mark it `@deprecated`, with one line that names its replacement.
+What to do about each:
+
+- `BREAK`: keep the export and mark it `@deprecated`, with one line that names its replacement. Only the owner can instead [accept it](#accepting-a-break).
+- `STALE`: remove the entry from `scripts/published-breaks.json`.
+- `DECLARATION`: keep the old type as it was, mark it `@deprecated`, give a new rule a name of its own, and release. Once the newest published packages no longer use the old type, drop it and ask the owner to accept the `BREAK` for the older versions.
+- `UNVERIFIABLE`: read that import in the published file, and check by hand that the next release still has each name it takes.
+- Summary: nothing. The lines above it say what failed.
+- Any other error: fix the cause that it names and run again. When npm cannot be reached, run again later.
 
 ## Accepting a break
 
@@ -46,6 +54,8 @@ Only the owner accepts a break, by adding an entry to [`scripts/published-breaks
 
 - A function that keeps its name and changes its behaviour.
 - A method removed from a class.
+- A type that keeps its name and still compiles, but gives another answer.
+- `require()` and `import x = require()`. Neither is seen at all.
 - The names taken by a dynamic `import()`, by `const { a } = ns` on a namespace import, or through `export * as ns from "@tolki/x"`. Each is printed as `UNVERIFIABLE`, and only the entry is checked.
 - The names that pass through a bare `export * from "@tolki/x"`. Only the entry is checked, and nothing is printed.
 - A dynamic `import()` whose module name is not a plain string, such as a variable. It is not seen at all.
