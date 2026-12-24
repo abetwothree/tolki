@@ -1,3 +1,5 @@
+import vm from "node:vm";
+
 import * as Path from "@tolki/path";
 import { InvalidArgumentException } from "@tolki/utils";
 import { afterEach, describe, expect, it } from "vitest";
@@ -3033,6 +3035,27 @@ describe("Path Functions", () => {
             // Path to nested property doesn't exist
             const result = Path.forgetKeysObject(obj, "a.b.c");
             expect(result).toEqual({ a: 1 });
+        });
+
+        it("removes a key inside a plain object of another realm, and leaves the original alone", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm has an Object.prototype of its own.
+            const other: unknown = vm.runInNewContext("({ b: 1, c: 2 })");
+
+            expect(Path.forgetKeysObject({ a: other }, "a.b")).toEqual({
+                a: { c: 2 },
+            });
+            expect(Object.keys(other as object)).toEqual(["b", "c"]);
+        });
+
+        it("keeps a class instance of another realm whole", () => {
+            // JS-only: PHP has no realms, so the instance comes from Node's vm.
+            const other: unknown = vm.runInNewContext(
+                "new (class Row { b = 1 })()",
+            );
+            const result = Path.forgetKeysObject({ a: other }, "a.b");
+
+            expect(result["a"]).toBe(other);
+            expect(Object.keys(other as object)).toEqual(["b"]);
         });
 
         it("handles nested path deletion correctly", () => {
