@@ -20,6 +20,20 @@ class EitherBag {
     }
 }
 
+/** A Collection-like item whose all() hands back a Map, which stands for a PHP array. */
+class MapBag {
+    all(): Map<number, string> {
+        return new Map([[2, "c"]]);
+    }
+}
+
+/** A Collection-like item whose all() hands back a Map with keys that are no property keys of their own. */
+class FlagBag {
+    all(): ReadonlyMap<boolean, string> {
+        return new Map([[true, "on"]]);
+    }
+}
+
 describe("arr type tests", () => {
     describe("accessible", () => {
         it("returns boolean for any input", () => {
@@ -1912,6 +1926,15 @@ describe("arr type tests", () => {
             it("answers either shape for Collection-like items whose all() may hold a list or a record", () => {
                 expectTypeOf(Arr.collapse([new EitherBag()])).toEqualTypeOf<
                     number[] | Record<string | number, unknown>
+                >();
+            });
+
+            it("answers a record for items whose all() gives a Map, which obj.collapse merges", () => {
+                expectTypeOf(Arr.collapse([new MapBag()])).toEqualTypeOf<
+                    Record<never, never>
+                >();
+                expectTypeOf(Arr.collapse([new FlagBag()])).toEqualTypeOf<
+                    Record<never, never>
                 >();
             });
 
