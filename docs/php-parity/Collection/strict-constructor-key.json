@@ -1,0 +1,72 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "uniqueStrict",
+            "php": "collect([$row, $row])->uniqueStrict()->all()",
+            "value": [
+                {
+                    "constructor": "a",
+                    "n": 1
+                }
+            ]
+        },
+        {
+            "label": "uniqueStrict-another-key-order",
+            "php": "collect([$row, $swapped])->uniqueStrict()->all()",
+            "value": [
+                {
+                    "constructor": "a",
+                    "n": 1
+                },
+                {
+                    "n": 1,
+                    "constructor": "a"
+                }
+            ]
+        },
+        {
+            "label": "containsStrict",
+            "php": "collect([$row])->containsStrict($row)",
+            "value": true
+        },
+        {
+            "label": "containsStrict-another-key-order",
+            "php": "collect([$row])->containsStrict($swapped)",
+            "value": false
+        },
+        {
+            "label": "whereStrict",
+            "php": "collect([['by' => $row]])->whereStrict('by', $row)->all()",
+            "value": [
+                {
+                    "by": {
+                        "constructor": "a",
+                        "n": 1
+                    }
+                }
+            ]
+        },
+        {
+            "label": "whereInStrict",
+            "php": "collect([['by' => $row]])->whereInStrict('by', [$row])->all()",
+            "value": [
+                {
+                    "by": {
+                        "constructor": "a",
+                        "n": 1
+                    }
+                }
+            ]
+        },
+        {
+            "label": "search-strict",
+            "php": "collect(['x' => 1, 'y' => $row])->search($row, true)",
+            "value": "y"
+        }
+    ]
+}
