@@ -101,6 +101,47 @@ function entryPath(dir: string, name: string): string {
 }
 
 /**
+ * The path that a pax header gives the next entry. A record is `<length> <key>=<value>\n`, its length in bytes.
+ *
+ * @param data - The header's data.
+ * @param name - The header's own name.
+ * @returns The last `path` value, or undefined when no record has that key.
+ * @throws When a record's length does not fit it, or it has no key.
+ * @example paxPath(Buffer.from("18 path=package/a\n"), "pax");
+ */
+function paxPath(data: Buffer, name: string): string | undefined {
+    let path: string | undefined;
+
+    for (let start = 0; start < data.length; ) {
+        const space = data.indexOf(" ", start);
+        const length = data.toString("latin1", start, Math.max(start, space));
+        const end = start + Number(length);
+        const record = data.toString("utf8", space + 1, end - 1);
+        const equals = record.indexOf("=");
+
+        // Reading by length keeps a newline inside a value from starting a record of its own.
+        if (
+            !/^\d+$/.test(length) ||
+            end > data.length ||
+            data[end - 1] !== 0x0a ||
+            equals < 1
+        ) {
+            throw new Error(
+                `refusing the archive entry ${name}: broken pax record`,
+            );
+        }
+
+        if (record.slice(0, equals) === "path") {
+            path = record.slice(equals + 1);
+        }
+
+        start = end;
+    }
+
+    return path;
+}
+
+/**
  * Unpacks a gzipped npm tarball, writing plain files only.
  *
  * @param tarball - The archive's bytes.
@@ -132,10 +173,7 @@ export function unpackTarball(tarball: Buffer, dir: string): void {
 
         // A pax or GNU header carries the next entry's long name.
         if (type === "x") {
-            // Only a line's start, so a long run of digits or another record's text is not read as a path.
-            longName = /(?:^|\n)\d+ path=([^\n]*)\n/.exec(
-                data.toString("utf8"),
-            )?.[1];
+            longName = paxPath(data, short);
         } else if (type === "L") {
             longName = tarText(data, 0, size);
         } else if (type !== "g") {

@@ -29,10 +29,11 @@ import {
 function tarball(entries: [string, string, string?][]): Buffer {
     const blocks = entries.flatMap(([name, content, type = "0"]) => {
         const header = Buffer.alloc(512);
-        const body = Buffer.alloc(Math.ceil(content.length / 512) * 512);
+        const size = Buffer.byteLength(content);
+        const body = Buffer.alloc(Math.ceil(size / 512) * 512);
 
         header.write(name, 0, 100);
-        header.write(content.length.toString(8).padStart(11, "0"), 124);
+        header.write(size.toString(8).padStart(11, "0"), 124);
         header.write(type, 156);
         header.write("ustar", 257);
         body.write(content);
@@ -172,6 +173,48 @@ describe("unpackTarball", () => {
         );
 
         expect(readdirSync(scratch)).toEqual(["a.js"]);
+    });
+
+    it("reads no record out of a value that holds a newline", () => {
+        unpackTarball(
+            tarball([
+                ["pax", "34 comment=a\n12 path=package/x.js\n", "x"],
+                ["package/a.js", "a"],
+            ]),
+            scratch,
+        );
+
+        expect(readdirSync(scratch)).toEqual(["a.js"]);
+    });
+
+    it("counts a record's length in bytes", () => {
+        unpackTarball(
+            tarball([
+                ["pax", "22 path=package/é.js\n11 uid=501\n", "x"],
+                ["package/a.js", "a"],
+            ]),
+            scratch,
+        );
+
+        expect(readdirSync(scratch)).toEqual(["é.js"]);
+    });
+
+    it.each([
+        ["with too long a length", "99 path=package/b.js\n"],
+        ["with too short a length", "5 path=package/b.js\n"],
+        ["with no length", "path=package/b.js\n"],
+        ["with no key", "8 value\n"],
+        ["that is a long run of digits", "1".repeat(2_000_000)],
+    ])("refuses a pax record %s", (_, record) => {
+        expect(() =>
+            unpackTarball(
+                tarball([
+                    ["pax", record, "x"],
+                    ["package/a.js", "a"],
+                ]),
+                scratch,
+            ),
+        ).toThrow("refusing the archive entry pax: broken pax record");
     });
 
     it("refuses an archive that holds no file", () => {
