@@ -674,7 +674,7 @@ export class Translator<TLines extends LangLines = LangLines> {
     /**
      * Add a handler to be executed in order to format a given class to a string during translation replacements.
      *
-     * @param type - The class whose exact instances the handler formats
+     * @param type - The class whose exact instances the handler formats; `Date` also formats one from another frame
      * @param handler - Turns an instance into its replacement
      *
      * @example

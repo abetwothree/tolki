@@ -50,7 +50,7 @@ function castReplacement(value: unknown): string {
 }
 
 /**
- * Get the handler that formats an object: the one of its exact class, or that of `Date` for a `Date` from another frame.
+ * Get the handler for an object: the one of its exact class, or that of `Date` for a `Date` from another frame.
  *
  * @param value - The object
  * @param handlers - Handlers keyed by the exact class of an object value
