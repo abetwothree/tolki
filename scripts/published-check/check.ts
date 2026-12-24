@@ -1,7 +1,6 @@
 /**
  * Fails when the next release drops a name or an entry that a published `@tolki/*` version imports and still accepts,
- * or breaks the declarations of the newest published arr, obj, data, collection, str, num, enum, ts and support.
- * lang is left out: its `./client` entry holds ambient declarations only, which `import * as` cannot import.
+ * or breaks the declarations of the newest published versions; types, path and utils are compiled from the next build.
  */
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,17 +36,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
 const CACHE = join(ROOT, "node_modules/.cache/tolki-published");
 const ACCEPTED = join(HERE, "../published-breaks.json");
-const DECLARATION_ROOTS = [
-    "@tolki/arr",
-    "@tolki/obj",
-    "@tolki/data",
-    "@tolki/collection",
-    "@tolki/str",
-    "@tolki/num",
-    "@tolki/enum",
-    "@tolki/ts",
-    "@tolki/support",
-];
 const NEXT_DECLARATIONS = ["@tolki/types", "@tolki/path", "@tolki/utils"];
 const USAGE = "usage: published:check";
 
@@ -176,10 +164,14 @@ async function check(dir: string): Promise<number> {
     ).flat();
 
     const relevant = relevantVersions(published, next);
+    // Every package that npm answered for, so a new one is compiled once it is published.
+    const roots = [...new Set(published.map(({ name }) => name))].filter(
+        (name) => !NEXT_DECLARATIONS.includes(name),
+    );
     const install = declarationInstall(
         published,
         next,
-        DECLARATION_ROOTS,
+        roots,
         NEXT_DECLARATIONS,
     );
     const installed = [...install.values()].filter((one) => one !== null);
@@ -212,14 +204,14 @@ async function check(dir: string): Promise<number> {
 
     stampVersions(folders, next);
 
-    const errors = declarationErrors(
+    const { errors, unverifiable } = declarationErrors(
         new Map(
             [...install].map(([path, one]) => [
                 path,
                 one ? folderOf(one) : required(folders.get(path), path),
             ]),
         ),
-        DECLARATION_ROOTS,
+        roots,
         (modules) => {
             for (const pkg of manifests) {
                 linkDependencies(pkg, modules);
@@ -229,6 +221,10 @@ async function check(dir: string): Promise<number> {
 
     for (const line of unreadImports(imports)) {
         console.log(`UNVERIFIABLE ${line}: its names cannot be read`);
+    }
+
+    for (const line of unverifiable) {
+        console.log(`UNVERIFIABLE ${line}: the workspace no longer has it`);
     }
 
     for (const one of unaccepted) {

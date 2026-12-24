@@ -27,6 +27,8 @@ import { isPublished, workspacePackages } from "./workspace.ts";
 const SCANNED_FILE = /\.([cm]?js|d\.[cm]?ts)$/;
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 const EMPTY = "published:check found nothing to check";
+// The compiler's codes for a module, or its types, that it cannot find.
+const MISSING_MODULE = [2307, 2882, 7016];
 const exportCache = new Map<string, Set<string>>();
 
 export { fetchWithRetries } from "./registry.ts";
@@ -57,6 +59,12 @@ export interface Break {
     entry: string;
     name: string | null;
     importers: string[];
+}
+
+export interface DeclarationReport {
+    errors: string[];
+    /** One line per file and third-party module that the workspace no longer has, so its types cannot be compiled. */
+    unverifiable: string[];
 }
 
 export interface AcceptedBreak {
@@ -856,12 +864,41 @@ export function declarationInstall(
 }
 
 /**
+ * The third-party modules that an installed package declares and the workspace no longer has.
+ *
+ * @param folders - The installed package folders.
+ * @param modules - The consumer's `node_modules`.
+ * @returns The module names, also for a missing `@types` package.
+ * @example droppedModules(["/cache/x"], "/tmp/consumer/node_modules");
+ */
+function droppedModules(folders: Iterable<string>, modules: string): string[] {
+    return [...folders]
+        .flatMap((folder) => {
+            const { dependencies, peerDependencies } = JSON.parse(
+                readFileSync(join(folder, "package.json"), "utf8"),
+            ) as PackageJson;
+
+            return Object.keys({ ...dependencies, ...peerDependencies });
+        })
+        .filter(
+            (name) =>
+                !name.startsWith("@tolki/") && !existsSync(join(modules, name)),
+        )
+        .map((name) =>
+            // `@types/scope__name` types the module `@scope/name`.
+            name.replace(/^@types\/(?:(.+)__)?/, (_, scope?: string) =>
+                scope ? `@${scope}/` : "",
+            ),
+        );
+}
+
+/**
  * Compiles every declared entry of the root packages against the given package folders.
  *
  * @param folders - Path under `node_modules`, a package name unless nested, to the folder to install there.
  * @param roots - The packages whose entries to compile.
  * @param link - Adds third-party dependencies to the consumer's `node_modules`.
- * @returns The compiler's errors.
+ * @returns The compiler's errors, and the imports that a dropped third-party module leaves unchecked.
  * @throws When the roots declare no entry.
  * @example declarationErrors(new Map([["@tolki/arr", "/cache/x"]]), ["@tolki/arr"]);
  */
@@ -869,7 +906,7 @@ export function declarationErrors(
     folders: ReadonlyMap<string, string>,
     roots: readonly string[],
     link: (modules: string) => void = () => {},
-): string[] {
+): DeclarationReport {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), "published-decl-")));
 
     try {
@@ -898,17 +935,17 @@ export function declarationErrors(
             throw new Error(EMPTY);
         }
 
+        const dropped = droppedModules(
+            folders.values(),
+            join(dir, "node_modules"),
+        );
         const consumer = join(dir, "consumer.ts");
 
         writeFileSync(join(dir, "package.json"), '{"type":"module"}');
         writeFileSync(
             consumer,
-            specifiers
-                .map(
-                    (specifier, index) =>
-                        `import * as m${index} from "${specifier}";\nexport { m${index} };`,
-                )
-                .join("\n"),
+            // A bare import also compiles an entry that holds ambient declarations only.
+            specifiers.map((specifier) => `import "${specifier}";`).join("\n"),
         );
 
         const program = ts.createProgram([consumer], {
@@ -919,19 +956,39 @@ export function declarationErrors(
             strict: true,
             noEmit: true,
             skipLibCheck: false,
+            // Off, as TypeScript 5 has it, a bare import that resolves to nothing passes.
+            noUncheckedSideEffectImports: true,
             types: [],
         });
+        const errors: string[] = [];
+        const unverifiable = new Set<string>();
 
-        return ts.getPreEmitDiagnostics(program).map((diagnostic) => {
-            const file =
-                diagnostic.file && relative(dir, diagnostic.file.fileName);
+        for (const diagnostic of ts.getPreEmitDiagnostics(program)) {
+            const file = diagnostic.file
+                ? relative(dir, diagnostic.file.fileName)
+                : "tsc";
             const message = ts.flattenDiagnosticMessageText(
                 diagnostic.messageText,
                 " ",
             );
+            const module = MISSING_MODULE.includes(diagnostic.code)
+                ? /'([^']+)'/.exec(message)?.[1]
+                : undefined;
 
-            return `${file ?? "tsc"}: ${message}`;
-        });
+            // The published version still installs what it declares, so this says nothing about the next release.
+            if (
+                module !== undefined &&
+                dropped.some(
+                    (name) => module === name || module.startsWith(`${name}/`),
+                )
+            ) {
+                unverifiable.add(`${file} imports ${module}`);
+            } else {
+                errors.push(`${file}: ${message}`);
+            }
+        }
+
+        return { errors, unverifiable: [...unverifiable] };
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

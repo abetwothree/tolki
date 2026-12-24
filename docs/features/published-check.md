@@ -11,7 +11,7 @@ The published side is every version on npm with a `dependencies` or `peerDepende
 Two checks compare the sides:
 
 - **Names and entries.** Each name and entry that a published JavaScript or declaration file imports from another `@tolki/*` package must still be in the next release of that package. A package whose next version the range refuses is skipped.
-- **Declarations.** The newest published `arr`, `obj`, `data`, `collection`, `str`, `num`, `enum`, `ts` and `support` are compiled against the next `types`, `path` and `utils`. Where a range refuses the next version, a published version that the range accepts is installed, as npm would do. `lang` is left out: its `./client` entry holds ambient declarations only, which `import * as` cannot import.
+- **Declarations.** The newest published version of every package is compiled against the next `types`, `path` and `utils`, which are the only ones not compiled as published. Where a range refuses the next version, a published version that the range accepts is installed, as npm would do.
 
 ## Reading a failure
 
@@ -20,8 +20,8 @@ Two checks compare the sides:
 | `BREAK`                              | The next release drops a name, or a whole entry, that the listed published versions import.                                                                                                |
 | `STALE`                              | An accepted break that no published import needs any more. Remove it from the list.                                                                                                        |
 | `DECLARATION`                        | A TypeScript error from compiling the published declarations against the next build.                                                                                                       |
-| `UNVERIFIABLE`                       | A published import whose names cannot be read. It does not fail the run.                                                                                                                   |
-| `UNPUBLISHED`                        | npm answered that it has no such package, so none of its versions is checked. It does not fail the run, but the run stops if the package is one whose declarations are compiled.           |
+| `UNVERIFIABLE`                       | A published import that cannot be checked: its names cannot be read, or it takes a third-party module that the workspace no longer has. It does not fail the run.                          |
+| `UNPUBLISHED`                        | npm answered that it has no such package, so none of its versions is checked. It does not fail the run, but the run stops if a compiled package needs a published version of it.           |
 | `published:check: <n> relevant of …` | The summary of a completed run, passing or failing: versions, imports, accepted and unaccepted breaks, stale entries and declaration errors.                                               |
 | `published:check: <error>`           | Any other text after the prefix is the error that stopped the run: npm cannot be reached after three tries, nothing was found to check, an accepted break has no reason, or a similar one. |
 
@@ -32,7 +32,7 @@ What to do about each:
 - `BREAK`: keep the export and mark it `@deprecated`, with one line that names its replacement. Only the owner can instead [accept it](#accepting-a-break).
 - `STALE`: remove the entry from `scripts/published-breaks.json`.
 - `DECLARATION`: if a type changed, keep the old one as it was, mark it `@deprecated`, give a new rule a name of its own, and release. Once the newest published packages no longer use the old type, drop it and ask the owner to accept the `BREAK` for the older versions. Any other such error is in the setup or a dependency: fix the cause that it names.
-- `UNVERIFIABLE`: read that import in the published file, and check by hand that the next release still has each name it takes.
+- `UNVERIFIABLE`: for names that cannot be read, read that import in the published file, and check by hand that the next release still has each name it takes. For a module that the workspace dropped, nothing: published versions still install their own.
 - `UNPUBLISHED`: nothing for a package that was never released. For any other, npm gave a wrong answer: run again.
 - Summary: nothing. The lines above it say what failed.
 - Any other error: fix the cause that it names and run again. When npm cannot be reached, run again later.

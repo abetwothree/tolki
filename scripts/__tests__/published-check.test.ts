@@ -659,7 +659,7 @@ describe("declarationInstall", () => {
             }),
         );
 
-        expect(declarationErrors(folders, ["@tolki/arr"])).toEqual([]);
+        expect(declarationErrors(folders, ["@tolki/arr"]).errors).toEqual([]);
     });
 
     it("takes the latest version and nests what a dependency needs", () => {
@@ -792,7 +792,7 @@ describe("declarationErrors", () => {
                 ["@tolki/types", join(FIXTURES, types)],
             ]),
             ["@tolki/arr"],
-        );
+        ).errors;
     }
 
     it("passes when the next types still fit", () => {
@@ -828,8 +828,115 @@ describe("declarationErrors", () => {
         ]);
 
         expect(
-            declarationErrors(folders, ["@tolki/arr", "@tolki/enum"]),
+            declarationErrors(folders, ["@tolki/arr", "@tolki/enum"]).errors,
         ).toEqual([expect.stringContaining("'Gone'")]);
+    });
+
+    /**
+     * Compiles a published str that holds one declaration file.
+     *
+     * @param dependencies - What its `package.json` declares.
+     * @param declarations - The text of `index.d.ts`.
+     * @param installed - Third-party folders that the consumer has.
+     * @returns What the compiler says.
+     * @example compileStr({ pluralize: "*" }, 'import "pluralize";');
+     */
+    function compileStr(
+        dependencies: Record<string, string>,
+        declarations: string,
+        installed: [string, string][] = [],
+    ) {
+        const manifest = {
+            name: "@tolki/str",
+            dependencies,
+            exports: { ".": { types: "./index.d.ts" } },
+        };
+        const str = folderWith({
+            "package.json": JSON.stringify(manifest),
+            "index.d.ts": declarations,
+        });
+
+        return declarationErrors(new Map([["@tolki/str", str], ...installed]), [
+            "@tolki/str",
+        ]);
+    }
+
+    it("compiles an entry that holds ambient declarations only", () => {
+        const declarations =
+            'declare module "virtual:x" { export const a: Gone; }';
+
+        expect(compileStr({}, declarations).errors).toEqual([
+            expect.stringContaining("'Gone'"),
+        ]);
+    });
+
+    it("reports an entry whose declaration file is missing", () => {
+        const manifest = JSON.stringify({
+            name: "@tolki/str",
+            exports: { ".": { types: "./gone.d.ts" } },
+        });
+        const str = folderWith({ "package.json": manifest });
+
+        expect(
+            declarationErrors(new Map([["@tolki/str", str]]), ["@tolki/str"])
+                .errors,
+        ).toEqual([expect.stringContaining("'@tolki/str'")]);
+    });
+
+    it.each([
+        ["the module", "gone-lib", "gone-lib"],
+        ["a path inside it", "gone-lib", "gone-lib/lib/token.mjs"],
+        ["a scoped module", "@gone/lib", "@gone/lib"],
+        ["the types of a module", "@types/gone-lib", "gone-lib"],
+        ["the types of a scoped module", "@types/gone__lib", "@gone/lib"],
+    ])("cannot check %s that the workspace dropped", (_, dependency, from) => {
+        const declarations = [
+            `export type { A } from "${from}";`,
+            `export type { B } from "${from}";`,
+        ].join("\n");
+
+        expect(compileStr({ [dependency]: "*" }, declarations)).toEqual({
+            errors: [],
+            unverifiable: [
+                `node_modules/@tolki/str/index.d.ts imports ${from}`,
+            ],
+        });
+    });
+
+    it("cannot check a bare import of a module that the workspace dropped", () => {
+        const report = compileStr({ "gone-lib": "*" }, 'import "gone-lib";');
+
+        expect(report.errors).toEqual([]);
+        expect(report.unverifiable).toHaveLength(1);
+    });
+
+    it("cannot check a module whose types package the workspace dropped", () => {
+        const untyped = folderWith({
+            "package.json": JSON.stringify({ name: "untyped-lib" }),
+            "index.js": "module.exports = {};",
+        });
+        const report = compileStr(
+            { "@types/untyped-lib": "*" },
+            'export type { A } from "untyped-lib";',
+            [["untyped-lib", untyped]],
+        );
+
+        expect(report.errors).toEqual([]);
+        expect(report.unverifiable).toEqual([
+            "node_modules/@tolki/str/index.d.ts imports untyped-lib",
+        ]);
+    });
+
+    it.each([
+        ["no package declares", {}],
+        ["only starts like a declared one", { gone: "*" }],
+    ])("fails on a module that %s", (_, dependencies) => {
+        const declarations = 'export type { A } from "gone-lib";';
+
+        expect(compileStr(dependencies, declarations)).toEqual({
+            errors: [expect.stringContaining("'gone-lib'")],
+            unverifiable: [],
+        });
     });
 
     it("refuses to compile no entry", () => {
@@ -895,7 +1002,7 @@ describe("stampVersions", () => {
         ]);
 
         // TypeScript reads two copies of one name and version as one package.
-        expect(declarationErrors(folders, ["@tolki/arr"])).toEqual([
+        expect(declarationErrors(folders, ["@tolki/arr"]).errors).toEqual([
             expect.stringContaining("'New'"),
         ]);
 
@@ -904,7 +1011,7 @@ describe("stampVersions", () => {
             new Map([["@tolki/types", "2.0.0"]]),
         );
 
-        expect(declarationErrors(folders, ["@tolki/arr"])).toEqual([]);
+        expect(declarationErrors(folders, ["@tolki/arr"]).errors).toEqual([]);
     });
 
     it("leaves a package that has no next version as it is", () => {
