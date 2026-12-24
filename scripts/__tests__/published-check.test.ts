@@ -1,5 +1,4 @@
 import {
-    existsSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -1044,18 +1043,104 @@ describe("declarationErrors", () => {
         });
     });
 
-    it("takes out only the link to a module that the range refuses", () => {
-        const lib = typed("some-lib", "2.0.0", "export type A = 1;");
+    const usesOld = 'export type { Old } from "some-lib";';
+    const needsOld = { "some-lib": "^1.0.0" };
+    const unverified = (path: string) =>
+        `node_modules/${path}/index.d.ts imports some-lib`;
+
+    it("lets a nested older copy refuse a version for itself alone", () => {
+        const older = "@tolki/arr/node_modules/@tolki/str";
+        const lib = typed("some-lib", "2.0.0", "export type Box<T> = [T];");
+        const next = [
+            'import type { Box } from "some-lib";',
+            "type Need<T extends Box<string>> = T;",
+            "export type Y = Need<Box<number>>;",
+        ].join("\n");
+        const folders = new Map([
+            ["some-lib", lib],
+            [
+                "@tolki/str",
+                typed("@tolki/str", "2.0.0", next, { "some-lib": "^2.0.0" }),
+            ],
+            [
+                "@tolki/arr",
+                typed("@tolki/arr", "1.0.0", 'export * from "@tolki/str";'),
+            ],
+            [older, typed("@tolki/str", "1.0.0", usesOld, needsOld)],
+        ]);
 
         expect(
-            compileLinked(lib, 'export type { A } from "some-lib";'),
+            declarationErrors(folders, ["@tolki/arr", "@tolki/str"]),
         ).toEqual({
-            errors: [],
-            unverifiable: [
-                "node_modules/@tolki/str/index.d.ts imports some-lib",
+            errors: [
+                expect.stringMatching(/^node_modules\/@tolki\/str\/index/),
             ],
+            unverifiable: [unverified(older)],
         });
-        expect(existsSync(join(lib, "index.d.ts"))).toBe(true);
+    });
+
+    it("judges two packages side by side, each by its own range", () => {
+        const lib = typed("some-lib", "2.0.0", "export type New = 1;");
+        const folders = new Map([
+            ["some-lib", lib],
+            ["@tolki/str", typed("@tolki/str", "1.0.0", usesOld, needsOld)],
+            [
+                "@tolki/arr",
+                typed("@tolki/arr", "1.0.0", usesOld, { "some-lib": "*" }),
+            ],
+        ]);
+
+        expect(
+            declarationErrors(folders, ["@tolki/str", "@tolki/arr"]),
+        ).toEqual({
+            errors: [
+                expect.stringMatching(/^node_modules\/@tolki\/arr\/index/),
+            ],
+            unverifiable: [unverified("@tolki/str")],
+        });
+    });
+
+    it("cannot check an augmentation of a module that the range refuses", () => {
+        const lib = typed("some-lib", "2.0.0", "export interface P { a: 1 }");
+
+        expect(
+            compileStr(
+                { dependencies: needsOld },
+                'export type X = 1;\ndeclare module "some-lib" { interface P { b: 2 } }',
+                [["some-lib", lib]],
+            ),
+        ).toEqual({ errors: [], unverifiable: [unverified("@tolki/str")] });
+    });
+
+    it.each([
+        [
+            "reads a module that types itself past a refused @types package",
+            true,
+        ],
+        [
+            "cannot check a module that only a refused @types package types",
+            false,
+        ],
+    ])("%s", (_, typesItself) => {
+        const own = typed("some-lib", "1.0.0", "export type New = 1;");
+        const bare = folderWith({
+            "package.json": '{"name":"some-lib","version":"1.0.0"}',
+        });
+        const { errors, unverifiable } = compileStr(
+            { dependencies: { "@types/some-lib": "^1.0.0" } },
+            usesOld,
+            [
+                ["some-lib", typesItself ? own : bare],
+                [
+                    "@types/some-lib",
+                    typed("@types/some-lib", "2.0.0", "export type Old = 1;"),
+                ],
+            ],
+        );
+
+        expect([errors.length, unverifiable]).toEqual(
+            typesItself ? [1, []] : [0, [unverified("@tolki/str")]],
+        );
     });
 
     it("fails on a @tolki package that is not installed", () => {

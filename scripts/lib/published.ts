@@ -916,44 +916,25 @@ export function declarationInstall(
 }
 
 /**
- * Takes out each third-party module whose version a published range refuses, as npm would install another one.
+ * The third-party packages that an installed package declares and the consumer lacks, or holds in a version that
+ * the package's range refuses, as npm would install another one for it.
  *
  * @param folder - The installed package folder.
  * @param modules - The consumer's `node_modules`.
- * @example removeRefused("/cache/x", "/tmp/consumer/node_modules");
- */
-function removeRefused(folder: string, modules: string): void {
-    for (const [name, range] of thirdParty(manifestOf(folder))) {
-        const installed = join(modules, name);
-
-        if (
-            existsSync(installed) &&
-            !acceptsNext(range, manifestOf(installed).version ?? "")
-        ) {
-            // A linked module loses its link only: `rmSync` does not follow one.
-            rmSync(installed, { recursive: true });
-        }
-    }
-}
-
-/**
- * The third-party modules that an installed package declares and the consumer lacks: the workspace no longer has
- * them, or has them in a version that the published range refuses.
- *
- * @param folder - The installed package folder.
- * @param modules - The consumer's `node_modules`.
- * @returns The module names, also for a missing `@types` package.
+ * @returns The declared package names.
  * @example droppedModules("/cache/x", "/tmp/consumer/node_modules");
  */
 function droppedModules(folder: string, modules: string): string[] {
     return thirdParty(manifestOf(folder))
-        .filter(([name]) => !existsSync(join(modules, name)))
-        .map(([name]) =>
-            // `@types/scope__name` types the module `@scope/name`.
-            name.replace(/^@types\/(?:(.+)__)?/, (_, scope?: string) =>
-                scope ? `@${scope}/` : "",
-            ),
-        );
+        .filter(([name, range]) => {
+            const installed = join(modules, name);
+
+            return (
+                !existsSync(installed) ||
+                !acceptsNext(range, manifestOf(installed).version ?? "")
+            );
+        })
+        .map(([name]) => name);
 }
 
 /**
@@ -985,10 +966,6 @@ export function declarationErrors(
 
         link(join(dir, "node_modules"));
 
-        for (const folder of folders.values()) {
-            removeRefused(folder, join(dir, "node_modules"));
-        }
-
         const specifiers = roots.flatMap((name) => {
             const manifest = manifestOf(join(dir, "node_modules", name));
 
@@ -1008,6 +985,17 @@ export function declarationErrors(
                 prefix: `node_modules/${path}/`,
                 dropped: droppedModules(folder, join(dir, "node_modules")),
             }));
+        const ownerOf = (fileName: string) => {
+            // `relative()` answers with backslashes on Windows.
+            const file = relative(dir, fileName).replaceAll("\\", "/");
+
+            return {
+                file,
+                dropped:
+                    owners.find(({ prefix }) => file.startsWith(prefix))
+                        ?.dropped ?? [],
+            };
+        };
         const consumer = join(dir, "consumer.ts");
 
         writeFileSync(join(dir, "package.json"), '{"type":"module"}');
@@ -1029,8 +1017,47 @@ export function declarationErrors(
             noUncheckedSideEffectImports: true,
             types: [],
         };
-        const program = ts.createProgram([consumer], options);
         const host = ts.createCompilerHost(options);
+        const cache = ts.createModuleResolutionCache(
+            dir,
+            (fileName) => host.getCanonicalFileName(fileName),
+            options,
+        );
+        const unverifiable = new Set<string>();
+
+        host.resolveModuleNameLiterals = (
+            literals,
+            containingFile,
+            redirected,
+            _options,
+            source,
+        ) => {
+            const { file, dropped } = ownerOf(containingFile);
+
+            return literals.map((literal) => {
+                const result = ts.resolveModuleName(
+                    literal.text,
+                    containingFile,
+                    options,
+                    host,
+                    cache,
+                    redirected,
+                    ts.getModeForUsageLocation(source, literal, options),
+                );
+                const from = result.resolvedModule?.packageId?.name;
+
+                if (from === undefined || !dropped.includes(from)) {
+                    return result;
+                }
+
+                // Noted here, as an augmentation of a module that does not resolve gives no error.
+                unverifiable.add(`${file} imports ${literal.text}`);
+
+                return { resolvedModule: undefined };
+            });
+        };
+
+        const program = ts.createProgram([consumer], options, host);
         // A bare import passes over an entry of JavaScript alone. The compiler reports one that resolves to nothing.
         const errors = specifiers
             .filter((specifier) => {
@@ -1039,7 +1066,7 @@ export function declarationErrors(
                     consumer,
                     options,
                     host,
-                    undefined,
+                    cache,
                     undefined,
                     ts.ModuleKind.ESNext,
                 );
@@ -1053,13 +1080,11 @@ export function declarationErrors(
                 (specifier) =>
                     `consumer.ts: '${specifier}' has no declaration file`,
             );
-        const unverifiable = new Set<string>();
 
         for (const diagnostic of ts.getPreEmitDiagnostics(program)) {
-            // `relative()` answers with backslashes on Windows.
-            const file = diagnostic.file
-                ? relative(dir, diagnostic.file.fileName).replaceAll("\\", "/")
-                : "tsc";
+            const { file, dropped } = diagnostic.file
+                ? ownerOf(diagnostic.file.fileName)
+                : { file: "tsc", dropped: [] };
             const message = ts.flattenDiagnosticMessageText(
                 diagnostic.messageText,
                 " ",
@@ -1068,14 +1093,18 @@ export function declarationErrors(
                 ? /'([^']+)'/.exec(message)?.[1]
                 : undefined;
 
-            const owner = owners.find(({ prefix }) => file.startsWith(prefix));
-
             // The package that owns the file still installs what it declares: this says nothing about the next release.
             if (
                 module !== undefined &&
-                owner?.dropped.some(
-                    (name) => module === name || module.startsWith(`${name}/`),
-                )
+                dropped.some((declared) => {
+                    // `@types/scope__name` types the module `@scope/name`.
+                    const name = declared.replace(
+                        /^@types\/(?:(.+)__)?/,
+                        (_, scope?: string) => (scope ? `@${scope}/` : ""),
+                    );
+
+                    return module === name || module.startsWith(`${name}/`);
+                })
             ) {
                 unverifiable.add(`${file} imports ${module}`);
             } else {
