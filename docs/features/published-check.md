@@ -30,7 +30,7 @@ What to do about each:
 
 - `BREAK`: keep the export and mark it `@deprecated`, with one line that names its replacement. Only the owner can instead [accept it](#accepting-a-break).
 - `STALE`: remove the entry from `scripts/published-breaks.json`.
-- `DECLARATION`: keep the old type as it was, mark it `@deprecated`, give a new rule a name of its own, and release. Once the newest published packages no longer use the old type, drop it and ask the owner to accept the `BREAK` for the older versions.
+- `DECLARATION`: if a type changed, keep the old one as it was, mark it `@deprecated`, give a new rule a name of its own, and release. Once the newest published packages no longer use the old type, drop it and ask the owner to accept the `BREAK` for the older versions. Any other such error is in the setup or a dependency: fix the cause that it names.
 - `UNVERIFIABLE`: read that import in the published file, and check by hand that the next release still has each name it takes.
 - Summary: nothing. The lines above it say what failed.
 - Any other error: fix the cause that it names and run again. When npm cannot be reached, run again later.
