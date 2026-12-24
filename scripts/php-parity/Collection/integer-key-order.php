@@ -926,6 +926,9 @@ probe('toJson-nested-collection', "new Collection([5 => {$base}, 1 => 'n'])->toJ
 probe('toJson-collection-in-array', "json_encode(['a' => {$base}])", fn () => json_encode(['a' => $c()]));
 probe('toJson-empty', 'new Collection([])->toJson()', fn () => (new Collection([]))->toJson());
 probe('toJson-one-item', "new Collection([3 => 'a'])->toJson()", fn () => (new Collection([3 => 'a']))->toJson());
+probe('toJson-nested-serializable', "new Collection([['user' => new Gh209User]])->toJson()", fn () => (
+    new Collection([['user' => new Gh209User]])
+)->toJson());
 
 $fromJson = [
     'fromJson-order' => '{"2":"c","0":"a","1":"b"}',

@@ -21617,6 +21617,23 @@ describe("Collection", () => {
             // docs/php-parity/Collection/push.json, "C32-B-push-onto-string-keyed-toJson"
             expect(collection.toJson()).toBe('{"a":1,"0":"z"}');
         });
+
+        it("writes a field of a nested object that its jsonSerialize() leaves out", () => {
+            class User {
+                id = 1;
+                password = "p";
+
+                jsonSerialize() {
+                    return { id: this.id };
+                }
+            }
+
+            // docs/php-parity/Collection/integer-key-order.json, "toJson-nested-serializable"
+            // JS-only: JSON.stringify() calls no jsonSerialize(), which PHP's json_encode() calls at every depth
+            expect(collect([{ user: new User() }]).toJson()).toBe(
+                '[{"user":{"id":1,"password":"p"}}]',
+            );
+        });
     });
 
     describe("toJSON", () => {

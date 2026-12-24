@@ -1144,6 +1144,20 @@ class Gh209JsonSerializable implements JsonSerializable
     }
 }
 
+/** A JsonSerializable that leaves a public field out of its JSON. */
+class Gh209User implements JsonSerializable
+{
+    public int $id = 1;
+
+    public string $password = 'p';
+
+    /** Give the fields without the password. */
+    public function jsonSerialize(): mixed
+    {
+        return ['id' => $this->id];
+    }
+}
+
 /** An Arrayable whose toArray() gives what the collection it holds gives from jsonSerialize(). */
 class Gh209Arrayable implements Arrayable
 {

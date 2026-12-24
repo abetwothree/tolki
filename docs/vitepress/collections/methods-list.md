@@ -1006,7 +1006,7 @@ Dump the collection's items to the console, along with any further values you pa
 
 Laravel: [`dump()`](https://laravel.com/docs/collections#method-dump)
 
-`dump()` logs the items with `console.log`, so the example below logs the two names to the console. Because it returns the collection, you can drop it into the middle of a chain. There is no `dd()`: see [Not portable](./differences.md#not-portable).
+`dump()` logs the items with `console.log`, so the example below logs the two names to the console. It logs a `Map` when a plain object would list the items in another order, for example after a sort (see [Keys and order](./differences.md#keys-and-order)). Because it returns the collection, you can drop it into the middle of a chain. There is no `dd()`: see [Not portable](./differences.md#not-portable).
 
 ```js
 import { collect } from "@tolki/collection";

@@ -5562,6 +5562,11 @@
             "value": "{\"3\":\"a\"}"
         },
         {
+            "label": "toJson-nested-serializable",
+            "php": "new Collection([['user' => new Gh209User]])->toJson()",
+            "value": "[{\"user\":{\"id\":1}}]"
+        },
+        {
             "label": "fromJson-order",
             "php": "Collection::fromJson('{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}')",
             "value": {

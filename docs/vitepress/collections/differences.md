@@ -98,8 +98,9 @@ c.all().a;
   ```
 
   `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When one of those integer keys comes after a larger one, or after a negative or string key, their result is not an ordinary object:
-  - `structuredClone()` and `postMessage()` throw on it, and on the result of a collection that holds such a collection as an item. Pass them `toArray()` instead.
-  - `toArray()` does not call an item's own `jsonSerialize()`, so it keeps a field that `jsonSerialize()` leaves out, such as a password. It also leaves a collection inside a plain array or object as it is. If either applies to your items, pass `JSON.parse(collection.toJson())` instead. That turns a `Date` into text and a `Map` into `{}`.
+  - `structuredClone()` and `postMessage()` throw on it. They also throw when an item of the collection gives such keys: another collection, or an object whose own `toJson()`, `jsonSerialize()` or `toArray()` gives them.
+  - Pass them `JSON.parse(collection.toJson())` instead, which always clones. As in any JSON, a `Date` becomes text, a `Map` becomes `{}`, and an `undefined` field is left out. A `BigInt` makes `toJson()` throw.
+  - `toArray()` keeps those values, but it also keeps a field that an item's `jsonSerialize()` leaves out, such as a password. `structuredClone()` still throws on its result when an item's own `toArray()` returns the `jsonSerialize()` of a collection with such keys.
   - A copy of it, such as `{ ...collection.toJSON() }`, is a plain object again, with those keys from low to high. A copy of the collection made field by field, as lodash's `cloneDeep()` or `Object.assign()` makes one, lists them from low to high too. Copy with `collect(collection)` to keep the order. The new collection holds the same item objects, not copies of them.
 
 - A plain object lists those integer keys from low to high, whatever order you write them in. This applies to an object you pass to `collect()`, an object held as an item, and an object nested in the text that `fromJson()` reads. `fromJson()` keeps the text's order at the top level only, where PHP keeps it in nested objects too. A `Map` passed to `collect()` and a collection held as an item keep their order. <!-- docs/php-parity/Collection/integer-key-order.json, "fromJson-order", "fromJson-nested-object" -->
@@ -137,6 +138,36 @@ c.all().a;
 
   collect(["a/b", "é"]).toJson();
   // => '["a/b","é"]'
+  ```
+
+- `toJson()` calls the `jsonSerialize()` of an item, but not of an object inside an item, where Laravel calls both. So the JSON of `collect([{ user }])` holds a field that the user's `jsonSerialize()` leaves out, such as a password. Give the class a `toJSON()` method as well, which is called inside an item too. <!-- docs/php-parity/Collection/integer-key-order.json, "toJson-nested-serializable" -->
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  class User {
+    id = 1;
+    password = "secret";
+
+    jsonSerialize() {
+      return { id: this.id };
+    }
+  }
+
+  collect([new User()]).toJson();
+  // => '[{"id":1}]'
+
+  collect([{ user: new User() }]).toJson();
+  // => '[{"user":{"id":1,"password":"secret"}}]'
+
+  class SafeUser extends User {
+    toJSON() {
+      return this.jsonSerialize();
+    }
+  }
+
+  collect([{ user: new SafeUser() }]).toJson();
+  // => '[{"user":{"id":1}}]'
   ```
 
 - Laravel names a class by a string, `Panel::class`, and JavaScript passes the class itself. Where Laravel takes a class name as a value, as in `contains()`, `search()`, `reject()` and `skipUntil()`, a class written with the `class` keyword is compared like any other value and is never called. The port matches the class itself, not a string of its name. PHP's class name is a string, so its `contains(Panel::class)` finds the string `"Panel"`. Where Laravel also accepts a callback, as in `contains()`, `where()`, `sortBy()`, `pluck()` and `keyBy()`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws. A method whose PHP parameter is typed `callable`, such as `filter()` or `map()`, throws a `TypeError` when it calls the class. A method that calls it once per item makes no call when there is no item, so `collect([]).filter(Panel)` gives an empty collection, but PHP throws for a class name even then. <!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item", "search-class-value", "reject-class-value", "skipUntil-class-value", "filter-class-callable", "map-class-callable", "filter-class-callable-empty" -->
