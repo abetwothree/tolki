@@ -683,6 +683,23 @@ describe("Translator", () => {
             ).toBe("many");
         });
 
+        // JS-only: Translator.php::choice counts only what is_countable() accepts; this port counts any object.
+        it("counts the fields of an instance without a count method", () => {
+            class Order {
+                id = 7;
+                total = 20;
+            }
+
+            const translator = new Translator(T3, "en");
+
+            expect(
+                Reflect.apply(translator.choice, translator, [
+                    "apples",
+                    new Order(),
+                ]) as string,
+            ).toBe("2 apples");
+        });
+
         // JS-only: PHP reads a Countable's count() once; a getter that counts its reads must see one.
         it("reads count once", () => {
             let reads = 0;
