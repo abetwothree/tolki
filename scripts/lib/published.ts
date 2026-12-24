@@ -904,7 +904,10 @@ export function declarationErrors(
     roots: readonly string[],
     link: (modules: string) => void = () => {},
 ): DeclarationReport {
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), "published-decl-")));
+    // `.native` gives the long name of a Windows 8.3 folder, as TypeScript does for the files it resolves.
+    const dir = realpathSync.native(
+        mkdtempSync(join(tmpdir(), "published-decl-")),
+    );
 
     try {
         for (const [name, folder] of folders) {
