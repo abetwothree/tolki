@@ -1884,6 +1884,74 @@ const result = replaceMatches(
   ]"
 />
 
+The closure gets the whole match, then the text of each group. A group that took no part in the match is `""`, and such groups at the end are left out. <!-- docs/php-parity/Str/replaceMatches.json, "callback-group-missing-in-the-middle", "callback-group-missing-at-the-end" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/(a)(b)?(c)/g, (matches) => JSON.stringify(matches), "ac");
+// => '["ac","a","","c"]'
+
+replaceMatches(/(a)(b)?/g, (matches) => JSON.stringify(matches), "a");
+// => '["a","a"]'
+```
+
+In a replacement string, `$0` stands for the whole match and `$1` for its first group. `\1` and `${1}` mean the same as `$1`; use `${1}` when a digit follows. To write one of them as it is, put a backslash before it. Two backslashes give one. <!-- docs/php-parity/Str/back-references.json, "two-groups", "every-spelling", "escaped-dollar", "escaped-backslash" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/(\w+) (\w+)/g, "$2 $1", "Hello World");
+// => "World Hello"
+
+replaceMatches(/\d+/g, "<$0>", "Order 12");
+// => "Order <12>"
+
+replaceMatches(/(\d)/g, "${1}0", "4 and 5");
+// => "40 and 50"
+
+// A JavaScript string needs two backslashes to hold one.
+replaceMatches(/(\d+)/g, "\\1 is \\$1", "7");
+// => "7 is $1"
+```
+
+Pass a list of patterns to apply them one after the other. A list of replacements holds one text for each pattern, and a pattern without its own text is replaced by nothing. A string serves every pattern. <!-- docs/php-parity/Str/replaceMatches.json, "list-with-two-texts", "string-for-every-pattern" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches([/a/g, /b/g, /c/g], ["X", "Y"], "abc");
+// => "XY"
+
+replaceMatches([/a/g, /b/g, /c/g], "X", "abc");
+// => "XXX"
+```
+
+These results differ from Laravel's:
+
+- A closure finds a named group, such as `(?<word>a)`, under its number only. Laravel adds it under its name too. <!-- docs/php-parity/Str/replaceMatches.json, "callback-named-group" -->
+- A group inside a repeat, such as `(?:(a)|b)+`, gives no text when the last round of the repeat did not use it. Laravel gives the text it matched in an earlier round. <!-- docs/php-parity/Str/replaceMatches-differences.json, "repeated-group-keeps-its-text" -->
+- One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches-differences.json, "one-pattern-with-a-list" -->
+- A class passed as the replacement is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/closure-replacements.json, "replaceMatches-class-name" -->
+
+```javascript
+import { replaceMatches } from "@tolki/str";
+
+replaceMatches(/(?<word>a)/g, (matches) => String(matches.word), "a");
+// => "undefined"
+
+replaceMatches(/(?:(a)|b)+/g, "[$1]", "ab");
+// => "[]"
+
+replaceMatches(/a/g, ["X"], "abc");
+// => "Xbc"
+
+class Panel {}
+
+replaceMatches(/a/g, Panel, "a") === String(Panel);
+// => true
+```
+
 ### replaceStart
 
 Replace the first occurrence of the given value if it appears at the start of the string.

@@ -2057,6 +2057,20 @@ translator.get("Due :date", { date: new Date(0) });
 // => "Due 1970-01-01"
 ```
 
+A class itself, passed as a value, is written as its source code, where Laravel writes the name of the class. A JavaScript bundler may rename a class, so pass the name as a string to write it. <!-- docs/php-parity/Translator/countable-and-closures.json, "get-class-name-replacement" -->
+
+```js
+import { makeReplacements } from "@tolki/lang";
+
+class Panel {}
+
+makeReplacements("Open :panel", { panel: Panel }) === `Open ${String(Panel)}`;
+// => true
+
+makeReplacements("Open :panel", { panel: "Panel" });
+// => "Open Panel"
+```
+
 Laravel's one-argument form, `stringable(fn (Money $money) => …)`, reads the class from the parameter's type. JavaScript has no parameter types to read, so only the two-argument form exists.
 
 ### Title case
