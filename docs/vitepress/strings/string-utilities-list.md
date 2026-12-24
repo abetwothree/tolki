@@ -1896,7 +1896,7 @@ replaceMatches(/(a)(b)?/g, (matches) => JSON.stringify(matches), "a");
 // => '["a","a"]'
 ```
 
-In a replacement string, `$0` stands for the whole match and `$1` for its first group. `\1` and `${1}` mean the same as `$1`; use `${1}` when a digit follows. To write one of them as it is, put a backslash before it. Two backslashes give one. <!-- docs/php-parity/Str/back-references.json, "two-groups", "every-spelling", "escaped-dollar", "escaped-backslash" -->
+In a replacement string, `$0` stands for the whole match and `$1` for its first group. `\1` and `${1}` mean the same as `$1`; use `${1}` when a digit follows. To write one of them as it is, put a backslash before it. Two backslashes give one. <!-- docs/php-parity/Str/replaceMatches.json, "two-groups", "every-spelling", "escaped-dollar", "escaped-backslash" -->
 
 ```javascript
 import { replaceMatches } from "@tolki/str";
@@ -1927,7 +1927,7 @@ replaceMatches([/a/g, /b/g, /c/g], "X", "abc");
 // => "XXX"
 ```
 
-The subject can also be a list, an object or a `Map` of strings, and the result keeps its shape and keys. <!-- docs/php-parity/Str/replaceMatches-subjects.json, "list-subject", "keyed-subject" -->
+The subject can also be a list, an object or a `Map` of strings, and the result keeps its shape and keys. <!-- docs/php-parity/Str/replaceMatches.json, "list-subject", "keyed-subject" -->
 
 ```javascript
 import { replaceMatches } from "@tolki/str";
@@ -1939,11 +1939,11 @@ replaceMatches(/o/g, "0", { first: "Foo", last: "Boo" });
 These results differ from Laravel's:
 
 - A closure finds a named group, such as `(?<word>a)`, under its number only. Laravel adds it under its name too. <!-- docs/php-parity/Str/replaceMatches.json, "callback-named-group" -->
-- A group inside a repeat, such as `(?:(a)|b)+`, gives no text when the last round of the repeat did not use it. Laravel gives the text it matched in an earlier round. <!-- docs/php-parity/Str/replaceMatches-differences.json, "repeated-group-keeps-its-text" -->
-- One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches-differences.json, "one-pattern-with-a-list" -->
-- A class passed as the replacement is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/closure-replacements.json, "replaceMatches-class-name" -->
-- A collection gives back what its `all()` holds, and any other iterable gives a list, with each text changed. Laravel changes the JSON text of a collection, and throws a `TypeError` for an iterator. <!-- docs/php-parity/Str/replaceMatches-subjects.json, "collection-subject", "iterator-subject" -->
-- A pattern that is not a valid regular expression gives `null`, also for a list or an object of texts. Laravel gives `[]` for those after a PHP warning, which a full Laravel app turns into an exception. <!-- docs/php-parity/Str/replaceMatches-subjects.json, "string-subject-with-a-broken-pattern", "list-subject-with-a-broken-pattern", "keyed-subject-with-a-broken-pattern", "handleError-warning" -->
+- A group inside a repeat, such as `(?:(a)|b)+`, gives no text when the last round of the repeat did not use it. Laravel gives the text it matched in an earlier round. <!-- docs/php-parity/Str/replaceMatches.json, "repeated-group-keeps-its-text" -->
+- One pattern with a list of replacements uses the first text. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "one-pattern-with-a-list" -->
+- A class passed as the replacement is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name" -->
+- A collection gives back what its `all()` holds, and any other iterable gives a list, with each text changed. Laravel changes the JSON text of a collection, and throws a `TypeError` for an iterator. <!-- docs/php-parity/Str/replaceMatches.json, "collection-subject", "iterator-subject" -->
+- A pattern that is not a valid regular expression gives `null`, also for a list or an object of texts. Laravel gives `[]` for those after a PHP warning, which a full Laravel app turns into an exception. <!-- docs/php-parity/Str/replaceMatches.json, "string-subject-with-a-broken-pattern", "list-subject-with-a-broken-pattern", "keyed-subject-with-a-broken-pattern", "handleError-warning" -->
 
 ```javascript
 import { replaceMatches } from "@tolki/str";
