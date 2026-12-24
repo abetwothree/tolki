@@ -526,6 +526,11 @@ probe(
     fn () => d8Views((new Gh209Trimming([5 => 'b', 9 => 'a']))->sort()->transform(fn ($v) => $v . ' ')),
 );
 probe('dump-subclass-hiding', "{$hiding}->dump(), the views of what it dumps", fn () => d8Views(gh209Dumped($h())));
+probe(
+    'dump-subclass-editing',
+    "(new Gh209Editing([2 => 'c', 0 => 'a']))->dump(), the views of what it dumps",
+    fn () => d8Views(gh209Dumped(new Gh209Editing([2 => 'c', 0 => 'a']))),
+);
 probe('flatten-subclass-hiding', "new Collection([{$hiding}])->flatten()", fn () => d8Views(
     (new Collection([$h()]))->flatten(),
 ));

@@ -1311,6 +1311,19 @@ describe("pop", () => {
         });
     });
 
+    it("removes an undefined last item and gives null for it", () => {
+        const collection = collect(
+            new Map([
+                [2, "c"],
+                [0, undefined],
+            ]),
+        );
+
+        // JS-only: PHP has no undefined, and pop() on a list gives null for it too.
+        expect(collection.pop()).toBeNull();
+        expect(order(collection)).toStrictEqual({ keys: [2], values: ["c"] });
+    });
+
     it("gives null once every key is forgotten", () => {
         // JS-only: the stored order is still there when its last key goes, so pop() reads an empty one.
         expect(outOfOrder().forget([0, 1, 2]).pop()).toBeNull();
@@ -4654,6 +4667,15 @@ describe("dump", () => {
         expect(loggedEntries(hidingOutOfOrder())).toStrictEqual([
             [2, "c"],
             [1, "b"],
+        ]);
+    });
+
+    it("logs an item that a subclass's all() adds or changes", () => {
+        // docs/php-parity/Collection/integer-key-order.json, "dump-subclass-editing"
+        expect(loggedEntries(editingOutOfOrder())).toStrictEqual([
+            [2, "C"],
+            [0, "a"],
+            [9, "z"],
         ]);
     });
 

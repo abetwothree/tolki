@@ -3369,6 +3369,27 @@
             }
         },
         {
+            "label": "dump-subclass-editing",
+            "php": "(new Gh209Editing([2 => 'c', 0 => 'a']))->dump(), the views of what it dumps",
+            "value": {
+                "all": {
+                    "2": "C",
+                    "0": "a",
+                    "9": "z"
+                },
+                "values": [
+                    "C",
+                    "a",
+                    "z"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    9
+                ]
+            }
+        },
+        {
             "label": "flatten-subclass-hiding",
             "php": "new Collection([new Gh209Hiding([2 => 'c', 0 => 'a', 1 => 'b'])])->flatten()",
             "value": {

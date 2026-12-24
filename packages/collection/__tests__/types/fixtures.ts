@@ -159,7 +159,7 @@ export class ArrayableMap {
      *
      * @returns The Map
      */
-    toArray(): Map<number, string> {
+    toArray(): ReadonlyMap<number, string> {
         return new Map([
             [7, "a"],
             [3, "b"],
@@ -237,7 +237,7 @@ export class SerializesMap {
      *
      * @returns The Map
      */
-    jsonSerialize(): Map<"x" | "y", number> {
+    jsonSerialize(): ReadonlyMap<"x" | "y", number> {
         return new Map([
             ["y", 1],
             ["x", 2],
