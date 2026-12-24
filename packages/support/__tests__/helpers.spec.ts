@@ -647,6 +647,11 @@ describe("pregReplaceArray", () => {
         );
     });
 
+    it("casts a value only when a match takes it", () => {
+        // docs/php-parity/Helpers/preg_replace_array-class-name.json, "preg-replace-array-closure-not-taken"
+        expect(pregReplaceArray(/%s/, ["a", () => "x"], "%s")).toBe("a");
+    });
+
     it("replaces every match whatever the pattern's flags or lastIndex", () => {
         // JS-only: a RegExp carries flags and lastIndex that a PHP pattern string does not
         expect(pregReplaceArray(/:\w+/, ["a", "b"], ":x :y")).toBe("a b");

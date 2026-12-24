@@ -15,6 +15,11 @@
             "php": "preg_replace_array('/%s/', [fn () => 'x'], '%s')",
             "threw": "Error",
             "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "preg-replace-array-closure-not-taken",
+            "php": "preg_replace_array('/%s/', ['a', fn () => 'x'], '%s')",
+            "value": "a"
         }
     ]
 }
