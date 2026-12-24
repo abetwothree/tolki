@@ -7,11 +7,13 @@
 - **Breaking:** `$1` is replaced by the text as it was matched, no longer in upper case. To change the case, pass a callback, such as `(match) => match[1].toUpperCase()`.
 - **Breaking:** `$0`, `\1` and `${1}` work now, and a group that took no part in the match gives an empty text. To write one of them as it is, put a backslash before it, as in `\$0`. Two backslashes give one.
 - **Breaking:** a list with fewer texts than patterns no longer repeats its only text. `replaceMatches(["/a/", "/b/"], ["X"], "ab")` gives `X`, not `XX`. To use one text for every pattern, pass it as a string.
-- **Breaking:** what a callback gives is turned into text as PHP does. `null`, `undefined` and `false` give an empty text, `true` gives `1`, an array or a plain object gives `Array`, and a `Date` or an instance without a `toString()` throws an `Error`. They gave JavaScript's text, such as `null` or `[object Object]`.
+- **Breaking:** what a callback gives, and each item of the subject of `replace()`, `remove()` and `replaceMatches()`, is turned into text as PHP does. `null`, `undefined` and `false` give an empty text, `true` gives `1`, and an array or a plain object gives `Array`. A fraction is cut to 14 digits, so `0.1 + 0.2` gives `0.3`. A `Date` or an instance without a `toString()` throws an `Error`, and so does a function that a callback gives. They gave JavaScript's text, such as `true` or `[object Object]`.
+- **Breaking:** TypeScript refuses a function as the subject of `replace()` and `remove()`. It passed as an object of strings, so a call with its arguments in the wrong order compiled. Pass the subject as the third argument, or as the second for `remove()`.
 - **Breaking:** `finish()` and `start()` throw for a `Date` from an iframe, or for an instance from one whose class has no `toString()`. They used its text, such as `[object Object]`. Turn the value into text first.
 - `replace()` and `remove()` change each text in a plain object from an iframe and give an object back. They gave `[object Object]`.
 - A callback gets `""` instead of `undefined` for a group that took no part in the match, and such groups at the end are left out.
 - A replacement that is not a string is turned into text the same way. A number works instead of throwing, and `$1` in a `Stringable` from `of()` is replaced.
+- `replaceMatches()` reads a plain object or a `Map` as the list of its values, for the patterns and for the replacements.
 - A class passed as the replacement becomes its source code, instead of throwing `Class constructor Panel cannot be invoked without 'new'`.
 - `replaceMatches()` accepts an object, a `Map`, a collection or an iterable of strings as the subject, as `replace()` does.
 - `ulid()` takes a `Date` from an iframe. It threw an error.

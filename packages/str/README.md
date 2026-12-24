@@ -1391,7 +1391,7 @@ replaceMatches(/o/g, "0", { first: "Foo", last: "Boo" });
 // => { first: "F00", last: "B00" }
 ```
 
-A `Map` from another frame, such as an iframe, is not read as one: `replaceMatches()`, `replace()` and `remove()` give a list of pairs for it. Copy it first, with `new Map(other)`.
+A `Map` from another frame, such as an iframe, is not read as one: `replaceMatches()`, `replace()` and `remove()` give a list for it and read each entry as the text `Array`. Copy it first, with `new Map(other)`.
 
 These results differ from Laravel's:
 

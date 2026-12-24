@@ -135,4 +135,25 @@ probe('limit-for-each-pattern', "Str::replaceMatches(['/a/', '/b/'], 'X', 'aabb'
 probe('reference-in-a-callback-answer', "Str::replaceMatches('/(a)/', fn () => '\$1 \\\\1 \${1}', 'a')", fn () => Str::replaceMatches('/(a)/', fn () => '$1 \1 ${1}', 'a'));
 probe('braces-after-a-backslash', "Str::replaceMatches('/(a)/', '[\\\\{1}]', 'a')", fn () => Str::replaceMatches('/(a)/', '[\{1}]', 'a'));
 
+// preg_replace() reads the patterns and the replacements of a list in order and ignores their keys.
+$replace('keyed-replacements', "['/a/', '/b/'], ['x' => 'X', 'y' => 'Y'], 'ab'", ['/a/', '/b/'], ['x' => 'X', 'y' => 'Y'], 'ab');
+$replace('keyed-replacements-out-of-order', "['/a/', '/b/'], [1 => 'X', 0 => 'Y'], 'ab'", ['/a/', '/b/'], [1 => 'X', 0 => 'Y'], 'ab');
+$replace('keyed-replacements-with-one-text', "['/a/', '/b/'], ['x' => 'X'], 'ab'", ['/a/', '/b/'], ['x' => 'X'], 'ab');
+$replace('one-pattern-with-keyed-replacements', "'/a/', ['x' => 'X'], 'ab'", '/a/', ['x' => 'X'], 'ab');
+$replace('keyed-patterns', "['p' => '/a/', 'q' => '/b/'], ['X', 'Y'], 'ab'", ['p' => '/a/', 'q' => '/b/'], ['X', 'Y'], 'ab');
+$replace('keyed-patterns-out-of-order', "[1 => '/a/', 0 => '/b/'], ['X', 'Y'], 'ab'", [1 => '/a/', 0 => '/b/'], ['X', 'Y'], 'ab');
+$replace('keyed-patterns-and-replacements', "['p' => '/a/', 'q' => '/b/'], ['q' => 'X', 'p' => 'Y'], 'ab'", ['p' => '/a/', 'q' => '/b/'], ['q' => 'X', 'p' => 'Y'], 'ab');
+$replace('keyed-patterns-with-one-string', "['p' => '/a/', 'q' => '/b/'], 'X', 'ab'", ['p' => '/a/', 'q' => '/b/'], 'X', 'ab');
+probe('keyed-patterns-with-a-callback', "Str::replaceMatches(['p' => '/a/', 'q' => '/b/'], \$upper, 'ab')", fn () => Str::replaceMatches(['p' => '/a/', 'q' => '/b/'], $upper, 'ab'));
+
+// preg_replace() casts each item of the subject to a string.
+$items = [true, false, null, 1.50, 1 / 3, ['1'], Str::of('1a'), new StringableProbe('1b')];
+$shownItems = "[true, false, null, 1.50, 1 / 3, ['1'], Str::of('1a'), new StringableProbe('1b')]";
+
+probe('subject-items-of-other-types', "gh203WithNotices(fn () => Str::replaceMatches('/1/', '2', {$shownItems}))", fn () => gh203WithNotices(fn () => Str::replaceMatches('/1/', '2', $items)));
+probe('subject-items-of-other-types-with-a-callback', "gh203WithNotices(fn () => Str::replaceMatches('/1/', fn () => '2', {$shownItems}))", fn () => gh203WithNotices(fn () => Str::replaceMatches('/1/', fn () => '2', $items)));
+probe('subject-item-that-is-an-object', "Str::replaceMatches('/1/', '2', [new DateTime('@0')])", fn () => Str::replaceMatches('/1/', '2', [$x]));
+probe('subject-item-that-is-a-closure', "Str::replaceMatches('/1/', '2', [fn () => '1'])", fn () => Str::replaceMatches('/1/', '2', [fn () => '1']));
+probe('scalar-subjects', "Str::replaceMatches('/1/', '2', \$subject) for true, false and 1.50", fn () => array_map(fn ($subject) => Str::replaceMatches('/1/', '2', $subject), [true, false, 1.50]));
+
 emit();

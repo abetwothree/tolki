@@ -512,6 +512,117 @@
             "label": "braces-after-a-backslash",
             "php": "Str::replaceMatches('/(a)/', '[\\\\{1}]', 'a')",
             "value": "[\\{1}]"
+        },
+        {
+            "label": "keyed-replacements",
+            "php": "Str::replaceMatches(['/a/', '/b/'], ['x' => 'X', 'y' => 'Y'], 'ab')",
+            "value": "XY"
+        },
+        {
+            "label": "keyed-replacements-out-of-order",
+            "php": "Str::replaceMatches(['/a/', '/b/'], [1 => 'X', 0 => 'Y'], 'ab')",
+            "value": "XY"
+        },
+        {
+            "label": "keyed-replacements-with-one-text",
+            "php": "Str::replaceMatches(['/a/', '/b/'], ['x' => 'X'], 'ab')",
+            "value": "X"
+        },
+        {
+            "label": "one-pattern-with-keyed-replacements",
+            "php": "Str::replaceMatches('/a/', ['x' => 'X'], 'ab')",
+            "threw": "TypeError",
+            "message": "preg_replace(): Argument #1 ($pattern) must be of type array when argument #2 ($replacement) is an array, string given"
+        },
+        {
+            "label": "keyed-patterns",
+            "php": "Str::replaceMatches(['p' => '/a/', 'q' => '/b/'], ['X', 'Y'], 'ab')",
+            "value": "XY"
+        },
+        {
+            "label": "keyed-patterns-out-of-order",
+            "php": "Str::replaceMatches([1 => '/a/', 0 => '/b/'], ['X', 'Y'], 'ab')",
+            "value": "XY"
+        },
+        {
+            "label": "keyed-patterns-and-replacements",
+            "php": "Str::replaceMatches(['p' => '/a/', 'q' => '/b/'], ['q' => 'X', 'p' => 'Y'], 'ab')",
+            "value": "XY"
+        },
+        {
+            "label": "keyed-patterns-with-one-string",
+            "php": "Str::replaceMatches(['p' => '/a/', 'q' => '/b/'], 'X', 'ab')",
+            "value": "XX"
+        },
+        {
+            "label": "keyed-patterns-with-a-callback",
+            "php": "Str::replaceMatches(['p' => '/a/', 'q' => '/b/'], $upper, 'ab')",
+            "value": "AB"
+        },
+        {
+            "label": "subject-items-of-other-types",
+            "php": "gh203WithNotices(fn () => Str::replaceMatches('/1/', '2', [true, false, null, 1.50, 1 / 3, ['1'], Str::of('1a'), new StringableProbe('1b')]))",
+            "value": {
+                "result": [
+                    "2",
+                    "",
+                    "",
+                    "2.5",
+                    "0.33333333333333",
+                    "Array",
+                    "2a",
+                    "2b"
+                ],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Array to string conversion"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "subject-items-of-other-types-with-a-callback",
+            "php": "gh203WithNotices(fn () => Str::replaceMatches('/1/', fn () => '2', [true, false, null, 1.50, 1 / 3, ['1'], Str::of('1a'), new StringableProbe('1b')]))",
+            "value": {
+                "result": [
+                    "2",
+                    "",
+                    "",
+                    "2.5",
+                    "0.33333333333333",
+                    "Array",
+                    "2a",
+                    "2b"
+                ],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Array to string conversion"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "subject-item-that-is-an-object",
+            "php": "Str::replaceMatches('/1/', '2', [new DateTime('@0')])",
+            "threw": "Error",
+            "message": "Object of class DateTime could not be converted to string"
+        },
+        {
+            "label": "subject-item-that-is-a-closure",
+            "php": "Str::replaceMatches('/1/', '2', [fn () => '1'])",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "scalar-subjects",
+            "php": "Str::replaceMatches('/1/', '2', $subject) for true, false and 1.50",
+            "value": [
+                "2",
+                "",
+                "2.5"
+            ]
         }
     ]
 }

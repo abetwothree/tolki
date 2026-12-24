@@ -3032,6 +3032,61 @@ describe("Str tests", () => {
 
             expect(Str.replace("1", "2", other)).toEqual({ b: "2" });
         });
+
+        it.each([true, false])(
+            "casts each item of the subject to its text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/replace-items.json, "replace-items", "replace-items-ignoring-case",
+                //   "replace-keyed-items", "replace-scalar-subjects"
+                const cast = (subject: unknown): unknown => {
+                    return Reflect.apply(Str.replace, undefined, [
+                        "1",
+                        "2",
+                        subject,
+                        caseSensitive,
+                    ]);
+                };
+
+                expect(
+                    cast([true, false, null, 1.5, 1 / 3, ["1"], Str.of("1a")]),
+                ).toStrictEqual([
+                    "2",
+                    "",
+                    "",
+                    "2.5",
+                    "0.33333333333333",
+                    "Array",
+                    "2a",
+                ]);
+                expect(cast({ x: true, y: 1 / 3 })).toStrictEqual({
+                    x: "2",
+                    y: "0.33333333333333",
+                });
+                expect(cast(new Map([["x", true]]))).toStrictEqual(
+                    new Map([["x", "2"]]),
+                );
+                expect([true, false, 1.5].map(cast)).toStrictEqual([
+                    "2",
+                    "",
+                    "2.5",
+                ]);
+            },
+        );
+
+        it("throws for an object without its own toString() as an item of the subject", () => {
+            // docs/php-parity/Str/replace-items.json, "replace-item-that-is-an-object"
+            expect(() =>
+                Reflect.apply(Str.replace, undefined, [
+                    "1",
+                    "2",
+                    [new Date(0)],
+                ]),
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+        });
     });
 
     describe("replaceFirst", () => {
@@ -4033,6 +4088,151 @@ describe("Str tests", () => {
             // docs/php-parity/Str/replaceMatches.json, "braces-after-a-backslash"
             expect(Str.replaceMatches("/(a)/", "[\\{1}]", "a")).toBe("[\\{1}]");
         });
+
+        it.each([
+            ["an object", { x: "X", y: "Y" }, "XY"],
+            ["an object with one text", { x: "X" }, "X"],
+            [
+                "a Map, in its own order",
+                new Map([
+                    [1, "X"],
+                    [0, "Y"],
+                ]),
+                "XY",
+            ],
+        ])(
+            "reads the values of %s as the list of replacements",
+            (_kind, replacements, text) => {
+                // docs/php-parity/Str/replaceMatches.json, "keyed-replacements", "keyed-replacements-with-one-text",
+                //   "keyed-replacements-out-of-order"
+                expect(
+                    Reflect.apply(Str.replaceMatches, undefined, [
+                        ["/a/", "/b/"],
+                        replacements,
+                        "ab",
+                    ]),
+                ).toBe(text);
+            },
+        );
+
+        it.each([
+            ["an object", { x: "X", y: "Y" }],
+            [
+                "a Map",
+                new Map([
+                    ["x", "X"],
+                    ["y", "Y"],
+                ]),
+            ],
+        ])(
+            "uses the first value of %s as the replacement for one pattern",
+            (_kind, replacements) => {
+                // Laravel throws a TypeError here, as it does for a list:
+                //   docs/php-parity/Str/replaceMatches.json, "one-pattern-with-keyed-replacements"
+                expect(
+                    Reflect.apply(Str.replaceMatches, undefined, [
+                        "/a/",
+                        replacements,
+                        "ab",
+                    ]),
+                ).toBe("Xb");
+            },
+        );
+
+        it.each([
+            ["an object", { p: "/a/", q: "/b/" }],
+            [
+                "a Map, in its own order",
+                new Map([
+                    [1, "/a/"],
+                    [0, "/b/"],
+                ]),
+            ],
+        ])(
+            "reads the values of %s as the list of patterns",
+            (_kind, patterns) => {
+                // docs/php-parity/Str/replaceMatches.json, "keyed-patterns", "keyed-patterns-out-of-order",
+                //   "keyed-patterns-and-replacements", "keyed-patterns-with-one-string",
+                //   "keyed-patterns-with-a-callback"
+                const replaced = (replacement: unknown): unknown => {
+                    return Reflect.apply(Str.replaceMatches, undefined, [
+                        patterns,
+                        replacement,
+                        "ab",
+                    ]);
+                };
+
+                expect(replaced(["X", "Y"])).toBe("XY");
+                expect(replaced({ q: "X", p: "Y" })).toBe("XY");
+                expect(replaced("X")).toBe("XX");
+                expect(
+                    replaced((match: string[]) => match.join("").toUpperCase()),
+                ).toBe("AB");
+            },
+        );
+
+        it("casts each item of the subject to its text", () => {
+            // docs/php-parity/Str/replaceMatches.json, "subject-items-of-other-types",
+            //   "subject-items-of-other-types-with-a-callback", "scalar-subjects"
+            const items = [true, false, null, 1.5, 1 / 3, ["1"], Str.of("1a")];
+            const texts = [
+                "2",
+                "",
+                "",
+                "2.5",
+                "0.33333333333333",
+                "Array",
+                "2a",
+            ];
+
+            for (const replacement of ["2", () => "2"]) {
+                const replaced = (subject: unknown): unknown => {
+                    return Reflect.apply(Str.replaceMatches, undefined, [
+                        "/1/",
+                        replacement,
+                        subject,
+                    ]);
+                };
+
+                expect(replaced(items)).toStrictEqual(texts);
+                expect(replaced(new Set(items))).toStrictEqual(texts);
+                expect([true, false, 1.5].map(replaced)).toStrictEqual([
+                    "2",
+                    "",
+                    "2.5",
+                ]);
+            }
+        });
+
+        it("throws for an object without its own toString() as an item of the subject", () => {
+            // docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-an-object"
+            expect(() =>
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/1/",
+                    "2",
+                    [new Date(0)],
+                ]),
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
+        });
+
+        it("reads a class or a function as an item of the subject by its source", () => {
+            // JS-only: PHP gives a class by its name, which a minifier changes here. Laravel throws for a closure:
+            //   docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-a-closure"
+            class Panel {}
+            const callback = (): string => "a";
+
+            expect(
+                Reflect.apply(Str.replaceMatches, undefined, [
+                    "/zz/",
+                    "2",
+                    [Panel, callback],
+                ]),
+            ).toStrictEqual([String(Panel), String(callback)]);
+        });
     });
 
     describe("stripTags", () => {
@@ -4234,6 +4434,56 @@ describe("Str tests", () => {
 
             expect(removed).not.toBe(subject);
             expect(subject).toStrictEqual({ x: "Foo" });
+        });
+
+        it.each([true, false])(
+            "casts each item of the subject to its text, with case sensitivity %s",
+            (caseSensitive) => {
+                // docs/php-parity/Str/remove-items.json, "remove-items", "remove-items-ignoring-case",
+                //   "remove-keyed-items", "remove-scalar-subjects"
+                const cast = (subject: unknown): unknown => {
+                    return Reflect.apply(Str.remove, undefined, [
+                        "1",
+                        subject,
+                        caseSensitive,
+                    ]);
+                };
+
+                expect(
+                    cast([true, false, null, 1.5, 1 / 3, ["1"], Str.of("1a")]),
+                ).toStrictEqual([
+                    "",
+                    "",
+                    "",
+                    ".5",
+                    "0.33333333333333",
+                    "Array",
+                    "a",
+                ]);
+                expect(cast({ x: true, y: 1 / 3 })).toStrictEqual({
+                    x: "",
+                    y: "0.33333333333333",
+                });
+                expect(cast(new Map([["x", true]]))).toStrictEqual(
+                    new Map([["x", ""]]),
+                );
+                expect([true, false, 1.5].map(cast)).toStrictEqual([
+                    "",
+                    "",
+                    ".5",
+                ]);
+            },
+        );
+
+        it("throws for an object without its own toString() as an item of the subject", () => {
+            // docs/php-parity/Str/remove-items.json, "remove-item-that-is-an-object"
+            expect(() =>
+                Reflect.apply(Str.remove, undefined, ["1", [new Date(0)]]),
+            ).toThrow(
+                new Error(
+                    "Object of class Date could not be converted to string",
+                ),
+            );
         });
     });
 
