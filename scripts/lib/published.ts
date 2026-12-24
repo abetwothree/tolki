@@ -989,11 +989,24 @@ export function declarationErrors(
             // `relative()` answers with backslashes on Windows.
             const file = relative(dir, fileName).replaceAll("\\", "/");
 
+            const dropped =
+                owners.find(({ prefix }) => file.startsWith(prefix))?.dropped ??
+                [];
+
             return {
                 file,
-                dropped:
-                    owners.find(({ prefix }) => file.startsWith(prefix))
-                        ?.dropped ?? [],
+                dropped,
+                // Whether a specifier names a dropped package, or a path in one.
+                isDropped: (module: string) =>
+                    dropped.some((declared) => {
+                        // `@types/scope__name` types the module `@scope/name`.
+                        const name = declared.replace(
+                            /^@types\/(?:(.+)__)?/,
+                            (_, scope?: string) => (scope ? `@${scope}/` : ""),
+                        );
+
+                        return module === name || module.startsWith(`${name}/`);
+                    }),
             };
         };
         const consumer = join(dir, "consumer.ts");
@@ -1032,7 +1045,7 @@ export function declarationErrors(
             _options,
             source,
         ) => {
-            const { file, dropped } = ownerOf(containingFile);
+            const { file, dropped, isDropped } = ownerOf(containingFile);
 
             return literals.map((literal) => {
                 const result = ts.resolveModuleName(
@@ -1046,14 +1059,17 @@ export function declarationErrors(
                 );
                 const from = result.resolvedModule?.packageId?.name;
 
-                if (from === undefined || !dropped.includes(from)) {
-                    return result;
-                }
+                const refused = from !== undefined && dropped.includes(from);
+                const absent =
+                    result.resolvedModule === undefined &&
+                    isDropped(literal.text);
 
                 // Noted here, as an augmentation of a module that does not resolve gives no error.
-                unverifiable.add(`${file} imports ${literal.text}`);
+                if (refused || absent) {
+                    unverifiable.add(`${file} imports ${literal.text}`);
+                }
 
-                return { resolvedModule: undefined };
+                return refused ? { resolvedModule: undefined } : result;
             });
         };
 
@@ -1082,9 +1098,10 @@ export function declarationErrors(
             );
 
         for (const diagnostic of ts.getPreEmitDiagnostics(program)) {
-            const { file, dropped } = diagnostic.file
+            const owner = diagnostic.file
                 ? ownerOf(diagnostic.file.fileName)
-                : { file: "tsc", dropped: [] };
+                : undefined;
+            const file = owner?.file ?? "tsc";
             const message = ts.flattenDiagnosticMessageText(
                 diagnostic.messageText,
                 " ",
@@ -1094,18 +1111,7 @@ export function declarationErrors(
                 : undefined;
 
             // The package that owns the file still installs what it declares: this says nothing about the next release.
-            if (
-                module !== undefined &&
-                dropped.some((declared) => {
-                    // `@types/scope__name` types the module `@scope/name`.
-                    const name = declared.replace(
-                        /^@types\/(?:(.+)__)?/,
-                        (_, scope?: string) => (scope ? `@${scope}/` : ""),
-                    );
-
-                    return module === name || module.startsWith(`${name}/`);
-                })
-            ) {
+            if (module !== undefined && owner?.isDropped(module)) {
                 unverifiable.add(`${file} imports ${module}`);
             } else {
                 errors.push(`${file}: ${message}`);

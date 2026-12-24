@@ -1100,15 +1100,31 @@ describe("declarationErrors", () => {
         });
     });
 
+    const augments =
+        'export type X = 1;\ndeclare module "some-lib" { interface P { b: 2 } }';
+
+    it.each([
+        ["augments", augments],
+        ["augments and imports", `${augments}\n${usesOld}`],
+    ])(
+        "prints one line for a module that a package %s and nobody installs",
+        (_, declarations) => {
+            expect(
+                compileStr({ dependencies: needsOld }, declarations),
+            ).toEqual({
+                errors: [],
+                unverifiable: [unverified("@tolki/str")],
+            });
+        },
+    );
+
     it("cannot check an augmentation of a module that the range refuses", () => {
         const lib = typed("some-lib", "2.0.0", "export interface P { a: 1 }");
 
         expect(
-            compileStr(
-                { dependencies: needsOld },
-                'export type X = 1;\ndeclare module "some-lib" { interface P { b: 2 } }',
-                [["some-lib", lib]],
-            ),
+            compileStr({ dependencies: needsOld }, augments, [
+                ["some-lib", lib],
+            ]),
         ).toEqual({ errors: [], unverifiable: [unverified("@tolki/str")] });
     });
 
