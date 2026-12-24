@@ -55,4 +55,4 @@ pnpm build
 pnpm run published:check
 ```
 
-It needs the npm registry. CI runs it in the `build-test` job of [`test.yml`](../../.github/workflows/test.yml), after `pnpm run package:check`. The release runs it too: `ci:release` in `package.json` builds and checks before it publishes. The unit tests run in `pnpm test`: `npx vitest run --project scripts published-check`.
+It needs the npm registry. CI runs it in the `build-test` job of [`test.yml`](../../.github/workflows/test.yml), after `pnpm run package:check`. Both release scripts in `package.json` build and check before they publish: `ci:release`, which the release workflow runs, and the manual `release`, after `document:version`. The unit tests run in `pnpm test`: `npx vitest run --project scripts published-check`.

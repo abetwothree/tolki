@@ -5,7 +5,7 @@
     "type": "module",
     "private": true,
     "scripts": {
-        "release": "pnpm test && pnpm lint:eslint && pnpm format && pnpm document:version && pnpm ci:publish",
+        "release": "pnpm test && pnpm lint:eslint && pnpm format && pnpm document:version && pnpm build && pnpm published:check && pnpm ci:publish",
         "ci:release": "pnpm test && pnpm lint && pnpm format && pnpm build && pnpm published:check && pnpm ci:publish",
         "ci:publish": "pnpm publish -r --access=public --no-git-checks --report-summary --provenance",
         "publish:one": "pnpm publish --access=public --no-git-checks --filter",
