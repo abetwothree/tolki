@@ -75,6 +75,8 @@ export const arrAnswers: AnswerRow[] = [
     ["prepend", ["zero"], ["zero", 1, 3]],
     ["prepend-key", [0, "zero"], { zero: 0, 0: 1, 2: 3 }],
     ["prepend-missing-key", ["one", 1], { 1: "one", 0: 1, 2: 3 }],
+    // JS-only: PHP keeps the keys 0 and 2; the types promise a list for the key 0, so the items are numbered again.
+    ["prepend-key-held", [9, 0], [9, 3]],
     [
         "crossJoin",
         [["a", "b"]],
@@ -90,6 +92,7 @@ export const arrAnswers: AnswerRow[] = [
     ["sortRecursiveDesc", [], [3, 1]],
     ["random-every-item", [2], [1, 3]],
     ["random-every-item-with-keys", [2, true], { 0: 1, 2: 3 }],
+    // JS-only: for add and set, PHP puts the new value last, after 1 and 3; a list holds a written key at its index.
     ["add", [1, 100], [1, 100, 3]],
     ["set-missing-index", [1, 500], [1, 500, 3]],
     [

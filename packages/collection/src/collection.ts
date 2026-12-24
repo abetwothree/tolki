@@ -1340,7 +1340,11 @@ export class Collection<
         const merged = new Map<PropertyKey, unknown>();
 
         for (const held of nested) {
-            for (const [key, value] of keyedEntries(held)) {
+            const entries = isArray(held)
+                ? listEntries(held)
+                : keyedEntries(held);
+
+            for (const [key, value] of entries) {
                 merged.set(phpArrayKey(key), value);
             }
         }

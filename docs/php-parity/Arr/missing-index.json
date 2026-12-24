@@ -526,6 +526,24 @@
             }
         },
         {
+            "label": "prepend-key-held",
+            "php": "Arr::prepend([0 => 1, 2 => 3], 9, 0)",
+            "value": {
+                "all": {
+                    "0": 9,
+                    "2": 3
+                },
+                "values": [
+                    9,
+                    3
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
+        },
+        {
             "label": "crossJoin",
             "php": "Arr::crossJoin([0 => 1, 2 => 3], ['a', 'b'])",
             "value": {

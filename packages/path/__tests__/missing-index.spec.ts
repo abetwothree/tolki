@@ -1,5 +1,5 @@
 import * as Path from "@tolki/path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { listOf, numbers } from "../../arr/__tests__/missing-index-rows.js";
 
@@ -43,6 +43,18 @@ describe("getRaw", () => {
             found: true,
             value: undefined,
         });
+    });
+});
+
+describe.each(["hasPath", "getRaw"] as const)("%s", (name) => {
+    it.each([1, "1", "1.0"])("reads each item on the way to %j once", (key) => {
+        // JS-only: PHP has no getter on an index, which would run again for each read.
+        const get = vi.fn(() => ["b"]);
+        const items: unknown[] = Object.defineProperty(["a"], 1, { get });
+
+        Path[name](items, key);
+
+        expect(get).toHaveBeenCalledTimes(1);
     });
 });
 

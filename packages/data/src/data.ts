@@ -250,6 +250,19 @@ function listWhenIndexed<TValue>(
         : items;
 }
 
+/**
+ * Key a list backing's items by their indexes, as obj's helpers read a backing.
+ *
+ * @param data - The backing, any that `isKeyedData` does not take.
+ * @returns The items by index, without an index the list misses or a text key it holds.
+ */
+function itemsByIndex<TValue>(data: unknown): Record<string, TValue> {
+    // slice() leaves behind a text key, such as "index" of a regex match, and the spread a missing index.
+    const items = (toPositionalBacking(data) as TValue[]).slice();
+
+    return { ...(items as object) } as Record<string, TValue>;
+}
+
 /** What `listWhenIndexed` can answer: the delegate's own record, or that record's values. */
 type ListWhenIndexed<TRecord> = TRecord | TRecord[keyof TRecord][];
 
@@ -809,9 +822,7 @@ export function dataUnion<TValue>(
         return objUnion(toKeyedData<PropertyKey, TValue>(backing), ...operands);
     }
 
-    const list = {
-        ...(toPositionalBacking(backing) as object),
-    } as Record<string, TValue>;
+    const list = itemsByIndex<TValue>(backing);
 
     return operands.reduce<TValue[] | Record<PropertyKey, TValue>>(
         (result, operand) => {
@@ -2712,7 +2723,7 @@ export function dataReplace<
         return objReplace(toKeyedData<TKey, TValue>(data), replacerData);
     }
 
-    const list = { ...(toPositionalBacking(data) as unknown[]) };
+    const list = itemsByIndex(data);
 
     // array_replace keeps a list only while the replacer's keys extend it as 0..n-1 in order; otherwise it is keyed.
     return listWhenIndexed(objReplace(list, replacerData), list, replacerData);
@@ -2770,7 +2781,7 @@ export function dataReplaceRecursive<
         );
     }
 
-    const list = { ...(toPositionalBacking(data) as unknown[]) };
+    const list = itemsByIndex(data);
 
     // As in dataReplace, a replacer key that leaves the keys other than 0..n-1 in order makes PHP's result keyed.
     return listWhenIndexed(

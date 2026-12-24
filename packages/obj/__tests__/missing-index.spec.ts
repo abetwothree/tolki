@@ -151,6 +151,16 @@ describe("from", () => {
         // docs/php-parity/Arr/missing-index.json, "from"
         expect(Obj.from(numbers())).toStrictEqual({ 0: 1, 2: 3 });
     });
+
+    it("reads each item once", () => {
+        // JS-only: PHP has no getter on an index, which would run again for each read.
+        const get = vi.fn(() => "b");
+
+        expect(
+            Obj.from(Object.defineProperty(["a"], 1, { get })),
+        ).toStrictEqual({ 0: "a", 1: "b" });
+        expect(get).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe("set", () => {

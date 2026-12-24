@@ -266,19 +266,89 @@ describe("diff", () => {
 });
 
 describe("union", () => {
-    it("fills up to a key that lands past the list's end", () => {
-        // JS-only: a list has no string keys to keep the key 2 with, so it fills up to it, as with an object operand.
-        expect(Arr.union(["x"], numbers())).toStrictEqual(["x", undefined, 3]);
-        expect(Arr.union(numbers(), listOf({ 4: 5 }))).toStrictEqual([
+    it("leaves out an index that a list misses and nothing fills", () => {
+        // docs/php-parity/Collection/missing-index.json, "union-operand"
+        expect(
+            Arr.union(["x", "y", "z"], listOf({ 0: 1, 4: 3 })),
+        ).toStrictEqual(["x", "y", "z", 3]);
+        // JS-only: the rest hold the rule of that row for a gap in the first list, in both, and at an end.
+        expect(Arr.union(["x"], numbers())).toStrictEqual(["x", 3]);
+        expect(Arr.union(numbers(), listOf({ 4: 5 }))).toStrictEqual([1, 3, 5]);
+        expect(Arr.union(trailing(), listOf({ 4: 5 }))).toStrictEqual([
+            1, 3, 5,
+        ]);
+        expect(Arr.union(["x"], new Array(3))).toStrictEqual(["x"]);
+        expect(Arr.union([1], numbers(), [7, 8])).toStrictEqual([1, 8, 3]);
+    });
+
+    it("reads the list that an operand hands over, once, and never unwraps the first one", () => {
+        const all = vi.fn(numbers);
+
+        class Items {
+            all = all;
+        }
+
+        expect(call("union", ["x"], new Items())).toStrictEqual(["x", 3]);
+        expect(all).toHaveBeenCalledTimes(1);
+        // JS-only: PHP's $this->items is an array already, so a first argument with all() holds its own keys only.
+        expect(call("union", new Items(), ["x"])).toStrictEqual(["x"]);
+        expect(all).toHaveBeenCalledTimes(1);
+    });
+
+    it("fills an index that only a record or a Map skips", () => {
+        // JS-only: a list has no key to keep PHP's key 4 under, so it fills up to it from the last list's end on.
+        expect(call("union", numbers(), { 4: 5 })).toStrictEqual([
             1,
             3,
             undefined,
             5,
         ]);
-        expect(Arr.union(trailing(), listOf({ 4: 5 }))).toStrictEqual([
+        expect(
+            call("union", ["x"], numbers(), new Map([[4, 5]])),
+        ).toStrictEqual(["x", 3, undefined, 5]);
+        expect(call("union", trailing(), { 5: 5 })).toStrictEqual([
             1,
             3,
             undefined,
+            5,
+        ]);
+    });
+});
+
+describe.each(["replace", "replaceRecursive"])("%s", (name) => {
+    it("leaves out an index that a list misses and nothing fills", () => {
+        // JS-only: the rule of docs/php-parity/Collection/missing-index.json, "union-operand", for a replacer.
+        expect(call(name, [1], numbers())).toStrictEqual([1, 3]);
+        expect(call(name, numbers(), listOf({ 4: 5 }))).toStrictEqual([
+            1, 3, 5,
+        ]);
+        expect(call(name, trailing(), listOf({ 4: 5 }))).toStrictEqual([
+            1, 3, 5,
+        ]);
+        expect(call(name, ["x"], new Array(3))).toStrictEqual(["x"]);
+    });
+
+    it("reads the list that an operand hands over, once", () => {
+        const all = vi.fn(numbers);
+
+        class Items {
+            all = all;
+        }
+
+        expect(call(name, ["x"], new Items())).toStrictEqual([1, 3]);
+        expect(all).toHaveBeenCalledTimes(1);
+    });
+
+    it("fills an index that only a record or a Map skips", () => {
+        // JS-only: a list has no key to keep PHP's key 4 under, so it fills up to it from the list's end on.
+        expect(call(name, ["a"], { 2: "c" })).toStrictEqual([
+            "a",
+            undefined,
+            "c",
+        ]);
+        expect(call(name, numbers(), new Map([[4, 5]]))).toStrictEqual([
+            1,
+            3,
             undefined,
             5,
         ]);
@@ -354,7 +424,8 @@ describe("shift", () => {
     it("hands out the items only", () => {
         const items = listOf({ 1: 1, 3: 3, 4: 5 });
 
-        // JS-only: shift() closes the gap at the start alone, as closing each one would read the whole list per call.
+        // JS-only: shift() closes the gap at the start alone. Closing each one would read the whole list per call, so
+        // a loop that empties a list would cost the square of its length.
         expect(Arr.shift(items)).toBe(1);
         expect(items).toStrictEqual([3, 5]);
         expect(Arr.shift(items, 5)).toStrictEqual([3, 5]);
@@ -364,6 +435,15 @@ describe("shift", () => {
 
         expect(Arr.shift(later)).toBe(1);
         expect(later).toStrictEqual(listOf({ 0: 3, 2: 5 }));
+    });
+});
+
+describe.each(["pop", "shift"])("%s", (name) => {
+    it("writes nothing to a frozen list without an item", () => {
+        // JS-only: PHP cannot freeze an array.
+        expect(call(name, Object.freeze([]))).toBeNull();
+        expect(call(name, Object.freeze([]), 1)).toBeNull();
+        expect(call(name, Object.freeze([]), 2)).toStrictEqual([]);
     });
 });
 

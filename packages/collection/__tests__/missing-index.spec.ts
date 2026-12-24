@@ -888,6 +888,15 @@ describe("an item that is a list with a missing index", () => {
         expect(shown(last)).toStrictEqual(listed(1, "b", 3));
     });
 
+    it("is replaced in collapseWithKeys() without a text key it holds", () => {
+        // JS-only: a PHP array holds a text key as an item, where a list holds only what is under its indexes.
+        const match = "abc".match(/(b)/);
+
+        expect(shown(collect([match, ["a"]]).collapseWithKeys())).toStrictEqual(
+            listed("a", "b"),
+        );
+    });
+
     it("spreads its items only", () => {
         const count = vi.fn((...args: unknown[]) => args.length);
 

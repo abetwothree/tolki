@@ -229,6 +229,36 @@ describe("dataReplaceRecursive", () => {
     });
 });
 
+describe.each([
+    // docs/php-parity/Collection/missing-index.json, "union", "replace-missing-index", "replaceRecursive"
+    ["union", ["b", "b", "z"]],
+    ["replace", ["x", "y", "z"]],
+    ["replaceRecursive", ["x", "y", "z"]],
+])("%s of a list with text keys", (name, result) => {
+    // JS-only: a PHP array holds a text key as an item, where a list holds only what is under its indexes.
+    it("reads the indexes only", () => {
+        const match = "abc".match(/(b)/);
+        const named = Object.assign(["b", "b"], { name: "n" });
+
+        expect(call(name, match, ["x", "y", "z"])).toStrictEqual(result);
+        expect(call(name, named, ["x", "y", "z"])).toStrictEqual(result);
+        expect(call(name, match, [])).toStrictEqual(["b", "b"]);
+        expect(call(name, named)).toStrictEqual(["b", "b"]);
+        expect(
+            call(name, Object.assign(numbers(), { name: "n" }), []),
+        ).toStrictEqual({ 0: 1, 2: 3 });
+    });
+});
+
+describe.each(["pop", "shift"])("%s of a frozen list", (name) => {
+    it("writes nothing to one without an item", () => {
+        // JS-only: PHP cannot freeze an array.
+        expect(call(name, Object.freeze([]))).toBeNull();
+        expect(call(name, Object.freeze([]), 1)).toBeNull();
+        expect(call(name, Object.freeze([]), 2)).toStrictEqual([]);
+    });
+});
+
 describe("dataSet", () => {
     it("keeps the gap of the list it writes into", () => {
         // JS-only: a key that holds an item leaves the missing one beside it alone, as PHP leaves the keys 0 and 2.

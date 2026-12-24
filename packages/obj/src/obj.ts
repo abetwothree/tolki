@@ -2327,8 +2327,10 @@ export function from(items: unknown): Record<string, unknown> {
         const result: Record<string, unknown> = {};
 
         for (let i = 0; i < items.length; i++) {
-            if (!isGap(items[i], i, items)) {
-                result[i] = items[i];
+            const item: unknown = items[i];
+
+            if (!isGap(item, i, items)) {
+                result[i] = item;
             }
         }
 

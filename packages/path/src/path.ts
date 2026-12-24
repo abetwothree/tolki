@@ -157,11 +157,17 @@ export function hasPath<TValue, TKey extends PropertyKey = PropertyKey>(
     for (const s of segs) {
         if (isArray(cursor)) {
             // A list holds only its indices, so a string segment never names one of its items.
-            if (!isNumber(s) || isGap(cursor[s], s, cursor)) {
+            if (!isNumber(s)) {
                 return false;
             }
 
-            cursor = cursor[s];
+            const item: unknown = cursor[s];
+
+            if (isGap(item, s, cursor)) {
+                return false;
+            }
+
+            cursor = item;
         } else if (isMap(cursor)) {
             const entry = readMapKey(cursor, s);
 
@@ -218,10 +224,11 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
 
     if (isNumber(key)) {
         if (isArray(root)) {
-            if (!isInteger(key) || key < 0 || isGap(root[key], key, root)) {
-                return { found: false };
-            }
-            return { found: true, value: root[key] };
+            const item: unknown = root[key];
+
+            return isInteger(key) && key >= 0 && !isGap(item, key, root)
+                ? { found: true, value: item }
+                : { found: false };
         } else if (!isNull(root) && isObject(root)) {
             // For objects, numeric keys are treated as string keys
             return readLiteralKey(root, String(key));
@@ -238,11 +245,17 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
     for (const s of segs) {
         if (isArray(cursor)) {
             // A list holds only its indices, so a string segment never names one of its items.
-            if (!isNumber(s) || isGap(cursor[s], s, cursor)) {
+            if (!isNumber(s)) {
                 return { found: false };
             }
 
-            cursor = cursor[s];
+            const item: unknown = cursor[s];
+
+            if (isGap(item, s, cursor)) {
+                return { found: false };
+            }
+
+            cursor = item;
         } else if (isMap(cursor)) {
             const entry = readMapKey(cursor, s);
 

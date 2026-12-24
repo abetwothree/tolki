@@ -3912,6 +3912,8 @@ describe("Data", () => {
         it("takes no item from a sparse list backing's hole, as dataUnion does", () => {
             // docs/php-parity/Arr/missing-index.json, "from": a hole is a key the PHP array does not have.
             const sparse = sparseList();
+            // docs/php-parity/Arr/missing-index.json, "prepend-key-held". JS-only: the type for the key 0 is a list,
+            // unlike dataUnion's, so the items are numbered again, where PHP keeps the keys 0 and 2.
             expect(Data.dataPrepend(sparse, "z", 0)).toStrictEqual(["z", "c"]);
             expect(Data.dataPrepend(sparse, "z", "k")).toStrictEqual({
                 0: "a",

@@ -74,6 +74,7 @@ $answers = [
     'prepend' => ["Arr::prepend(\$items, 'zero')", fn () => Arr::prepend($items, 'zero')],
     'prepend-key' => ["Arr::prepend(\$items, 0, 'zero')", fn () => Arr::prepend($items, 0, 'zero')],
     'prepend-missing-key' => ["Arr::prepend(\$items, 'one', 1)", fn () => Arr::prepend($items, 'one', 1)],
+    'prepend-key-held' => ['Arr::prepend($items, 9, 0)', fn () => Arr::prepend($items, 9, 0)],
     'crossJoin' => ["Arr::crossJoin(\$items, ['a', 'b'])", fn () => Arr::crossJoin($items, ['a', 'b'])],
     'crossJoin-operand' => ["Arr::crossJoin(['a', 'b'], \$items)", fn () => Arr::crossJoin(['a', 'b'], $items)],
     // Sorting. An array with a missing index is no list, so sortRecursive() sorts it by key.

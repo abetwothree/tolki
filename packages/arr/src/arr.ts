@@ -118,6 +118,7 @@ import {
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    unwrapArrayable,
     useAsCallable,
     value as resolveValue,
     writeMapKey,
@@ -1036,8 +1037,9 @@ export function undot<TValue, TKey extends UndotArrayKey = number>(
  * `(array) null` cast `getArrayableItems` performs before the `+`. The rows are
  * array-shaped so keyed operands fall through to `objUnion`; at runtime such an
  * operand still joins by key — each integer key fills that index if it is free,
- * an index past the first array's end that no operand fills holds `undefined`,
- * and a string key, which a list can't hold, is dropped.
+ * an index that such an operand skips past the end of every array holds `undefined`,
+ * and a string key, which a list can't hold, is dropped. An index that an array misses
+ * and nothing fills is left out, as the result is numbered again.
  *
  * @param arrays - The arrays to union.
  * @returns A new array combining each array's indices, left-most wins.
@@ -1091,11 +1093,14 @@ export function union(
 function unionValues(
     ...arrays: (readonly unknown[] | object | null | undefined)[]
 ): unknown[] {
+    const [data, ...rest] = arrays;
+    // As in obj.union, only the operands unwrap, never the data itself.
+    const operands = [data, ...rest.map(unwrapArrayable)];
     // Every operand joins by key exactly as obj.union joins it, so the two backings can't drift apart;
     // this only turns obj's index-keyed result back into a list.
-    const merged = objUnion(...arrays) as Record<string, unknown>;
+    const merged = objUnion(...operands) as Record<string, unknown>;
 
-    return writeItems(getAccessibleValues(arrays[0]), merged);
+    return writeItems([], merged, operands);
 }
 
 /**
@@ -1104,13 +1109,22 @@ function unionValues(
  * @sideEffects mutates - Writes into the given list, which has to be the caller's own copy.
  * @param list - The list to write into
  * @param items - The items by key; a list holds only integer keys, so any other is dropped
- * @returns The items, without the indexes the list misses and with `undefined` up to a key past its end
+ * @param operands - The operands the items come from, unwrapped
+ * @returns The items, with `undefined` at an index that only a record or a Map skips, past the end of every list
  */
 function writeItems<TValue, TItem>(
     list: TValue[],
     items: Record<string, TItem>,
+    operands: readonly unknown[],
 ): (TValue | TItem | undefined)[] {
-    const result: (TValue | TItem | undefined)[] = dropTrailingGaps(list);
+    const result: (TValue | TItem | undefined)[] = list;
+
+    // Up to the longest list's end, an index that nothing fills is one that list misses, so it stays a gap to drop.
+    for (const operand of operands) {
+        if (isArray(operand) && operand.length > result.length) {
+            result.length = operand.length;
+        }
+    }
 
     for (const [key, item] of Object.entries(items)) {
         // PHP keeps "k", "01", "-1" or "1.5" as a key of its keyed result.
@@ -2998,6 +3012,7 @@ export function prepend<TValue>(
     }
 
     // PHP's key union starts with the new key, so it stays a list only when that key casts to 0.
+    // JS-only: ListPrepend types that answer as a list, so a missing index closes, where PHP keeps the other keys.
     const prepended = objPrepend({ ...values }, value, ...rest);
 
     return phpArrayKey(rest[0]) === 0 ? Object.values(prepended) : prepended;
@@ -3388,9 +3403,11 @@ export function shift<TValue>(
  */
 function dropLeadingGaps(list: unknown[]): void {
     const start = list.findIndex((item, index) => !isGap(item, index, list));
+    const gaps = start === -1 ? list.length : start;
 
-    if (start !== 0) {
-        list.splice(0, start === -1 ? list.length : start);
+    // splice() writes the length even when it cuts nothing off, which throws for a frozen list.
+    if (gaps > 0) {
+        list.splice(0, gaps);
     }
 }
 
@@ -3950,39 +3967,32 @@ function sortRecursiveValue(
 
     let result: unknown[] | Record<string, unknown>;
 
+    // Recursively sort nested arrays/objects
     if (isArray(data)) {
-        result = dropTrailingGaps(data.slice());
-
-        // PHP sorts an array that misses an index before an item by key, and the items are in that order already.
-        if (hasGap(result)) {
-            const items = listItems(result).map((item) =>
+        // First recursively sort nested elements
+        const sorted = dropTrailingGaps(
+            data.map((item) =>
                 isArray(item) || isPlainObject(item)
                     ? sortRecursiveValue(item, isDesc)
                     : item,
-            );
+            ),
+        );
+
+        // PHP sorts an array that misses an index before an item by key, and the items are in that order already.
+        if (hasGap(sorted)) {
+            const items = listItems(sorted);
 
             return isDesc ? items.reverse() : items;
         }
-    } else {
-        result = { ...data } as Record<string, unknown>;
-    }
-
-    // Recursively sort nested arrays/objects
-    if (isArray(result)) {
-        // First recursively sort nested elements
-        for (let i = 0; i < result.length; i++) {
-            const item = result[i];
-            if (isArray(item) || isPlainObject(item)) {
-                result[i] = sortRecursiveValue(item, isDesc);
-            }
-        }
 
         // Then sort the array values
-        result.sort((a, b) => {
+        result = sorted.sort((a, b) => {
             const comparison = compareValues(a, b);
             return isDesc ? -comparison : comparison;
         });
     } else {
+        result = { ...data } as Record<string, unknown>;
+
         // Sort object properties
         const entries = Object.entries(result);
 
@@ -4418,8 +4428,9 @@ export function reject<TValue>(
  * Replace the data items with the given replacer items.
  *
  * The replacer is read the way `getArrayableItems()` reads it (a scalar as `[scalar]`), and each of
- * its integer keys replaces or adds that index, an index past the list's end that none fills holding
- * `undefined`. A string key, which a list can't hold, is dropped, as `union` drops one.
+ * its integer keys replaces or adds that index. An index that an object or a Map skips past the list's end
+ * holds `undefined`. A list can't hold a string key, so that is dropped, as `union` drops one, and an index
+ * that a list misses and nothing fills is left out, as the result is numbered again.
  *
  * @see Collection::replace — `packages/collection/stubs/Collection.php::replace`.
  *      Wraps `array_replace`.
@@ -4463,9 +4474,12 @@ export function replace<TValue, TReplace = TValue>(
     data: ArrayItems<TValue> | unknown,
     replacerData: ArrayItems<TReplace> | Record<number, TReplace> | unknown,
 ): (TValue | TReplace | undefined)[] {
+    const replacer = unwrapArrayable(replacerData);
+
     return writeItems(
         getAccessibleValues<TValue>(data),
-        arrayableItems(replacerData) as Record<string, TReplace>,
+        arrayableItems(replacer) as Record<string, TReplace>,
+        [replacer],
     );
 }
 
@@ -4473,9 +4487,10 @@ export function replace<TValue, TReplace = TValue>(
  * Recursively replace the data items with the given items.
  *
  * The replacer is read the way `getArrayableItems()` reads it (a scalar as `[scalar]`), and only its
- * integer keys apply: a string key, which a list can't hold, is dropped, as `union` drops one. Each index
- * merges the way `@tolki/obj`'s `replaceRecursive` merges a key: two arrays or plain objects merge,
- * and anything else, a `Date` or class instance included, is replaced whole.
+ * integer keys apply: a string key, which a list can't hold, is dropped, as `union` drops one. An index that
+ * one side skips or misses is read as `replace` reads it. Each index merges the way `@tolki/obj`'s
+ * `replaceRecursive` merges a key: two arrays or plain objects merge, and anything else, a `Date` or class
+ * instance included, is replaced whole.
  *
  * @see Collection::replaceRecursive — `packages/collection/stubs/Collection.php::replaceRecursive`.
  * Wraps `array_replace_recursive`.
@@ -4515,9 +4530,10 @@ export function replaceRecursive<TValue, TReplace = TValue>(
     replacerData: ArrayItems<TReplace> | Record<number, TReplace> | unknown,
 ): (TValue | TReplace | undefined)[] {
     const values = getAccessibleValues(data) as TValue[];
+    const operand = unwrapArrayable(replacerData);
     // PHP keeps "k", "01", "-1" or "1.5" as a key of its keyed result; a list holds only integer keys, as in union.
     const replacer = Object.fromEntries(
-        Object.entries(arrayableItems(replacerData)).filter(([key]) =>
+        Object.entries(arrayableItems(operand)).filter(([key]) =>
             isIntegerLikeKey(key),
         ),
     ) as Record<number, TReplace>;
@@ -4529,7 +4545,7 @@ export function replaceRecursive<TValue, TReplace = TValue>(
         replacer,
     ) as Record<string, TValue | TReplace>;
 
-    return writeItems(values, merged);
+    return writeItems(values, merged, [operand]);
 }
 
 /**

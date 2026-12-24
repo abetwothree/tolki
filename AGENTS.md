@@ -197,6 +197,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
 - Instead of using the JavaScript `typeof` directly to check for value types, use the following utility functions from `@tolki/utils`:
   - `isArray(variable)` - checks if the variable is an array
   - `toArrayable(variable)` - converts the variable is an object with the `toArray` method
+  - `unwrapArrayable(variable)` - gives what a class instance's `all()`, else `toArray()`, else `toJSON()` returns, again and again until it is none, and any other value as it is; use it before `arrayableItems` where the shape of the operand matters too, so that the method runs once
   - `isObject(variable)` - checks if the variable is a non-null non-array object
   - `countableCount(variable)` - PHP's `count()` of a class instance with a callable `count()` (the JavaScript reading of a `Countable`), read once; undefined otherwise, and for a plain object, which stands for a PHP array: its `count` is an entry, and `phpArrayCount` counts its keys
   - `isClassConstructor(variable)` - checks if the variable is a class written with the `class` keyword (one from another realm too); a function, an arrow, a bound class and a built-in such as `Map` are not

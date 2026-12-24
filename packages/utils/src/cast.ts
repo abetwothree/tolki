@@ -270,8 +270,14 @@ export function getAccessibleValues<T>(data: ReadonlyArray<T> | unknown): T[] {
  *
  * @param items - The operand to unwrap
  * @returns The first value in the chain that is not a class instance exposing one of those methods
+ *
+ * @example
+ *
+ * unwrapArrayable(collect([1, 2])); -> [1, 2]
+ * unwrapArrayable({ all: 1 }); -> { all: 1 }
  */
-function unwrapArrayable(items: unknown): unknown {
+/* @__NO_SIDE_EFFECTS__ */
+export function unwrapArrayable(items: unknown): unknown {
     // A plain object models a PHP array, so an `all`, `toArray` or `toJSON` member is data, not an interface.
     if (isPlainObject(items) || !isObject(items)) {
         return items;
