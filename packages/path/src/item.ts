@@ -309,10 +309,7 @@ function readEach(
  */
 function expandedValues(target: unknown): unknown[] | null {
     if (isEnumerable(target)) {
-        const items = target.all();
-        const entries = storedEntries(target, items);
-
-        return entries?.map(([, value]) => value) ?? expandedValues(items);
+        return expandedValues(enumerableItems(target));
     }
 
     // A Map stands in for a PHP array, so it gives one value for each key PHP would store.
@@ -328,11 +325,55 @@ function expandedValues(target: unknown): unknown[] | null {
 }
 
 /**
+ * Get the items of a collection held inside other data, in their stored order.
+ *
+ * @param value - The value to read; anything but an Enumerable is its own items
+ * @returns What `all()` gives, or a Map in stored order when `all()` gives a plain object with an array index for a key
+ *
+ * @example
+ * enumerableItems(collect(["a"])); -> ["a"]
+ * enumerableItems(collect(new Map([[1, "b"], [0, "a"]]))); -> Map { "1" => "b", "0" => "a" }
+ * enumerableItems({ x: 1 }); -> { x: 1 }
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function enumerableItems(value: unknown): unknown {
+    if (!isEnumerable(value)) {
+        return value;
+    }
+
+    const items = value.all();
+    const entries = storedEntries(value, items);
+
+    return isNull(entries) ? items : new Map(entries);
+}
+
+/**
+ * Determine whether an item inside other data stands for a PHP array, which `Arr::flatten` and `Arr::collapse` walk.
+ *
+ * @param items - What enumerableItems() gave for the item, so that its `all()` runs once
+ * @param item - The item itself
+ * @returns True for an array, a plain object or a collection's Map; an item that is itself a Map is an object
+ *
+ * @example
+ * isNestedArray({ x: 1 }, { x: 1 }); -> true
+ * isNestedArray(new Date(), new Date()); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isNestedArray(items: unknown, item: unknown): items is object {
+    // The comparison comes before isMap(), as it spares flatten() a call for each plain value.
+    return (
+        isArray(items) ||
+        isPlainObject(items) ||
+        (items !== item && isMap(items))
+    );
+}
+
+/**
  * Get an Enumerable's entries in their stored order, which a plain object from `all()` loses for integer keys.
  *
  * @param target - The Enumerable
  * @param items - What its `all()` gave
- * @returns The `[key, value]` pairs of `items`, or null when it holds its own order or there is no `entriesInOrder()`
+ * @returns The `[key, value]` pairs of `items`, or null when it holds its own order or `orderedEntries()` lists none
  */
 function storedEntries(
     target: object,
@@ -344,14 +385,20 @@ function storedEntries(
         !Object.keys(items).some(
             (key) => isIntegerLikeKey(key) && Number(key) < arrayIndexLimit,
         ) ||
-        !("entriesInOrder" in target) ||
-        !isFunction(target.entriesInOrder)
+        !("orderedEntries" in target) ||
+        !isFunction(target.orderedEntries)
     ) {
         return null;
     }
 
     // keys() and values() build a new instance, so a subclass's constructor would run again on what they list.
-    const stored = target.entriesInOrder() as [unknown, unknown][];
+    const stored: unknown = target.orderedEntries();
+
+    // A Collection gives undefined when its items hold the order, and a class of another kind may give anything.
+    if (!isArray(stored) || !stored.every((entry) => isArray(entry))) {
+        return null;
+    }
+
     const held = items as Record<string, unknown>;
 
     // Only the order comes from the stored entries: a subclass's all() may hide, change or add items. An order all()
@@ -439,10 +486,7 @@ function segmentKey(target: unknown, segment: unknown): unknown {
  */
 function storedKeys(target: unknown): string[] {
     if (isEnumerable(target)) {
-        const items = target.all();
-        const entries = storedEntries(target, items);
-
-        return entries?.map(([key]) => key) ?? storedKeys(items);
+        return storedKeys(enumerableItems(target));
     }
 
     // A plain object would list integer keys in ascending order; PHP keeps the order they were stored in.

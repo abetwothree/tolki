@@ -8,6 +8,7 @@ import {
     mapOrList,
     mapUnion,
     maybeMap,
+    NamedBag,
     numberList,
     numberMap,
     profile,
@@ -527,6 +528,18 @@ describe("obj slicing type tests", () => {
                 Obj.flatten({ c: { all: () => [[1]] } }, 1),
             ).toEqualTypeOf<
                 ({ all: () => number[][] } | number[] | number)[]
+            >();
+        });
+
+        it("flattens the Map an item's all() gives to its values, and keeps an item that is itself a Map", () => {
+            expectTypeOf(Obj.flatten({ q: new NamedBag() })).toEqualTypeOf<
+                number[]
+            >();
+            expectTypeOf(Obj.flatten({ q: new NamedBag() }, 1)).toEqualTypeOf<
+                (NamedBag | number)[]
+            >();
+            expectTypeOf(Obj.flatten({ q: new Map([["x", 1]]) })).toEqualTypeOf<
+                Map<string, number>[]
             >();
         });
 

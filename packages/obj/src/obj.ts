@@ -1,11 +1,13 @@
 import type { SortDirection } from "@tolki/enum";
 import {
     dotFlatten,
+    enumerableItems,
     forgetKeys,
     getObjectValue,
     hasMixed,
     isArrayAccess,
     isEnumerable,
+    isNestedArray,
     itemPathReader,
     itemReader,
     readItemKey,
@@ -425,7 +427,7 @@ function searchedEntries<TValue, TKey extends PropertyKey = PropertyKey>(
     data: unknown,
 ): [TKey, TValue][] | null {
     // Arr::first and Arr::last read a Collection's items, not the instance, and its items may be a list.
-    const source = isEnumerable(data) ? data.all() : data;
+    const source = enumerableItems(data);
 
     if (isEnumerable(data) && isArray(source)) {
         return [...source.entries()] as [TKey, TValue][];
@@ -1052,19 +1054,16 @@ export function collapse<
 
     let nextIndex = 0;
 
-    for (const [, group] of keyedEntries<TValue[keyof TValue]>(object)) {
+    for (const [, group] of keyedEntries(object)) {
         // Arr::collapse merges a Collection item's items, never the Collection's own fields; a plain
         // object models a PHP array, so an `all` member on one is data.
-        const item =
-            !isPlainObject(group) && isObject(group) && isFunction(group["all"])
-                ? group["all"]()
-                : group;
+        const item = enumerableItems(group);
 
-        if (!isPlainObject(item) && !isArray(item)) {
+        if (!isNestedArray(item, group)) {
             continue;
         }
 
-        for (const [key, value] of Object.entries(item)) {
+        for (const [key, value] of keyedEntries(item)) {
             // array_merge appends every integer key, negative ones included, and lets a later string key win.
             if (isNumber(phpArrayKey(key))) {
                 defineKey(
@@ -1113,10 +1112,10 @@ export function combine<TKeys, TValues, TCombineValue = TValues>(
     keysObject: Record<PropertyKey, TKeys> | readonly TKeys[] | unknown,
     valuesObject: Record<PropertyKey, TValues> | readonly TValues[] | unknown,
 ): Record<PropertyKey, TCombineValue> {
-    const keys = arrayableValues<TKeys>(keysObject).map((key) =>
-        toPhpKeyString(key),
+    const keys = arrayableValues<TKeys>(enumerableItems(keysObject)).map(
+        (key) => toPhpKeyString(key),
     );
-    const values = arrayableValues<TValues>(valuesObject);
+    const values = arrayableValues<TValues>(enumerableItems(valuesObject));
     const maxLength = keys.length;
 
     if (maxLength !== values.length) {
@@ -1963,40 +1962,38 @@ export function flatten<TValue>(
 
     const result: unknown[] = [];
 
-    const flattenRecursive = (items: unknown, currentDepth: number) => {
-        // items is always array or object when called recursively; only the root can be a Map,
-        // since a nested one is kept as a value.
-        const values = isArray(items)
-            ? items
-            : keyedEntries(items as object).map(([, value]) => value);
-
-        for (const value of values) {
+    const flattenRecursive = (
+        items: readonly unknown[],
+        currentDepth: number,
+    ) => {
+        for (const value of items) {
             // Arr::flatten flattens a Collection item's items, and only an array otherwise; a plain
             // object models a PHP array, so an `all` member on one is data.
-            const item =
-                !isPlainObject(value) &&
-                isObject(value) &&
-                isFunction(value["all"])
-                    ? value["all"]()
-                    : value;
+            const item = enumerableItems(value);
 
-            if (!isArray(item) && !isPlainObject(item)) {
+            if (!isNestedArray(item, value)) {
                 result.push(item);
-            } else if (currentDepth === 1) {
+
+                continue;
+            }
+
+            const nested: readonly unknown[] = isArray(item)
+                ? item
+                : values(item);
+
+            if (currentDepth === 1) {
                 // Arr.php::flatten spends the last level of depth on the
                 // container's own values, so depth 1 still unwraps once.
-                const nested = isArray(item) ? item : Object.values(item);
-
                 for (const nestedValue of nested) {
                     result.push(nestedValue);
                 }
             } else {
-                flattenRecursive(item, currentDepth - 1);
+                flattenRecursive(nested, currentDepth - 1);
             }
         }
     };
 
-    flattenRecursive(data, depth);
+    flattenRecursive(values(data), depth);
 
     return result;
 }
@@ -3910,10 +3907,7 @@ export function mapSpread<
         // A Collection row carries its items behind all(): PHP's `...$chunk` walks the
         // Traversable, where spreading the instance would hand over its own fields. A plain
         // object models a PHP array, so an `all` member on one is data.
-        const row =
-            !isPlainObject(item) && isObject(item) && isFunction(item["all"])
-                ? item["all"]()
-                : item;
+        const row = enumerableItems(item);
 
         // PHP appends the key to the row: a null row becomes an array and a plain object or a Map stands for one, so
         // wrap() holds each as its values; any other row, which PHP rejects, stays whole as JS leniency.

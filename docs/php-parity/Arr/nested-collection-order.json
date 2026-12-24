@@ -1,0 +1,160 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "flatten-list",
+            "php": "Arr::flatten([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "flatten-direct",
+            "php": "Arr::flatten(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "flatten-keyed",
+            "php": "Arr::flatten(['g' => new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "flatten-depth-1",
+            "php": "Arr::flatten([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])], 1)",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "flatten-collection-in-collection",
+            "php": "Arr::flatten([new Collection([new Collection([2 => 'c', 0 => 'a', 1 => 'b']), 'z'])])",
+            "value": [
+                "c",
+                "a",
+                "b",
+                "z"
+            ]
+        },
+        {
+            "label": "collapse-list",
+            "php": "Arr::collapse([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "collapse-direct",
+            "php": "Arr::collapse(new Collection([2 => ['c'], 0 => ['a'], 1 => ['b']]))",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "collapse-with-array",
+            "php": "Arr::collapse([new Collection([2 => 'c', 0 => 'a', 1 => 'b']), ['x' => 1]])",
+            "value": {
+                "0": "c",
+                "1": "a",
+                "2": "b",
+                "x": 1
+            }
+        },
+        {
+            "label": "collapse-keyed",
+            "php": "Arr::collapse(['g' => new Collection([2 => 'c', 0 => 'a', 1 => 'b'])])",
+            "value": [
+                "c",
+                "a",
+                "b"
+            ]
+        },
+        {
+            "label": "mapSpread-list",
+            "php": "Arr::mapSpread([new Collection([2 => 'c', 0 => 'a', 1 => 'b'])], fn (...$args) => $args)",
+            "value": [
+                [
+                    "c",
+                    "a",
+                    "b",
+                    0
+                ]
+            ]
+        },
+        {
+            "label": "mapSpread-keyed",
+            "php": "Arr::mapSpread(['g' => new Collection([2 => 'c', 0 => 'a', 1 => 'b'])], fn (...$args) => $args)",
+            "value": {
+                "g": [
+                    "c",
+                    "a",
+                    "b",
+                    "g"
+                ]
+            }
+        },
+        {
+            "label": "first-collection",
+            "php": "Arr::first(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": "c"
+        },
+        {
+            "label": "first-callback",
+            "php": "Arr::first(new Collection([2 => 'c', 0 => 'a', 1 => 'b']), fn ($v) => $v === 'a'), the keys the callback saw and the answer",
+            "value": {
+                "keys": [
+                    2,
+                    0
+                ],
+                "answer": "a"
+            }
+        },
+        {
+            "label": "last-collection",
+            "php": "Arr::last(new Collection([2 => 'c', 0 => 'a', 1 => 'b']))",
+            "value": "b"
+        },
+        {
+            "label": "last-callback",
+            "php": "Arr::last(new Collection([2 => 'c', 0 => 'a', 1 => 'b']), fn ($v) => $v === 'a'), the keys the callback saw and the answer",
+            "value": {
+                "keys": [
+                    1,
+                    0
+                ],
+                "answer": "a"
+            }
+        },
+        {
+            "label": "first-callback-later",
+            "php": "Arr::first(new Collection([2 => 'c', 0 => 'a', 1 => 'b']), fn ($v) => $v === 'b'), the keys the callback saw and the answer",
+            "value": {
+                "keys": [
+                    2,
+                    0,
+                    1
+                ],
+                "answer": "b"
+            }
+        }
+    ]
+}

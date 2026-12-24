@@ -552,7 +552,7 @@ describe("Collection", () => {
             ]);
         });
 
-        it.fails("iterates integer keys in the order PHP keeps them", () => {
+        it("iterates integer keys in the order PHP keeps them", () => {
             const collection = collect(
                 new Map([
                     [2, "a"],
@@ -560,7 +560,6 @@ describe("Collection", () => {
                 ]),
             );
 
-            // Ordered-backing gap: PHP's foreach walks the keys in insertion order, 2 before 1
             // docs/php-parity/Collection/getIterator.json, "C32-A-iterate-integer-keys-out-of-order"
             expect([...collection]).toEqual(["a", "b"]);
         });
@@ -882,22 +881,18 @@ describe("Collection", () => {
                 collect(["10", "9"]).median(),
             ]).toEqual(["9", 9.5]);
         });
-        it.fails(
-            "sorts a tie in a Map-built collection's insertion order",
-            () => {
-                // docs/php-parity/Collection/median.json, "C32-H-median-out-of-order-tie"
-                // Ordered-backing gap: PHP's stable sort keeps the '5' under key 2 ahead of key 0's 5, in the middle
-                expect(
-                    collect(
-                        new Map<number, string | number>([
-                            [2, "5"],
-                            [0, 5],
-                            [1, 1],
-                        ]),
-                    ).median(),
-                ).toBe("5");
-            },
-        );
+        it("sorts a tie in a Map-built collection's insertion order", () => {
+            // docs/php-parity/Collection/median.json, "C32-H-median-out-of-order-tie"
+            expect(
+                collect(
+                    new Map<number, string | number>([
+                        [2, "5"],
+                        [0, 5],
+                        [1, 1],
+                    ]),
+                ).median(),
+            ).toBe("5");
+        });
         it("reads a key given as an array of path segments", () => {
             // docs/php-parity/Collection/median.json, "C32-H-median-array-key"
             expect(
@@ -1413,9 +1408,9 @@ describe("Collection", () => {
 
             expect(kept.all()).toEqual({ all, b: 2 });
             expect(kept.keys().all()).toEqual(["all", "b"]);
-            // JS-only: PHP's all() always answers an array; any other answer is skipped, as collapse() skips it
+            // JS-only: PHP's all() always answers an array; any answer but an array, a plain object or a Map is skipped
             expect(
-                collect([{ a: 1 }, lazyLike(new Map([["b", 2]])), lazyLike(7)])
+                collect([{ a: 1 }, lazyLike(7)])
                     .collapseWithKeys()
                     .all(),
             ).toEqual({ a: 1 });
@@ -1725,21 +1720,17 @@ describe("Collection", () => {
             ]).toEqual([true, true, false]);
         });
 
-        it.fails(
-            "calls a callback in a Map-built collection's insertion order",
-            () => {
-                const seen: number[] = [];
-                outOfOrderKeys().contains((_value, key) => {
-                    seen.push(key);
+        it("calls a callback in a Map-built collection's insertion order", () => {
+            const seen: number[] = [];
+            outOfOrderKeys().contains((_value, key) => {
+                seen.push(key);
 
-                    return false;
-                });
+                return false;
+            });
 
-                // Ordered-backing gap: PHP calls the callback in insertion order, key 2 before 0 and 1
-                // docs/php-parity/Collection/contains.json, "contains-out-of-order-callback-order"
-                expect(seen).toEqual([2, 0, 1]);
-            },
-        );
+            // docs/php-parity/Collection/contains.json, "contains-out-of-order-callback-order"
+            expect(seen).toEqual([2, 0, 1]);
+        });
     });
 
     describe("containsStrict", () => {
@@ -2214,37 +2205,29 @@ describe("Collection", () => {
             ]);
         });
 
-        it.fails(
-            "walks a Map-built receiver in the order it holds its keys",
-            () => {
-                // Ordered-backing gap: PHP walks the receiver in insertion order, key 2 first
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect(outOfOrderKeys().crossJoin(["x"]).all()).toEqual([
-                    ["c", "x"],
-                    ["a", "x"],
-                    ["b", "x"],
-                ]);
-            },
-        );
+        it("walks a Map-built receiver in the order it holds its keys", () => {
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect(outOfOrderKeys().crossJoin(["x"]).all()).toEqual([
+                ["c", "x"],
+                ["a", "x"],
+                ["b", "x"],
+            ]);
+        });
 
-        it.fails(
-            "walks a Map-built operand in the order it holds its keys",
-            () => {
-                const operand = collect(
-                    new Map([
-                        [2, "c"],
-                        [0, "a"],
-                    ]),
-                );
+        it("walks a Map-built operand in the order it holds its keys", () => {
+            const operand = collect(
+                new Map([
+                    [2, "c"],
+                    [0, "a"],
+                ]),
+            );
 
-                // Ordered-backing gap: PHP walks the operand in insertion order, key 2 first
-                // docs/php-parity/Collection/crossJoin.json, "C32-F-operand-out-of-order"
-                expect(collect([1]).crossJoin(operand).all()).toEqual([
-                    [1, "c"],
-                    [1, "a"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/crossJoin.json, "C32-F-operand-out-of-order"
+            expect(collect([1]).crossJoin(operand).all()).toEqual([
+                [1, "c"],
+                [1, "a"],
+            ]);
+        });
 
         it("always builds a list, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -2306,19 +2289,15 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().diff(["a"]);
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().diff(["a"]);
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("reads a plain object's all member as one of its values, never unwrapping it", () => {
             const operand = { all: () => ["b"] };
@@ -2441,19 +2420,15 @@ describe("Collection", () => {
             expect(diffed.values().all()).toEqual(["brown", "blue"]);
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().diffUsing(["A"], strcasecmp);
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().diffUsing(["A"], strcasecmp);
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -2557,35 +2532,31 @@ describe("Collection", () => {
             expect(diffed.values().all()).toEqual(["red", "brown", "blue"]);
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items diffAssocUsing keeps",
-            () => {
-                const diffed = collect(
+        it("keeps a Map-built receiver's order for the items diffAssocUsing keeps", () => {
+            const diffed = collect(
+                new Map<string | number, string>([
+                    ["a", "green"],
+                    ["b", "brown"],
+                    ["c", "blue"],
+                    [0, "red"],
+                ]),
+            ).diffAssocUsing(
+                collect(
                     new Map<string | number, string>([
-                        ["a", "green"],
-                        ["b", "brown"],
-                        ["c", "blue"],
-                        [0, "red"],
+                        ["A", "green"],
+                        [0, "yellow"],
+                        [1, "red"],
                     ]),
-                ).diffAssocUsing(
-                    collect(
-                        new Map<string | number, string>([
-                            ["A", "green"],
-                            [0, "yellow"],
-                            [1, "red"],
-                        ]),
-                    ),
-                    strcasecmp,
-                );
+                ),
+                strcasecmp,
+            );
 
-                // Ordered-backing gap: PHP keeps the receiver's insertion order, so key 0 comes after b and c
-                // docs/php-parity/Collection/diffAssocUsing.json, "C32-F-diffAssocUsing-mixed-keys-order"
-                expect([diffed.keys().all(), diffed.values().all()]).toEqual([
-                    ["b", "c", 0],
-                    ["brown", "blue", "red"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/diffAssocUsing.json, "C32-F-diffAssocUsing-mixed-keys-order"
+            expect([diffed.keys().all(), diffed.values().all()]).toEqual([
+                ["b", "c", 0],
+                ["brown", "blue", "red"],
+            ]);
+        });
 
         it("reads a Collection operand's items for diffAssocUsing on a list backing", () => {
             // docs/php-parity/Collection/diffAssocUsing.json, "diffAssocUsing-list-collection-operand"
@@ -2633,19 +2604,15 @@ describe("Collection", () => {
             expect(result.values().all()).toEqual([1, 2]);
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().diffAssoc({ 0: "a" });
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().diffAssoc({ 0: "a" });
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -2734,19 +2701,15 @@ describe("Collection", () => {
             expect(result.values().all()).toEqual([2]);
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().diffKeys({ 0: "x" });
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().diffKeys({ 0: "x" });
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -2812,22 +2775,18 @@ describe("Collection", () => {
             expect(result.values().all()).toEqual([1, 2]);
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().diffKeysUsing(
-                    { 0: "x" },
-                    strcasecmp,
-                );
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().diffKeysUsing(
+                { 0: "x" },
+                strcasecmp,
+            );
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -2997,7 +2956,7 @@ describe("Collection", () => {
             ]).toEqual([[3], [""]]);
         });
 
-        it.fails("walks a Map-built collection in its insertion order", () => {
+        it("walks a Map-built collection in its insertion order", () => {
             const duplicates = collect(
                 new Map([
                     [2, "a"],
@@ -3006,7 +2965,6 @@ describe("Collection", () => {
                 ]),
             ).duplicates();
 
-            // Ordered-backing gap: PHP walks key 2 first, so the a under key 1 is the duplicate
             // docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-out-of-order"
             expect([
                 duplicates.keys().all(),
@@ -3370,36 +3328,28 @@ describe("Collection", () => {
             expect(filtered.values().all()).toEqual([1]);
         });
 
-        it.fails(
-            "calls a callback in a Map-built collection's insertion order",
-            () => {
-                const seen: number[] = [];
-                outOfOrderKeys().filter((_value, key) => {
-                    seen.push(key);
+        it("calls a callback in a Map-built collection's insertion order", () => {
+            const seen: number[] = [];
+            outOfOrderKeys().filter((_value, key) => {
+                seen.push(key);
 
-                    return true;
-                });
+                return true;
+            });
 
-                // Ordered-backing gap: PHP calls the callback in insertion order, key 2 before 0 and 1
-                // docs/php-parity/Collection/filter.json, "filter-out-of-order-callback-order"
-                expect(seen).toEqual([2, 0, 1]);
-            },
-        );
+            // docs/php-parity/Collection/filter.json, "filter-out-of-order-callback-order"
+            expect(seen).toEqual([2, 0, 1]);
+        });
 
-        it.fails(
-            "keeps what a counting callback passes in a Map-built collection's insertion order",
-            () => {
-                let calls = 0;
-                const kept = outOfOrderKeys().filter(() => ++calls <= 2);
+        it("keeps what a counting callback passes in a Map-built collection's insertion order", () => {
+            let calls = 0;
+            const kept = outOfOrderKeys().filter(() => ++calls <= 2);
 
-                // Ordered-backing gap: PHP's first two calls see c under 2 and a under 0, and keep them in that order
-                // docs/php-parity/Collection/filter.json, "filter-out-of-order-first-two-visits"
-                expect([kept.keys().all(), kept.values().all()]).toEqual([
-                    [2, 0],
-                    ["c", "a"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/filter.json, "filter-out-of-order-first-two-visits"
+            expect([kept.keys().all(), kept.values().all()]).toEqual([
+                [2, 0],
+                ["c", "a"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -3694,18 +3644,10 @@ describe("Collection", () => {
             expect(fromObject[1]).toBe(date);
         });
 
-        it.fails(
-            "flattens a Map-built collection in the order it holds its keys",
-            () => {
-                // Ordered-backing gap: PHP flattens in insertion order, the item under key 2 first
-                // docs/php-parity/Arr/flatten.json, "flatten-out-of-order"
-                expect(outOfOrderKeys().flatten().all()).toEqual([
-                    "c",
-                    "a",
-                    "b",
-                ]);
-            },
-        );
+        it("flattens a Map-built collection in the order it holds its keys", () => {
+            // docs/php-parity/Arr/flatten.json, "flatten-out-of-order"
+            expect(outOfOrderKeys().flatten().all()).toEqual(["c", "a", "b"]);
+        });
 
         it("always builds a list, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -4592,32 +4534,28 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built collection's keys in each group in the order it holds them",
-            () => {
-                const grouped = collect(
-                    new Map<string | number, string>([
-                        ["x", "p"],
-                        [5, "q"],
-                    ]),
-                ).groupBy(() => "g", true);
+        it("keeps a Map-built collection's keys in each group in the order it holds them", () => {
+            const grouped = collect(
+                new Map<string | number, string>([
+                    ["x", "p"],
+                    [5, "q"],
+                ]),
+            ).groupBy(() => "g", true);
 
-                // Ordered-backing gap: PHP keeps a group's keys in insertion order, x before 5
-                // docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-preserve-keys-mixed-order"
-                expect(groupPairs(grouped)).toEqual([
-                    [
-                        "g",
-                        "string",
-                        {
-                            Collection: [
-                                ["x", "string", "p"],
-                                [5, "integer", "q"],
-                            ],
-                        },
-                    ],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-preserve-keys-mixed-order"
+            expect(groupPairs(grouped)).toEqual([
+                [
+                    "g",
+                    "string",
+                    {
+                        Collection: [
+                            ["x", "string", "p"],
+                            [5, "integer", "q"],
+                        ],
+                    },
+                ],
+            ]);
+        });
 
         it("builds keyed groups, each a list unless it keeps keys a list cannot hold, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -5302,19 +5240,15 @@ describe("Collection", () => {
             ).toEqual([shared]);
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().intersect(["c", "b"]);
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().intersect(["c", "b"]);
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -5433,22 +5367,18 @@ describe("Collection", () => {
             expect(intersected(1.5)).toEqual([]);
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().intersectUsing(
-                    ["C", "B"],
-                    strcasecmp,
-                );
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().intersectUsing(
+                ["C", "B"],
+                strcasecmp,
+            );
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -5541,22 +5471,18 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().intersectAssoc({
-                    2: "c",
-                    1: "b",
-                });
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().intersectAssoc({
+                2: "c",
+                1: "b",
+            });
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -5689,22 +5615,18 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().intersectAssocUsing(
-                    { 2: "c", 1: "b" },
-                    strcasecmp,
-                );
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().intersectAssocUsing(
+                { 2: "c", 1: "b" },
+                strcasecmp,
+            );
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -5857,22 +5779,18 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built receiver's order for the items it keeps",
-            () => {
-                const result = outOfOrderKeys().intersectByKeys({
-                    2: "x",
-                    1: "y",
-                });
+        it("keeps a Map-built receiver's order for the items it keeps", () => {
+            const result = outOfOrderKeys().intersectByKeys({
+                2: "x",
+                1: "y",
+            });
 
-                // Ordered-backing gap: PHP keeps the items in the receiver's insertion order, key 2 before 1
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect([result.keys().all(), result.values().all()]).toEqual([
-                    [2, 1],
-                    ["c", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect([result.keys().all(), result.values().all()]).toEqual([
+                [2, 1],
+                ["c", "b"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -6212,22 +6130,18 @@ describe("Collection", () => {
             );
         });
 
-        it.fails(
-            "filters a Map-built collection in its insertion order",
-            () => {
-                const seen: number[] = [];
-                outOfOrderKeys().hasSole((_value, key) => {
-                    seen.push(key);
+        it("filters a Map-built collection in its insertion order", () => {
+            const seen: number[] = [];
+            outOfOrderKeys().hasSole((_value, key) => {
+                seen.push(key);
 
-                    return false;
-                });
+                return false;
+            });
 
-                // Ordered-backing gap: PHP filters in insertion order, key 2 before 0 and 1
-                // docs/php-parity/Collection/hasSole.json,
-                // "C32-C-filtered-predicates-out-of-order-visits"
-                expect(seen).toEqual([2, 0, 1]);
-            },
-        );
+            // docs/php-parity/Collection/hasSole.json,
+            // "C32-C-filtered-predicates-out-of-order-visits"
+            expect(seen).toEqual([2, 0, 1]);
+        });
 
         it("throws TypeError for a lone key it cannot call, as PHP's filter() does", () => {
             const collection = collect([{ name: "foo" }]);
@@ -6343,22 +6257,18 @@ describe("Collection", () => {
             expect(collect([0, null]).hasMany()).toBe(true);
         });
 
-        it.fails(
-            "filters a Map-built collection in its insertion order",
-            () => {
-                const seen: number[] = [];
-                outOfOrderKeys().hasMany((_value, key) => {
-                    seen.push(key);
+        it("filters a Map-built collection in its insertion order", () => {
+            const seen: number[] = [];
+            outOfOrderKeys().hasMany((_value, key) => {
+                seen.push(key);
 
-                    return false;
-                });
+                return false;
+            });
 
-                // Ordered-backing gap: PHP filters in insertion order, key 2 before 0 and 1
-                // docs/php-parity/Collection/hasSole.json,
-                // "C32-C-filtered-predicates-out-of-order-visits"
-                expect(seen).toEqual([2, 0, 1]);
-            },
-        );
+            // docs/php-parity/Collection/hasSole.json,
+            // "C32-C-filtered-predicates-out-of-order-visits"
+            expect(seen).toEqual([2, 0, 1]);
+        });
 
         it("throws TypeError for a lone key it cannot call, as PHP's filter() does", () => {
             const collection = collect([{ name: "foo" }, { name: "bar" }]);
@@ -6811,22 +6721,18 @@ describe("Collection", () => {
             );
         });
 
-        it.fails(
-            "plucks a Map-built collection's items in the order it holds them",
-            () => {
-                const rows = collect(
-                    new Map([
-                        [2, { n: "c", k: "kc" }],
-                        [0, { n: "a", k: "ka" }],
-                        [1, { n: "b", k: "kb" }],
-                    ]),
-                );
+        it("plucks a Map-built collection's items in the order it holds them", () => {
+            const rows = collect(
+                new Map([
+                    [2, { n: "c", k: "kc" }],
+                    [0, { n: "a", k: "ka" }],
+                    [1, { n: "b", k: "kb" }],
+                ]),
+            );
 
-                // Ordered-backing gap: PHP plucks in insertion order, the row under key 2 first
-                // docs/php-parity/Arr/pluck.json, "pluck-out-of-order"
-                expect(rows.pluck("n").all()).toEqual(["c", "a", "b"]);
-            },
-        );
+            // docs/php-parity/Arr/pluck.json, "pluck-out-of-order"
+            expect(rows.pluck("n").all()).toEqual(["c", "a", "b"]);
+        });
 
         it("plucks with a closure or an integer key as the value", () => {
             // docs/php-parity/Collection/pluck.json, "pluck-closure-and-int-values"
@@ -6895,19 +6801,15 @@ describe("Collection", () => {
             expect(mapped.all()).toEqual({ a: "a:2", b: "b:4", c: "c:6" });
         });
 
-        it.fails(
-            "keeps a Map-built collection's keys in the order it holds them",
-            () => {
-                const mapped = outOfOrderKeys().map(
-                    (value, key) => `${value}!${key}`,
-                );
+        it("keeps a Map-built collection's keys in the order it holds them", () => {
+            const mapped = outOfOrderKeys().map(
+                (value, key) => `${value}!${key}`,
+            );
 
-                // Ordered-backing gap: PHP keeps the keys in insertion order, 2 before 0 and 1
-                // docs/php-parity/Arr/map.json, "map-out-of-order"
-                expect(mapped.keys().all()).toEqual([2, 0, 1]);
-                expect(mapped.values().all()).toEqual(["c!2", "a!0", "b!1"]);
-            },
-        );
+            // docs/php-parity/Arr/map.json, "map-out-of-order"
+            expect(mapped.keys().all()).toEqual([2, 0, 1]);
+            expect(mapped.values().all()).toEqual(["c!2", "a!0", "b!1"]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -7715,21 +7617,17 @@ describe("Collection", () => {
             expect(collection.multiply(-(2 ** 63)).all()).toEqual([]);
         });
 
-        it.fails(
-            "repeats a Map-built receiver's values in the order it holds them",
-            () => {
-                // Ordered-backing gap: PHP repeats the values in the receiver's insertion order, key 2 first
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect(outOfOrderKeys().multiply(2).all()).toEqual([
-                    "c",
-                    "a",
-                    "b",
-                    "c",
-                    "a",
-                    "b",
-                ]);
-            },
-        );
+        it("repeats a Map-built receiver's values in the order it holds them", () => {
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect(outOfOrderKeys().multiply(2).all()).toEqual([
+                "c",
+                "a",
+                "b",
+                "c",
+                "a",
+                "b",
+            ]);
+        });
 
         it("always builds a list, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -7882,29 +7780,22 @@ describe("Collection", () => {
             expect(result.values().all()).toEqual([operand.all]);
         });
 
-        it.fails(
-            "pairs a Map-built operand's values in the order it holds them",
-            () => {
-                const combined = collect(["x", "y"]).combine(
-                    collect(
-                        new Map([
-                            [2, "c"],
-                            [0, "a"],
-                        ]),
-                    ),
-                );
+        it("pairs a Map-built operand's values in the order it holds them", () => {
+            const combined = collect(["x", "y"]).combine(
+                collect(
+                    new Map([
+                        [2, "c"],
+                        [0, "a"],
+                    ]),
+                ),
+            );
 
-                // Ordered-backing gap: PHP pairs the operand's values in its insertion order, the one under key 2 first
-                // docs/php-parity/Collection/crossJoin.json, "C32-F-operand-out-of-order"
-                expect([
-                    combined.keys().all(),
-                    combined.values().all(),
-                ]).toEqual([
-                    ["x", "y"],
-                    ["c", "a"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/crossJoin.json, "C32-F-operand-out-of-order"
+            expect([combined.keys().all(), combined.values().all()]).toEqual([
+                ["x", "y"],
+                ["c", "a"],
+            ]);
+        });
 
         it("builds a keyed result, or an empty list from no keys, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -8205,9 +8096,8 @@ describe("Collection", () => {
             }
         });
 
-        it("uses itemsWithOrder when available", () => {
-            // Only a Map-built collection carries itemsWithOrder now; sortBy
-            // renumbers its keys instead, so the object itself holds the order.
+        it("uses the stored order when available", () => {
+            // Both list their keys in an order that a plain object cannot hold.
             const c = collect(
                 new Map([
                     [2, "c"],
@@ -8224,8 +8114,8 @@ describe("Collection", () => {
             ).toEqual(["a", "b", "c"]);
         });
 
-        it("uses Object.entries when itemsWithOrder is not available", () => {
-            // Create collection with object keys (no Map) - no itemsWithOrder is set
+        it("uses Object.entries when the stored order is not available", () => {
+            // Create collection with object keys (no Map) - the stored order is not set
             const c = collect({ a: 1, b: 2, c: 3, d: 4, e: 5 });
             // nth should use Object.entries branch
             expect(c.nth(2).all()).toEqual([1, 3, 5]);
@@ -10177,10 +10067,9 @@ describe("Collection", () => {
             });
         });
 
-        it.fails("keeps an integer key put after a string key last", () => {
+        it("keeps an integer key put after a string key last", () => {
             const collection = collect({ a: 1 }).put(0, "z");
 
-            // Ordered-backing gap: PHP keeps a key put past the string keys last, 0 after a
             // docs/php-parity/Collection/put.json, "C32-B-put-int-key-onto-string-keyed-order"
             expect({
                 keys: collection.keys().all(),
@@ -10490,24 +10379,20 @@ describe("Collection", () => {
             expect(Array.isArray(data.random(2, true).all())).toBe(false);
         });
 
-        it.fails(
-            "picks a Map-built collection whole in its insertion order",
-            () => {
-                const kept = outOfOrderKeys().random(3, true);
+        it("picks a Map-built collection whole in its insertion order", () => {
+            const kept = outOfOrderKeys().random(3, true);
 
-                // Ordered-backing gap: PHP picks in insertion order, c before a and b, and keeps the keys 2, 0, 1
-                // docs/php-parity/Collection/random.json, "C32-C-random-out-of-order-full-count"
-                expect([
-                    outOfOrderKeys().random(3).all(),
-                    kept.keys().all(),
-                    kept.values().all(),
-                ]).toEqual([
-                    ["c", "a", "b"],
-                    [2, 0, 1],
-                    ["c", "a", "b"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/random.json, "C32-C-random-out-of-order-full-count"
+            expect([
+                outOfOrderKeys().random(3).all(),
+                kept.keys().all(),
+                kept.values().all(),
+            ]).toEqual([
+                ["c", "a", "b"],
+                [2, 0, 1],
+                ["c", "a", "b"],
+            ]);
+        });
 
         it("lists the picks, or keeps the keys it is asked to in either shape, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -10843,22 +10728,15 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "reverses a Map-built collection in the order it holds its items",
-            () => {
-                const reversed = outOfOrderKeys().reverse();
+        it("reverses a Map-built collection in the order it holds its items", () => {
+            const reversed = outOfOrderKeys().reverse();
 
-                // Ordered-backing gap: PHP reverses 2 => c, 0 => a, 1 => b into 1 => b, 0 => a, 2 => c
-                // docs/php-parity/Collection/reverse.json, "reverse-out-of-order"
-                expect([
-                    reversed.keys().all(),
-                    reversed.values().all(),
-                ]).toEqual([
-                    [1, 0, 2],
-                    ["b", "a", "c"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/reverse.json, "reverse-out-of-order"
+            expect([reversed.keys().all(), reversed.values().all()]).toEqual([
+                [1, 0, 2],
+                ["b", "a", "c"],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, integer keys included, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -10948,38 +10826,30 @@ describe("Collection", () => {
             expect([typeof key, key]).toEqual(["number", 1]);
         });
 
-        it.fails(
-            "finds the first key holding a value in a Map-built collection's insertion order",
-            () => {
-                const duplicates = collect(
-                    new Map([
-                        [2, "x"],
-                        [0, "x"],
-                        [1, "y"],
-                    ]),
-                );
+        it("finds the first key holding a value in a Map-built collection's insertion order", () => {
+            const duplicates = collect(
+                new Map([
+                    [2, "x"],
+                    [0, "x"],
+                    [1, "y"],
+                ]),
+            );
 
-                // Ordered-backing gap: PHP searches in insertion order, so key 2 comes before 0
-                // docs/php-parity/Collection/search.json, "search-out-of-order-duplicate-value"
-                expect(duplicates.search("x")).toBe(2);
-            },
-        );
+            // docs/php-parity/Collection/search.json, "search-out-of-order-duplicate-value"
+            expect(duplicates.search("x")).toBe(2);
+        });
 
-        it.fails(
-            "calls a callback in a Map-built collection's insertion order",
-            () => {
-                const seen: number[] = [];
-                outOfOrderKeys().search((_value, key) => {
-                    seen.push(key);
+        it("calls a callback in a Map-built collection's insertion order", () => {
+            const seen: number[] = [];
+            outOfOrderKeys().search((_value, key) => {
+                seen.push(key);
 
-                    return false;
-                });
+                return false;
+            });
 
-                // Ordered-backing gap: PHP calls the callback in insertion order, key 2 before 0 and 1
-                // docs/php-parity/Collection/search.json, "search-out-of-order-callback-order"
-                expect(seen).toEqual([2, 0, 1]);
-            },
-        );
+            // docs/php-parity/Collection/search.json, "search-out-of-order-callback-order"
+            expect(seen).toEqual([2, 0, 1]);
+        });
     });
 
     describe("before", () => {
@@ -11079,23 +10949,15 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "finds nothing before the item a leading string key holds",
-            () => {
-                // Ordered-backing gap: PHP keeps the string key foo first, so nothing comes before bar
-                // CollectionTest::testBeforeReturnsNullWhenItemOnTheFirstitem
-                expect(stringKeyFirst().before("bar")).toBeNull();
-            },
-        );
+        it("finds nothing before the item a leading string key holds", () => {
+            // CollectionTest::testBeforeReturnsNullWhenItemOnTheFirstitem
+            expect(stringKeyFirst().before("bar")).toBeNull();
+        });
 
-        it.fails(
-            "finds a leading string key's item before the first integer key's",
-            () => {
-                // Ordered-backing gap: PHP keeps the string key foo first, so bar comes before 1
-                // docs/php-parity/Collection/before.json, "C32-C-before-after-string-key-first"
-                expect(stringKeyFirst().before(1)).toBe("bar");
-            },
-        );
+        it("finds a leading string key's item before the first integer key's", () => {
+            // docs/php-parity/Collection/before.json, "C32-C-before-after-string-key-first"
+            expect(stringKeyFirst().before(1)).toBe("bar");
+        });
     });
 
     describe("after", () => {
@@ -11197,23 +11059,15 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "finds nothing after the last item when a string key leads",
-            () => {
-                // Ordered-backing gap: PHP keeps the string key foo first, so nothing comes after 5
-                // CollectionTest::testAfterReturnsNullWhenItemOnTheLastItem
-                expect(stringKeyFirst().after(5)).toBeNull();
-            },
-        );
+        it("finds nothing after the last item when a string key leads", () => {
+            // CollectionTest::testAfterReturnsNullWhenItemOnTheLastItem
+            expect(stringKeyFirst().after(5)).toBeNull();
+        });
 
-        it.fails(
-            "finds the first integer key's item after a leading string key's",
-            () => {
-                // Ordered-backing gap: PHP keeps the string key foo first, so 1 comes after bar
-                // docs/php-parity/Collection/before.json, "C32-C-before-after-string-key-first"
-                expect(stringKeyFirst().after("bar")).toBe(1);
-            },
-        );
+        it("finds the first integer key's item after a leading string key's", () => {
+            // docs/php-parity/Collection/before.json, "C32-C-before-after-string-key-first"
+            expect(stringKeyFirst().after("bar")).toBe(1);
+        });
     });
 
     describe("shift", () => {
@@ -11934,10 +11788,9 @@ describe("Collection", () => {
             ]);
         });
 
-        it.fails("walks a Map-built collection in its insertion order", () => {
+        it("walks a Map-built collection in its insertion order", () => {
             const skipped = outOfOrderKeys().skipUntil("a");
 
-            // Ordered-backing gap: PHP walks key 2 first, so skipping until a keeps a and b under keys 0 and 1
             // docs/php-parity/Collection/skipUntil.json, "C32-D-skipUntil-out-of-order-keys"
             expect([skipped.keys().all(), skipped.values().all()]).toEqual([
                 [0, 1],
@@ -12015,10 +11868,9 @@ describe("Collection", () => {
             ).toEqual(["y", "z"]);
         });
 
-        it.fails("walks a Map-built collection in its insertion order", () => {
+        it("walks a Map-built collection in its insertion order", () => {
             const skipped = outOfOrderKeys().skipWhile("c");
 
-            // Ordered-backing gap: PHP walks key 2 first, so skipping while c keeps a and b under keys 0 and 1
             // docs/php-parity/Collection/skipWhile.json, "C32-D-skip-take-out-of-order-keys"
             expect([skipped.keys().all(), skipped.values().all()]).toEqual([
                 [0, 1],
@@ -12537,29 +12389,22 @@ describe("Collection", () => {
             ).toEqual([[1], [2], [3], [4], [5]]);
         });
 
-        it.fails(
-            "splits a Map-built collection in the order it holds its items",
-            () => {
-                const chunks = outOfOrderKeys().splitIn(2);
+        it("splits a Map-built collection in the order it holds its items", () => {
+            const chunks = outOfOrderKeys().splitIn(2);
 
-                // Ordered-backing gap: PHP's first chunk holds 2 => c then 0 => a, and its second 1 => b
-                // docs/php-parity/Collection/splitIn.json, "C32-G-splitIn-out-of-order"
-                expect(
-                    chunks
-                        .map((chunk) => [
-                            chunk.keys().all(),
-                            chunk.values().all(),
-                        ])
-                        .all(),
-                ).toEqual([
-                    [
-                        [2, 0],
-                        ["c", "a"],
-                    ],
-                    [[1], ["b"]],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/splitIn.json, "C32-G-splitIn-out-of-order"
+            expect(
+                chunks
+                    .map((chunk) => [chunk.keys().all(), chunk.values().all()])
+                    .all(),
+            ).toEqual([
+                [
+                    [2, 0],
+                    ["c", "a"],
+                ],
+                [[1], ["b"]],
+            ]);
+        });
 
         it("builds a list of groups, each a record keeping its keys, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -12759,28 +12604,24 @@ describe("Collection", () => {
             ]).toEqual([{ name: "foo" }, { name: "foo" }]);
         });
 
-        it.fails(
-            "filters a Map-built collection in its insertion order",
-            () => {
-                const seen: number[] = [];
-                expect(() =>
-                    outOfOrderKeys().sole((_value, key) => {
-                        seen.push(key);
+        it("filters a Map-built collection in its insertion order", () => {
+            const seen: number[] = [];
+            expect(() =>
+                outOfOrderKeys().sole((_value, key) => {
+                    seen.push(key);
 
-                        return false;
-                    }),
-                ).toThrowError(ItemNotFoundException);
-                let calls = 0;
+                    return false;
+                }),
+            ).toThrowError(ItemNotFoundException);
+            let calls = 0;
 
-                // Ordered-backing gap: PHP filters in insertion order, so its first call sees c, under key 2
-                // docs/php-parity/Collection/hasSole.json,
-                // "C32-C-filtered-predicates-out-of-order-visits"
-                expect([
-                    seen,
-                    outOfOrderKeys().sole(() => ++calls === 1),
-                ]).toEqual([[2, 0, 1], "c"]);
-            },
-        );
+            // docs/php-parity/Collection/hasSole.json,
+            // "C32-C-filtered-predicates-out-of-order-visits"
+            expect([seen, outOfOrderKeys().sole(() => ++calls === 1)]).toEqual([
+                [2, 0, 1],
+                "c",
+            ]);
+        });
     });
 
     describe("firstOrFail", () => {
@@ -13066,43 +12907,32 @@ describe("Collection", () => {
             expect(collect([1, 2, 3, 4, 5]).chunk(-Infinity).all()).toEqual([]);
         });
 
-        it.fails(
-            "chunks a Map-built collection in the order it holds its items",
-            () => {
-                const chunks = outOfOrderKeys().chunk(2);
+        it("chunks a Map-built collection in the order it holds its items", () => {
+            const chunks = outOfOrderKeys().chunk(2);
 
-                // Ordered-backing gap: PHP's first chunk holds 2 => c then 0 => a, and its second 1 => b
-                // docs/php-parity/Collection/chunk.json, "chunk-out-of-order"
-                expect(
-                    chunks
-                        .map((chunk) => [
-                            chunk.keys().all(),
-                            chunk.values().all(),
-                        ])
-                        .all(),
-                ).toEqual([
-                    [
-                        [2, 0],
-                        ["c", "a"],
-                    ],
-                    [[1], ["b"]],
-                ]);
-            },
-        );
-
-        it.fails(
-            "chunks a Map-built collection's values in the order it holds them when it does not preserve keys",
-            () => {
-                const chunks = outOfOrderKeys().chunk(2, false);
-
-                // Ordered-backing gap: PHP's chunks are the lists [c, a] and [b], in the order the items are held
-                // docs/php-parity/Collection/chunk.json, "chunk-out-of-order-renumbered"
-                expect(chunks.map((chunk) => chunk.all()).all()).toEqual([
+            // docs/php-parity/Collection/chunk.json, "chunk-out-of-order"
+            expect(
+                chunks
+                    .map((chunk) => [chunk.keys().all(), chunk.values().all()])
+                    .all(),
+            ).toEqual([
+                [
+                    [2, 0],
                     ["c", "a"],
-                    ["b"],
-                ]);
-            },
-        );
+                ],
+                [[1], ["b"]],
+            ]);
+        });
+
+        it("chunks a Map-built collection's values in the order it holds them when it does not preserve keys", () => {
+            const chunks = outOfOrderKeys().chunk(2, false);
+
+            // docs/php-parity/Collection/chunk.json, "chunk-out-of-order-renumbered"
+            expect(chunks.map((chunk) => chunk.all()).all()).toEqual([
+                ["c", "a"],
+                ["b"],
+            ]);
+        });
 
         it("builds a list of chunks, records keeping their keys or lists without them, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -13272,27 +13102,20 @@ describe("Collection", () => {
             expect(data.count()).toBe(0);
         });
 
-        it.fails(
-            "walks a Map-built collection in the order it holds its items",
-            () => {
-                const chunks = outOfOrderKeys().chunkWhile(() => false);
+        it("walks a Map-built collection in the order it holds its items", () => {
+            const chunks = outOfOrderKeys().chunkWhile(() => false);
 
-                // Ordered-backing gap: PHP chunks 2 => c first, then 0 => a, then 1 => b
-                // docs/php-parity/Collection/chunkWhile.json, "chunkWhile-out-of-order-never"
-                expect(
-                    chunks
-                        .map((chunk) => [
-                            chunk.keys().all(),
-                            chunk.values().all(),
-                        ])
-                        .all(),
-                ).toEqual([
-                    [[2], ["c"]],
-                    [[0], ["a"]],
-                    [[1], ["b"]],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/chunkWhile.json, "chunkWhile-out-of-order-never"
+            expect(
+                chunks
+                    .map((chunk) => [chunk.keys().all(), chunk.values().all()])
+                    .all(),
+            ).toEqual([
+                [[2], ["c"]],
+                [[0], ["a"]],
+                [[1], ["b"]],
+            ]);
+        });
 
         it("builds a list of chunks, a list's lists and a keyed one's records, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -13497,27 +13320,20 @@ describe("Collection", () => {
             expect(fromObject.get(0)!.toArray()).toEqual({ a: 1, b: 1 });
         });
 
-        it.fails(
-            "walks a Map-built collection in the order it holds its items",
-            () => {
-                const chunks = outOfOrderKeys().chunkBy((value) => value);
+        it("walks a Map-built collection in the order it holds its items", () => {
+            const chunks = outOfOrderKeys().chunkBy((value) => value);
 
-                // Ordered-backing gap: PHP chunks 2 => c first, then 0 => a, then 1 => b
-                // docs/php-parity/Collection/chunkBy.json, "chunkBy-out-of-order"
-                expect(
-                    chunks
-                        .map((chunk) => [
-                            chunk.keys().all(),
-                            chunk.values().all(),
-                        ])
-                        .all(),
-                ).toEqual([
-                    [[2], ["c"]],
-                    [[0], ["a"]],
-                    [[1], ["b"]],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/chunkBy.json, "chunkBy-out-of-order"
+            expect(
+                chunks
+                    .map((chunk) => [chunk.keys().all(), chunk.values().all()])
+                    .all(),
+            ).toEqual([
+                [[2], ["c"]],
+                [[0], ["a"]],
+                [[1], ["b"]],
+            ]);
+        });
 
         it("builds a list of chunks, a list's lists and a keyed one's records, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -13543,7 +13359,7 @@ describe("Collection", () => {
             const list = collect([3, 1, 2]).sort((a, b) => a > b);
 
             expect(list.values().all()).toEqual([1, 2, 3]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 1, 2 and 0
+            // JS-only: a list is renumbered, where PHP keeps 1, 2 and 0
             expect(list.all()).toEqual([1, 2, 3]);
             expect(list.keys().all()).toEqual([0, 1, 2]);
 
@@ -13561,7 +13377,7 @@ describe("Collection", () => {
 
             // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-past-int-range"
             expect(sorted.values().all()).toEqual([3, 2, 1]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 0, 2 and 1
+            // JS-only: a list is renumbered, where PHP keeps 0, 2 and 1
             expect(sorted.keys().all()).toEqual([0, 1, 2]);
         });
 
@@ -13608,7 +13424,7 @@ describe("Collection", () => {
 
             // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-desc"
             expect(sorted.values().all()).toEqual([5, 4, 3, 2, 1]);
-            // JS-only: the sort family renumbers integer keys, so a list stays a list
+            // JS-only: a list is renumbered, so it stays a list
             expect(sorted.all()).toEqual([5, 4, 3, 2, 1]);
             expect(sorted.keys().all()).toEqual([0, 1, 2, 3, 4]);
 
@@ -13665,23 +13481,18 @@ describe("Collection", () => {
 
             // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-out-of-order"
             expect(sorted.pluck("id").all()).toEqual(["r", "p", "q"]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 1, 2 and 0
-            expect(sorted.keys().all()).toEqual([0, 1, 2]);
+            expect(sorted.keys().all()).toEqual([1, 2, 0]);
         });
 
-        it.fails(
-            "keeps a string key ahead of an integer one when the comparator puts it there",
-            () => {
-                const sorted = collect({ 0: 1, x: 2 }).sort((a, b) => b - a);
+        it("keeps a string key ahead of an integer one when the comparator puts it there", () => {
+            const sorted = collect({ 0: 1, x: 2 }).sort((a, b) => b - a);
 
-                // Ordered-backing gap: PHP keeps x => 2 ahead of 0 => 1; a plain object lists its integer key first
-                // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
-                expect([sorted.keys().all(), sorted.values().all()]).toEqual([
-                    ["x", 0],
-                    [2, 1],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
+            expect([sorted.keys().all(), sorted.values().all()]).toEqual([
+                ["x", 0],
+                [2, 1],
+            ]);
+        });
 
         // docs/php-parity/Collection/sort.json, "Collection::sort orders numeric strings
         // numerically", "Collection::sortDesc ...", "Collection::sortBy(null)
@@ -13754,28 +13565,24 @@ describe("Collection", () => {
         });
 
         it("sorts an integer-keyed object instead of silently no-opping", () => {
-            // PHP-verified (docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve
-            // integer keys and their order"): sort_values [1,2,3], sortdesc_values [3,2,1].
-            // PHP keeps the names (sortdesc_all {"0":3,"2":2,"1":1}); JS renumbers instead.
+            // docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order"
             const c = new Collection({ 0: 3, 1: 1, 2: 2 });
             expect(c.sortDesc().values().all()).toEqual([3, 2, 1]);
-            expect(c.sortDesc().all()).toEqual({ 0: 3, 1: 2, 2: 1 });
+            expect(c.sortDesc().keys().all()).toEqual([0, 2, 1]);
+            expect(c.sortDesc().all()).toEqual({ 0: 3, 1: 1, 2: 2 });
             expect(c.sort().values().all()).toEqual([1, 2, 3]);
+            expect(c.sort().keys().all()).toEqual([1, 2, 0]);
         });
 
-        it.fails(
-            "keeps a string key ahead of an integer one when its value is larger",
-            () => {
-                const sorted = collect({ 0: 1, x: 2 }).sortDesc();
+        it("keeps a string key ahead of an integer one when its value is larger", () => {
+            const sorted = collect({ 0: 1, x: 2 }).sortDesc();
 
-                // Ordered-backing gap: PHP keeps x => 2 ahead of 0 => 1; a plain object lists its integer key first
-                // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
-                expect([sorted.keys().all(), sorted.values().all()]).toEqual([
-                    ["x", 0],
-                    [2, 1],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
+            expect([sorted.keys().all(), sorted.values().all()]).toEqual([
+                ["x", 0],
+                [2, 1],
+            ]);
+        });
 
         it("keeps a list's shape and a keyed one's, integer keys included, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -13895,21 +13702,15 @@ describe("Collection", () => {
             ]);
         });
 
-        it.fails(
-            "keeps a string key ahead of an integer one through sortByDesc",
-            () => {
-                const sorted = collect({ 0: 1, x: 2 }).sortByDesc(
-                    (value) => value,
-                );
+        it("keeps a string key ahead of an integer one through sortByDesc", () => {
+            const sorted = collect({ 0: 1, x: 2 }).sortByDesc((value) => value);
 
-                // Ordered-backing gap: PHP keeps x => 2 ahead of 0 => 1; a plain object lists its integer key first
-                // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
-                expect([sorted.keys().all(), sorted.values().all()]).toEqual([
-                    ["x", 0],
-                    [2, 1],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/sort.json, "C32-G-sort-desc-mixed-keys"
+            expect([sorted.keys().all(), sorted.values().all()]).toEqual([
+                ["x", 0],
+                [2, 1],
+            ]);
+        });
 
         it("keeps ties in their original relative order through sortByDesc", () => {
             const items = collect([
@@ -13930,40 +13731,35 @@ describe("Collection", () => {
             ).toEqual(["d", "a", "c", "b"]);
         });
 
-        it("keeps all() and values() in agreement over integer keys", () => {
-            // PHP-verified (docs/php-parity/Collection/sortBy.json, "sortBy/sortByDesc: all() and
-            // values() agree on order"): sortby_values and sortbymany_values are
-            // [{v:1},{v:2},{v:3}], sortbydesc_values [{v:3},{v:2},{v:1}].
+        it("keeps integer keys, which keys() and values() list in the sorted order", () => {
+            // docs/php-parity/Collection/sortBy.json, "sortBy/sortByDesc: all() and values() agree on order"
             const c = new Collection({
                 0: { v: 3 },
                 1: { v: 1 },
                 2: { v: 2 },
             });
 
-            expect(Object.values(c.sortBy("v").all())).toEqual(
-                c.sortBy("v").values().all(),
-            );
+            expect(c.sortBy("v").keys().all()).toEqual([1, 2, 0]);
             expect(c.sortBy("v").values().all()).toEqual([
                 { v: 1 },
                 { v: 2 },
                 { v: 3 },
             ]);
 
-            expect(Object.values(c.sortByDesc("v").all())).toEqual(
-                c.sortByDesc("v").values().all(),
-            );
+            expect(c.sortByDesc("v").keys().all()).toEqual([0, 2, 1]);
             expect(c.sortByDesc("v").values().all()).toEqual([
                 { v: 3 },
                 { v: 2 },
                 { v: 1 },
             ]);
 
-            expect(Object.values(c.sortBy([["v"]]).all())).toEqual(
+            // docs/php-parity/Collection/sortBy.json, "sortBy/sortByMany over an integer-keyed backing"
+            expect(
                 c
                     .sortBy([["v"]])
-                    .values()
+                    .keys()
                     .all(),
-            );
+            ).toEqual([1, 2, 0]);
             expect(
                 c
                     .sortBy([["v"]])
@@ -14071,7 +13867,7 @@ describe("Collection", () => {
                 const data2 = collect(["taylor", "dayle"]);
                 const sorted2 = data2.sortBy((x) => x);
 
-                // JS-only: the sort family renumbers integer keys, where PHP keeps [1 => 'dayle', 0 => 'taylor']
+                // JS-only: a list is renumbered, where PHP keeps [1 => 'dayle', 0 => 'taylor']
                 expect(sorted2.all()).toEqual(["dayle", "taylor"]);
 
                 const data3 = collect({ a: { sort: 2 }, b: { sort: 1 } });
@@ -14086,7 +13882,7 @@ describe("Collection", () => {
                 const data4 = collect([{ sort: 2 }, { sort: 1 }]);
                 const sorted4 = data4.sortBy([["sort", "asc"]]);
 
-                // JS-only: the sort family renumbers integer keys, where PHP keeps [1 => ['sort' => 1], 0 => ...]
+                // JS-only: a list is renumbered, where PHP keeps [1 => ['sort' => 1], 0 => ...]
                 expect(sorted4.all()).toEqual([{ sort: 1 }, { sort: 2 }]);
             });
         });
@@ -14456,7 +14252,7 @@ describe("Collection", () => {
                     .all(),
             ).toEqual([5, 10, 20]);
 
-            // Same row, nums_values. JS-only: the sort family renumbers integer keys, where nums_all keeps 1, 2, 0
+            // Same row, nums_values. JS-only: a list is renumbered, where nums_all keeps 1, 2, 0
             expect(
                 collect([3, 1, 2])
                     .sortBy([(a, b) => a - b])
@@ -14654,14 +14450,20 @@ describe("Collection", () => {
                 c: 3,
             });
 
-            // Test with numeric string keys. Integer-like keys are renumbered
-            // from 0 by the integer-key policy (see sortedIntoItems), so "1"/"2"/"3"
-            // become "0"/"1"/"2" even though the order was already correct.
-            const data2 = collect({ "3": "three", "1": "one", "2": "two" });
-            expect(data2.sortKeys().all()).toEqual({
-                "0": "one",
-                "1": "two",
-                "2": "three",
+            // docs/php-parity/Collection/integer-key-order.json, "sortKeys-three-keys"
+            const sorted = collect(
+                new Map([
+                    [3, "three"],
+                    [1, "one"],
+                    [2, "two"],
+                ]),
+            ).sortKeys();
+            expect(sorted.keys().all()).toEqual([1, 2, 3]);
+            expect(sorted.values().all()).toEqual(["one", "two", "three"]);
+            expect(sorted.all()).toEqual({
+                "1": "one",
+                "2": "two",
+                "3": "three",
             });
 
             // Test empty collection
@@ -14726,16 +14528,16 @@ describe("Collection", () => {
             });
         });
 
-        it("sorts integer keys by the callback, renumbering them over the sorted order", () => {
+        it("sorts integer keys by the callback, keeping every key", () => {
             const sorted = collect({ 5: "e", 2: "b", 9: "z" }).sortKeysUsing(
                 (a, b) => Number(b) - Number(a),
             );
 
             // docs/php-parity/Collection/sortKeysUsing.json, "C32-G-sortKeysUsing-int-keys-desc"
             expect(sorted.values().all()).toEqual(["z", "e", "b"]);
-            // JS-only: the sort family renumbers integer keys, where PHP keeps 9, 5 and 2
-            expect(sorted.keys().all()).toEqual([0, 1, 2]);
-            expect(sorted.all()).toEqual({ 0: "z", 1: "e", 2: "b" });
+            // docs/php-parity/Collection/integer-key-order.json, "sortKeysUsing-three-keys"
+            expect(sorted.keys().all()).toEqual([9, 5, 2]);
+            expect(sorted.all()).toEqual({ 9: "z", 5: "e", 2: "b" });
         });
 
         it("keeps array backing", () => {
@@ -14782,17 +14584,17 @@ describe("Collection", () => {
         });
     });
 
-    describe("sortKeys integer-key policy", () => {
+    describe("sortKeys keeps integer keys", () => {
         // docs/php-parity/Php/krsort.json, "krsort on integer keys":
-        // krsort([5=>"e",2=>"b",9=>"z"]) -> {"9":"z","5":"e","2":"b"}; keys get
-        // renumbered here (policy), so order is checked via values(), not names.
+        // krsort([5=>"e",2=>"b",9=>"z"]) -> {"9":"z","5":"e","2":"b"}.
         it("sorts integer keys descending", () => {
             const sorted = new Collection({
                 5: "e",
                 2: "b",
                 9: "z",
             }).sortKeysDesc();
-            expect(sorted.all()).toEqual({ 0: "z", 1: "e", 2: "b" });
+            expect(sorted.all()).toEqual({ 9: "z", 5: "e", 2: "b" });
+            expect(sorted.keys().all()).toEqual([9, 5, 2]);
             expect(sorted.values().all()).toEqual(["z", "e", "b"]);
         });
 
@@ -14804,16 +14606,17 @@ describe("Collection", () => {
                 2: "b",
                 9: "z",
             }).sortKeys();
-            expect(sorted.all()).toEqual({ 0: "b", 1: "e", 2: "z" });
+            expect(sorted.all()).toEqual({ 2: "b", 5: "e", 9: "z" });
+            expect(sorted.keys().all()).toEqual([2, 5, 9]);
             expect(sorted.values().all()).toEqual(["b", "e", "z"]);
         });
 
-        // Generic correctness check, not PHP-parity-sensitive (no probe row
-        // covers this): a lexical comparator sorts "10" before "9"; only
-        // values() (Object.keys() is forced ascending regardless) can show it.
+        // Generic correctness check, not PHP-parity-sensitive (no probe row covers this): a lexical comparator sorts
+        // "10" before "9", which all() cannot show, as an object lists integer keys ascending either way.
         it("orders integer keys numerically, not lexically", () => {
             const sorted = new Collection({ 9: "a", 10: "b" }).sortKeysDesc();
             expect(sorted.values().all()).toEqual(["b", "a"]);
+            expect(sorted.keys().all()).toEqual([10, 9]);
         });
 
         // docs/php-parity/Php/krsort.json, "krsort on a packed list":
@@ -14824,24 +14627,23 @@ describe("Collection", () => {
             expect(Array.isArray(sorted.all())).toBe(true);
         });
 
-        // Generic correctness check, not PHP-parity-sensitive (no probe row
-        // covers pure string keys); reindexIntegerKeys passes them through.
+        // Generic correctness check, not PHP-parity-sensitive: no probe row covers pure string keys.
         it("still sorts string keys", () => {
             const sorted = new Collection({ b: 2, a: 1, c: 3 }).sortKeysDesc();
             expect(sorted.all()).toEqual({ c: 3, b: 2, a: 1 });
             expect(sorted.values().all()).toEqual([3, 2, 1]);
         });
 
-        // docs/php-parity/Php/krsort.json, "krsort mixes integer and
-        // string keys": PHP gives {"b":"bee","10":"j","2":"c"}. Documented
-        // limitation: the engine always hoists integer keys first (reindexIntegerKeys).
-        it("cannot preserve krsort's order when integer and string keys mix", () => {
+        // docs/php-parity/Php/krsort.json, "krsort mixes integer and string keys":
+        // PHP gives {"b":"bee","10":"j","2":"c"}.
+        it("preserves krsort's order when integer and string keys mix", () => {
             const sorted = new Collection({
                 10: "j",
                 b: "bee",
                 2: "c",
             }).sortKeysDesc();
-            expect(sorted.values().all()).toEqual(["j", "c", "bee"]);
+            expect(sorted.keys().all()).toEqual(["b", 10, 2]);
+            expect(sorted.values().all()).toEqual(["bee", "j", "c"]);
         });
     });
 
@@ -15229,10 +15031,9 @@ describe("Collection", () => {
             expect(collect(none).takeUntil(1).all()).toEqual([]);
         });
 
-        it.fails("walks a Map-built collection in its insertion order", () => {
+        it("walks a Map-built collection in its insertion order", () => {
             const taken = outOfOrderKeys().takeUntil("a");
 
-            // Ordered-backing gap: PHP walks key 2 first, so taking until a keeps c under key 2
             // docs/php-parity/Collection/skipWhile.json, "C32-D-skip-take-out-of-order-keys"
             expect([taken.keys().all(), taken.values().all()]).toEqual([
                 [2],
@@ -15306,10 +15107,9 @@ describe("Collection", () => {
             ).toEqual(["x", "y"]);
         });
 
-        it.fails("walks a Map-built collection in its insertion order", () => {
+        it("walks a Map-built collection in its insertion order", () => {
             const taken = outOfOrderKeys().takeWhile("c");
 
-            // Ordered-backing gap: PHP walks key 2 first, so taking while c keeps c under key 2
             // docs/php-parity/Collection/skipWhile.json, "C32-D-skip-take-out-of-order-keys"
             expect([taken.keys().all(), taken.values().all()]).toEqual([
                 [2],
@@ -15449,17 +15249,13 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built collection's keys in the order it holds them",
-            () => {
-                const dotted = outOfOrderKeys().dot();
+        it("keeps a Map-built collection's keys in the order it holds them", () => {
+            const dotted = outOfOrderKeys().dot();
 
-                // Ordered-backing gap: PHP keeps the keys in insertion order, 2 before 0 and 1
-                // docs/php-parity/Arr/dot.json, "dot-out-of-order"
-                expect(dotted.keys().all()).toEqual([2, 0, 1]);
-                expect(dotted.values().all()).toEqual(["c", "a", "b"]);
-            },
-        );
+            // docs/php-parity/Arr/dot.json, "dot-out-of-order"
+            expect(dotted.keys().all()).toEqual([2, 0, 1]);
+            expect(dotted.values().all()).toEqual(["c", "a", "b"]);
+        });
 
         it("always builds a keyed result, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -15545,17 +15341,13 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "keeps a Map-built collection's keys in the order it holds them",
-            () => {
-                const undotted = outOfOrderKeys().undot();
+        it("keeps a Map-built collection's keys in the order it holds them", () => {
+            const undotted = outOfOrderKeys().undot();
 
-                // Ordered-backing gap: PHP keeps the keys in insertion order, 2 before 0 and 1
-                // docs/php-parity/Arr/undot.json, "undot-out-of-order"
-                expect(undotted.keys().all()).toEqual([2, 0, 1]);
-                expect(undotted.values().all()).toEqual(["c", "a", "b"]);
-            },
-        );
+            // docs/php-parity/Arr/undot.json, "undot-out-of-order"
+            expect(undotted.keys().all()).toEqual([2, 0, 1]);
+            expect(undotted.values().all()).toEqual(["c", "a", "b"]);
+        });
 
         it("keeps a list a list and expands a keyed one into a record, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -15847,44 +15639,36 @@ describe("Collection", () => {
             ]);
         });
 
-        it.fails(
-            "zips a Map-built receiver in the order it holds its keys",
-            () => {
-                const zipped = outOfOrderKeys().zip(["x", "y", "z"]);
+        it("zips a Map-built receiver in the order it holds its keys", () => {
+            const zipped = outOfOrderKeys().zip(["x", "y", "z"]);
 
-                // Ordered-backing gap: PHP zips the receiver in insertion order, key 2 first
-                // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
-                expect(zipped.map((row) => row.all()).all()).toEqual([
-                    ["c", "x"],
-                    ["a", "y"],
-                    ["b", "z"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/set-operations.json, "C32-F-receiver-out-of-order"
+            expect(zipped.map((row) => row.all()).all()).toEqual([
+                ["c", "x"],
+                ["a", "y"],
+                ["b", "z"],
+            ]);
+        });
 
-        it.fails(
-            "zips a Map-built operand in the order it holds its keys",
-            () => {
-                const operand = collect(
-                    new Map([
-                        [2, "c"],
-                        [0, "a"],
-                    ]),
-                );
+        it("zips a Map-built operand in the order it holds its keys", () => {
+            const operand = collect(
+                new Map([
+                    [2, "c"],
+                    [0, "a"],
+                ]),
+            );
 
-                // Ordered-backing gap: PHP zips the operand in insertion order, key 2 first
-                // docs/php-parity/Collection/crossJoin.json, "C32-F-operand-out-of-order"
-                expect(
-                    collect([1, 2])
-                        .zip(operand)
-                        .map((row) => row.all())
-                        .all(),
-                ).toEqual([
-                    [1, "c"],
-                    [2, "a"],
-                ]);
-            },
-        );
+            // docs/php-parity/Collection/crossJoin.json, "C32-F-operand-out-of-order"
+            expect(
+                collect([1, 2])
+                    .zip(operand)
+                    .map((row) => row.all())
+                    .all(),
+            ).toEqual([
+                [1, "c"],
+                [2, "a"],
+            ]);
+        });
 
         it("builds a list of lists, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -16013,10 +15797,9 @@ describe("Collection", () => {
             });
         });
 
-        it.fails("keeps its padding after a string key", () => {
+        it("keeps its padding after a string key", () => {
             const collection = collect({ 5: "a", x: "b" }).pad(4, 0);
 
-            // Ordered-backing gap: PHP appends the padding after the string key, so x comes before 1 and 2
             // docs/php-parity/Collection/pad.json, "C32-B-pad-past-a-string-key-order"
             expect({
                 keys: collection.keys().all(),
@@ -16950,16 +16733,12 @@ describe("Collection", () => {
             expect(Collection.fromJson('["a","b"]').all()).toEqual(["a", "b"]);
         });
 
-        it.fails(
-            "keeps a decoded object's integer keys in their order in the JSON",
-            () => {
-                const collection = Collection.fromJson('{"2":"a","1":"b"}');
+        it("keeps a decoded object's integer keys in their order in the JSON", () => {
+            const collection = Collection.fromJson('{"2":"a","1":"b"}');
 
-                // Ordered-backing gap: PHP's json_decode keeps the keys in document order, 2 before 1
-                // docs/php-parity/Collection/fromJson.json, "C32-A-fromJson-integer-keys-out-of-order"
-                expect(collection.keys().all()).toEqual([2, 1]);
-            },
-        );
+            // docs/php-parity/Collection/fromJson.json, "C32-A-fromJson-integer-keys-out-of-order"
+            expect(collection.keys().all()).toEqual([2, 1]);
+        });
 
         it("builds a list or a record, the shapes its type leaves open", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -17329,20 +17108,16 @@ describe("Collection", () => {
             });
         });
 
-        it.fails(
-            "walks a Map-built collection in the order it holds its keys",
-            () => {
-                const keys: PropertyKey[] = [];
+        it("walks a Map-built collection in the order it holds its keys", () => {
+            const keys: PropertyKey[] = [];
 
-                outOfOrderKeys().each((_value, key) => {
-                    keys.push(key);
-                });
+            outOfOrderKeys().each((_value, key) => {
+                keys.push(key);
+            });
 
-                // Ordered-backing gap: PHP's foreach walks the keys in insertion order, 2 before 0 and 1
-                // docs/php-parity/Collection/each.json, "C32-E-each-out-of-order-keys"
-                expect(keys).toEqual([2, 0, 1]);
-            },
-        );
+            // docs/php-parity/Collection/each.json, "C32-E-each-out-of-order-keys"
+            expect(keys).toEqual([2, 0, 1]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -17696,21 +17471,17 @@ describe("Collection", () => {
             ]).toEqual([false, false, false]);
         });
 
-        it.fails(
-            "calls a callback in a Map-built collection's insertion order",
-            () => {
-                const seen: number[] = [];
-                outOfOrderKeys().every((_value, key) => {
-                    seen.push(key);
+        it("calls a callback in a Map-built collection's insertion order", () => {
+            const seen: number[] = [];
+            outOfOrderKeys().every((_value, key) => {
+                seen.push(key);
 
-                    return true;
-                });
+                return true;
+            });
 
-                // Ordered-backing gap: PHP walks the keys in insertion order, key 2 before 0 and 1
-                // docs/php-parity/Collection/every.json, "every-out-of-order-key-order"
-                expect(seen).toEqual([2, 0, 1]);
-            },
-        );
+            // docs/php-parity/Collection/every.json, "every-out-of-order-key-order"
+            expect(seen).toEqual([2, 0, 1]);
+        });
     });
 
     describe("firstWhere", () => {
@@ -18374,23 +18145,19 @@ describe("Collection", () => {
             expect(result.values().all()).toEqual([[1, 2, "x"]]);
         });
 
-        it.fails(
-            "keeps a Map-built collection's keys in the order it holds them",
-            () => {
-                const mapped = collect(
-                    new Map([
-                        [2, ["c", 1]],
-                        [0, ["a", 2]],
-                        [1, ["b", 3]],
-                    ]),
-                ).mapSpread((...values) => values.join(""));
+        it("keeps a Map-built collection's keys in the order it holds them", () => {
+            const mapped = collect(
+                new Map([
+                    [2, ["c", 1]],
+                    [0, ["a", 2]],
+                    [1, ["b", 3]],
+                ]),
+            ).mapSpread((...values) => values.join(""));
 
-                // Ordered-backing gap: PHP keeps the keys in insertion order, 2 before 0 and 1
-                // docs/php-parity/Arr/mapSpread.json, "mapSpread-out-of-order"
-                expect(mapped.keys().all()).toEqual([2, 0, 1]);
-                expect(mapped.values().all()).toEqual(["c12", "a20", "b31"]);
-            },
-        );
+            // docs/php-parity/Arr/mapSpread.json, "mapSpread-out-of-order"
+            expect(mapped.keys().all()).toEqual([2, 0, 1]);
+            expect(mapped.values().all()).toEqual(["c12", "a20", "b31"]);
+        });
 
         it("keeps a list's shape and a keyed one's, as its type declares", () => {
             // JS-only: the type declares the shape, which the backing all() hands out must match
@@ -18679,21 +18446,17 @@ describe("Collection", () => {
             expect(collect({ a: 1 }).min((...args) => args.length)).toBe(1);
         });
 
-        it.fails(
-            "keeps the value it meets first through a tie, walking a Map-built collection in order",
-            () => {
-                // docs/php-parity/Collection/min.json, "C32-H-min-max-out-of-order-tie"
-                // Ordered-backing gap: PHP meets the '1' under key 2 first and keeps it through its tie with key 0's 1
-                expect(
-                    collect(
-                        new Map<number, string | number>([
-                            [2, "1"],
-                            [0, 1],
-                        ]),
-                    ).min(),
-                ).toBe("1");
-            },
-        );
+        it("keeps the value it meets first through a tie, walking a Map-built collection in order", () => {
+            // docs/php-parity/Collection/min.json, "C32-H-min-max-out-of-order-tie"
+            expect(
+                collect(
+                    new Map<number, string | number>([
+                        [2, "1"],
+                        [0, 1],
+                    ]),
+                ).min(),
+            ).toBe("1");
+        });
     });
 
     describe("max", () => {
@@ -18776,21 +18539,17 @@ describe("Collection", () => {
             expect(collect({ a: 1 }).max((...args) => args.length)).toBe(1);
         });
 
-        it.fails(
-            "keeps the value it meets first through a tie, walking a Map-built collection in order",
-            () => {
-                // docs/php-parity/Collection/min.json, "C32-H-min-max-out-of-order-tie"
-                // Ordered-backing gap: PHP meets the '1' under key 2 first and keeps it through its tie with key 0's 1
-                expect(
-                    collect(
-                        new Map<number, string | number>([
-                            [2, "1"],
-                            [0, 1],
-                        ]),
-                    ).max(),
-                ).toBe("1");
-            },
-        );
+        it("keeps the value it meets first through a tie, walking a Map-built collection in order", () => {
+            // docs/php-parity/Collection/min.json, "C32-H-min-max-out-of-order-tie"
+            expect(
+                collect(
+                    new Map<number, string | number>([
+                        [2, "1"],
+                        [0, 1],
+                    ]),
+                ).max(),
+            ).toBe("1");
+        });
 
         it("reads a dot path through each item", () => {
             // docs/php-parity/Collection/max.json, "C32-H-max-dot-path"
@@ -21840,7 +21599,7 @@ describe("Collection", () => {
             expect(new Collection(holes).toJson()).toBe('{"1":"b"}');
         });
 
-        it.fails("encodes integer keys in the order PHP keeps them", () => {
+        it("encodes integer keys in the order PHP keeps them", () => {
             const collection = collect(
                 new Map([
                     [2, "a"],
@@ -21848,17 +21607,32 @@ describe("Collection", () => {
                 ]),
             );
 
-            // Ordered-backing gap: PHP writes the keys in insertion order, 2 before 1
             // docs/php-parity/Collection/toJson.json, "C32-A-toJson-integer-keys-out-of-order"
             expect(collection.toJson()).toBe('{"2":"a","1":"b"}');
         });
 
-        it.fails("encodes a key pushed past a string key last", () => {
+        it("encodes a key pushed past a string key last", () => {
             const collection = collect({ a: 1 }).push("z");
 
-            // Ordered-backing gap: PHP writes the pushed key after the string key, a before 0
             // docs/php-parity/Collection/push.json, "C32-B-push-onto-string-keyed-toJson"
             expect(collection.toJson()).toBe('{"a":1,"0":"z"}');
+        });
+
+        it("writes a field of a nested object that its jsonSerialize() leaves out", () => {
+            class User {
+                id = 1;
+                password = "p";
+
+                jsonSerialize() {
+                    return { id: this.id };
+                }
+            }
+
+            // docs/php-parity/Collection/integer-key-order.json, "toJson-nested-serializable"
+            // JS-only: JSON.stringify() calls no jsonSerialize(), which PHP's json_encode() calls at every depth
+            expect(collect([{ user: new User() }]).toJson()).toBe(
+                '[{"user":{"id":1,"password":"p"}}]',
+            );
         });
     });
 
@@ -22273,7 +22047,7 @@ describe("Collection", () => {
             map.set(1, "one");
             const c = collect(map);
             // JavaScript objects auto-sort numeric keys, but values() should preserve insertion order
-            // when itemsWithOrder is set
+            // when the stored order is set
             expect(c.values().all()).toEqual(["two", "zero", "one"]);
         });
 
@@ -23339,7 +23113,7 @@ describe("Collection", () => {
         });
     });
 
-    // `getRawItems` used to write `this.itemsWithOrder` while READING an operand, so a
+    // `getRawItems` used to write the stored order while READING an operand, so a
     // read-only call wrote the receiver a fresh view built from somebody else's keys.
     describe("reading an operand never writes the receiver's ordered view", () => {
         /** The three views every probe row records, in one comparable object. */
@@ -23431,11 +23205,11 @@ describe("Collection", () => {
                 "s",
             );
 
-            // A symbol has no PHP order to keep, so its presence suppresses the ordered view.
+            // A symbol has no PHP order to keep, so it stays out of the stored order of the other keys.
             expect(views(collection)).toEqual({
                 all: collection.all(),
-                values: ["a", "c"],
-                keys: [0, 2],
+                values: ["c", "a"],
+                keys: [2, 0],
             });
         });
 
@@ -24404,17 +24178,15 @@ describe("Collection", () => {
         });
 
         it("reverse, either backing", () => {
-            // collect([10,20,30,40])->reverse() iterates 40,30,20,10.
-            agree(
-                new Collection(nums()).reverse().all(),
-                new Collection(numsObj()).reverse().all(),
-                [
-                    ["0", 40],
-                    ["1", 30],
-                    ["2", 20],
-                    ["3", 10],
-                ],
-            );
+            const fromArray = new Collection(nums()).reverse();
+            const fromObject = new Collection(numsObj()).reverse();
+
+            // docs/php-parity/Collection/reverse.json, "reverse over the same fixture"
+            expect(fromArray.values().all()).toEqual([40, 30, 20, 10]);
+            expect(fromObject.values().all()).toEqual([40, 30, 20, 10]);
+            expect(fromObject.keys().all()).toEqual([3, 2, 1, 0]);
+            // JS-only: a list is renumbered, where PHP keeps 3, 2, 1 and 0
+            expect(fromArray.keys().all()).toEqual([0, 1, 2, 3]);
         });
 
         it("random, either backing", () => {
@@ -24618,18 +24390,15 @@ describe("Collection", () => {
                 ],
             );
 
-            // An all-integer-keyed object now reorders too: the keys are renumbered over
-            // the sorted sequence rather than preserved, so the order survives the write.
-            // PHP keeps the names (sort_all {"1":1,"2":2,"0":3}) but the same value order.
-            agree(
-                new Collection([30, 10, 20]).sort().all(),
-                new Collection({ 0: 30, 1: 10, 2: 20 }).sort().all(),
-                [
-                    ["0", 10],
-                    ["1", 20],
-                    ["2", 30],
-                ],
-            );
+            // docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order"
+            const fromArray = new Collection([3, 1, 2]).sort();
+            const fromObject = new Collection({ 0: 3, 1: 1, 2: 2 }).sort();
+
+            expect(fromArray.values().all()).toEqual([1, 2, 3]);
+            expect(fromObject.values().all()).toEqual([1, 2, 3]);
+            expect(fromObject.keys().all()).toEqual([1, 2, 0]);
+            // JS-only: a list is renumbered, where PHP keeps 1, 2 and 0
+            expect(fromArray.keys().all()).toEqual([0, 1, 2]);
         });
 
         it("sortBy with no comparisons leaves the order alone, either backing", () => {

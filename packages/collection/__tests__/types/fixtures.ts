@@ -152,6 +152,60 @@ export class ArrayableRecord {
     }
 }
 
+/** An Arrayable whose toArray() answers a Map, which keeps integer keys in the order they were added. */
+export class ArrayableMap {
+    /**
+     * Get the instance as an array.
+     *
+     * @returns The Map
+     */
+    toArray(): ReadonlyMap<number, string> {
+        return new Map([
+            [7, "a"],
+            [3, "b"],
+        ]);
+    }
+}
+
+/** A class whose all() answers a list, which the methods that join items read. */
+export class ListBag {
+    /**
+     * Get all of the items.
+     *
+     * @returns The list
+     */
+    all(): string[] {
+        return ["a", "b"];
+    }
+}
+
+/** A class whose all() answers a Map, which stands for a PHP array. */
+export class MapBag {
+    /**
+     * Get all of the items.
+     *
+     * @returns The Map
+     */
+    all(): Map<number, string> {
+        return new Map([
+            [7, "a"],
+            [3, "b"],
+        ]);
+    }
+}
+
+/** A collection as another copy of the package types it: its toBase() gives a class this copy does not know. */
+export class OtherCopy extends ListBag {
+    /**
+     * Get a base collection of the same items.
+     *
+     * @returns The base collection
+     */
+    toBase(): OtherCopy {
+        return new OtherCopy();
+    }
+}
+
 /** A JsonSerializable whose jsonSerialize() answers a list. */
 export class SerializesList {
     /**
@@ -173,6 +227,21 @@ export class SerializesRecord {
      */
     jsonSerialize(): { foo: string } {
         return { foo: "bar" };
+    }
+}
+
+/** A JsonSerializable whose jsonSerialize() answers a Map with string keys. */
+export class SerializesMap {
+    /**
+     * Specify the data which should be serialized to JSON.
+     *
+     * @returns The Map
+     */
+    jsonSerialize(): ReadonlyMap<"x" | "y", number> {
+        return new Map([
+            ["y", 1],
+            ["x", 2],
+        ]);
     }
 }
 
@@ -213,6 +282,9 @@ export class ConvertsToJSON {
         return "c";
     }
 }
+
+/** A keyed subclass, whose integer keys make its all() answer a record. */
+export class Named extends Collection<string, number, "keyed"> {}
 
 /** A subclass carrying state of its own, which passes its items on to the base constructor. */
 export class Tagged extends Collection<number, number> {

@@ -57,6 +57,13 @@ export const nullableValues: Record<string, string | null> = {
     b: null,
 };
 
+/** A Collection-like item whose all() hands back a Map typed with the keys it may hold. */
+export class NamedBag {
+    all(): Map<"x" | "y", number> {
+        return new Map([["x", 1]]);
+    }
+}
+
 /** A record of lists, for flatten and push. */
 export const listsByKey = { a: [1, 2], b: [3, 4] };
 

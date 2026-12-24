@@ -13,11 +13,13 @@ import {
 } from "@tolki/obj";
 import {
     dotFlatten,
+    enumerableItems,
     forgetKeys,
     getMixedValue,
     getRaw,
     hasMixed,
     isCanonicalUndotIndex,
+    isNestedArray,
     itemPathReader,
     itemReader,
     MAX_UNDOT_INDEX,
@@ -39,6 +41,7 @@ import type {
     CollapsedObject,
     DotReach,
     EnsureArray,
+    EnumerableItems,
     FlattenItemReach,
     ItemKeyObject,
     ItemPathValue,
@@ -233,8 +236,6 @@ type DotLeaf<T, D extends number = 5> = [D] extends [never]
             : T;
 type DotDepth = [never, 0, 1, 2, 3, 4];
 
-// CollapseRead (collapse): an item as collapse reads it, a Collection-like one through all().
-type CollapseRead<T> = T extends { all: (...args: never[]) => infer R } ? R : T;
 // A list, Date, Map, Set, Promise, function or scalar item is not a plain object, so it alone never sends the list to
 // obj.collapse. Each member of an item type is judged on its own: a list is assignable to Record<number, V>, so
 // Exclude would drop it along with one.
@@ -245,7 +246,7 @@ type CollapseNotPlain =
     | RegExp
     | Promise<unknown>;
 type CollapsePlain<T> =
-    CollapseRead<T> extends infer U
+    EnumerableItems<T> extends infer U
         ? U extends CollapseNotPlain
             ? never
             : U extends object
@@ -253,7 +254,7 @@ type CollapsePlain<T> =
               : never
         : never;
 type CollapseOther<T> =
-    CollapseRead<T> extends infer U
+    EnumerableItems<T> extends infer U
         ? U extends CollapseNotPlain
             ? U
             : U extends object
@@ -261,7 +262,7 @@ type CollapseOther<T> =
               : U
         : never;
 type CollapseListItem<T> =
-    CollapseRead<T> extends infer U
+    EnumerableItems<T> extends infer U
         ? U extends readonly (infer E)[]
             ? E
             : never
@@ -355,18 +356,6 @@ function toWalkable<TValue>(data: unknown): Iterable<TValue> {
     }
 
     return data as Iterable<TValue>;
-}
-
-/**
- * Get the items behind a collection's `all()`; a plain object models a PHP array, so an `all` member on one is data.
- *
- * @param value - The value to read.
- * @returns What a collection's `all()` returns, otherwise the value itself.
- */
-function collectionItems(value: unknown): unknown {
-    return !isPlainObject(value) && isObject(value) && isFunction(value["all"])
-        ? value["all"]()
-        : value;
 }
 
 /**
@@ -776,10 +765,15 @@ export function collapse<TValue extends ArrayItems<unknown>>(
 ): Record<string, unknown> | ArrayInnerValue<TValue[number]>[] | unknown[] {
     // Arr::collapse merges a Collection item's items; a plain object models a PHP array, so an
     // `all` member on one is data.
-    const items = data.map((item) => collectionItems(item));
+    const items = data.map((item) => enumerableItems(item));
 
     // A plain object among the items is a PHP map, making array_merge's result one; obj.collapse runs that merge.
-    if (items.some((item) => isPlainObject(item))) {
+    // So is a Map that holds a collection's items.
+    if (
+        items.some(
+            (item, index) => !isArray(item) && isNestedArray(item, data[index]),
+        )
+    ) {
         return objCollapse({ ...data } as Record<
             number,
             Record<PropertyKey, unknown> | unknown[]
@@ -816,7 +810,7 @@ export function combine<TKey, TValue>(
     keys: ArrayItems<TKey>,
     values: ArrayItems<TValue> | Record<PropertyKey, TValue>,
 ): Record<string, TValue> {
-    const valueList = arrayableValues<TValue>(values);
+    const valueList = arrayableValues<TValue>(enumerableItems(values));
 
     if (keys.length !== valueList.length) {
         throw new Error(
@@ -1299,7 +1293,7 @@ export function first<TValue, TFirstDefault = null>(
         return resolveDefault(defaultValue);
     }
 
-    const items = collectionItems(data);
+    const items = enumerableItems(data);
 
     // obj reads a Map or a record with PHP's keys, as Laravel reads an array; a walk here yields entries or positions.
     // An object literal with its own iterator is a Traversable, which Laravel walks.
@@ -1433,7 +1427,7 @@ export function last<TValue, TFirstDefault = null>(
         return resolveDefault(defaultValue);
     }
 
-    const items = collectionItems(data);
+    const items = enumerableItems(data);
 
     // obj reads a Map or a record with PHP's keys, as Laravel reads an array; a walk here yields entries or positions.
     // An object literal with its own iterator is a Traversable, which Laravel walks.
@@ -1598,16 +1592,20 @@ export function flatten<TValue>(
     for (const entry of data as ArrayItems<unknown>) {
         // Arr::flatten flattens a Collection item's items, and only an array otherwise; a plain
         // object models a PHP array, so an `all` member on one is data.
-        const item = collectionItems(entry);
+        const item = enumerableItems(entry);
 
-        if (!isArray(item) && !isPlainObject(item)) {
+        if (!isNestedArray(item, entry)) {
             result.push(item as TValue);
 
             continue;
         }
 
         // A plain object models a PHP associative array, which flattens to its values.
-        const values: unknown[] = isArray(item) ? item : Object.values(item);
+        const values: unknown[] = isArray(item)
+            ? item
+            : isMap(item)
+              ? objValues(item)
+              : Object.values(item);
 
         for (const value of depth === 1 ? values : flatten(values, depth - 1)) {
             result.push(value as TValue);
@@ -2846,7 +2844,7 @@ export function mapSpread<TMapReturn>(
         // A Collection row carries its items behind all(): `$chunk[] = $key` appends to the
         // Collection itself and `...$chunk` then walks the Traversable, not its fields. A plain
         // object models a PHP array, so an `all` member on one is data.
-        const chunk = collectionItems(row);
+        const chunk = enumerableItems(row);
 
         // PHP appends the key to the row: a null row becomes an array and a plain object or a Map stands for one, so
         // obj's wrap() holds each as its values; any other row, which PHP rejects, stays whole as JS leniency.

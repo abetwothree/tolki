@@ -9,6 +9,7 @@ import {
     isNumber,
     isObject,
     isPrototypeObject,
+    isSafeInteger,
     isString,
     isSymbol,
     isTruthyObject,
@@ -131,6 +132,11 @@ export function phpArrayKey(key: unknown): string | number {
 
     if (isBoolean(key)) {
         return key ? 1 : 0;
+    }
+
+    // The common case skips BigInt below; adding 0 turns -0 into the 0 PHP stores.
+    if (isSafeInteger(key)) {
+        return key + 0;
     }
 
     if (isNumber(key) || Number.isNaN(key)) {

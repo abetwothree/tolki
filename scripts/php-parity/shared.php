@@ -1098,3 +1098,159 @@ function gh203WithNotices(callable $run): array
 
     return ['result' => $result, 'notices' => $notices];
 }
+
+// GH-209
+
+/** A Jsonable whose JSON object lists its integer keys out of ascending order. */
+class Gh209Jsonable implements Jsonable
+{
+    /** Get the object as JSON. */
+    public function toJson($options = 0)
+    {
+        return '{"2":"c","0":"a"}';
+    }
+}
+
+/** A Jsonable that can also be iterated, over items its JSON does not list. */
+class Gh209IterableJsonable extends ArrayObject implements Jsonable
+{
+    /** Get the object as JSON. */
+    public function toJson($options = 0)
+    {
+        return '["decoded"]';
+    }
+}
+
+/** A Jsonable that also serializes as items its JSON does not list. */
+class Gh209SerializableJsonable extends Gh209Jsonable implements JsonSerializable
+{
+    /** Name the method that gave the items. */
+    public function jsonSerialize(): mixed
+    {
+        return ['from' => 'jsonSerialize'];
+    }
+}
+
+/** A JsonSerializable that serializes as whatever it was given, which it also holds in a public property. */
+class Gh209JsonSerializable implements JsonSerializable
+{
+    /** Hold the value to serialize as. */
+    public function __construct(public mixed $serialized) {}
+
+    /** Give the value it was given. */
+    public function jsonSerialize(): mixed
+    {
+        return $this->serialized;
+    }
+}
+
+/** A JsonSerializable that leaves a public field out of its JSON. */
+class Gh209User implements JsonSerializable
+{
+    public int $id = 1;
+
+    public string $password = 'p';
+
+    /** Give the fields without the password. */
+    public function jsonSerialize(): mixed
+    {
+        return ['id' => $this->id];
+    }
+}
+
+/** An Arrayable whose toArray() gives what the collection it holds gives from jsonSerialize(). */
+class Gh209Arrayable implements Arrayable
+{
+    /** Hold the collection to read. */
+    public function __construct(private Collection $held) {}
+
+    /** Give the collection's JSON value. */
+    public function toArray(): array
+    {
+        return $this->held->jsonSerialize();
+    }
+}
+
+/** An Arrayable that can also be iterated, over items its toArray() does not list. */
+class Gh209IterableArrayable extends Gh209Arrayable implements IteratorAggregate
+{
+    /** Iterate an item that toArray() leaves out. */
+    public function getIterator(): Traversable
+    {
+        return new ArrayIterator(['iterated']);
+    }
+}
+
+/** A Collection whose all() hides the key 0. */
+class Gh209Hiding extends Collection
+{
+    /** Drop the key 0 from a copy of the items. */
+    public function all()
+    {
+        $items = $this->items;
+        unset($items[0]);
+
+        return $items;
+    }
+}
+
+/** A Collection whose all() changes the key 2 and adds the key 9. */
+class Gh209Editing extends Collection
+{
+    /** Edit a copy of the items, where the key 2 keeps its place. */
+    public function all()
+    {
+        return array_replace($this->items, [2 => 'C', 9 => 'z']);
+    }
+}
+
+/** A Collection whose map() trims what the callback gives. */
+class Gh209Trimming extends Collection
+{
+    /** Run a map over each of the items. */
+    public function map(callable $callback)
+    {
+        return parent::map(fn ($value, $key) => trim($callback($value, $key)));
+    }
+}
+
+/** The keys and values a collection holds, iterated, since a subclass's all() can hide some of them. */
+function gh209Held(Collection $collection): array
+{
+    return [
+        'values' => iterator_to_array($collection->values()),
+        'keys' => iterator_to_array($collection->keys()),
+    ];
+}
+
+/** A collection of the items dump() hands to VarDumper, caught by a handler so that nothing is printed. */
+function gh209Dumped(Collection $collection): Collection
+{
+    $dumped = null;
+    VarDumper::setHandler(function (mixed $value) use (&$dumped) {
+        $dumped = $value;
+    });
+
+    try {
+        $collection->dump();
+
+        return new Collection($dumped);
+    } finally {
+        VarDumper::setHandler(null);
+    }
+}
+
+/** The outer keys of a collection of collections, and the views of each part in order. */
+function gh209Parts(Collection $parts): array
+{
+    return [
+        'keys' => $parts->keys()->all(),
+        'parts' => array_values(array_map(d8Views(...), $parts->all())),
+    ];
+}
+
+/** Each argument of one callback call with its PHP type. */
+function gh209Arguments(array $arguments): array
+{
+    return array_map(fn (mixed $argument) => ['value' => $argument, 'type' => gettype($argument)], $arguments);
+}

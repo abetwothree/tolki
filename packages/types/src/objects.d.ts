@@ -609,6 +609,23 @@ export type UndotObjectValue<V> =
     | { [key: string]: UndotObjectValue<V> };
 
 /**
+ * An item as `flatten()` and `collapse()` read it: a Collection-like one through `all()`, whose `Map` stands for a PHP
+ * array and reads as a record. Any other item stays as it is, so one that is itself a `Map` is not walked.
+ *
+ * @example
+ * EnumerableItems<{ all(): number[] }>            // number[]
+ * EnumerableItems<{ all(): Map<string, number> }> // Record<string | number, number>
+ * EnumerableItems<Map<string, number>>            // Map<string, number>
+ */
+export type EnumerableItems<T> = T extends {
+    all: (...args: never[]) => infer R;
+}
+    ? R extends ReadonlyMap<infer K, infer V>
+        ? Record<MapArrayKey<K>, V>
+        : R
+    : T;
+
+/**
  * The leaf values left after fully flattening nested arrays and objects the way `flatten()` does: a Collection-like
  * value is read through `all()` first, and a `Date`, `RegExp`, `Map`, `Set`, `Promise` or function is a leaf.
  * The runtime keeps a class instance whole too, but a type can't tell one from a plain object, so it walks it.
@@ -619,10 +636,7 @@ export type UndotObjectValue<V> =
  */
 export type ObjectFlatValue<T, D extends number = 5> = [D] extends [never]
     ? unknown
-    : FlatLeafValue<
-          T extends { all: (...args: never[]) => infer R } ? R : T,
-          D
-      >;
+    : FlatLeafValue<EnumerableItems<T>, D>;
 
 /** A value `flatten()` has read through `all()`: the leaves of a list or plain object, or the value itself. */
 type FlatLeafValue<T, D extends number> = T extends readonly (infer E)[]
@@ -656,7 +670,7 @@ export type FlattenReach<T, D extends number = 5> = [D] extends [never]
  * FlattenItemReach<{ a: 1 }>   // 1
  */
 export type FlattenItemReach<T, D extends number = 5> = FlattenReachOf<
-    T extends { all: (...args: never[]) => infer R } ? R : T,
+    EnumerableItems<T>,
     D
 >;
 
@@ -696,9 +710,6 @@ type DotReachOf<T, D extends number> = T extends readonly (infer E)[]
               : DotReach<ObjectValue<T>, ObjectDepth[D]>
           : T;
 
-/** collapse reads a Collection-like item through all(), as Arr::collapse unwraps a Collection. */
-type CollapseItem<V> = V extends { all: (...args: never[]) => infer R } ? R : V;
-
 /**
  * The items whose own entries collapse copies; a Map, Set, Date, RegExp, Promise or scalar is skipped. The runtime
  * skips a class instance too, as PHP skips an object, but a type can't tell one from a plain object.
@@ -722,6 +733,11 @@ type CollapseAlwaysKeys<I> = [I] extends [CollapseEntries<I>]
       }[keyof I]
     : never;
 
+/** An item as its certain keys are read: a Map from all() stays a Map here, as its type names keys it may not hold. */
+type CollapseCertain<V> = V extends { all: (...args: never[]) => infer R }
+    ? R
+    : V;
+
 /** Only an item under a declared, required key of T is sure to be merged; an index signature may hold none. */
 type CollapseGuaranteed<T> = {
     [P in keyof T]-?: string extends P
@@ -730,7 +746,7 @@ type CollapseGuaranteed<T> = {
           ? never
           : Record<never, never> extends Pick<T, P>
             ? never
-            : CollapseAlwaysKeys<CollapseItem<T[P]>>;
+            : CollapseAlwaysKeys<CollapseCertain<T[P]>>;
 }[keyof T];
 
 /** Object.entries skips symbol keys, so collapse never copies one. */
@@ -769,11 +785,11 @@ type CollapseAnyValue<U> = U extends unknown
  * CollapsedObject<{ a: number[]; b: { y: "s" } }>  // Record<string | number, unknown>
  */
 export type CollapsedObject<T> = [
-    Extract<CollapseItem<ObjectValue<T>>, readonly unknown[]>,
+    Extract<EnumerableItems<ObjectValue<T>>, readonly unknown[]>,
 ] extends [never]
     ? ReindexedObject<
           CollapseMerge<
-              CollapseEntries<CollapseItem<ObjectValue<T>>>,
+              CollapseEntries<EnumerableItems<ObjectValue<T>>>,
               CollapseGuaranteed<T>
           >
       >

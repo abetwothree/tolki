@@ -1,7 +1,7 @@
 import * as Obj from "@tolki/obj";
 import { describe, expectTypeOf, it } from "vitest";
 
-import { abc, numberList, unknownObject } from "./fixtures.js";
+import { abc, NamedBag, numberList, unknownObject } from "./fixtures.js";
 
 declare const nullableOther: Record<string, number> | null;
 declare const records: Record<string, number>[];
@@ -298,6 +298,21 @@ describe("obj set-operation type tests", () => {
                     c: { y: "s" },
                 }),
             ).toEqualTypeOf<{ x: number; y: string }>();
+        });
+
+        it("merges the Map an item's all() gives, no key of which is certain, and skips an item that is a Map", () => {
+            expectTypeOf(
+                Obj.collapse({ q: new NamedBag(), r: { z: "s" } }),
+            ).toEqualTypeOf<{ x?: number; y?: number; z: string }>();
+            expectTypeOf(
+                Obj.collapse({ q: { all: () => new Map([[2, "c"]]) } }),
+            ).toEqualTypeOf<Record<string | number, string | undefined>>();
+            expectTypeOf(
+                Obj.collapse({ q: {} as NamedBag | { x: 1 } }),
+            ).toEqualTypeOf<{ x?: number; y?: number }>();
+            expectTypeOf(
+                Obj.collapse({ q: new Map([["x", 1]]), r: { z: "s" } }),
+            ).toEqualTypeOf<{ z: string }>();
         });
 
         it("holds any item's value for a shared key, and keeps a key no item always has optional", () => {

@@ -2,12 +2,13 @@ import type * as Exported from "@tolki/collection";
 import { collect, Collection, type CollectionShape } from "@tolki/collection";
 import * as Data from "@tolki/data";
 import * as Str from "@tolki/str";
-import type { Arrayable, MapArrayKey, PathKey } from "@tolki/types";
+import type { Arrayable, DataItems, MapArrayKey, PathKey } from "@tolki/types";
 import { describe, expectTypeOf, it } from "vitest";
 
 import { expectShape, type ItemsOf } from "../helpers.js";
 import {
     abc,
+    ArrayableMap,
     ArrayableNumbers,
     ArrayableRecord,
     box,
@@ -28,6 +29,7 @@ import {
     recordOfLists,
     rows,
     SerializesList,
+    SerializesMap,
     SerializesRecord,
     SerializesScalar,
     settings,
@@ -234,6 +236,15 @@ describe("collection foundation type tests", () => {
         it("reads an Arrayable's record", () => {
             expectTypeOf(collect(new ArrayableRecord())).toEqualTypeOf<
                 Collection<string, "foo", "keyed">
+            >();
+        });
+
+        it("reads the Map an Arrayable or a JsonSerializable gives", () => {
+            expectTypeOf(collect(new ArrayableMap())).toEqualTypeOf<
+                Collection<string, number, "keyed">
+            >();
+            expectTypeOf(collect(new SerializesMap())).toEqualTypeOf<
+                Collection<number, "x" | "y", "keyed">
             >();
         });
 
@@ -480,6 +491,16 @@ describe("collection foundation type tests", () => {
             >();
         });
 
+        it("reads the Map an Arrayable or a JsonSerializable gives as it reads a Map", () => {
+            // Nothing infers the keyed shape of integer keys here, as for a Map that is passed itself.
+            expectTypeOf(new Collection(new ArrayableMap())).toEqualTypeOf<
+                Collection<string, number, "list">
+            >();
+            expectTypeOf(new Collection(new SerializesMap())).toEqualTypeOf<
+                Collection<number, "x" | "y", "keyed">
+            >();
+        });
+
         it("keeps another collection's types", () => {
             expectTypeOf(new Collection(numberKeyedCollection)).toEqualTypeOf<
                 Collection<string, number, "keyed">
@@ -531,6 +552,26 @@ describe("collection foundation type tests", () => {
 
             expectTypeOf(new Forwarding(new ArrayableNumbers())).toExtend<
                 Collection<number, number>
+            >();
+        });
+
+        it("takes a list, or an object whose method gives a Map, that a subclass's constructor hands on", () => {
+            class Names extends Collection<string, number> {
+                constructor(items: readonly string[] | ArrayableMap) {
+                    super(items);
+                }
+            }
+            class Totals extends Collection<number, "x" | "y"> {
+                constructor(items: readonly number[] | SerializesMap) {
+                    super(items);
+                }
+            }
+
+            expectTypeOf(new Names(new ArrayableMap())).toExtend<
+                Collection<string, number>
+            >();
+            expectTypeOf(new Totals(new SerializesMap())).toExtend<
+                Collection<number, "x" | "y">
             >();
         });
     });
@@ -1843,6 +1884,69 @@ describe("collection foundation type tests", () => {
             }
 
             expectTypeOf(new Wrong([1])).toExtend<object>();
+        });
+    });
+
+    describe("orderedItems", () => {
+        it("types the Map it gives a subclass when an order is stored", () => {
+            class Reader extends Collection<number, "a"> {
+                read() {
+                    return this.orderedItems();
+                }
+            }
+
+            const held = new Reader({ a: 1 }).read();
+
+            expectTypeOf(held).toEqualTypeOf<
+                DataItems<number, "a"> | Map<"a", number>
+            >();
+            // Negative control: the items alone would hide the Map, whose Object.values() gives nothing.
+            expectTypeOf(held).not.toEqualTypeOf<DataItems<number, "a">>();
+        });
+    });
+
+    describe("inKeyOrder", () => {
+        it("types the record and the Map it gives a subclass", () => {
+            class Reader extends Collection<number, "a"> {
+                read() {
+                    return this.inKeyOrder({ a: 1 }, this.orderedItems());
+                }
+            }
+
+            const kept = new Reader({ a: 1 }).read();
+
+            expectTypeOf(kept).toEqualTypeOf<
+                DataItems<unknown> | Map<PropertyKey, unknown>
+            >();
+            // Negative control: a keyed collection without a stored order gives a record, not a list or a Map.
+            expectTypeOf(kept).not.toEqualTypeOf<
+                unknown[] | Map<PropertyKey, unknown>
+            >();
+        });
+    });
+
+    describe("inMergedOrder", () => {
+        it("types the record and the Map it gives a subclass", () => {
+            class Reader extends Collection<number, "a"> {
+                read() {
+                    return this.inMergedOrder(
+                        { a: 1 },
+                        this.orderedItems(),
+                        ["a"],
+                        [],
+                    );
+                }
+            }
+
+            const merged = new Reader({ a: 1 }).read();
+
+            expectTypeOf(merged).toEqualTypeOf<
+                DataItems<unknown> | Map<PropertyKey, unknown>
+            >();
+            // Negative control: a merge with no items gives a record, not a list or a Map.
+            expectTypeOf(merged).not.toEqualTypeOf<
+                unknown[] | Map<PropertyKey, unknown>
+            >();
         });
     });
 

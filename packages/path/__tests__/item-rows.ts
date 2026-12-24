@@ -23,6 +23,71 @@ export class ItemsTarget {
 }
 
 /**
+ * An ItemsTarget that keeps the order of its entries, as a Collection does when `all()` cannot.
+ */
+export class OrderedItemsTarget extends ItemsTarget {
+    constructor(private readonly entries: [number | string, unknown][]) {
+        super(Object.fromEntries(entries));
+    }
+
+    orderedEntries(): [number | string, unknown][] {
+        return this.entries;
+    }
+}
+
+/** A collection that holds its integer keys out of ascending order, PHP's `[2 => 'c', 0 => 'a', 1 => 'b']`. */
+export const outOfOrder = () =>
+    new OrderedItemsTarget([
+        [2, "c"],
+        [0, "a"],
+        [1, "b"],
+    ]);
+
+/** An item that is itself a Map, which is neither merged nor flattened. */
+export const mapItem = new Map([["a", 1]]);
+
+/** An Enumerable that is no Collection and hands out its items in a Map. */
+export class MapItemsTarget {
+    all(): Map<number, string> {
+        return new Map([
+            [2, "c"],
+            [0, "a"],
+        ]);
+    }
+}
+
+/** A Map that is an Enumerable too, so its own entries are not its items. */
+export class EnumerableMap extends Map<string, string> {
+    all(): string[] {
+        return ["c", "a"];
+    }
+}
+
+/**
+ * Search the collection above for a value, and list the keys the callback saw.
+ *
+ * @param method - A package's `first` or `last`, whose types reject the stand-in
+ * @param wanted - The value to look for
+ * @returns The keys in the order the callback got them, and the answer
+ */
+export function searchOutOfOrder(
+    method: (...args: never[]) => unknown,
+    wanted: string,
+): { keys: unknown[]; answer: unknown } {
+    const keys: unknown[] = [];
+    const answer: unknown = Reflect.apply(method, undefined, [
+        outOfOrder(),
+        (value: unknown, key: unknown) => {
+            keys.push(key);
+
+            return value === wanted;
+        },
+    ]);
+
+    return { keys, answer };
+}
+
+/**
  * An ArrayAccess that is not Enumerable, whose `offsetExists` is PHP's isset.
  */
 export class AccessTarget {

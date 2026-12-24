@@ -8,12 +8,16 @@ import type { ItemsOf } from "../helpers.js";
 import {
     abc,
     generic,
+    ListBag,
+    MapBag,
     mapBuilt,
     mixed,
+    Named,
     nestedLists,
     type NullableRow,
     nullableRows,
     numberList,
+    OtherCopy,
     recordOfLists,
     type Row,
     rows,
@@ -879,6 +883,21 @@ describe("collection mapping, keying and grouping type tests", () => {
             expectTypeOf(
                 list.flatMap((value) => collect(new Map([[value, "x"]]))),
             ).toEqualTypeOf<Collection<string, number, "list">>();
+            expectTypeOf(
+                list.flatMap((value) => new Named({ [value]: "x" })),
+            ).toEqualTypeOf<Collection<string, number, "list">>();
+        });
+
+        it("reads a returned object of another class through its all()", () => {
+            expectTypeOf(list.flatMap(() => new ListBag())).toEqualTypeOf<
+                Collection<string, number, "list">
+            >();
+            expectTypeOf(list.flatMap(() => new MapBag())).toEqualTypeOf<
+                Collection<string, string | number, "list" | "keyed">
+            >();
+            expectTypeOf(list.flatMap(() => new OtherCopy())).toEqualTypeOf<
+                Collection<string, number, "list">
+            >();
         });
 
         it("types a record or string-keyed collection as either shape, since an empty result is a list", () => {
@@ -1715,6 +1734,26 @@ describe("collection mapping, keying and grouping type tests", () => {
             expectTypeOf(collect([mapped]).collapse()).toEqualTypeOf<
                 Collection<string, number, "list">
             >();
+            expectTypeOf(
+                collect([new Named({ 7: "a" })]).collapse(),
+            ).toEqualTypeOf<Collection<string, number, "list">>();
+        });
+
+        it("reads an item of another class through its all()", () => {
+            expectTypeOf(collect([new ListBag()]).collapse()).toEqualTypeOf<
+                Collection<string, number, "list">
+            >();
+            expectTypeOf(collect([new MapBag()]).collapse()).toEqualTypeOf<
+                Collection<string, string | number, "list" | "keyed">
+            >();
+            expectTypeOf(collect([new OtherCopy()]).collapse()).toEqualTypeOf<
+                Collection<string, number, "list">
+            >();
+            expectTypeOf(
+                collect([new ListBag(), collect([1]), [true]]).collapse(),
+            ).toEqualTypeOf<
+                Collection<string | number | boolean, number, "list">
+            >();
         });
 
         it("types a result that may keep string keys as either shape, since an empty collection gives a list", () => {
@@ -1814,9 +1853,24 @@ describe("collection mapping, keying and grouping type tests", () => {
             expectTypeOf(collect([mapped]).collapseWithKeys()).toEqualTypeOf<
                 Collection<string, number, "list" | "partial">
             >();
+            expectTypeOf(
+                collect([new Named({ 7: "a" })]).collapseWithKeys(),
+            ).toEqualTypeOf<Collection<string, number, "list" | "partial">>();
             expectTypeOf(unknowns.collapseWithKeys()).toEqualTypeOf<
                 Collection<unknown, string | number, "list" | "partial">
             >();
+        });
+
+        it("reads an item of another class through its all()", () => {
+            expectTypeOf(
+                collect([new ListBag()]).collapseWithKeys(),
+            ).toEqualTypeOf<Collection<string, number, "list">>();
+            expectTypeOf(
+                collect([new MapBag()]).collapseWithKeys(),
+            ).toEqualTypeOf<Collection<string, number, "list" | "partial">>();
+            expectTypeOf(
+                collect([new OtherCopy()]).collapseWithKeys(),
+            ).toEqualTypeOf<Collection<string, number, "list">>();
         });
 
         it("types a generic or a Map-built collection's scalars as skipped", () => {
