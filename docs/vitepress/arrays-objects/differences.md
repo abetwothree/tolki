@@ -212,6 +212,8 @@ join([1], ", ", " and ");
 // => "1"
 ```
 
+A `Map` or `Set` from another frame, such as an iframe, is not read as one: `keys` in `@tolki/obj` finds no key in such a `Map`, and `filter` keeps an empty one. Copy it first, with `new Map(other)` or `new Set(other)`.
+
 ## Not ported
 
 These Laravel helpers have no function in the packages.
