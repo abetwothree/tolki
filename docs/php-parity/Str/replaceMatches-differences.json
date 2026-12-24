@@ -1,0 +1,20 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "repeated-group-keeps-its-text",
+            "php": "Str::replaceMatches('/(?:(a)|b)+/', '[$1]', 'ab')",
+            "value": "[a]"
+        },
+        {
+            "label": "one-pattern-with-a-list",
+            "php": "Str::replaceMatches('/a/', ['X'], 'abc')",
+            "threw": "TypeError",
+            "message": "preg_replace(): Argument #1 ($pattern) must be of type array when argument #2 ($replacement) is an array, string given"
+        }
+    ]
+}
