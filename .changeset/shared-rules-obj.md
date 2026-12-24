@@ -14,4 +14,4 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - `add()` and `set()` keep the other entries of a nested object from an iframe, and `forget()` removes a key inside one.
 - `dot()`, `flatten()`, `collapse()` and `sortRecursive()` look inside a nested object from an iframe, `filter()` drops an empty one, and `join()` writes `Array` for one.
 - `containsStrict()`, and `skipUntil()`, `skipWhile()`, `takeUntil()` and `takeWhile()` with a value, find an equal plain object that has a field named `constructor` or comes from an iframe.
-- `sort()` and `sortDesc()` order dates from an iframe by their time. They left them where they were.
+- Every function that sorts, such as `sort()`, `sortDesc()` and `sortRecursive()`, orders dates from an iframe by their time. They left them where they were.

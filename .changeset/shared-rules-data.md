@@ -14,4 +14,4 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - `dataAdd()` and `dataSet()` keep the other entries of a nested object from an iframe, and `dataForget()` removes a key inside one.
 - `dataDot()`, `dataFlatten()`, `dataCollapse()` and `dataSortRecursive()` look inside a nested object from an iframe, `dataFilter()` drops an empty one, and `dataJoin()` writes `Array` for one.
 - `dataContainsStrict()`, a strict `dataSearch()`, `dataBefore()` or `dataAfter()`, and `dataSkipUntil()`, `dataSkipWhile()`, `dataTakeUntil()` and `dataTakeWhile()` with a value, find an equal plain object that has a field named `constructor` or comes from an iframe.
-- `dataSort()` and `dataSortDesc()` order dates from an iframe by their time. They left them where they were.
+- Every function that sorts, such as `dataSort()`, `dataSortDesc()` and `dataSortRecursive()`, orders dates from an iframe by their time. They left them where they were.

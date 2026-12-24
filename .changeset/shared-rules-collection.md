@@ -13,4 +13,4 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - `groupBy()` files an item under each value of a plain object from an iframe, not under `[object Object]`.
 - `dot()`, `flatten()`, `collapse()`, `mergeRecursive()` and `replaceRecursive()` look inside a plain object from an iframe, `filter()` drops an empty one, and `implode()` writes `Array` for one.
 - Strict comparisons, such as `containsStrict()`, `uniqueStrict()`, `whereStrict()` and `where()` with `===`, find an equal plain object that has a field named `constructor` or comes from an iframe.
-- `sort()`, `sortBy()`, `min()`, `median()` and `where()` with `<` or `>` compare dates from an iframe by their time. They read any two as equal.
+- Every method that sorts values or asks which one is larger, such as `sortBy()`, `max()`, `median()`, `whereBetween()` and `where()` with `<` or `>`, compares dates from an iframe by their time. They read any two as equal.
