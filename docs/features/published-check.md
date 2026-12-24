@@ -56,6 +56,7 @@ Only the owner accepts a break, by adding an entry to [`scripts/published-breaks
 - A method removed from a class.
 - A type that keeps its name and still compiles, but gives another answer.
 - `require()` and `import x = require()`. Neither is seen at all.
+- `/// <reference types="@tolki/x" />` and `declare module "@tolki/x"`. Neither is seen at all.
 - The names taken by a dynamic `import()`, by `const { a } = ns` on a namespace import, or through `export * as ns from "@tolki/x"`. Each is printed as `UNVERIFIABLE`, and only the entry is checked.
 - The names that pass through a bare `export * from "@tolki/x"`. Only the entry is checked, and nothing is printed.
 - A dynamic `import()` whose module name is not a plain string, such as a variable. It is not seen at all.
