@@ -159,6 +159,18 @@ describe("unpackTarball", () => {
         expect(readFileSync(join(scratch, "b.js"), "utf8")).toBe("b");
     });
 
+    it("takes no name from the middle of another pax record", () => {
+        unpackTarball(
+            tarball([
+                ["pax", "40 comment=see 12 path=package/other.js\n", "x"],
+                ["package/a.js", "a"],
+            ]),
+            scratch,
+        );
+
+        expect(readdirSync(scratch)).toEqual(["a.js"]);
+    });
+
     it("refuses an archive that holds no file", () => {
         expect(() =>
             unpackTarball(tarball([["package/", "", "5"]]), scratch),
@@ -282,6 +294,18 @@ describe("downloadVersion", () => {
         ).rejects.toThrow(message);
         expect(get).not.toHaveBeenCalled();
     });
+
+    it.each(["sha512-=", "sha512-AAAA"])(
+        "refuses %s before it looks in the cache",
+        async (integrity) => {
+            const get = serving(bytes);
+
+            await expect(
+                downloadVersion(scratch, { ...dist, integrity }, get),
+            ).rejects.toThrow(/no sha512/);
+            expect(get).not.toHaveBeenCalled();
+        },
+    );
 
     it("asks no host but the npm registry", async () => {
         const get = serving(bytes);

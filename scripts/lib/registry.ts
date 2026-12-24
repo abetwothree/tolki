@@ -132,7 +132,10 @@ export function unpackTarball(tarball: Buffer, dir: string): void {
 
         // A pax or GNU header carries the next entry's long name.
         if (type === "x") {
-            longName = /\d+ path=([^\n]*)\n/.exec(data.toString("utf8"))?.[1];
+            // Only a line's start, so a long run of digits or another record's text is not read as a path.
+            longName = /(?:^|\n)\d+ path=([^\n]*)\n/.exec(
+                data.toString("utf8"),
+            )?.[1];
         } else if (type === "L") {
             longName = tarText(data, 0, size);
         } else if (type !== "g") {
@@ -178,12 +181,13 @@ export async function downloadVersion(
     get: typeof fetch = fetch,
 ): Promise<string> {
     const digest = /(?:^|\s)sha512-([A-Za-z0-9+/=]+)/.exec(dist.integrity)?.[1];
+    const bytes = Buffer.from(digest ?? "", "base64");
 
-    if (!digest) {
+    // A shorter digest names a folder that is not this version's, such as the cache itself.
+    if (bytes.length !== 64) {
         throw new Error(`no sha512 integrity for ${dist.tarball}`);
     }
 
-    const bytes = Buffer.from(digest, "base64");
     const folder = join(cacheRoot, bytes.toString("base64url"));
 
     if (existsSync(folder)) {
