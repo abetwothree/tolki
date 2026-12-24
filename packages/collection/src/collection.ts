@@ -98,6 +98,7 @@ import {
     conditionableWhen,
     defineKey,
     escapeHtml,
+    hasGap,
     hasOwnToString,
     InvalidArgumentException,
     isArray,
@@ -127,6 +128,7 @@ import {
     isUndefined,
     ItemNotFoundException,
     keyedEntries,
+    listEntries,
     looseEqual,
     MultipleItemsFoundException,
     operatorMatch,
@@ -8731,15 +8733,24 @@ export class Collection<
      * Read a value as items the way PHP's `(array)` cast does.
      *
      * @param value - The value to cast
-     * @returns No items for null, a copy of an array or of an object's own fields, else the value wrapped
+     * @returns No items for null, a copy of an array or of an object's own fields, else the value wrapped; a record of
+     * the items for a list with a missing index
      */
     protected castToItems(value: unknown): DataItems<TValue, TKey> {
         if (isNull(value) || isUndefined(value)) {
             return [];
         }
 
-        if (isArray(value)) {
-            return value.slice() as TValue[];
+        if (isArray<TValue>(value)) {
+            const list = value.slice();
+
+            // A missing index is not an item, as in a PHP array, and only a record can leave out its key.
+            return hasGap(list)
+                ? (Object.fromEntries(listEntries(list)) as Record<
+                      TKey,
+                      TValue
+                  >)
+                : list;
         }
 
         // A spread defines each own key, "__proto__" included, where an assignment would run a setter.

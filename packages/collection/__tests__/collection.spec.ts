@@ -1682,12 +1682,12 @@ describe("Collection", () => {
             }
         });
 
-        it("hands a callback undefined for a list's hole", () => {
+        it("never hands a callback a list's hole, which holds no item", () => {
             const holes: unknown[] = [1];
             holes[2] = 3;
             const seen: unknown[] = [];
 
-            // JS-only: PHP has no sparse array; the callback form walks every index up to its match.
+            // docs/php-parity/Collection/missing-index.json, "contains-callback"
             expect(
                 new Collection(holes).contains((item, key) => {
                     seen.push([key, item]);
@@ -1697,7 +1697,6 @@ describe("Collection", () => {
             ).toBe(true);
             expect(seen).toEqual([
                 [0, 1],
-                [1, undefined],
                 [2, 3],
             ]);
         });
@@ -1897,12 +1896,12 @@ describe("Collection", () => {
             }
         });
 
-        it("hands a callback undefined for a list's hole", () => {
+        it("never hands a callback a list's hole, which holds no item", () => {
             const holes: unknown[] = [1];
             holes[2] = 3;
             const seen: unknown[] = [];
 
-            // JS-only: PHP has no sparse array; the callback form walks every index up to its match.
+            // docs/php-parity/Collection/missing-index.json, "containsStrict-callback"
             expect(
                 new Collection(holes).containsStrict((item, key) => {
                     seen.push([key, item]);
@@ -1912,7 +1911,6 @@ describe("Collection", () => {
             ).toBe(true);
             expect(seen).toEqual([
                 [0, 1],
-                [1, undefined],
                 [2, 3],
             ]);
         });

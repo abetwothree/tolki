@@ -1052,3 +1052,54 @@ export function isClassConstructor(value: unknown): boolean {
 
     return /^class[\s{/]/.test(Function.prototype.toString.call(value));
 }
+
+/**
+ * Check if a list misses an index below its length, as `[1, , 3]` does; an index that holds `undefined` is there.
+ *
+ * @param list - The list to check
+ * @returns True when at least one index is missing
+ *
+ * @example
+ *
+ * hasGap(new Array(3)); -> true
+ * hasGap([1, undefined, 3]); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function hasGap(list: readonly unknown[]): boolean {
+    // includes() reads a missing index as undefined, and rules out most lists ten times faster than the loop.
+    if (!list.includes(undefined)) {
+        return false;
+    }
+
+    // An index loop, because some() and every() pass over a missing index.
+    for (let index = 0; index < list.length; index++) {
+        if (isUndefined(list[index]) && !(index in list)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Get the items of a list with their own indexes, leaving out each missing index.
+ *
+ * @param list - The list to read
+ * @returns Each item that is there, after its index
+ *
+ * @example
+ *
+ * listEntries(["a", undefined]); -> [[0, "a"], [1, undefined]]
+ * listEntries(new Array(3)); -> []
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function listEntries<T>(list: readonly T[]): Array<[number, T]> {
+    const entries: Array<[number, T]> = [];
+
+    // entries() gives a missing index as undefined, where forEach() passes over it.
+    list.forEach((item, index) => {
+        entries.push([index, item]);
+    });
+
+    return entries;
+}

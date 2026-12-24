@@ -1181,4 +1181,74 @@ describe("Utils", () => {
             expect(Utils.isClassConstructor({})).toBe(false);
         });
     });
+
+    describe("hasGap", () => {
+        // JS-only: a PHP array has no length apart from its keys, so it has no index to miss.
+        const listOf = (items: Record<number, unknown>, length: number) =>
+            Object.assign(new Array<unknown>(length), items);
+
+        it.each([
+            ["between two items", listOf({ 0: 1, 2: 3 }, 3)],
+            ["before the first item", listOf({ 1: 2 }, 2)],
+            ["after the last item", listOf({ 0: 1 }, 2)],
+            ["beside an undefined item", listOf({ 0: undefined }, 2)],
+            ["at every index", listOf({}, 3)],
+        ])("is true for a missing index %s", (_, list) => {
+            expect(Utils.hasGap(list)).toBe(true);
+        });
+
+        it.each([
+            ["an empty list", []],
+            ["a list of items", [1, 2, 3]],
+            ["a list that holds undefined", [1, undefined, 3]],
+            ["a list that ends with undefined", [1, undefined]],
+        ])("is false for %s", (_, list) => {
+            expect(Utils.hasGap(list)).toBe(false);
+        });
+
+        it("asks whether an index is there only where the value is undefined", () => {
+            // JS-only: the lookup is slow on a long list, and Vue records each one.
+            const asked: PropertyKey[] = [];
+            const list = new Proxy([1, undefined, 3], {
+                has: (target, key) => {
+                    asked.push(key);
+
+                    return Reflect.has(target, key);
+                },
+            });
+
+            expect(Utils.hasGap(list)).toBe(false);
+            expect(asked).toEqual(["1"]);
+        });
+    });
+
+    describe("listEntries", () => {
+        // JS-only: a PHP array has no length apart from its keys, so it has no index to miss.
+        it("gives each item with its own index, and leaves out a missing one", () => {
+            expect(
+                Utils.listEntries(Object.assign([], { 0: 1, 2: 3 })),
+            ).toStrictEqual([
+                [0, 1],
+                [2, 3],
+            ]);
+        });
+
+        it("keeps an item that is undefined", () => {
+            expect(Utils.listEntries(["a", undefined])).toStrictEqual([
+                [0, "a"],
+                [1, undefined],
+            ]);
+        });
+
+        it("gives no entry for an empty list or one of only missing indexes", () => {
+            expect(Utils.listEntries([])).toStrictEqual([]);
+            expect(Utils.listEntries(new Array(3))).toStrictEqual([]);
+        });
+
+        it("types each entry as the index and the item", () => {
+            expectTypeOf(Utils.listEntries(["a"])).toEqualTypeOf<
+                Array<[number, string]>
+            >();
+        });
+    });
 });
