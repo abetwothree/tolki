@@ -114,6 +114,23 @@ describe("importsOf", () => {
 
         expect(importsOf("x", source).map(({ name }) => name)).toEqual([null]);
     });
+
+    it("reads a renamed re-export, a default import and each namespace read", () => {
+        const source = [
+            'export { LangCountable as Countable } from "@tolki/types";',
+            'import plugin from "@tolki/enum/vite";',
+            'import * as ns from "@tolki/path";',
+            'ns["c"](other.ns);',
+            "type T = ns.Shape;",
+        ].join("\n");
+
+        expect(importsOf("x", source).map(({ name }) => name)).toEqual([
+            "LangCountable",
+            "default",
+            "c",
+            "Shape",
+        ]);
+    });
 });
 
 describe("unreadImports", () => {
@@ -157,6 +174,15 @@ describe("relevantVersions", () => {
         );
 
         expect(relevantVersions([old, newer], next)).toEqual([old, newer]);
+    });
+
+    it("keeps a version when one of its ranges reaches the next release", () => {
+        const one = release("@tolki/str", "1.0.0", {
+            "@tolki/path": "^1.0.0",
+            "markdown-it": "^14.0.0",
+        });
+
+        expect(relevantVersions([one], next)).toEqual([one]);
     });
 
     it("drops a version that only a major reaches", () => {
@@ -290,6 +316,24 @@ describe("judgeBreaks", () => {
         });
     });
 
+    it("accepts a break only for its own package and entry", () => {
+        const breaks = [
+            { package: "@tolki/utils", entry: "./gone", name: null },
+            { package: "@tolki/utils", entry: "./keys", name: null },
+            { package: "@tolki/path", entry: "./gone", name: null },
+        ].map((one) => ({ ...one, importers: ["x"] }));
+        const entry = {
+            package: "@tolki/utils",
+            entry: "./gone",
+            name: null,
+            reason: "Accepted by the owner.",
+        };
+
+        expect(judgeBreaks(breaks, [entry]).unaccepted).toEqual(
+            breaks.slice(1),
+        );
+    });
+
     it("fails on an accepted entry without a reason", () => {
         expect(() => judgeBreaks([], [{ ...accepted, reason: " " }])).toThrow(
             /explode has no reason/,
@@ -368,6 +412,38 @@ describe("declarationInstall", () => {
         );
 
         expect(declarationErrors(folders, ["@tolki/arr"])).toEqual([]);
+    });
+
+    it("takes the latest version and nests what a dependency needs", () => {
+        const types = { "@tolki/types": "^1.0.0" };
+        const arr = release("@tolki/arr", "1.1.0", types, true);
+        const newest = release("@tolki/types", "1.0.1", {}, true);
+        const install = declarationInstall(
+            [
+                release("@tolki/arr", "1.0.0", types),
+                arr,
+                release("@tolki/types", "1.0.0"),
+                newest,
+                release(
+                    "@tolki/collection",
+                    "1.0.0",
+                    { "@tolki/arr": "^1.0.0" },
+                    true,
+                ),
+            ],
+            new Map([
+                ["@tolki/arr", "1.1.0"],
+                ["@tolki/collection", "1.0.0"],
+                ["@tolki/types", "2.0.0"],
+            ]),
+            ["@tolki/collection"],
+            ["@tolki/types"],
+        );
+
+        expect(install.get("@tolki/arr")).toBe(arr);
+        expect(install.get("@tolki/arr/node_modules/@tolki/types")).toBe(
+            newest,
+        );
     });
 
     it("refuses a compiled package that was never published", () => {
