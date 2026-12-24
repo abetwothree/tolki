@@ -1,0 +1,20 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "rootDir": ".",
+        "types": ["node"]
+    },
+    "include": [
+        "scripts/lib",
+        "scripts/package-check",
+        "scripts/published-check",
+        "scripts/__tests__/package-check.test.ts",
+        "scripts/__tests__/published-check.test.ts",
+        "scripts/__tests__/registry.test.ts",
+        "scripts/__tests__/workspace.test.ts",
+        "scripts/__tests__/pack.test.ts",
+        "scripts/__tests__/manifest.test.ts"
+    ],
+    "exclude": ["scripts/**/fixtures"]
+}

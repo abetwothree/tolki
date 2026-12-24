@@ -23,7 +23,7 @@
         "test": "vitest --run --coverage",
         "test:dev": "vitest --coverage",
         "test:ui": "vitest --ui --coverage",
-        "ts:check": "tsc --incremental --noEmit --pretty",
+        "ts:check": "tsc --incremental --noEmit --pretty && tsc --incremental --noEmit --pretty -p tsconfig.scripts.json",
         "docs:dev": "vitepress dev docs/vitepress",
         "docs:build": "vitepress build docs/vitepress",
         "docs:preview": "vitepress preview docs/vitepress",
