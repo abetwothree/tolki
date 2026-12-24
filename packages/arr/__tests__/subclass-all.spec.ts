@@ -1,0 +1,311 @@
+import * as Arr from "@tolki/arr";
+import { describe, expect, it } from "vitest";
+
+import {
+    FirstTwoTarget,
+    PublicUserTarget,
+} from "../../path/__tests__/item-rows.js";
+
+/** A collection that hides its secret, which it holds last. */
+const secretLast = () =>
+    new PublicUserTarget([
+        ["id", 1],
+        ["secret", "x"],
+    ]);
+
+/** A collection that hides its secret, which it holds first. */
+const secretFirst = () =>
+    new PublicUserTarget([
+        ["secret", "x"],
+        ["id", 1],
+    ]);
+
+/** A collection of three items that shows two. */
+const three = () => new FirstTwoTarget([1, 2, 3]);
+
+type Method = keyof typeof Arr;
+
+/**
+ * Call a method whose types take a list only.
+ *
+ * @param method - The method's name
+ * @param args - Its arguments, a collection among them
+ * @returns What the method gives
+ */
+const call = (method: Method, ...args: unknown[]): unknown =>
+    Reflect.apply(Arr[method] as () => unknown, undefined, args);
+
+/**
+ * Call a method with a callback.
+ *
+ * @param method - The method's name
+ * @param data - Its first argument
+ * @param answer - What the callback gives for its arguments
+ * @returns What the method gives, and the arguments of each call
+ */
+const withCalls = (
+    method: Method,
+    data: unknown,
+    answer: (...args: unknown[]) => unknown,
+) => {
+    const calls: unknown[][] = [];
+    const result = call(method, data, (...args: unknown[]) => {
+        calls.push(args);
+
+        return answer(...args);
+    });
+
+    return { result, calls };
+};
+
+const isSecret = (value: unknown) => value === "x";
+const isOne = (value: unknown) => value === 1;
+const isThree = (value: unknown) => value === 3;
+const isBelowThree = (value: unknown) => (value as number) < 3;
+
+/** Every item of each collection, as the callback of a method that finds nothing gets them. */
+const bothCalls = [
+    [1, "id"],
+    ["x", "secret"],
+];
+const threeCalls = [
+    [1, 0],
+    [2, 1],
+    [3, 2],
+];
+
+describe("first", () => {
+    it("loops over the stored items", () => {
+        // docs/php-parity/Arr/subclass-all.json, "first", "first-first-two"
+        expect(call("first", secretFirst())).toBe("x");
+        expect(call("first", three())).toBe(1);
+    });
+
+    it("hands the callback every stored item with its key", () => {
+        // docs/php-parity/Arr/subclass-all.json, "first-callback", "first-callback-first-two"
+        expect(withCalls("first", secretLast(), isSecret)).toStrictEqual({
+            result: "x",
+            calls: bothCalls,
+        });
+        expect(withCalls("first", three(), isThree)).toStrictEqual({
+            result: 3,
+            calls: threeCalls,
+        });
+    });
+});
+
+describe("last", () => {
+    it("reads what all() shows", () => {
+        // docs/php-parity/Arr/subclass-all.json, "last-subclass", "last-first-two"
+        expect(call("last", secretLast())).toBe(1);
+        expect(call("last", three())).toBe(2);
+    });
+
+    it("hands the callback only what all() shows", () => {
+        // docs/php-parity/Arr/subclass-all.json, "last-callback", "last-callback-first-two"
+        expect(withCalls("last", secretLast(), isSecret)).toStrictEqual({
+            result: null,
+            calls: [[1, "id"]],
+        });
+        expect(withCalls("last", three(), isThree)).toStrictEqual({
+            result: null,
+            calls: [
+                [2, 1],
+                [1, 0],
+            ],
+        });
+    });
+});
+
+describe("every", () => {
+    it("loops over the stored items with their keys", () => {
+        // docs/php-parity/Arr/subclass-all.json, "every", "every-first-two"
+        expect(withCalls("every", secretLast(), isOne)).toStrictEqual({
+            result: false,
+            calls: bothCalls,
+        });
+        expect(withCalls("every", three(), isBelowThree)).toStrictEqual({
+            result: false,
+            calls: threeCalls,
+        });
+    });
+});
+
+describe("some", () => {
+    it("loops over the stored items with their keys", () => {
+        // docs/php-parity/Arr/subclass-all.json, "some", "some-first-two"
+        expect(withCalls("some", secretLast(), isSecret)).toStrictEqual({
+            result: true,
+            calls: bothCalls,
+        });
+        expect(withCalls("some", three(), isThree)).toStrictEqual({
+            result: true,
+            calls: threeCalls,
+        });
+    });
+});
+
+describe("get", () => {
+    it("reads a key past what all() shows", () => {
+        // docs/php-parity/Arr/subclass-all.json, "get", "get-first-two"
+        expect(call("get", secretLast(), "secret", "default")).toBe("x");
+        expect(call("get", three(), 2, "default")).toBe(3);
+    });
+
+    it("reads a key of a collection it holds", () => {
+        // docs/php-parity/Arr/subclass-all.json, "get-item"
+        expect(call("get", [secretLast()], "0.secret", "default")).toBe("x");
+        // JS-only: a path of numbers alone is read by another function than one with a name in it.
+        expect(call("get", [three()], "0.2", "default")).toBe(3);
+        expect(call("get", [three()], "0.3", "default")).toBe("default");
+    });
+});
+
+describe.each(["has", "hasAll", "hasAny"] as const)("%s", (method) => {
+    it("finds a key past what all() shows", () => {
+        // docs/php-parity/Arr/subclass-all.json, "has", "has-first-two"
+        expect(call(method, secretLast(), "secret")).toBe(true);
+        expect(call(method, three(), 2)).toBe(true);
+        // JS-only: a collection that holds neither key, which no row of the transcript asks.
+        expect(call(method, secretLast(), "missing")).toBe(false);
+        expect(call(method, three(), 3)).toBe(false);
+    });
+
+    it("finds a key of a collection it holds", () => {
+        // docs/php-parity/Arr/subclass-all.json, "has-item"
+        expect(call(method, [secretLast()], "0.secret")).toBe(true);
+        // JS-only: a path of numbers alone may be read by another function than one with a name in it.
+        expect(call(method, [three()], "0.2")).toBe(true);
+        expect(call(method, [three()], "0.3")).toBe(false);
+    });
+});
+
+describe("flatten", () => {
+    it("loops over the stored items of the collection it is given", () => {
+        // docs/php-parity/Arr/subclass-all.json, "flatten", "flatten-first-two"
+        expect(call("flatten", secretLast())).toStrictEqual([1, "x"]);
+        expect(call("flatten", three())).toStrictEqual([1, 2, 3]);
+    });
+
+    it("reads an item that is a collection through its all()", () => {
+        // docs/php-parity/Arr/subclass-all.json, "flatten-item", "flatten-item-first-two"
+        expect(call("flatten", [secretLast()])).toStrictEqual([1]);
+        expect(call("flatten", [three()])).toStrictEqual([1, 2]);
+    });
+
+    it("stops at the depth it is given", () => {
+        const rows = new FirstTwoTarget([[1, [2]], 3, [[4]]]);
+
+        // JS-only: no row gives a depth; the collection counts for no level, as the array it stands for does not.
+        expect(call("flatten", rows, 1)).toStrictEqual([1, [2], 3, [4]]);
+    });
+});
+
+describe("collapse", () => {
+    it("loops over the stored items of the collection it is given", () => {
+        // docs/php-parity/Arr/subclass-all.json, "collapse", "collapse-first-two"
+        expect(
+            call(
+                "collapse",
+                new PublicUserTarget([
+                    ["id", [1]],
+                    ["secret", ["x"]],
+                ]),
+            ),
+        ).toStrictEqual([1, "x"]);
+        expect(
+            call("collapse", new FirstTwoTarget([[1], [2], [3]])),
+        ).toStrictEqual([1, 2, 3]);
+    });
+
+    it("reads an item that is a collection through its all()", () => {
+        // docs/php-parity/Arr/subclass-all.json, "collapse-item", "collapse-item-first-two"
+        expect(call("collapse", [secretLast()])).toStrictEqual({ id: 1 });
+        expect(call("collapse", [three()])).toStrictEqual([1, 2]);
+    });
+});
+
+describe("from", () => {
+    it("gives what all() shows", () => {
+        // docs/php-parity/Arr/subclass-all.json, "from", "from-first-two"
+        expect(call("from", secretLast())).toStrictEqual({ id: 1 });
+        expect(call("from", three())).toStrictEqual([1, 2]);
+    });
+});
+
+describe("pluck", () => {
+    it("loops over the stored items of the collection it is given", () => {
+        // docs/php-parity/Arr/subclass-all.json, "pluck", "pluck-first-two"
+        expect(
+            call(
+                "pluck",
+                new PublicUserTarget([
+                    ["id", { v: 1 }],
+                    ["secret", { v: "x" }],
+                ]),
+                "v",
+            ),
+        ).toStrictEqual([1, "x"]);
+        expect(
+            call(
+                "pluck",
+                new FirstTwoTarget([{ v: 1 }, { v: 2 }, { v: 3 }]),
+                "v",
+            ),
+        ).toStrictEqual([1, 2, 3]);
+    });
+
+    it("reads a key of an item past what its all() shows", () => {
+        // docs/php-parity/Arr/subclass-all.json, "pluck-item", "pluck-item-first-two"
+        expect(call("pluck", [secretLast()], "secret")).toStrictEqual(["x"]);
+        expect(call("pluck", [three()], "2")).toStrictEqual([3]);
+    });
+
+    it("keys what it plucks from a collection", () => {
+        const rows = new FirstTwoTarget([
+            { v: 1, k: "a" },
+            { v: 2, k: "b" },
+            { v: 3, k: "c" },
+        ]);
+
+        // JS-only: no row gives a key, which pluck() reads from each item as it does over an array.
+        expect(call("pluck", rows, "v", "k")).toStrictEqual({
+            a: 1,
+            b: 2,
+            c: 3,
+        });
+    });
+});
+
+describe("mapSpread", () => {
+    const count = (...args: unknown[]) => args.length;
+
+    it("spreads the stored items of a row that is a collection", () => {
+        // docs/php-parity/Arr/subclass-all.json, "mapSpread-item-first-two"
+        expect(withCalls("mapSpread", [three()], count)).toStrictEqual({
+            result: [4],
+            calls: [[1, 2, 3, 0]],
+        });
+        // JS-only: PHP throws for "mapSpread-item", as it spreads by name and takes no unnamed key after that.
+        expect(withCalls("mapSpread", [secretLast()], count)).toStrictEqual({
+            result: [3],
+            calls: [[1, "x", 0]],
+        });
+    });
+
+    it("walks the stored rows of the collection it is given", () => {
+        const rows = new PublicUserTarget([
+            ["a", [1]],
+            ["secret", ["x"]],
+        ]);
+
+        // JS-only: PHP throws for "mapSpread", as it takes an array only; it is a loop here, so it hides nothing.
+        expect(withCalls("mapSpread", rows, count)).toStrictEqual({
+            result: [2, 2],
+            calls: [
+                [1, 0],
+                ["x", 1],
+            ],
+        });
+    });
+});

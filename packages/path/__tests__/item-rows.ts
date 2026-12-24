@@ -43,6 +43,40 @@ export const outOfOrder = () =>
         [1, "b"],
     ]);
 
+/** An OrderedItemsTarget that lists its stored entries, and that has a key whatever its `all()` leaves out. */
+export class StoredItemsTarget extends OrderedItemsTarget {
+    entriesInOrder(): [number | string, unknown][] {
+        return this.orderedEntries();
+    }
+
+    has(key: number | string): boolean {
+        return this.entriesInOrder().some(
+            ([stored]) => String(stored) === String(key),
+        );
+    }
+}
+
+/** The probes' Gh201PublicUser: a collection whose `all()` leaves its secret out. */
+export class PublicUserTarget extends StoredItemsTarget {
+    override all(): Record<string, unknown> {
+        const shown = { ...(super.all() as Record<string, unknown>) };
+        delete shown["secret"];
+
+        return shown;
+    }
+}
+
+/** The probes' Gh201FirstTwo: a collection of a list whose `all()` gives only its first two items. */
+export class FirstTwoTarget extends StoredItemsTarget {
+    constructor(items: unknown[]) {
+        super(items.map((item, index) => [index, item]));
+    }
+
+    override all(): unknown[] {
+        return Object.values(super.all()).slice(0, 2);
+    }
+}
+
 /** An item that is itself a Map, which is neither merged nor flattened. */
 export const mapItem = new Map([["a", 1]]);
 

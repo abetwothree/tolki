@@ -44,6 +44,8 @@ import {
     writeMapKey,
 } from "@tolki/utils";
 
+import { isKeyedCollection, readItemKey } from "./item.js";
+
 /**
  * Parse a key into segments for mixed array/object path traversal.
  * Converts dot notation strings and numbers into path segments that can be
@@ -168,19 +170,17 @@ export function hasPath<TValue, TKey extends PropertyKey = PropertyKey>(
             }
 
             cursor = item;
-        } else if (isMap(cursor)) {
-            const entry = readMapKey(cursor, s);
+        } else {
+            // An object stores an integer key as a string, so an index segment finds it as Arr::has does.
+            const entry = isObject(cursor)
+                ? readLiteralKey(cursor, String(s))
+                : { found: false };
 
             if (!entry.found) {
                 return false;
             }
 
             cursor = entry.value;
-        } else if (isObject(cursor) && Object.hasOwn(cursor, String(s))) {
-            // An object stores an integer key as a string, so an index segment finds it as Arr::has does.
-            cursor = cursor[String(s)];
-        } else {
-            return false;
         }
     }
     return true;
@@ -256,19 +256,17 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
             }
 
             cursor = item;
-        } else if (isMap(cursor)) {
-            const entry = readMapKey(cursor, s);
+        } else {
+            // An object stores an integer key as a string, so an index segment finds it as Arr::get does.
+            const entry = isObject(cursor)
+                ? readLiteralKey(cursor, String(s))
+                : { found: false };
 
             if (!entry.found) {
                 return { found: false };
             }
 
             cursor = entry.value;
-        } else if (isObject(cursor) && Object.hasOwn(cursor, String(s))) {
-            // An object stores an integer key as a string, so an index segment finds it as Arr::get does.
-            cursor = cursor[String(s)];
-        } else {
-            return { found: false };
         }
     }
     return { found: true, value: cursor };
@@ -1479,20 +1477,14 @@ export function getNestedValue<TReturn>(
                 return undefined;
             }
             current = current[index];
-        } else if (isMap(current)) {
-            const entry = readMapKey(current, segment);
+        } else {
+            const entry = readLiteralKey(current, segment);
 
             if (!entry.found) {
                 return undefined;
             }
 
             current = entry.value;
-        } else {
-            // Handle object property access
-            if (!Object.hasOwn(current as object, segment)) {
-                return undefined;
-            }
-            current = (current as Record<string, unknown>)[segment];
         }
     }
 
@@ -2268,9 +2260,10 @@ function forgetName(key: unknown): string {
 /**
  * Read one literal key of an object, telling a key that holds `undefined` from a missing one.
  *
- * A Map stands for a PHP array, so it is read by the key PHP stores and its own members such as `size` are never keys.
+ * A Map stands for a PHP array, so it is read by the key PHP stores and its own members such as `size` are never keys,
+ * and nor are the fields of a collection's class.
  *
- * @param data - The object or Map to read.
+ * @param data - The object, Map or collection to read.
  * @param key - The key, read whole even when it contains dots.
  * @returns Whether the key exists, and its value when it does.
  *
@@ -2278,12 +2271,20 @@ function forgetName(key: unknown): string {
  * readLiteralKey({ "a.b": 1 }, "a.b"); -> { found: true, value: 1 }
  * readLiteralKey(new Map([[2, "c"]]), "2"); -> { found: true, value: "c" }
  */
-function readLiteralKey(
+/* @__NO_SIDE_EFFECTS__ */
+export function readLiteralKey(
     data: object,
     key: string,
 ): { found: boolean; value?: unknown } {
     if (isMap(data)) {
         return readMapKey(data, key);
+    }
+
+    // Arr::exists() asks a collection's has(), which finds an item that a subclass's own all() leaves out.
+    if (isKeyedCollection(data)) {
+        const [found, value] = readItemKey(data, key);
+
+        return { found, value };
     }
 
     return Object.hasOwn(data, key)

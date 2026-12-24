@@ -65,6 +65,7 @@ import {
     readItemKey,
     readItemPath,
     sortSpecsComparator,
+    storedItems,
 } from "@tolki/path";
 import type {
     CaseValue,
@@ -92,6 +93,7 @@ import type {
     UnionToIntersection,
 } from "@tolki/types";
 import {
+    arrayableValues,
     arrayKeyExistsError,
     compareValues,
     conditionableUnless,
@@ -1224,13 +1226,18 @@ export class Collection<
             0,
         );
 
-        return [...counts]
+        const modes = [...counts]
             .filter(([, count]) => count === highestCount)
             .map(([countKey]) =>
                 isString(countKey)
                     ? (floats.get(countKey) ?? countKey)
                     : countKey,
             );
+
+        // Laravel ends on the all() of a new instance, whose class may leave out some of them.
+        return this.newInstance<string | number, number, "list">(
+            handOver(modes),
+        ).visibleItems() as Array<string | number>;
     }
 
     /**
@@ -1824,8 +1831,9 @@ export class Collection<
             ),
         );
 
-        // Get unique items and reset keys to 0, 1, 2, ... for proper iteration
-        let uniqueItems = items.unique(null, strict).values();
+        // Laravel reads these through all(), so an item that a subclass leaves out of it counts as a duplicate.
+        const uniqueItems = items.unique(null, strict).visibleValues();
+        let index = 0;
 
         const compare = this.duplicateComparator(strict);
 
@@ -1833,12 +1841,10 @@ export class Collection<
 
         for (const [key, value] of items.entriesInOrder()) {
             if (
-                uniqueItems.isNotEmpty() &&
-                compare(value as TValue, uniqueItems.first() as TValue)
+                index < uniqueItems.length &&
+                compare(value as TValue, uniqueItems[index] as TValue)
             ) {
-                // Skip the first item (equivalent to shift() in PHP which mutates)
-                // Don't call .values() again as it would reset keys unnecessarily
-                uniqueItems = uniqueItems.skip(1);
+                index++;
             } else {
                 duplicatesItems.set(key, value);
             }
@@ -2593,14 +2599,16 @@ export class Collection<
             items.map(phpStringCast).join(separator ?? "");
 
         if (this.useAsCallable(value)) {
-            const ordered = this.orderedEntries();
+            const ordered = this.showsAllItems()
+                ? this.orderedEntries()
+                : undefined;
 
-            // `map` answers from the plain object, which re-sorts integer keys ascending;
-            // implode is positional, so a Map-built backing is read through its own pairs.
+            // Laravel joins what all() of the mapped items shows. The pairs of ordered items need no collection for
+            // that, as only a subclass's own all() can leave out one of them.
             return joinItems(
                 ordered
                     ? ordered.map(([key, item]) => value(item, key))
-                    : Object.values(this.map(value).all()),
+                    : arrayableValues(enumerableItems(this.map(value))),
                 glue,
             );
         }
@@ -2611,10 +2619,12 @@ export class Collection<
             // PHP plucks here, and Arr::pluck asks no override of useAsCallable().
             const readPiece = itemReader(value);
 
-            return joinItems(
-                this.orderedValues().map((item) => readPiece(item)),
-                glue,
+            // As pluck() gives them in a new instance, whose all() may leave out some.
+            const pieces = this.newInstance<unknown, number, "list">(
+                handOver(this.orderedValues().map((item) => readPiece(item))),
             );
+
+            return joinItems(pieces.visibleValues(), glue);
         }
 
         return joinItems(this.orderedValues(), value as string | null);
@@ -3381,7 +3391,7 @@ export class Collection<
         "list" | ItemKeyedShape<CombinedKey<TValue>>
     >;
     combine(values: Operand): unknown {
-        const keys = this.orderedValues();
+        const keys = this.visibleValues();
         const combined = dataCombine(
             keys,
             this.operandValues(values),
@@ -3832,14 +3842,19 @@ export class Collection<
         source: TOperand,
     ): Collection<TValue | OperandValue<TOperand>, TKey | number, TShape>;
     concat(source: NonNullable<Operand>): unknown {
-        // PHP's `new static($this)` copies the array, because an array is a value there.
+        // PHP's `new static($this)` copies what all() shows, because an array is a value there.
         // A JS backing is a reference, so without a copy every `push` below would append
         // to this collection as well as to the result.
-        const result = this.detachedCopy();
+        const result = this.showsAllItems()
+            ? this.detachedCopy()
+            : this.sameInstance(this);
 
-        result.appendItems(
-            this.operandEntries(source).map(([, value]) => value),
-        );
+        // Laravel loops over the operand, so a collection's all() leaves nothing out here.
+        const added = isCollection(source)
+            ? collectionEntries(source)
+            : this.operandEntries(source);
+
+        result.appendItems(added.map(([, value]) => value));
 
         return result;
     }
@@ -5267,22 +5282,22 @@ export class Collection<
      */
     dot(depth?: number): Collection<DotReach<TValue>, string | number, "keyed">;
     dot(depth: number = Infinity): unknown {
-        const dotted = dataDot(this.orderedItems(), "", depth);
+        const shown = this.visibleItems();
+        const dotted = dataDot(shown, "", depth);
 
         // Without a stored order the keys came in ascending, so integer keys alone are in order as well.
         if (
             !listsIndexFirst(dotted) ||
-            (!this.keyOrder && listsOnlyIndexes(dotted))
+            (!isMap(shown) && listsOnlyIndexes(dotted))
         ) {
             return this.newInstance(handOver(dotted));
         }
 
         // Only an item that dot() leaves whole has an integer path, its own key, so each item's paths come in order.
-        const paths = this.entriesInOrder().flatMap(
-            ([key, value]): PropertyKey[] =>
-                isNumber(key) && Object.hasOwn(dotted, key)
-                    ? [key]
-                    : Object.keys(dataDot({ [key]: value }, "", depth)),
+        const paths = entriesOf(shown).flatMap(([key, value]): PropertyKey[] =>
+            isNumber(key) && Object.hasOwn(dotted, key)
+                ? [key]
+                : Object.keys(dataDot({ [key]: value }, "", depth)),
         );
 
         return this.newInstance(handOver(valuesInOrder(dotted, paths)));
@@ -5305,17 +5320,15 @@ export class Collection<
         TShape extends "list" ? "list" : "keyed"
     >;
     undot(): unknown {
-        const expanded = dataUndot(this.orderedItems()) as Record<
-            PropertyKey,
-            unknown
-        >;
+        const shown = this.visibleItems();
+        const expanded = dataUndot(shown) as Record<PropertyKey, unknown>;
 
         if (isArray(expanded) || !listsIndexFirst(expanded)) {
             return this.newInstance(handOver(expanded));
         }
 
         // Arr::undot adds each item when it meets the first key that starts with the item's own.
-        const keys = this.entriesInOrder().map(([key]) =>
+        const keys = entriesOf(shown).map(([key]) =>
             phpArrayKey(String(key).split(".", 1)[0]),
         );
 
@@ -7454,7 +7467,7 @@ export class Collection<
      */
     jsonSerialize(): unknown[] | CollectionItems<unknown, TKey, TShape>;
     jsonSerialize(): unknown {
-        const entries = this.entriesInOrder().map(
+        const entries = this.visibleEntries().map(
             ([key, value]): [TKey, unknown] => [key, jsonSerializeItem(value)],
         );
         const keys = entries.map(([key]) => key);
@@ -7720,7 +7733,7 @@ export class Collection<
      * Read the keys except, only and select take, as each reads its `$keys` argument.
      *
      * @param keys - The arguments: an array or a collection of keys first, else the keys themselves
-     * @returns The keys, a collection's values among them, or null when the first argument is null
+     * @returns The keys, a collection's as its `all()` shows them, or null when the first argument is null
      */
     protected keysArgument(keys: readonly unknown[]): PathKey[] | null {
         const [first] = keys;
@@ -7729,8 +7742,9 @@ export class Collection<
             return null;
         }
 
+        // Laravel asks the collection for all(), so a key that it leaves out is no key to look for.
         if (isCollection(first)) {
-            return first.values().all() as PathKey[];
+            return arrayableValues<PathKey>(enumerableItems(first));
         }
 
         return (isArray(first) ? first : keys) as PathKey[];
@@ -8184,12 +8198,59 @@ export class Collection<
      */
     // isCollection() knows a published copy's collection by this name, so a rename must change it there too.
     protected entriesInOrder(): Array<[TKey, TValue]> {
-        return (
-            this.orderedEntries() ??
-            Object.entries(this.items).map(
-                ([key, value]) => [phpArrayKey(key), value] as [TKey, TValue],
-            )
-        );
+        return this.orderedEntries() ?? entriesOf(this.items);
+    }
+
+    /**
+     * Whether all() gives every stored item, as no subclass has one of its own.
+     *
+     * @returns True when all() is the base class's, so that there is no need to call it
+     */
+    protected showsAllItems(): boolean {
+        return this.all === Collection.prototype.all;
+    }
+
+    /**
+     * The entries that all() shows, in the stored order, each key as PHP stores it.
+     *
+     * Laravel hands a collection out through all(), where a subclass may hide an item, and walks it by its stored
+     * items: read these where Laravel calls `$this->all()`, and entriesInOrder() where it loops.
+     *
+     * @returns The entries of entriesInOrder(), without those that a subclass's own all() leaves out
+     */
+    protected visibleEntries(): Array<[TKey, TValue]> {
+        return this.showsAllItems()
+            ? this.entriesInOrder()
+            : entriesOf(this.visibleItems());
+    }
+
+    /**
+     * The items that all() shows, in the stored order, for a function that only reads them.
+     *
+     * @returns What orderedItems() gives, or for a subclass's own all() a copy of its items: a new Map when all() gives
+     * one or an order is stored, without any symbol key
+     */
+    protected visibleItems(): DataItems<TValue, TKey> | Map<TKey, TValue> {
+        if (this.showsAllItems()) {
+            return this.orderedItems();
+        }
+
+        const shown = enumerableItems(this);
+
+        return isMap(shown)
+            ? new Map(this.mapEntries(shown).filter(([key]) => !isSymbol(key)))
+            : this.castToItems(shown);
+    }
+
+    /**
+     * The values that all() shows, in the stored order.
+     *
+     * @returns The values of visibleItems(), as a list to read only
+     */
+    protected visibleValues(): TValue[] {
+        const shown = this.visibleItems();
+
+        return isMap(shown) ? [...shown.values()] : this.getItemValues(shown);
     }
 
     /**
@@ -8542,8 +8603,8 @@ export class Collection<
     /**
      * Read items INTO this collection, storing the order a plain object cannot hold.
      *
-     * Only this method stores an order at construction time; `getRawItems` stays pure, so reading an operand can
-     * never overwrite the receiver's own order.
+     * Only this method stores an order at construction time. `getRawItems` just notes the one its record cannot list,
+     * so reading an operand can never overwrite the receiver's own order.
      *
      * @param items - The items this collection is being built from
      * @returns The items preserving their original structure
@@ -8566,24 +8627,19 @@ export class Collection<
             return items as DataItems<TValue, TKey>;
         }
 
-        if (!isOwnCollection(items)) {
-            return this.getRawItems(items);
-        }
+        // Laravel's constructor calls getArrayableItems(), which a subclass may override.
+        const adopted = this.getRawItems(items);
+        const order = sourceOrders.get(adopted);
 
-        const given: unknown = items.all();
-        const adopted = this.castToItems(given);
-
-        // A list holds its own order, whether a subclass's all() hands it back or a subclass assigned it to the items.
-        // Ask what all() gave, as a list with a missing index is a record by now.
-        if (items.keyOrder && !isArray(given) && !isArray(items.items)) {
-            const order = new Set(items.keyOrder as Set<TKey>);
+        if (order) {
+            const keys = new Set(order as Iterable<TKey>);
 
             // A key that all() added has no place in the source's order, so a later put() would land before it.
             for (const key of Object.keys(adopted)) {
-                order.add(phpArrayKey(key) as TKey);
+                keys.add(phpArrayKey(key) as TKey);
             }
 
-            this.setKeyOrder(order);
+            this.setKeyOrder(keys);
         }
 
         return adopted;
@@ -8600,22 +8656,24 @@ export class Collection<
 
         // readInOrder() has read a collection of another copy already.
         if (isOwnCollection(items)) {
-            return this.castToItems(items.all());
-        }
+            const shown: unknown = items.all();
+            const read = this.castToItems(shown);
 
-        // If it's a Map, convert to an object; `adoptEntries` keeps the order a caller owns
-        if (isMap(items)) {
-            const obj = {} as Record<TKey, TValue>;
-
-            for (const [key, value] of this.mapEntries(items)) {
-                defineKey(obj as Record<string, TValue>, key, value);
+            // A list holds its own order, whether all() hands it back or a subclass assigned it to the items. Ask what
+            // all() gave, as a list with a missing index may be a record by now.
+            if (
+                items.keyOrder &&
+                isPlainObject(shown) &&
+                !isArray(items.items)
+            ) {
+                sourceOrders.set(read, items.keyOrder);
             }
 
-            return obj;
+            return read;
         }
 
         // A plain object models a PHP array, so a toArray, toJson or jsonSerialize member on one is data.
-        if (isPlainObject(items) || !isObject(items)) {
+        if (isPlainObject(items) || isMap(items) || !isObject(items)) {
             return this.castToItems(items);
         }
 
@@ -8630,13 +8688,14 @@ export class Collection<
     /**
      * An operand's entries in the order PHP's array holds them, each key cast as PHP casts an array key.
      *
-     * @param items - The operand, read once: a collection past its `all()`, so with every item it holds, and anything
-     * else the way getRawItems reads it
-     * @returns A collection's or a Map's entries in their insertion order, otherwise the operand's own entries
+     * @param items - The operand, read once, the way getRawItems reads it: a collection of any copy of the package
+     * through its `all()`
+     * @returns A collection's or a Map's entries in their insertion order, without those that the `all()` of a
+     * collection leaves out; otherwise the operand's own entries
      */
     protected operandEntries(items: unknown): Array<[PropertyKey, unknown]> {
         if (isCollection(items)) {
-            return collectionEntries(items);
+            return collectionEntries(items, true);
         }
 
         items = readInOrder(items);
@@ -8740,7 +8799,7 @@ export class Collection<
      *
      * @param value - The value to cast
      * @returns No items for null, a copy of an array or of an object's own fields, else the value wrapped; a record of
-     * the items for a list with a missing index before one of them
+     * the items for a Map, which stands for an array, and for a list with a missing index before one of them
      */
     protected castToItems(value: unknown): DataItems<TValue, TKey> {
         if (isNull(value) || isUndefined(value)) {
@@ -8760,6 +8819,25 @@ export class Collection<
             return isListOrder(entries.map(([index]) => index))
                 ? entries.map(([, item]) => item)
                 : (Object.fromEntries(entries) as Record<TKey, TValue>);
+        }
+
+        if (isMap(value)) {
+            const entries = this.mapEntries(value);
+            const record = {} as Record<TKey, TValue>;
+
+            for (const [key, item] of entries) {
+                defineKey(record as Record<string, TValue>, key, item);
+            }
+
+            const keys = entries
+                .map(([key]) => key)
+                .filter((key) => !isSymbol(key));
+
+            if (reordersKeys(keys)) {
+                sourceOrders.set(record, keys);
+            }
+
+            return record;
         }
 
         // A spread defines each own key, "__proto__" included, where an assignment would run a setter.
@@ -8832,6 +8910,12 @@ type EnsuredType<TSpec> = TSpec extends keyof EnsureTypeMap
 
 /** Items a builder created for a new instance; the constructor adopts them instead of copying. */
 const owned = /* @__PURE__ */ new WeakSet<object>();
+
+/** The order of the keys of a record that getRawItems() read, when the record itself lists them in another one. */
+const sourceOrders = /* @__PURE__ */ new WeakMap<
+    object,
+    Iterable<PropertyKey>
+>();
 
 /**
  * Hand items a builder just created to the constructor it calls next, which adopts them without a copy.
@@ -9446,27 +9530,46 @@ function isCollection(
         isObject(value) &&
         "toArray" in value &&
         isEnumerable(value) &&
-        (value[COLLECTION_MARK] === true ||
+        (COLLECTION_MARK in value ||
             ("orderedEntries" in value && "entriesInOrder" in value))
     );
 }
 
 /**
- * Get the entries that a loop over a collection sees, in the order it holds them.
+ * Get the entries of a collection in the order it holds them: those that a loop sees, or those that its all() shows.
  *
  * @param value - A collection of any copy of the package
- * @returns The entries, each key cast as PHP casts an array key; what all() gives when another copy made the collection
+ * @param shown - Whether Laravel reads the collection through all(), as it reads an operand, and does not loop over it
+ * @returns The entries, each key cast as PHP casts an array key, without those that all() leaves out when `shown`
  */
 function collectionEntries(
     value: Collection<unknown, PropertyKey>,
+    shown: boolean = false,
 ): Array<[PropertyKey, unknown]> {
     if (isOwnCollection(value)) {
-        return value["entriesInOrder"]();
+        return shown ? value["visibleEntries"]() : value["entriesInOrder"]();
     }
 
-    return keyedEntries(enumerableItems(value) as object).map(([key, item]) => [
-        phpArrayKey(key),
-        item,
+    return entriesOf(
+        (shown ? enumerableItems(value) : storedItems(value)) as Record<
+            PropertyKey,
+            unknown
+        >,
+    );
+}
+
+/**
+ * Get the entries of items in the order they hold them, each key cast as PHP casts an array key.
+ *
+ * @param items - A list, a record, or a Map, whose keys that PHP stores as one give one entry
+ * @returns The entries; a list's without its missing indexes
+ */
+function entriesOf<TValue, TKey extends PropertyKey>(
+    items: DataItems<TValue, TKey> | Map<TKey, TValue>,
+): Array<[TKey, TValue]> {
+    return keyedEntries<TValue>(items).map(([key, value]) => [
+        phpArrayKey(key) as TKey,
+        value,
     ]);
 }
 

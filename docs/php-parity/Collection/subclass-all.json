@@ -760,6 +760,106 @@
             }
         },
         {
+            "label": "mapWithKeys",
+            "php": "new Collection([1])->mapWithKeys(fn () => new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1,
+                    "secret": "x"
+                },
+                "values": [
+                    1,
+                    "x"
+                ],
+                "keys": [
+                    "id",
+                    "secret"
+                ]
+            }
+        },
+        {
+            "label": "mode-first-two",
+            "php": "new Gh201FirstTwo([1, 2, 3])->mode()",
+            "value": {
+                "all": [
+                    1,
+                    2
+                ],
+                "values": [
+                    1,
+                    2
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "implode-callback",
+            "php": "new Gh201FirstTwo([1, 2, 3])->implode(fn ($v) => $v, ',')",
+            "value": "1,2"
+        },
+        {
+            "label": "implode-field",
+            "php": "new Gh201FirstTwo([['v' => 1], ['v' => 2], ['v' => 3]])->implode('v', ',')",
+            "value": "1,2"
+        },
+        {
+            "label": "join-first-two",
+            "php": "new Gh201FirstTwo([1, 2, 3])->join(',', ' and ')",
+            "value": "1,2 and 3"
+        },
+        {
+            "label": "only-hidden-key",
+            "php": "new Collection(['id' => 1, 'b' => 2])->only(new Gh201PublicUser([0 => 'id', 'secret' => 'b']))",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "except-hidden-key",
+            "php": "new Collection(['id' => 1, 'b' => 2])->except(new Gh201PublicUser([0 => 'id', 'secret' => 'b']))",
+            "value": {
+                "all": {
+                    "b": 2
+                },
+                "values": [
+                    2
+                ],
+                "keys": [
+                    "b"
+                ]
+            }
+        },
+        {
+            "label": "select-hidden-key",
+            "php": "new Collection([['id' => 1, 'b' => 2]])->select(new Gh201PublicUser([0 => 'id', 'secret' => 'b']))",
+            "value": {
+                "all": [
+                    {
+                        "id": 1
+                    }
+                ],
+                "values": [
+                    {
+                        "id": 1
+                    }
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
             "label": "out-of-order-toJson",
             "php": "new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b'])->toJson()",
             "value": "{\"2\":\"c\",\"0\":\"a\",\"1\":\"b\"}"

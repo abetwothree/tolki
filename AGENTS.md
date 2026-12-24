@@ -433,6 +433,8 @@ More detailed description of the packages to be implemented:
 - Any functions that are public but there is no equivalent in the `@tolki/arr` or `@tolki/obj` packages should be implemented in those packages as well for consistency and reusability and then called from the Collection class. The `@tolki/data` package should also be updated to handle the new function for both arrays and objects. Then finally the Collection class can call the function from `@tolki/data` to handle both arrays and objects.
   - That applies to a method whose Laravel body calls `Arr::`. A method built on PHP's array functions (`array_merge`, `array_map`, `implode`, …) or on the collection's own methods stays in `Collection`, as `groupBy`, `countBy`, `merge`, `mergeRecursive`, `zip`, `multiply`, `sum`, `avg`, `median`, `percentage` and `implode` do.
 - Private and protected methods should be at the bottom of the class
+- Read the collection's own items as the Laravel method does, as a subclass may leave items out of its own `all()`: `visibleEntries()`, `visibleItems()` or `visibleValues()` where Laravel calls `$this->all()`, and `entriesInOrder()`, `orderedItems()` or `orderedValues()` where it reads `$this->items` or loops
+- Another installed copy of this package is read through its public methods, and through `orderedEntries()` and `entriesInOrder()`, so these two names cannot change
 - `Collection<TValue, TKey, TShape>`: `TValue` is **one item's** type, `TKey` its key, and `TShape` whether the backing is a list or keyed (`Collection<number>` holds numbers; `Collection<number[]>` holds arrays).
 - Write each signature in the class's own generics, from Laravel's PHPDoc (`static<TKey, TMapValue>` becomes `Collection<TMapValue, TKey, …>`), because return types cannot be forwarded from `@tolki/data` through a class.
 - Each method with a `@tolki/data` counterpart is pinned against it in the type tests where the two answers are the same type, and every Collection-returning method has an `expectShape` pin.
@@ -530,7 +532,10 @@ export function dataCollapse(data: unknown): unknown {
 
 - Path helpers for working with paths in objects and arrays
 - Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)`; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
-- Read the items of a collection held inside other data with `enumerableItems(value)`, which keeps their stored order; `all()` loses it for integer keys
+- Read the items of a collection that is given to a function or held inside other data the way Laravel does, as a subclass may leave items out of its own `all()`. Both functions below keep the stored order, which `all()` loses for integer keys:
+  - `enumerableItems(value)` where Laravel calls `all()`: the items a subclass shows
+  - `storedItems(value)` where Laravel loops (`foreach`, `...$chunk`): the items it holds, hidden ones too
+- `get` and `has` read a collection by its keys, as `Arr::exists()` asks its `has()`; ask with `isKeyedCollection(value)`, and never read the fields of its class
 - Ask with `isNestedArray(items, item)` whether an item's items are walked, as `Arr::flatten()` and `Arr::collapse()` walk an array; `items` is what `enumerableItems(item)` gave, so `all()` is read once
 - use `@tolki/types` for type definitions
 

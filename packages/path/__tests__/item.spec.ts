@@ -1302,4 +1302,34 @@ describe("Path Item Functions", () => {
             ]);
         });
     });
+
+    describe("isKeyedCollection", () => {
+        it("accepts an Enumerable with an ArrayAccess", () => {
+            // docs/php-parity/Arr/subclass-all.json, "get-item"
+            expect(Path.isKeyedCollection(new ItemsTarget([]))).toBe(true);
+        });
+
+        it("refuses an object that is only one of the two", () => {
+            class ShownOnly {
+                all() {
+                    return [];
+                }
+            }
+
+            // JS-only: Laravel's Enumerable has no ArrayAccess of its own, so JavaScript has to look for both.
+            expect(Path.isKeyedCollection(new ShownOnly())).toBe(false);
+            expect(Path.isKeyedCollection(new AccessTarget({}))).toBe(false);
+        });
+
+        it("refuses a plain object, whose members are data", () => {
+            // docs/php-parity/Collection/collapse.json, "C32-E-array-item-all-member-is-data"
+            expect(
+                Path.isKeyedCollection({
+                    all: () => [],
+                    offsetExists: () => true,
+                    offsetGet: () => 1,
+                }),
+            ).toBe(false);
+        });
+    });
 });

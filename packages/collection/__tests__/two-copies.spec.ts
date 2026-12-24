@@ -99,22 +99,25 @@ const calls: Array<
 ];
 
 /**
- * Protected members that another version of the package may lack, so this copy reads none of them. orderedEntries() is
- * not among them, as `@tolki/path` calls it on a collection of any copy.
+ * The members this copy may read of another one's collection: public ones, and the two protected ones by whose names
+ * `@tolki/path` knows a collection. Another version of the package may lack any other protected member.
  */
-const protectedMembers: PropertyKey[] = [
+const readable: PropertyKey[] = [
+    "all",
     "entriesInOrder",
-    "items",
-    "keyOrder",
-    "orderedItems",
-    "orderedValues",
+    "has",
+    "offsetExists",
+    "offsetGet",
+    "offsetUnset",
+    "orderedEntries",
+    "toArray",
 ];
 
-/** Collect in another copy, whose collections throw when a protected member of theirs is read from outside. */
-const collectGuarded = ((items: unknown) =>
-    new Proxy(another.collect(items) as object, {
+/** Guard a collection of another copy, so that it throws when any other member of it is read from outside. */
+const guarded = <TCollection extends object>(collection: TCollection) =>
+    new Proxy(collection, {
         get: (target, key) => {
-            if (protectedMembers.includes(key)) {
+            if (!readable.includes(key)) {
                 throw new Error(`${String(key)} was read`);
             }
 
@@ -123,7 +126,11 @@ const collectGuarded = ((items: unknown) =>
             // Bound, so that the other copy's own code still reads what it needs.
             return isFunction(value) ? value.bind(target) : value;
         },
-    })) as Collect;
+    });
+
+/** Collect in another copy, whose collections are guarded. */
+const collectGuarded = ((items: unknown) =>
+    guarded(another.collect(items) as object)) as Collect;
 
 // JS-only: PHP loads a class once, so Laravel never meets a second Collection class. That holds for every test here.
 describe("a collection from another copy of the package", () => {
@@ -149,7 +156,16 @@ describe("a collection from another copy of the package", () => {
         },
     );
 
-    it.each(protectedMembers)("throws when %s is read from outside", (key) => {
+    it.each([
+        "getRawItems",
+        "items",
+        "keyOrder",
+        "orderedItems",
+        "orderedValues",
+        "visibleEntries",
+        "visibleItems",
+        mark,
+    ])("throws when %s is read from outside", (key) => {
         expect(() => Reflect.get(collectGuarded([1]), key)).toThrow(
             `${String(key)} was read`,
         );
@@ -202,6 +218,75 @@ describe("a collection from another copy of the package", () => {
 
         expect(collect(new Renamed()).all()).toStrictEqual([1, 2]);
         expect(Collection.unwrap(new Renamed())).toStrictEqual([1, 2]);
+    });
+});
+
+describe("another copy's subclass with an all() of its own", () => {
+    /** Make a user in a copy of the package, whose all() leaves its secret out. */
+    const userOf = (copy: typeof another) => {
+        class PublicUser extends copy.Collection<unknown, string> {
+            override all() {
+                const shown = { ...super.all() };
+                delete shown["secret"];
+
+                return shown;
+            }
+        }
+
+        // To TypeScript, too, the other copy's class is another one.
+        return new PublicUser({ id: 1, secret: "x" }) as unknown as Collection<
+            unknown,
+            string
+        >;
+    };
+
+    const makers: Array<[copy: string, make: () => ReturnType<typeof userOf>]> =
+        [
+            ["another copy", () => userOf(another)],
+            ["a published copy", () => userOf(published)],
+            ["another copy, which is guarded", () => guarded(userOf(another))],
+        ];
+
+    // JS-only: PHP loads a class once, so a row's class stands here for one of another copy.
+    it.each(makers)("shows what its all() does, from %s", (_, make) => {
+        // docs/php-parity/Collection/subclass-all.json, "make", "unwrap", "toJson-item"
+        expect(collect(make()).all()).toStrictEqual({ id: 1 });
+        expect(Collection.unwrap(make())).toStrictEqual({ id: 1 });
+        // docs/php-parity/Collection/subclass-all.json, "merge", "union", "replace-subclass", "zip"
+        expect(collect({ a: 0 }).merge(make()).all()).toStrictEqual({
+            a: 0,
+            id: 1,
+        });
+        expect(collect({ a: 0 }).union(make()).all()).toStrictEqual({
+            a: 0,
+            id: 1,
+        });
+        expect(collect({ a: 0 }).replace(make()).all()).toStrictEqual({
+            a: 0,
+            id: 1,
+        });
+        expect(collect([1, 2]).zip(make()).toArray()).toStrictEqual([
+            [1, 1],
+            [2, null],
+        ]);
+        // docs/php-parity/Collection/subclass-all.json, "flatten-item", "collapse-item"
+        expect(collect([make()]).flatten().all()).toStrictEqual([1]);
+        expect(collect([make()]).collapse().all()).toStrictEqual({ id: 1 });
+    });
+
+    it.each(makers)("hides nothing from a loop, from %s", (_, make) => {
+        const both = { id: 1, secret: "x" };
+        const spread = vi.fn();
+        collect([make()]).eachSpread(spread);
+
+        // docs/php-parity/Collection/subclass-all.json, "concat", "mapWithKeys", "eachSpread"
+        expect(collect([0]).concat(make()).all()).toStrictEqual([0, 1, "x"]);
+        expect(
+            collect([1])
+                .mapWithKeys(() => make())
+                .all(),
+        ).toStrictEqual(both);
+        expect(spread.mock.calls).toStrictEqual([[1, "x", 0]]);
     });
 });
 
@@ -259,6 +344,16 @@ describe("an object that is no collection", () => {
         }
     }
 
+    class Journal extends Session {
+        entriesInOrder() {
+            return [];
+        }
+
+        toArray() {
+            return [];
+        }
+    }
+
     // JS-only: a plain object and a Map stand for PHP arrays, so a method's name on one is a key.
     it.each<[string, unknown, unknown]>([
         ["a plain object with an all()", { all }, { all }],
@@ -274,6 +369,7 @@ describe("an object that is no collection", () => {
     it.each<[string, object]>([
         ["neither toArray() nor a collection's other names", new Session()],
         ["no entriesInOrder()", new Ledger()],
+        ["no orderedEntries()", new Journal()],
         ["no toArray()", new Archive()],
     ])("does not take an instance with %s for a collection", (_, value) => {
         expect(Collection.wrap(value).all()).toStrictEqual([value]);
@@ -282,6 +378,13 @@ describe("an object that is no collection", () => {
 });
 
 describe("the mark", () => {
+    it("is on the collections of every copy that has it", () => {
+        // JS-only: PHP loads a class once, so Laravel needs no mark.
+        expect(Reflect.get(collect([1]), mark)).toBe(true);
+        expect(Reflect.get(another.collect([1]), mark)).toBe(true);
+        expect(mark in published.collect([1])).toBe(false);
+    });
+
     it("shows in no list of a collection's members and not in its JSON", () => {
         const collection = collect({ a: 1 });
 

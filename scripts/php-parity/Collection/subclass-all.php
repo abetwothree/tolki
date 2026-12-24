@@ -146,6 +146,51 @@ foreach (['duplicates', 'duplicatesStrict'] as $method) {
     ));
 }
 
+// mapWithKeys() loops over the pairs its callback returns, so it stores the hidden one too.
+probe('mapWithKeys', "new Collection([1])->mapWithKeys(fn () => {$user})", fn () => gh201Shown(
+    (new Collection([1]))->mapWithKeys(fn () => $u()),
+));
+
+// These end on the all() of a new collection of the subclass, so its limit of two items cuts their answer.
+$three = 'new Gh201FirstTwo([1, 2, 3])';
+$rows = "new Gh201FirstTwo([['v' => 1], ['v' => 2], ['v' => 3]])";
+$t = fn () => new Gh201FirstTwo([1, 2, 3]);
+$ends = [
+    'mode-first-two' => ["{$three}->mode()", fn () => $t()->mode()],
+    'implode-callback' => ["{$three}->implode(fn (\$v) => \$v, ',')", fn () => $t()->implode(fn ($v) => $v, ',')],
+    'implode-field' => ["{$rows}->implode('v', ',')", fn () => (new Gh201FirstTwo(
+        [['v' => 1], ['v' => 2], ['v' => 3]],
+    ))->implode('v', ',')],
+    'join-first-two' => ["{$three}->join(',', ' and ')", fn () => $t()->join(',', ' and ')],
+];
+
+foreach ($ends as $label => [$call, $run]) {
+    probe($label, $call, fn () => gh201Shown($run()));
+}
+
+// The keys to keep or to drop, in a collection that hides one of them.
+$keys = "new Gh201PublicUser([0 => 'id', 'secret' => 'b'])";
+$k = fn () => new Gh201PublicUser([0 => 'id', 'secret' => 'b']);
+$row = ['id' => 1, 'b' => 2];
+$picks = [
+    'only-hidden-key' => [
+        "new Collection(['id' => 1, 'b' => 2])->only({$keys})",
+        fn () => (new Collection($row))->only($k()),
+    ],
+    'except-hidden-key' => [
+        "new Collection(['id' => 1, 'b' => 2])->except({$keys})",
+        fn () => (new Collection($row))->except($k()),
+    ],
+    'select-hidden-key' => [
+        "new Collection([['id' => 1, 'b' => 2]])->select({$keys})",
+        fn () => (new Collection([$row]))->select($k()),
+    ],
+];
+
+foreach ($picks as $label => [$call, $run]) {
+    probe($label, $call, fn () => gh201Shown($run()));
+}
+
 // Integer keys out of order, with `secret` hidden among them.
 $unordered = "new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b'])";
 $o = fn () => new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b']);

@@ -2,11 +2,16 @@ import type { SortDirection } from "@tolki/enum";
 import {
     collapse as objCollapse,
     crossJoin as objCrossJoin,
+    every as objEvery,
     first as objFirst,
+    flatten as objFlatten,
+    get as objGet,
     last as objLast,
+    pluck as objPluck,
     prepend as objPrepend,
     replaceRecursive as objReplaceRecursive,
     select as objSelect,
+    some as objSome,
     union as objUnion,
     values as objValues,
     wrap as objWrap,
@@ -19,6 +24,8 @@ import {
     getRaw,
     hasMixed,
     isCanonicalUndotIndex,
+    isEnumerable,
+    isKeyedCollection,
     isNestedArray,
     itemPathReader,
     itemReader,
@@ -28,6 +35,7 @@ import {
     setMixed,
     setMixedImmutable,
     sortSpecsComparator,
+    storedItems,
     undotExpandArray,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
@@ -345,6 +353,26 @@ export function accessible<TValue>(value: TValue): value is TValue & unknown[] {
 /* @__NO_SIDE_EFFECTS__ */
 export function arrayable(value: unknown): value is unknown[] {
     return isArray(value);
+}
+
+/**
+ * Determine whether has(), hasAll() and hasAny() look for keys in a value.
+ *
+ * @param data - The value to test.
+ * @returns True for a list, or a collection, which Arr::exists() asks through its has().
+ */
+function holdsKeys(data: unknown): data is object {
+    return accessible(data) || isKeyedCollection(data);
+}
+
+/**
+ * Get the values that a loop over a collection sees, whatever a subclass's own `all()` leaves out.
+ *
+ * @param data - The data a function was given.
+ * @returns A collection's stored values as a list, or any other data as it is.
+ */
+function walkedValues(data: unknown): unknown {
+    return isEnumerable(data) ? arrayableValues(storedItems(data)) : data;
 }
 
 /**
@@ -777,18 +805,20 @@ export function collapse<TValue extends ArrayItems<unknown>>(
 export function collapse<TValue extends ArrayItems<unknown>>(
     data: TValue,
 ): Record<string, unknown> | ArrayInnerValue<TValue[number]>[] | unknown[] {
+    const rows = walkedValues(data) as readonly unknown[];
+
     // Arr::collapse merges a Collection item's items; a plain object models a PHP array, so an
     // `all` member on one is data.
-    const items = data.map((item) => enumerableItems(item));
+    const items = rows.map((item) => enumerableItems(item));
 
     // A plain object among the items is a PHP map, making array_merge's result one; obj.collapse runs that merge.
     // So is a Map that holds a collection's items.
     if (
         items.some(
-            (item, index) => !isArray(item) && isNestedArray(item, data[index]),
+            (item, index) => !isArray(item) && isNestedArray(item, rows[index]),
         )
     ) {
-        return objCollapse({ ...data } as Record<
+        return objCollapse({ ...rows } as Record<
             number,
             Record<PropertyKey, unknown> | unknown[]
         >);
@@ -1348,7 +1378,8 @@ export function first<TValue, TFirstDefault = null>(
         return resolveDefault(defaultValue);
     }
 
-    const items = enumerableItems(data);
+    // Arr::first() loops over a collection, so it finds an item that a subclass's own all() leaves out.
+    const items = storedItems(data);
 
     // obj reads a Map or a record with PHP's keys, as Laravel reads an array; a walk here yields entries or positions.
     // An object literal with its own iterator is a Traversable, which Laravel walks.
@@ -1481,6 +1512,7 @@ export function last<TValue, TFirstDefault = null>(
         return resolveDefault(defaultValue);
     }
 
+    // Arr::last() starts with Arr::from(), which asks a collection for all().
     const items = enumerableItems(data);
 
     // obj reads a Map or a record with PHP's keys, as Laravel reads an array; a walk here yields entries or positions.
@@ -1619,7 +1651,10 @@ export function flatten<TValue>(
     const result: TValue[] = [];
 
     if (!accessible(data)) {
-        return result;
+        // obj walks the items of a collection, whatever their keys are.
+        return isEnumerable(data)
+            ? (objFlatten(data, depth) as TValue[])
+            : result;
     }
 
     for (let i = 0; i < data.length; i++) {
@@ -1815,6 +1850,13 @@ export function from(items: unknown): unknown {
  * @returns The underlying array, or the object itself when it is keyed.
  */
 function fromItems(items: unknown): unknown[] | Record<string, unknown> {
+    // Arr::from() asks a collection for all(), where a walk would also give the items a subclass leaves out of it.
+    if (isEnumerable(items)) {
+        const shown = enumerableItems(items);
+
+        return isPlainObject(shown) ? { ...shown } : fromItems(shown);
+    }
+
     // Arrays
     if (isArray(items)) {
         return items.slice();
@@ -1906,6 +1948,11 @@ export function get<TValue, TDefault = unknown>(
     key: PathKey | null | undefined,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): TValue | TValue[] | TDefault | null {
+    // obj reads a collection by the keys it holds, whatever they are.
+    if (isKeyedCollection(array)) {
+        return objGet(array, key, defaultValue) as TDefault | null;
+    }
+
     if (isNull(key) || isUndefined(key)) {
         return isArray(array)
             ? (array as TValue[] as unknown as TDefault)
@@ -1954,7 +2001,7 @@ export function has<TValue>(
 ): boolean {
     // isArray's guard rejects a readonly list, so the branches are typed together instead.
     const keyList = (isArray(keys) ? keys : [keys]) as readonly PathKey[];
-    if (!accessible(data) || keyList.length === 0) {
+    if (!holdsKeys(data) || keyList.length === 0) {
         return false;
     }
 
@@ -2002,7 +2049,7 @@ export function hasAll<TValue>(
     // isArray's guard rejects a readonly list, so the branches are typed together instead.
     const keyList = (isArray(keys) ? keys : [keys]) as readonly PathKey[];
 
-    if (!accessible(data) || keyList.length === 0) {
+    if (!holdsKeys(data) || keyList.length === 0) {
         return false;
     }
 
@@ -2053,7 +2100,7 @@ export function hasAny<TValue>(
         return false;
     }
 
-    if (!accessible(data)) {
+    if (!holdsKeys(data)) {
         return false;
     }
 
@@ -2114,6 +2161,14 @@ export function every<TValue>(
         }
 
         return true;
+    }
+
+    // Laravel loops over a collection by its own keys, and obj walks them.
+    if (isEnumerable(data)) {
+        return objEvery(
+            data,
+            callback as (value: unknown, key: string | number) => unknown,
+        );
     }
 
     // Scalars hold nothing to walk. Everything else is walked positionally,
@@ -2181,6 +2236,14 @@ export function some<TValue>(
         }
 
         return false;
+    }
+
+    // Laravel loops over a collection by its own keys, and obj walks them.
+    if (isEnumerable(data)) {
+        return objSome(
+            data,
+            callback as (value: unknown, key: string | number) => unknown,
+        );
     }
 
     // Scalars hold nothing to walk. Everything else is walked positionally,
@@ -2635,7 +2698,14 @@ export function pluck<TValue extends object>(
     key: string | readonly string[] | ((item: TValue) => unknown) | null = null,
 ): unknown[] | Record<string | number, unknown> {
     if (!accessible(data)) {
-        return [];
+        // obj walks the items of a collection, whatever their keys are.
+        return isEnumerable(data)
+            ? objPluck(
+                  data,
+                  value as string | ((item: unknown) => unknown) | null,
+                  key as string | ((item: unknown) => unknown) | null,
+              )
+            : [];
     }
 
     // JS-only: undefined has no PHP analogue; pluck treats it like null (Obj.pluck matches).
@@ -2923,7 +2993,8 @@ export function mapSpread<TMapReturn>(
     data: unknown,
     callback: (...args: any[]) => TMapReturn,
 ): TMapReturn[] {
-    const values = getAccessibleValues(data);
+    // JS-only: PHP's mapSpread() takes no collection; here one is walked by its stored items, as each row is.
+    const values = getAccessibleValues(walkedValues(data));
     const result: TMapReturn[] = [];
 
     for (let i = 0; i < values.length; i++) {
@@ -2933,10 +3004,9 @@ export function mapSpread<TMapReturn>(
             continue;
         }
 
-        // A Collection row carries its items behind all(): `$chunk[] = $key` appends to the
-        // Collection itself and `...$chunk` then walks the Traversable, not its fields. A plain
-        // object models a PHP array, so an `all` member on one is data.
-        const chunk = enumerableItems(row);
+        // `$chunk[] = $key` appends to a Collection row itself, and `...$chunk` then walks its stored items, whatever
+        // its all() leaves out. A plain object models a PHP array, so an `all` member on one is data.
+        const chunk = storedItems(row);
 
         // PHP appends the key to the row: a null row becomes an array and a plain object or a Map stands for one, so
         // obj's wrap() holds each as its values; any other row, which PHP rejects, stays whole as JS leniency.

@@ -193,6 +193,21 @@ export function isEnumerable(value: unknown): value is { all(): unknown } {
 }
 
 /**
+ * Determine whether a value is a collection, an Enumerable with an ArrayAccess, which Arr::get() reads by key.
+ *
+ * @param value - The value to test
+ * @returns True for a collection, whose keys readItemKey() finds; its class's own fields are no keys
+ *
+ * @example
+ * isKeyedCollection(collect({ x: 1 })); -> true
+ * isKeyedCollection({ x: 1 }); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isKeyedCollection(value: unknown): value is object {
+    return isEnumerable(value) && isArrayAccess(value);
+}
+
+/**
  * Split a path into its segments.
  *
  * @param path - A dot-separated path, its segments, or null for no path
@@ -353,6 +368,71 @@ export function enumerableItems(value: unknown): unknown {
 }
 
 /**
+ * Get the items that a loop over a collection sees, with those that a subclass's own `all()` leaves out.
+ *
+ * Laravel walks a collection by its stored items and hands it out through `all()`: use this one for a `foreach`, and
+ * enumerableItems() where Laravel calls `all()`.
+ *
+ * @param value - The value to read; anything but an Enumerable is its own items
+ * @returns The stored items: a list when their keys run from 0, else a Map. When no class has an `all()` of its own, or
+ * the collection does not list its entries, what enumerableItems() gives, which copies less
+ *
+ * @example
+ * storedItems(collect(["a"])); -> ["a"]
+ * storedItems(new PublicUser({ id: 1, secret: "x" })); -> Map { "id" => 1, "secret" => "x" }
+ * storedItems({ x: 1 }); -> { x: 1 }
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function storedItems(value: unknown): unknown {
+    if (
+        !isEnumerable(value) ||
+        !("entriesInOrder" in value) ||
+        !isFunction(value.entriesInOrder) ||
+        !hasOwnAll(value)
+    ) {
+        return enumerableItems(value);
+    }
+
+    const stored: unknown = value.entriesInOrder();
+
+    // A class of another kind may use the name for data of its own.
+    if (!isPairList(stored)) {
+        return enumerableItems(value);
+    }
+
+    return stored.every(([key], index) => key === index)
+        ? stored.map(([, item]) => item)
+        : new Map(stored);
+}
+
+/**
+ * Determine whether a collection's `all()` is another one than that of the class that lists its stored entries.
+ *
+ * @param collection - A collection of any copy of the package, with an `entriesInOrder()`
+ * @returns True when a subclass, or the instance itself, has an `all()` that may show other items than the stored ones
+ */
+function hasOwnAll(collection: { all(): unknown }): boolean {
+    let base: unknown = collection;
+
+    // The class is found by its method, as a collection may come from another copy of the package.
+    while (isObject(base) && !Object.hasOwn(base, "entriesInOrder")) {
+        base = Object.getPrototypeOf(base);
+    }
+
+    return !isObject(base) || base["all"] !== collection.all;
+}
+
+/**
+ * Determine whether a value lists entries, as a collection's `orderedEntries()` and `entriesInOrder()` do.
+ *
+ * @param value - What the method gave
+ * @returns True for a list that holds nothing but lists
+ */
+function isPairList(value: unknown): value is [key: unknown, item: unknown][] {
+    return isArray(value) && value.every((entry) => isArray(entry));
+}
+
+/**
  * Determine whether an item inside other data stands for a PHP array, which `Arr::flatten` and `Arr::collapse` walk.
  *
  * @param items - What enumerableItems() gave for the item, so that its `all()` runs once
@@ -400,7 +480,7 @@ function storedEntries(
     const stored: unknown = target.orderedEntries();
 
     // A Collection gives undefined when its items hold the order, and a class of another kind may give anything.
-    if (!isArray(stored) || !stored.every((entry) => isArray(entry))) {
+    if (!isPairList(stored)) {
         return null;
     }
 
