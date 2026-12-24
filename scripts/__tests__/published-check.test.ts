@@ -392,6 +392,29 @@ describe("exportsOf", () => {
         );
     });
 
+    it("matches no pattern when nothing stands for its star", () => {
+        const root = folderWith({
+            "package.json": JSON.stringify({
+                exports: { "./feature/*.js": "./out/*.js" },
+            }),
+            "out/.js": "export const x = 1;",
+        });
+
+        // JS-only: Node refuses an empty text for the `*` of an exports pattern.
+        expect(exportsOf(root, "./feature/.js")).toBeNull();
+    });
+
+    it("fills every star of a target", () => {
+        const root = folderWith({
+            "package.json": JSON.stringify({
+                exports: { "./multi/*": "./multi/*/*.js" },
+            }),
+            "multi/a/a.js": "export const multi = 1;",
+        });
+
+        expect(exportsOf(root, "./multi/a")).toEqual(new Set(["multi"]));
+    });
+
     it("answers null for an entry that names a folder", () => {
         expect(
             exportsOf(join(FIXTURES, "next/folder-entry"), "./src"),

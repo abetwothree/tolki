@@ -193,9 +193,7 @@ function namespaceReads(
                 ts.isStringLiteralLike(parent.argumentExpression)
             ) {
                 names.push(parent.argumentExpression.text);
-            } else if (
-                !(ts.isPropertyAccessExpression(parent) && parent.name === node)
-            ) {
+            } else {
                 names.push(null);
             }
         }
@@ -457,7 +455,12 @@ function entryFile(
         match = patterns.find(({ subpath }) => {
             const [before = "", after] = subpath.split("*");
 
-            if (after === undefined || !entry.startsWith(before)) {
+            // Node wants at least one character for the `*`, so the entry is no shorter than the pattern.
+            if (
+                after === undefined ||
+                entry.length < subpath.length ||
+                !entry.startsWith(before)
+            ) {
                 return false;
             }
 
@@ -473,7 +476,10 @@ function entryFile(
         return null;
     }
 
-    let file = join(packageRoot, target.replace("*", star));
+    let file = join(
+        packageRoot,
+        target.replaceAll("*", () => star),
+    );
 
     // TypeScript reads a `.js` target's declarations from its sibling.
     if (types) {
