@@ -1202,6 +1202,8 @@ translator.choice("apples", ["a", "b", "c"]);
 // => "3 apples"
 ```
 
+A `Map` or `Set` from another frame, such as an iframe, is not read as one: `choice()` counts it as 0. Copy it first, with `new Map(other)` or `new Set(other)`.
+
 #### choose
 
 Select a proper translation string based on the given number.
