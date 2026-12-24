@@ -1176,27 +1176,40 @@ describe("the depth of what a collection writes", () => {
         expect(readsAt(100)).toBe(1);
     });
 
-    it("counts the levels below an object that is held twice from each of its places", () => {
+    it("shows no hidden field of a container that is held twice, once past 512 levels", () => {
         const list = (held: unknown) => [held];
-        const small = [[[]]];
-        const shared = [nest([], 299, list), small];
-        const deepest = nest(shared, 210, list);
+        const shared = [user, nest([user], 299, list)];
+        const deepest = nest(shared, 212, list);
         const cycle: unknown[] = [];
         cycle.push(cycle);
+        const cut = (_: string, value: unknown) =>
+            Array.isArray(value) && value[0] === value ? "cycle" : value;
+
+        // JS-only: PHP refuses each of them. Where the walk comes to the container again, it is converted already.
+        for (const json of [
+            collect([shared, deepest]).toJson(),
+            collect([shared, cycle, deepest]).toJson(cut),
+        ]) {
+            expect(json.match(/"id":1/g)).toHaveLength(4);
+            expect(json).not.toContain("token");
+        }
+
+        // docs/php-parity/Collection/json-nested.json, "toJson-513-levels"
+        expect(() => collect([deepest]).toJson()).toThrow("512 levels");
+    });
+
+    it("counts the levels of what an item's toArray() gives", () => {
+        const itemOf = (levels: number) => ({
+            item: Object.assign(new Holder(1), {
+                toArray: () => nest([], levels, (held) => [held]),
+            }),
+        });
 
         // docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels"
-        expect(() => collect([shared, deepest]).toJson()).not.toThrow();
-        expect(() => collect([shared, [deepest]]).toJson()).toThrow(
-            "512 levels",
+        expect(collect(itemOf(510)).toJson()).toHaveLength(
+            '{"item":}'.length + 1022,
         );
-        // JS-only: a cycle in the data, which PHP refuses, does not change what is too deep.
-        expect(() => collect([shared, cycle, deepest]).toJSON()).not.toThrow();
-        expect(() => collect([shared, cycle, [deepest]]).toJSON()).toThrow(
-            "512 levels",
-        );
-        expect(() =>
-            collect([shared, small, cycle, nest(small, 500, list)]).toJSON(),
-        ).not.toThrow();
+        expect(() => collect(itemOf(511)).toJson()).toThrow("512 levels");
     });
 
     it("counts no level for the way back of a cycle", () => {

@@ -7477,7 +7477,7 @@ export class Collection<
     jsonSerialize(): unknown[] | CollectionItems<unknown, TKey, TShape>;
     jsonSerialize(): unknown {
         return walkJson({ callsMethods: false, encodeCollection }, (walk) =>
-            this.jsonItems(walk),
+            this.jsonItems(walk, 0),
         );
     }
 
@@ -8256,7 +8256,7 @@ export class Collection<
 
         // Without an override the items are converted in one walk, where jsonSerialize() would start a second one.
         if (serializesItems(this)) {
-            return walkJson(options, (walk) => this.jsonItems(walk));
+            return walkJson(options, (walk) => this.jsonItems(walk, 0));
         }
 
         const serialized: unknown = this.jsonSerialize();
@@ -8264,8 +8264,8 @@ export class Collection<
         // It may give this collection, whose toJSON() ends here again.
         return walkJson(options, (walk) =>
             serialized === this
-                ? encodeJsonObject(this, walk, "", true, this.toJSON)
-                : encodeJson(serialized, walk, ""),
+                ? encodeJsonObject(this, walk, "", 0, true, this.toJSON)
+                : encodeJson(serialized, walk, "", 0),
         );
     }
 
@@ -8273,14 +8273,16 @@ export class Collection<
      * The items that all() shows, each converted to a JSON-serializable form.
      *
      * @param walk - The conversion that this one is part of
+     * @param depth - How many levels lie above this collection
      * @returns A list when the keys are 0..n-1 in order, else a record that lists them in this collection's order
      */
-    protected jsonItems(walk: JsonWalk): object {
+    protected jsonItems(walk: JsonWalk, depth: number): object {
         return encodeJsonEntries(
             this,
             (collection) => collection.visibleEntries(),
             encodeJsonItem,
             walk,
+            depth,
         );
     }
 
@@ -9672,13 +9674,18 @@ function serializesItems(collection: { jsonSerialize: unknown }): boolean {
  *
  * @param value - The object to convert
  * @param walk - The conversion that this one is part of
+ * @param depth - How many levels lie above it
  * @returns The converted items, or undefined for an object that is no such collection or has a method of its own
  */
-function encodeCollection(value: object, walk: JsonWalk): object | undefined {
+function encodeCollection(
+    value: object,
+    walk: JsonWalk,
+    depth: number,
+): object | undefined {
     return isOwnCollection(value) &&
         serializesItems(value) &&
         value.toJSON === Collection.prototype.toJSON
-        ? value["jsonItems"](walk)
+        ? value["jsonItems"](walk, depth)
         : undefined;
 }
 
@@ -9688,12 +9695,14 @@ function encodeCollection(value: object, walk: JsonWalk): object | undefined {
  * @param value - The item to convert
  * @param walk - The conversion that this one is part of
  * @param key - The key of the item
+ * @param depth - How many levels lie above the item
  * @returns What the item serializes as, or the item itself when nothing in it needs a change
  */
 function encodeJsonItem(
     value: unknown,
     walk: JsonWalk,
     key: PropertyKey,
+    depth: number,
 ): unknown {
     if (!isTruthyObject(value)) {
         return value;
@@ -9701,11 +9710,11 @@ function encodeJsonItem(
 
     // A plain object is data, as a PHP array is, whatever conversion members it holds.
     if (isPlainObject(value)) {
-        return encodeJsonRecord(value, walk, key);
+        return encodeJsonRecord(value, walk, key, depth);
     }
 
     // encodeJsonObject() does this too, but a collection among the items is common enough to ask for it first.
-    const items = encodeCollection(value, walk);
+    const items = encodeCollection(value, walk, depth);
 
     if (items) {
         return items;
@@ -9715,8 +9724,8 @@ function encodeJsonItem(
 
     // Laravel's jsonSerialize() calls that of an item, and of nothing that an item converts to.
     return converted === value
-        ? encodeJsonObject(value, walk, key, true)
-        : encodeJson(converted, walk, key);
+        ? encodeJsonObject(value, walk, key, depth, true)
+        : encodeJson(converted, walk, key, depth);
 }
 
 /**

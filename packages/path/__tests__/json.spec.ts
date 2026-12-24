@@ -235,22 +235,38 @@ describe("jsonEncodable", () => {
         expect(jsonEncodable(value, true)).toBe(value);
     });
 
-    it("counts the levels from the depth it is given", () => {
+    it("counts the levels of containers alone", () => {
+        /** Put a value below a number of lists. */
+        const below = (levels: number, value: unknown) => {
+            let held = value;
+
+            for (let level = 0; level < levels; level++) {
+                held = [held];
+            }
+
+            return held;
+        };
+
         // docs/php-parity/Collection/json-nested.json, "toJson-512-levels"
         for (const value of [[], {}, new Map(), new Holder(1), new Array(1)]) {
-            expect(() => jsonEncodable(value, true, 511)).not.toThrow();
+            expect(() => jsonEncodable(below(511, value), true)).not.toThrow();
+
             // JS-only: Laravel gives false there, which is no text.
             // docs/php-parity/Collection/json-nested.json, "toJson-513-levels"
-            expect(() => jsonEncodable(value, true, 512)).toThrow(TypeError);
-            expect(() => jsonEncodable(value, true, 512)).toThrow("512 levels");
+            const encode = () => jsonEncodable(below(512, value), true);
+            expect(encode).toThrow(TypeError);
+            expect(encode).toThrow("512 levels");
         }
 
         // JS-only: neither a scalar nor what JavaScript writes itself is a level.
-        const date = new Date(0);
-        expect(jsonEncodable(1, true, 512)).toBe(1);
-        expect(jsonEncodable(date, true, 512)).toBe(date);
+        for (const value of [below(512, 1), below(512, new Date(0))]) {
+            expect(jsonEncodable(value, true)).toBe(value);
+        }
+
         // docs/php-parity/Collection/json-nested.json, "toJson-512-collections"
-        expect(jsonEncodable(new User(), true, 511)).toStrictEqual({ id: 1 });
+        expect(jsonEncodable(below(511, new User()), true)).toStrictEqual(
+            below(511, { id: 1 }),
+        );
     });
 });
 
@@ -298,13 +314,18 @@ describe("walkJson", () => {
     }
 
     const encodeCollection = vi.fn(
-        (value: object, walk: Parameters<typeof encodeJson>[1]) =>
+        (
+            value: object,
+            walk: Parameters<typeof encodeJson>[1],
+            depth: number,
+        ) =>
             value instanceof Items
                 ? encodeJsonEntries(
                       value,
                       (items) => [...items.held.entries()],
                       encodeJson,
                       walk,
+                      depth,
                   )
                 : undefined,
     );
@@ -313,7 +334,7 @@ describe("walkJson", () => {
         const items = new Items([new User(), new Items([new Map()])]);
         const convert = (value: unknown, callsMethods: boolean) =>
             walkJson({ callsMethods, encodeCollection }, (walk) =>
-                encodeJson(value, walk, ""),
+                encodeJson(value, walk, "", 0),
             );
 
         // docs/php-parity/Collection/json-nested.json, "toJson-user-in-collection", "jsonSerialize-user-in-collection"
@@ -325,19 +346,19 @@ describe("walkJson", () => {
     });
 
     it("walks a second time only past 512 levels", () => {
-        const encode = vi.fn((walk: Parameters<typeof encodeJson>[1]) =>
-            encodeJson([[]], walk, ""),
-        );
+        const encodeFrom = (depth: number) =>
+            vi.fn((walk: Parameters<typeof encodeJson>[1]) =>
+                encodeJson([[]], walk, "", depth),
+            );
+        const deepest = encodeFrom(510);
+        const deeper = encodeFrom(511);
+        const options = Object.freeze({ callsMethods: true });
 
         // docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels"
-        expect(
-            walkJson({ callsMethods: true, depth: 510 }, encode),
-        ).toStrictEqual([[]]);
-        expect(encode).toHaveBeenCalledOnce();
-        expect(() =>
-            walkJson({ callsMethods: true, depth: 511 }, encode),
-        ).toThrow("512 levels");
-        expect(encode).toHaveBeenCalledTimes(3);
+        expect(walkJson(options, deepest)).toStrictEqual([[]]);
+        expect(deepest).toHaveBeenCalledOnce();
+        expect(() => walkJson(options, deeper)).toThrow("512 levels");
+        expect(deeper).toHaveBeenCalledTimes(2);
     });
 
     it("lets any other error through", () => {
