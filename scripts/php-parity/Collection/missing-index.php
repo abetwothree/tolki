@@ -63,21 +63,14 @@ $answers = [
     'containsStrict' => ['->containsStrict(null)', fn () => $c()->containsStrict(null)],
     'doesntContainStrict' => ['->doesntContainStrict(null)', fn () => $c()->doesntContainStrict(null)],
     'search' => ['->search(null)', fn () => $c()->search(null)],
-    'whereNull' => ['->whereNull()', fn () => $c()->whereNull()],
     'whereNotNull' => ['->whereNotNull()', fn () => $c()->whereNotNull()],
     'reject-null' => ['->reject(null)', fn () => $c()->reject(null)],
     // Finding an item.
     'search-held' => ['->search(3)', fn () => $c()->search(3)],
     'before' => ['->before(3)', fn () => $c()->before(3)],
     'after' => ['->after(1)', fn () => $c()->after(1)],
-    'first' => ['->first()', fn () => $c()->first()],
     'last-missing-index' => ['->last()', fn () => $c()->last()],
-    'firstOrFail' => ['->firstOrFail()', fn () => $c()->firstOrFail()],
     'sole' => ['->sole()', fn () => $c()->sole()],
-    'hasSole' => ['->hasSole()', fn () => $c()->hasSole()],
-    'hasMany' => ['->hasMany()', fn () => $c()->hasMany()],
-    'containsOneItem' => ['->containsOneItem()', fn () => $c()->containsOneItem()],
-    'containsManyItems' => ['->containsManyItems()', fn () => $c()->containsManyItems()],
     // Numbers and text.
     'sum' => ['->sum()', fn () => $c()->sum()],
     'avg' => ['->avg()', fn () => $c()->avg()],
@@ -92,14 +85,10 @@ $answers = [
     'join-final-glue' => ["->join(', ', ' and ')", fn () => $c()->join(', ', ' and ')],
     // Parts of the items.
     'filter' => ['->filter()', fn () => $c()->filter()],
-    'reject' => ['->reject()', fn () => $c()->reject()],
     'unique' => ['->unique()', fn () => $c()->unique()],
     'uniqueStrict' => ['->uniqueStrict()', fn () => $c()->uniqueStrict()],
-    'duplicates' => ['->duplicates()', fn () => $c()->duplicates()],
-    'duplicatesStrict' => ['->duplicatesStrict()', fn () => $c()->duplicatesStrict()],
-    'whereInstanceOf' => ['->whereInstanceOf(stdClass::class)', fn () => $c()->whereInstanceOf(stdClass::class)],
     'slice' => ['->slice(1)', fn () => $c()->slice(1)],
-    'slice-length' => ['->slice(0, 1)', fn () => $c()->slice(0, 1)],
+    'slice-length' => ['->slice(1, 1)', fn () => $c()->slice(1, 1)],
     'skip' => ['->skip(1)', fn () => $c()->skip(1)],
     'take' => ['->take(2)', fn () => $c()->take(2)],
     'take-negative' => ['->take(-1)', fn () => $c()->take(-1)],
@@ -109,7 +98,6 @@ $answers = [
     'skipUntil' => ['->skipUntil(3)', fn () => $c()->skipUntil(3)],
     'skipWhile' => ['->skipWhile(1)', fn () => $c()->skipWhile(1)],
     'takeUntil' => ['->takeUntil(3)', fn () => $c()->takeUntil(3)],
-    'takeWhile' => ['->takeWhile(1)', fn () => $c()->takeWhile(1)],
     'chunk' => ['->chunk(1)', fn () => $c()->chunk(1)],
     'chunk-without-keys' => ['->chunk(1, false)', fn () => $c()->chunk(1, false)],
     'split' => ['->split(2)', fn () => $c()->split(2)],
@@ -158,6 +146,57 @@ $answers = [
 
 foreach ($answers as $label => [$call, $run]) {
     probe($label, $base . $call, fn () => gh201Shown($run()));
+}
+
+// Methods whose answer over 1 and 3 hides the gap: these items make it differ without one, or with null in it.
+$telling = [
+    'first' => ['new Collection([1 => 1, 2 => 3])->first()', fn () => (new Collection([1 => 1, 2 => 3]))->first()],
+    'firstOrFail' => [
+        'new Collection([1 => 1, 2 => 3])->firstOrFail()',
+        fn () => (new Collection([1 => 1, 2 => 3]))->firstOrFail(),
+    ],
+    'hasSole' => ['new Collection([2 => 3])->hasSole()', fn () => (new Collection([2 => 3]))->hasSole()],
+    'hasMany' => ['new Collection([2 => 3])->hasMany()', fn () => (new Collection([2 => 3]))->hasMany()],
+    'containsOneItem' => [
+        'new Collection([2 => 3])->containsOneItem()',
+        fn () => (new Collection([2 => 3]))->containsOneItem(),
+    ],
+    'containsManyItems' => [
+        'new Collection([2 => 3])->containsManyItems()',
+        fn () => (new Collection([2 => 3]))->containsManyItems(),
+    ],
+    'reject' => [
+        'new Collection([0 => 0, 2 => false])->reject()',
+        fn () => (new Collection([0 => 0, 2 => false]))->reject(),
+    ],
+    'duplicates' => [
+        'new Collection([0 => 1, 2 => 1, 3 => null])->duplicates()',
+        fn () => (new Collection([0 => 1, 2 => 1, 3 => null]))->duplicates(),
+    ],
+    'duplicatesStrict' => [
+        'new Collection([0 => 1, 2 => 1, 3 => null])->duplicatesStrict()',
+        fn () => (new Collection([0 => 1, 2 => 1, 3 => null]))->duplicatesStrict(),
+    ],
+    'takeWhile' => [
+        'new Collection([0 => 1, 2 => 1, 3 => 3])->takeWhile(1)',
+        fn () => (new Collection([0 => 1, 2 => 1, 3 => 3]))->takeWhile(1),
+    ],
+    'whereNull' => [
+        'new Collection([0 => null, 2 => null])->whereNull()',
+        fn () => (new Collection([0 => null, 2 => null]))->whereNull(),
+    ],
+    'whereNull-key' => [
+        "new Collection([0 => ['v' => null], 2 => ['v' => null]])->whereNull('v')",
+        fn () => (new Collection([0 => ['v' => null], 2 => ['v' => null]]))->whereNull('v'),
+    ],
+    'whereInstanceOf' => [
+        'new Collection([0 => new Gh201User(1), 2 => new Gh201User(3)])->whereInstanceOf(Gh201User::class)',
+        fn () => (new Collection([0 => new Gh201User(1), 2 => new Gh201User(3)]))->whereInstanceOf(Gh201User::class),
+    ],
+];
+
+foreach ($telling as $label => [$call, $run]) {
+    probe($label, $call, fn () => gh201Shown($run()));
 }
 
 probe('offsetGet-missing', "gh203WithNotices(fn () => {$base}->offsetGet(1))", fn () => gh203WithNotices(
@@ -416,7 +455,7 @@ $fields = [
     'pluck-key' => ["->pluck('v', 'v')", fn () => $r()->pluck('v', 'v')],
     'select' => ["->select(['v'])", fn () => $r()->select(['v'])],
     'value' => ["->value('v')", fn () => $r()->value('v')],
-    'firstWhere' => ["->firstWhere('v', 3)", fn () => $r()->firstWhere('v', 3)],
+    'firstWhere' => ["->firstWhere('v', '!=', 1)", fn () => $r()->firstWhere('v', '!=', 1)],
     'where' => ["->where('v', 3)", fn () => $r()->where('v', 3)],
     'whereStrict' => ["->whereStrict('v', 3)", fn () => $r()->whereStrict('v', 3)],
     'whereIn' => ["->whereIn('v', [1, 3])", fn () => $r()->whereIn('v', [1, 3])],
@@ -425,7 +464,6 @@ $fields = [
     'whereNotInStrict' => ["->whereNotInStrict('v', [1])", fn () => $r()->whereNotInStrict('v', [1])],
     'whereBetween' => ["->whereBetween('v', [2, 4])", fn () => $r()->whereBetween('v', [2, 4])],
     'whereNotBetween' => ["->whereNotBetween('v', [2, 4])", fn () => $r()->whereNotBetween('v', [2, 4])],
-    'whereNull-key' => ["->whereNull('v')", fn () => $r()->whereNull('v')],
     'whereNotNull-key' => ["->whereNotNull('v')", fn () => $r()->whereNotNull('v')],
     'sortBy-list' => ["->sortBy([['v', 'desc']])", fn () => $r()->sortBy([['v', 'desc']])],
     'sortByDesc-list' => ["->sortByDesc(['v'])", fn () => $r()->sortByDesc(['v'])],

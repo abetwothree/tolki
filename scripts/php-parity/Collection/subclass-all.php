@@ -139,6 +139,13 @@ foreach (['mapSpread', 'eachSpread'] as $method) {
     );
 }
 
+// duplicates() maps the stored items, but reads the distinct ones through all(), so a hidden 3 counts as a duplicate.
+foreach (['duplicates', 'duplicatesStrict'] as $method) {
+    probe($method, "gh209Held(new Gh201FirstTwo([1, 2, 2, 3])->{$method}())", fn () => gh209Held(
+        (new Gh201FirstTwo([1, 2, 2, 3]))->$method(),
+    ));
+}
+
 // Integer keys out of order, with `secret` hidden among them.
 $unordered = "new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b'])";
 $o = fn () => new Gh201PublicUser([2 => 'c', 'secret' => 'x', 0 => 'a', 1 => 'b']);

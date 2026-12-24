@@ -416,15 +416,6 @@
             "value": false
         },
         {
-            "label": "whereNull",
-            "php": "new Collection([0 => 1, 2 => 3])->whereNull()",
-            "value": {
-                "all": [],
-                "values": [],
-                "keys": []
-            }
-        },
-        {
             "label": "whereNotNull",
             "php": "new Collection([0 => 1, 2 => 3])->whereNotNull()",
             "value": {
@@ -476,45 +467,15 @@
             "value": 3
         },
         {
-            "label": "first",
-            "php": "new Collection([0 => 1, 2 => 3])->first()",
-            "value": 1
-        },
-        {
             "label": "last-missing-index",
             "php": "new Collection([0 => 1, 2 => 3])->last()",
             "value": 3
-        },
-        {
-            "label": "firstOrFail",
-            "php": "new Collection([0 => 1, 2 => 3])->firstOrFail()",
-            "value": 1
         },
         {
             "label": "sole",
             "php": "new Collection([0 => 1, 2 => 3])->sole()",
             "threw": "Illuminate\\Support\\MultipleItemsFoundException",
             "message": "2 items were found."
-        },
-        {
-            "label": "hasSole",
-            "php": "new Collection([0 => 1, 2 => 3])->hasSole()",
-            "value": false
-        },
-        {
-            "label": "hasMany",
-            "php": "new Collection([0 => 1, 2 => 3])->hasMany()",
-            "value": true
-        },
-        {
-            "label": "containsOneItem",
-            "php": "new Collection([0 => 1, 2 => 3])->containsOneItem()",
-            "value": false
-        },
-        {
-            "label": "containsManyItems",
-            "php": "new Collection([0 => 1, 2 => 3])->containsManyItems()",
-            "value": true
         },
         {
             "label": "sum",
@@ -616,15 +577,6 @@
             }
         },
         {
-            "label": "reject",
-            "php": "new Collection([0 => 1, 2 => 3])->reject()",
-            "value": {
-                "all": [],
-                "values": [],
-                "keys": []
-            }
-        },
-        {
             "label": "unique",
             "php": "new Collection([0 => 1, 2 => 3])->unique()",
             "value": {
@@ -661,33 +613,6 @@
             }
         },
         {
-            "label": "duplicates",
-            "php": "new Collection([0 => 1, 2 => 3])->duplicates()",
-            "value": {
-                "all": [],
-                "values": [],
-                "keys": []
-            }
-        },
-        {
-            "label": "duplicatesStrict",
-            "php": "new Collection([0 => 1, 2 => 3])->duplicatesStrict()",
-            "value": {
-                "all": [],
-                "values": [],
-                "keys": []
-            }
-        },
-        {
-            "label": "whereInstanceOf",
-            "php": "new Collection([0 => 1, 2 => 3])->whereInstanceOf(stdClass::class)",
-            "value": {
-                "all": [],
-                "values": [],
-                "keys": []
-            }
-        },
-        {
             "label": "slice",
             "php": "new Collection([0 => 1, 2 => 3])->slice(1)",
             "value": {
@@ -704,16 +629,16 @@
         },
         {
             "label": "slice-length",
-            "php": "new Collection([0 => 1, 2 => 3])->slice(0, 1)",
+            "php": "new Collection([0 => 1, 2 => 3])->slice(1, 1)",
             "value": {
-                "all": [
-                    1
-                ],
+                "all": {
+                    "2": 3
+                },
                 "values": [
-                    1
+                    3
                 ],
                 "keys": [
-                    0
+                    2
                 ]
             }
         },
@@ -846,21 +771,6 @@
         {
             "label": "takeUntil",
             "php": "new Collection([0 => 1, 2 => 3])->takeUntil(3)",
-            "value": {
-                "all": [
-                    1
-                ],
-                "values": [
-                    1
-                ],
-                "keys": [
-                    0
-                ]
-            }
-        },
-        {
-            "label": "takeWhile",
-            "php": "new Collection([0 => 1, 2 => 3])->takeWhile(1)",
             "value": {
                 "all": [
                     1
@@ -1660,6 +1570,172 @@
             "label": "pipeThrough",
             "php": "new Collection([0 => 1, 2 => 3])->pipeThrough([fn ($c) => $c->keys(), fn ($c) => $c->sum()])",
             "value": 2
+        },
+        {
+            "label": "first",
+            "php": "new Collection([1 => 1, 2 => 3])->first()",
+            "value": 1
+        },
+        {
+            "label": "firstOrFail",
+            "php": "new Collection([1 => 1, 2 => 3])->firstOrFail()",
+            "value": 1
+        },
+        {
+            "label": "hasSole",
+            "php": "new Collection([2 => 3])->hasSole()",
+            "value": true
+        },
+        {
+            "label": "hasMany",
+            "php": "new Collection([2 => 3])->hasMany()",
+            "value": false
+        },
+        {
+            "label": "containsOneItem",
+            "php": "new Collection([2 => 3])->containsOneItem()",
+            "value": true
+        },
+        {
+            "label": "containsManyItems",
+            "php": "new Collection([2 => 3])->containsManyItems()",
+            "value": false
+        },
+        {
+            "label": "reject",
+            "php": "new Collection([0 => 0, 2 => false])->reject()",
+            "value": {
+                "all": {
+                    "0": 0,
+                    "2": false
+                },
+                "values": [
+                    0,
+                    false
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "duplicates",
+            "php": "new Collection([0 => 1, 2 => 1, 3 => null])->duplicates()",
+            "value": {
+                "all": {
+                    "2": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    2
+                ]
+            }
+        },
+        {
+            "label": "duplicatesStrict",
+            "php": "new Collection([0 => 1, 2 => 1, 3 => null])->duplicatesStrict()",
+            "value": {
+                "all": {
+                    "2": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    2
+                ]
+            }
+        },
+        {
+            "label": "takeWhile",
+            "php": "new Collection([0 => 1, 2 => 1, 3 => 3])->takeWhile(1)",
+            "value": {
+                "all": {
+                    "0": 1,
+                    "2": 1
+                },
+                "values": [
+                    1,
+                    1
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "whereNull",
+            "php": "new Collection([0 => null, 2 => null])->whereNull()",
+            "value": {
+                "all": {
+                    "0": null,
+                    "2": null
+                },
+                "values": [
+                    null,
+                    null
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "whereNull-key",
+            "php": "new Collection([0 => ['v' => null], 2 => ['v' => null]])->whereNull('v')",
+            "value": {
+                "all": {
+                    "0": {
+                        "v": null
+                    },
+                    "2": {
+                        "v": null
+                    }
+                },
+                "values": [
+                    {
+                        "v": null
+                    },
+                    {
+                        "v": null
+                    }
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "whereInstanceOf",
+            "php": "new Collection([0 => new Gh201User(1), 2 => new Gh201User(3)])->whereInstanceOf(Gh201User::class)",
+            "value": {
+                "all": {
+                    "0": {
+                        "id": 1
+                    },
+                    "2": {
+                        "id": 3
+                    }
+                },
+                "values": [
+                    {
+                        "id": 1
+                    },
+                    {
+                        "id": 3
+                    }
+                ],
+                "keys": [
+                    0,
+                    2
+                ]
+            }
         },
         {
             "label": "offsetGet-missing",
@@ -4447,7 +4523,7 @@
         },
         {
             "label": "firstWhere",
-            "php": "new Collection([0 => ['v' => 1], 2 => ['v' => 3]])->firstWhere('v', 3)",
+            "php": "new Collection([0 => ['v' => 1], 2 => ['v' => 3]])->firstWhere('v', '!=', 1)",
             "value": {
                 "all": {
                     "v": 3
@@ -4624,15 +4700,6 @@
                 "keys": [
                     0
                 ]
-            }
-        },
-        {
-            "label": "whereNull-key",
-            "php": "new Collection([0 => ['v' => 1], 2 => ['v' => 3]])->whereNull('v')",
-            "value": {
-                "all": [],
-                "values": [],
-                "keys": []
             }
         },
         {
