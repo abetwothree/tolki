@@ -6,6 +6,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import type { ItemsOf } from "../helpers.js";
 import {
     abc,
+    ArrayableMap,
     ArrayableRecord,
     ConvertsToJSON,
     generic,
@@ -13,6 +14,7 @@ import {
     mapBuilt,
     numberList,
     numbers,
+    SerializesMap,
     SerializesRecord,
     SerializesScalar,
     Tagged,
@@ -1911,6 +1913,15 @@ describe("collection set operation type tests", () => {
             >();
             expectTypeOf(record.union(new Tagged([4]))).toEqualTypeOf<
                 Collection<number, number | "a" | "b", "keyed">
+            >();
+        });
+
+        it("reads the keys and values of the Map that toArray() or jsonSerialize() answers", () => {
+            expectTypeOf(record.union(new ArrayableMap())).toEqualTypeOf<
+                Collection<number | string, number | "a" | "b", "keyed">
+            >();
+            expectTypeOf(record.union(new SerializesMap())).toEqualTypeOf<
+                Collection<number, "a" | "b" | "x" | "y", "partial">
             >();
         });
 

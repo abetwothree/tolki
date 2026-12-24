@@ -8,6 +8,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import { expectShape, type ItemsOf } from "../helpers.js";
 import {
     abc,
+    ArrayableMap,
     ArrayableNumbers,
     ArrayableRecord,
     box,
@@ -28,6 +29,7 @@ import {
     recordOfLists,
     rows,
     SerializesList,
+    SerializesMap,
     SerializesRecord,
     SerializesScalar,
     settings,
@@ -234,6 +236,15 @@ describe("collection foundation type tests", () => {
         it("reads an Arrayable's record", () => {
             expectTypeOf(collect(new ArrayableRecord())).toEqualTypeOf<
                 Collection<string, "foo", "keyed">
+            >();
+        });
+
+        it("reads the Map an Arrayable or a JsonSerializable gives", () => {
+            expectTypeOf(collect(new ArrayableMap())).toEqualTypeOf<
+                Collection<string, number, "keyed">
+            >();
+            expectTypeOf(collect(new SerializesMap())).toEqualTypeOf<
+                Collection<number, "x" | "y", "keyed">
             >();
         });
 

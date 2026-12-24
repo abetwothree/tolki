@@ -186,15 +186,17 @@ type ToArrayValue<TValue> = TValue extends { toArray(): infer TArray }
 
 /** A collection of an object's items: a list's under number keys, any other object's under its own keys. */
 type ItemsCollection<TItems> = Collection<
-    TItems extends readonly (infer TValue)[] ? TValue : ObjectValue<TItems>,
-    TItems extends readonly unknown[] ? number : ObjectKey<TItems>,
-    TItems extends readonly unknown[] ? "list" : "keyed"
+    ItemsParts<TItems>[0],
+    ItemsParts<TItems>[1],
+    ItemsParts<TItems>[2]
 >;
 
 /** The value, key and shape of an object's items: a list's under number keys, any other object's under its own. */
 type ItemsParts<TItems> = TItems extends readonly (infer TItemValue)[]
     ? [TItemValue, number, "list"]
-    : [ObjectValue<TItems>, ObjectKey<TItems>, "keyed"];
+    : TItems extends ReadonlyMap<infer TMapKey, infer TItemValue>
+      ? [TItemValue, MapArrayKey<TMapKey>, "keyed"]
+      : [ObjectValue<TItems>, ObjectKey<TItems>, "keyed"];
 
 /**
  * The value, key and shape the constructor gives one member of an input. The arms follow the order getRawItems() reads
@@ -352,8 +354,9 @@ type OperandKey<TOperand> = OperandParts<TOperand>[1];
 type OperandShape<TOperand> = OperandParts<TOperand>[2];
 
 /**
- * What castToItems() reads, in OperandParts' form: none from null, a list's items, an object's own fields, else the
- * value itself. An answer typed unknown may be any of these, so its keys and shape are unknown too.
+ * What toArray() or jsonSerialize() hands over, in OperandParts' form: none for null, a list's or a Map's items, an
+ * object's own fields, else the value itself. An answer typed unknown may be any of these, so its keys and shape are
+ * unknown too.
  */
 type CastParts<TItems> = unknown extends TItems
     ? [TItems, string | number, "list" | "keyed", false]
@@ -361,14 +364,21 @@ type CastParts<TItems> = unknown extends TItems
       ? [never, never, "list", false]
       : TItems extends readonly (infer TItemValue)[]
         ? [TItemValue, number, "list", false]
-        : TItems extends object
+        : TItems extends ReadonlyMap<infer TMapKey, infer TItemValue>
           ? [
-                FieldValues<TItems>,
-                FieldKeys<TItems>,
-                FieldsShape<TItems>,
-                HidesFieldKeys<TItems>,
+                TItemValue,
+                MapArrayKey<TMapKey>,
+                ItemKeyedShape<MapArrayKey<TMapKey>>,
+                false,
             ]
-          : [TItems, number, "list", false];
+          : TItems extends object
+            ? [
+                  FieldValues<TItems>,
+                  FieldKeys<TItems>,
+                  FieldsShape<TItems>,
+                  HidesFieldKeys<TItems>,
+              ]
+            : [TItems, number, "list", false];
 
 /**
  * The values of an object's own fields: its members that are neither functions nor keyed by a symbol. TypeScript
@@ -9361,7 +9371,8 @@ function readInOrder(items: unknown): unknown {
  * value as it is
  */
 function castInOrder(value: unknown): unknown {
-    if (!isObject(value)) {
+    // A Map stands for a PHP array and holds its order, so the caller reads its entries.
+    if (!isObject(value) || isMap(value)) {
         return value;
     }
 

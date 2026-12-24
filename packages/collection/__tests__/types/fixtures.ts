@@ -152,6 +152,21 @@ export class ArrayableRecord {
     }
 }
 
+/** An Arrayable whose toArray() answers a Map, which keeps integer keys in the order they were added. */
+export class ArrayableMap {
+    /**
+     * Get the instance as an array.
+     *
+     * @returns The Map
+     */
+    toArray(): Map<number, string> {
+        return new Map([
+            [7, "a"],
+            [3, "b"],
+        ]);
+    }
+}
+
 /** A JsonSerializable whose jsonSerialize() answers a list. */
 export class SerializesList {
     /**
@@ -173,6 +188,21 @@ export class SerializesRecord {
      */
     jsonSerialize(): { foo: string } {
         return { foo: "bar" };
+    }
+}
+
+/** A JsonSerializable whose jsonSerialize() answers a Map with string keys. */
+export class SerializesMap {
+    /**
+     * Specify the data which should be serialized to JSON.
+     *
+     * @returns The Map
+     */
+    jsonSerialize(): Map<"x" | "y", number> {
+        return new Map([
+            ["y", 1],
+            ["x", 2],
+        ]);
     }
 }
 

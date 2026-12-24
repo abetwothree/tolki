@@ -268,6 +268,22 @@ class Report {
     }
 }
 
+/** A class with only toArray(), which gives a Map. */
+class MapReport {
+    toArray() {
+        return new Map([
+            [7, "a"],
+            [3, "b"],
+        ]);
+    }
+}
+
+/** Two objects whose method gives a Map, where PHP's gives the array `[7 => 'a', 3 => 'b']`. */
+const mapOperands: Array<[string, () => object]> = [
+    ["toArray", () => new MapReport()],
+    ["jsonSerialize", () => new Serializable(new MapReport().toArray())],
+];
+
 /** What each method that takes an operand gives for one, in the order it reads it. */
 const operandReaders: Array<[string, (operand: object) => unknown]> = [
     ["collect", (operand) => order(collect<unknown>(operand))],
@@ -557,6 +573,14 @@ describe("constructor", () => {
         expect(order(collect(new ArrayableMap([[5, "b"]])))).toStrictEqual({
             keys: [5],
             values: ["b"],
+        });
+    });
+
+    it.each(mapOperands)("reads the Map that %s() gives", (_, make) => {
+        // JS-only: a Map stands for a PHP array, which is what the method gives in PHP.
+        expect(order(collect<unknown>(make()))).toStrictEqual({
+            keys: [7, 3],
+            values: ["a", "b"],
         });
     });
 
@@ -1888,6 +1912,16 @@ describe("values", () => {
 });
 
 describe("diff", () => {
+    it.each(mapOperands)(
+        "removes the items of the Map that %s() gives",
+        (_, make) => {
+            // JS-only: a Map stands for a PHP array, which is what the method gives in PHP.
+            expect(
+                collect(["a", "q"]).diff(make()).values().all(),
+            ).toStrictEqual(["q"]);
+        },
+    );
+
     it("keeps undefined in its place", () => {
         const items = collect(
             new Map<number, unknown>([
@@ -2287,6 +2321,17 @@ describe("eachSpread", () => {
 });
 
 describe("union", () => {
+    it.each(mapOperands)(
+        "adds the items of the Map that %s() gives in its order",
+        (_, make) => {
+            // JS-only: a Map stands for a PHP array, which is what the method gives in PHP.
+            expect(order(collect({ 9: "z" }).union(make()))).toStrictEqual({
+                keys: [9, 7, 3],
+                values: ["z", "a", "b"],
+            });
+        },
+    );
+
     it("adds the keys of an object with toArray() in the order it lists them", () => {
         // docs/php-parity/Collection/integer-key-order.json, "arrayable-union"
         expect(
@@ -2433,6 +2478,17 @@ describe("whereNotBetween", () => {
 });
 
 describe("combine", () => {
+    it.each(mapOperands)(
+        "pairs the values of the Map that %s() gives in its order",
+        (_, make) => {
+            // JS-only: a Map stands for a PHP array, which is what the method gives in PHP.
+            expect(order(collect(["x", "y"]).combine(make()))).toStrictEqual({
+                keys: ["x", "y"],
+                values: ["a", "b"],
+            });
+        },
+    );
+
     it("pairs the values in the order the operand holds them", () => {
         // docs/php-parity/Collection/integer-key-order.json, "combine-values"
         expect(
