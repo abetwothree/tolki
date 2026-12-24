@@ -1,0 +1,58 @@
+# Published check
+
+`pnpm run published:check` fails when the next release would break a `@tolki/*` version that is already on npm. Users who update one package keep older copies of the others, and those copies must still find what they import. It guards #211. Source of truth: [`scripts/published-check/check.ts`](../../scripts/published-check/check.ts) and [`scripts/lib/published.ts`](../../scripts/lib/published.ts).
+
+## What it compares
+
+The next release is the built workspace, packed as [package-check.md](./package-check.md#packing) describes. Its version numbers come from the pending changeset files.
+
+The published side is every version on npm with a `dependencies` or `peerDependencies` range that accepts a next version, old versions included. [`registry.ts`](../../scripts/lib/registry.ts) downloads each one into `node_modules/.cache/tolki-published`, checks it against the registry's integrity hash and only reads it. Nothing downloaded is run.
+
+Two checks compare the sides:
+
+- **Names and entries.** Each name and entry that a published JavaScript or declaration file imports from another `@tolki/*` package must still be in the next release of that package. A package whose next version the range refuses is skipped.
+- **Declarations.** The newest published `arr`, `obj`, `data` and `collection` are compiled against the next `types`, `path` and `utils`. Where a range refuses the next version, a published version that the range accepts is installed, as npm would do.
+
+## Reading a failure
+
+| Line                 | Meaning                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BREAK`              | The next release drops a name, or a whole entry, that the listed published versions import.                                                        |
+| `STALE`              | An accepted break that no published import needs any more. Remove it from the list.                                                                |
+| `DECLARATION`        | A TypeScript error from compiling the published declarations against the next build.                                                               |
+| `published:check: …` | The check could not run: npm cannot be reached after three tries, nothing was found to check, an accepted break has no reason, or a similar error. |
+
+The last line counts the versions, imports, breaks, stale entries and declaration errors. Exit code 0 means that nothing breaks, 1 a break or a failed run, and 2 a usage error.
+
+To fix a `BREAK`, keep the export and mark it `@deprecated`, with one line that names its replacement.
+
+## Accepting a break
+
+Only the owner accepts a break, by adding an entry to [`scripts/published-breaks.json`](../../scripts/published-breaks.json):
+
+```json
+{
+  "package": "@tolki/path",
+  "entry": ".",
+  "name": "explodePluckPath",
+  "reason": "Why the owner accepts this break."
+}
+```
+
+`name` is `null` when the whole entry is dropped. An entry without a `reason` fails the check, and so does a `STALE` one. An accepted entry does not silence a `DECLARATION` error.
+
+## What it cannot see
+
+- A function that keeps its name and changes its behaviour.
+- A method removed from a class.
+- The names taken by a dynamic `import()`, or by `const { a } = ns` on a namespace import. Each is printed as `UNVERIFIABLE`, and only the entry is checked.
+- The names that pass through a bare `export * from "@tolki/x"`. Only the entry is checked.
+
+## Running
+
+```bash
+pnpm build
+pnpm run published:check
+```
+
+It needs the npm registry. CI runs it in the `build-test` job of [`test.yml`](../../.github/workflows/test.yml), after `pnpm run package:check`. The release runs it too: `ci:release` in `package.json` builds and checks before it publishes. The unit tests run in `pnpm test`: `npx vitest run --project scripts published-check`.

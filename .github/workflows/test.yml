@@ -41,6 +41,9 @@ jobs:
       - name: Package check
         run: pnpm run package:check
 
+      - name: Published check
+        run: pnpm run published:check
+
   unit-test:
     runs-on: ubuntu-latest
     strategy:
