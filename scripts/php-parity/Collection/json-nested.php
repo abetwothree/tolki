@@ -175,4 +175,11 @@ probe('toJson-circular-objects', 'toJson() of two objects that hold each other',
     return (new Collection([$first]))->toJson();
 });
 
+probe('jsonSerialize-circular-objects', 'jsonSerialize() of two objects that hold each other', function () {
+    $first = new Gh201Holder(null);
+    $first->held = new Gh201Holder($first);
+
+    return (new Collection([$first]))->jsonSerialize()[0] === $first;
+});
+
 emit();

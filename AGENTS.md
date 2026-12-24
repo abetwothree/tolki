@@ -536,7 +536,11 @@ export function dataCollapse(data: unknown): unknown {
   - `enumerableItems(value)` where Laravel calls `all()`: the items a subclass shows
   - `storedItems(value)` where Laravel loops (`foreach`, `...$chunk`): the items it holds, hidden ones too
 - `get` and `has` read a collection by its keys, as `Arr::exists()` asks its `has()`; ask with `isKeyedCollection(value)`, and never read the fields of its class
-- Convert a value for `JSON.stringify()` with `jsonEncodable(value, callsJsonSerialize)`, which writes a `Map`, a list with a missing index and, when `callsJsonSerialize` is true, an object with a `jsonSerialize()` as `json_encode()` does at every depth; `jsonArray(entries, encodeItem, depth)` does so for the entries of one PHP array. Data that needs no change is not copied, and a field that a `jsonSerialize()` leaves out must never reach the text
+- Convert a value for `JSON.stringify()` with `jsonEncodable(value, callsJsonSerialize)`, which writes a `Map`, a list with a missing index and, when `callsJsonSerialize` is true, an object with methods of its own as `json_encode()` does at every depth. Data that needs no change is not copied, and a field that a method leaves out must never reach the text, whatever the replacer does:
+  - of an object's `jsonSerialize()` and `toJSON()`, the one nearer on its prototype chain writes it, and `jsonSerialize()` on a tie
+  - what a `toJSON()` gives is walked too; an object whose `toJSON()` gives no object, such as a `Date`, stays in place for the replacer
+  - a circular structure becomes a circular copy, so that a replacer can cut it and `JSON.stringify()` refuses it otherwise; never put an unconverted original into that copy
+- A class that stands for a PHP array starts the same walk with `walkJson(options, encode)`, and converts its items inside it with `encodeJsonEntries(source, readEntries, encodeItem, walk)` and `encodeJson(value, walk, key)`; `jsonArray(entries)` makes the list or the record that PHP writes, without converting the items
 - Ask with `isNestedArray(items, item)` whether an item's items are walked, as `Arr::flatten()` and `Arr::collapse()` walk an array; `items` is what `enumerableItems(item)` gave, so `all()` is read once
 - use `@tolki/types` for type definitions
 

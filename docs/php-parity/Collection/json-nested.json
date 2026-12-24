@@ -912,6 +912,11 @@
             "label": "toJson-circular-objects",
             "php": "toJson() of two objects that hold each other",
             "value": false
+        },
+        {
+            "label": "jsonSerialize-circular-objects",
+            "php": "jsonSerialize() of two objects that hold each other",
+            "value": true
         }
     ]
 }

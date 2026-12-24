@@ -1,4 +1,10 @@
-import { jsonArray, jsonEncodable } from "@tolki/path";
+import {
+    encodeJson,
+    encodeJsonEntries,
+    jsonArray,
+    jsonEncodable,
+    walkJson,
+} from "@tolki/path";
 import { describe, expect, it, vi } from "vitest";
 
 /** A user whose jsonSerialize() leaves the token out. */
@@ -35,7 +41,7 @@ describe("jsonEncodable", () => {
         ["a Date", new Date(0)],
         ["a frozen object", Object.freeze({ a: Object.freeze([1]) })],
         [
-            "an object with a toJSON()",
+            "an object whose toJSON() gives no object",
             { map: new Map(), user: new User(), toJSON: () => 1 },
         ],
     ])("gives %s that needs no change itself", (_, value) => {
@@ -124,6 +130,70 @@ describe("jsonEncodable", () => {
         );
     });
 
+    it("walks what a toJSON() gives only when it calls jsonSerialize()", () => {
+        const toJSON = vi.fn(() => ({ user: new User(), map: new Map() }));
+        const order = { toJSON };
+
+        // JS-only: PHP has no toJSON().
+        expect(jsonEncodable({ order }, false)).toStrictEqual({ order });
+        expect(toJSON).not.toHaveBeenCalled();
+        expect(jsonEncodable({ order }, true)).toStrictEqual({
+            order: { user: { id: 1 }, map: [] },
+        });
+        expect(toJSON.mock.calls).toStrictEqual([["order"]]);
+        expect(jsonEncodable(order, true)).toStrictEqual({
+            user: { id: 1 },
+            map: [],
+        });
+        expect(toJSON).toHaveBeenLastCalledWith("");
+    });
+
+    it("gives a toJSON() answer in a form that is not asked again", () => {
+        class Itself extends Holder {
+            toJSON() {
+                return this;
+            }
+        }
+
+        const itself = new Itself(1);
+        const list = Object.assign([1], {
+            toJSON() {
+                return this;
+            },
+        });
+        const shown = jsonEncodable(itself, true) as Itself;
+
+        // JS-only: JSON.stringify() asks an object once, and would ask what stands in its place.
+        expect(shown).toBeInstanceOf(Itself);
+        expect(shown).not.toBe(itself);
+        expect(shown.toJSON).toBeUndefined();
+        expect(Object.keys(shown)).toStrictEqual(["held"]);
+        expect(jsonEncodable(list, true)).toStrictEqual([1]);
+        expect(jsonEncodable(list, true)).not.toHaveProperty("toJSON");
+    });
+
+    it("keeps a circular structure, as a circle of copies", () => {
+        const holder = new Holder(undefined);
+        const first: Record<string, unknown> = {
+            list: [holder],
+            map: new Map([["user", new User()]]),
+        };
+        Object.assign(holder, { held: first });
+        const copy = jsonEncodable(first, true) as {
+            list: Holder[];
+            map: unknown;
+        };
+
+        // JS-only: PHP refuses it, and has no replacer that could cut it.
+        expect(copy).not.toBe(first);
+        expect(copy.list[0]).toBeInstanceOf(Holder);
+        expect(copy.list[0]?.held).toBe(copy);
+        expect(copy.map).toStrictEqual({ user: { id: 1 } });
+        expect(first["map"]).toBeInstanceOf(Map);
+        // docs/php-parity/Collection/json-nested.json, "toJson-circular-objects"
+        expect(() => JSON.stringify(copy)).toThrow(TypeError);
+    });
+
     it("copies the object around a change with its class and its keys", () => {
         const key = Symbol("k");
         const setter = vi.fn();
@@ -186,39 +256,28 @@ describe("jsonEncodable", () => {
 
 describe("jsonArray", () => {
     it("gives a list when the keys run from 0, else a record in their order", () => {
-        const same = (item: unknown) => item;
-
         // docs/php-parity/Collection/json-nested.json, "jsonSerialize-list-item", "jsonSerialize-keys-from-one-item",
         // "jsonSerialize-out-of-order-item", "jsonSerialize-empty-in-item"
         expect(
-            jsonArray(
-                [
-                    [0, "a"],
-                    [1, "b"],
-                ],
-                same,
-            ),
+            jsonArray([
+                [0, "a"],
+                [1, "b"],
+            ]),
         ).toStrictEqual(["a", "b"]);
         expect(
-            jsonArray(
-                [
-                    [1, "a"],
-                    [2, "b"],
-                ],
-                same,
-            ),
+            jsonArray([
+                [1, "a"],
+                [2, "b"],
+            ]),
         ).toStrictEqual({ 1: "a", 2: "b" });
-        expect(
-            JSON.stringify(jsonArray([...outOfOrder().entries()], same)),
-        ).toBe('{"2":"c","0":"a"}');
-        expect(jsonArray([], same)).toStrictEqual([]);
+        expect(JSON.stringify(jsonArray([...outOfOrder()]))).toBe(
+            '{"2":"c","0":"a"}',
+        );
+        expect(jsonArray([])).toStrictEqual([]);
     });
 
     it("gives a record in the order of its Map that can still change", () => {
-        const record = jsonArray([...outOfOrder()], (item) => item) as Record<
-            string,
-            unknown
-        >;
+        const record = jsonArray([...outOfOrder()]) as Record<string, unknown>;
         record["b"] = 1;
         delete record["2"];
 
@@ -226,16 +285,69 @@ describe("jsonArray", () => {
         expect(Object.keys(record)).toStrictEqual(["0", "b"]);
         expect(() => Object.freeze(record)).not.toThrow();
     });
+});
 
-    it("converts each item once, one level further down", () => {
-        const encodeItem = vi.fn((item: unknown) => [item]);
+describe("walkJson", () => {
+    /** A class that stands for a PHP array, as a collection does. */
+    class Items {
+        constructor(readonly held: unknown[]) {}
+
+        jsonSerialize(): unknown {
+            return "its own";
+        }
+    }
+
+    const encodeCollection = vi.fn(
+        (value: object, walk: Parameters<typeof encodeJson>[1]) =>
+            value instanceof Items
+                ? encodeJsonEntries(
+                      value,
+                      (items) => [...items.held.entries()],
+                      encodeJson,
+                      walk,
+                  )
+                : undefined,
+    );
+
+    it("converts a collection in the same walk", () => {
+        const items = new Items([new User(), new Items([new Map()])]);
+        const convert = (value: unknown, callsMethods: boolean) =>
+            walkJson({ callsMethods, encodeCollection }, (walk) =>
+                encodeJson(value, walk, ""),
+            );
+
+        // docs/php-parity/Collection/json-nested.json, "toJson-user-in-collection", "jsonSerialize-user-in-collection"
+        expect(convert({ items }, true)).toStrictEqual({
+            items: [{ id: 1 }, [[]]],
+        });
+        expect(convert({ items }, false)).toStrictEqual({ items });
+        expect(jsonEncodable(items, true)).toBe("its own");
+    });
+
+    it("walks a second time only past 512 levels", () => {
+        const encode = vi.fn((walk: Parameters<typeof encodeJson>[1]) =>
+            encodeJson([[]], walk, ""),
+        );
 
         // docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels"
-        expect(jsonArray([["a", 1]], encodeItem, 511)).toStrictEqual({
-            a: [1],
+        expect(
+            walkJson({ callsMethods: true, depth: 510 }, encode),
+        ).toStrictEqual([[]]);
+        expect(encode).toHaveBeenCalledOnce();
+        expect(() =>
+            walkJson({ callsMethods: true, depth: 511 }, encode),
+        ).toThrow("512 levels");
+        expect(encode).toHaveBeenCalledTimes(3);
+    });
+
+    it("lets any other error through", () => {
+        const error = new TypeError("mine");
+        const encode = vi.fn(() => {
+            throw error;
         });
-        expect(encodeItem.mock.calls).toStrictEqual([[1, 512]]);
-        expect(() => jsonArray([["a", 1]], encodeItem, 512)).toThrow(TypeError);
-        expect(encodeItem).toHaveBeenCalledOnce();
+
+        // JS-only: PHP gives the caller the exception of a jsonSerialize() too.
+        expect(() => walkJson({ callsMethods: true }, encode)).toThrow(error);
+        expect(encode).toHaveBeenCalledOnce();
     });
 });
