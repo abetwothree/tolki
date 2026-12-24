@@ -546,6 +546,20 @@ describe("constructor", () => {
         });
     });
 
+    it("reads an object that can be iterated through its toArray()", () => {
+        class Page extends Report {
+            *[Symbol.iterator]() {
+                yield "iterated";
+            }
+        }
+
+        // docs/php-parity/Collection/integer-key-order.json, "arrayable-iterable-operand"
+        expect(order(collect<unknown>(new Page()))).toStrictEqual({
+            keys: [2, 0, 1],
+            values: ["c", "a", "b"],
+        });
+    });
+
     it("reads an object whose jsonSerialize() gives its toArray() in that order", () => {
         class SerializableReport extends Report {
             jsonSerialize() {
@@ -967,6 +981,18 @@ describe("put", () => {
             ]);
         },
     );
+
+    it("hands a subclass's constructor a plain object after it adds a text key", () => {
+        class Spreading extends Collection<unknown, PropertyKey> {
+            constructor(items?: Record<PropertyKey, unknown>) {
+                super({ ...items });
+            }
+        }
+        const kept = new Spreading({ a: 1 }).put("b", 2).filter(() => true);
+
+        // JS-only: PHP has one array type, where spreading a Map in place of a plain object loses every item.
+        expect(kept.all()).toStrictEqual({ a: 1, b: 2 });
+    });
 });
 
 describe("every method that takes an object with toArray()", () => {
@@ -1062,21 +1088,21 @@ describe("push", () => {
         expect([before, after]).toEqual(expect.arrayContaining(heard));
     });
 
-    it("keeps an item that a listener appends between two of its writes", () => {
+    it("keeps the items that a listener appends between two of its writes", () => {
         const collection = collect<Record<string | number, string>>({ k: "x" });
         let heard = false;
         const watched = watch(collection, () => {
             if (!heard) {
                 heard = true;
-                watched.push("L");
+                watched.push("L", "M");
             }
         });
         watched.push("a", "b");
 
         // JS-only: a reactive proxy runs a listener between the writes, which PHP's array has no way to do.
         expect(order(collection)).toStrictEqual({
-            keys: ["k", 0, 1, 2],
-            values: ["x", "a", "L", "b"],
+            keys: ["k", 0, 1, 2, 3],
+            values: ["x", "a", "L", "M", "b"],
         });
     });
 });
@@ -2788,6 +2814,22 @@ describe("dot", () => {
         expect(order(items.dot())).toStrictEqual({
             keys: ["1.a", 5, "1.b"],
             values: ["y", "f", "z"],
+        });
+    });
+
+    it("keeps an item whose key is the path of another item's value", () => {
+        const items = collect(
+            new Map<string | number, unknown>([
+                [5, "f"],
+                ["x.y", { z: 1 }],
+                ["x", { y: 2 }],
+            ]),
+        );
+
+        // docs/php-parity/Collection/integer-key-order.json, "dot-key-is-a-path"
+        expect(order(items.dot())).toStrictEqual({
+            keys: [5, "x.y.z", "x.y"],
+            values: ["f", 1, 2],
         });
     });
 

@@ -357,6 +357,11 @@ probe(
     fn () => d8Views((new Collection(['1.a' => 'x', 5 => 'f', 1 => ['a' => 'y', 'b' => 'z']]))->dot()),
 );
 probe(
+    'dot-key-is-a-path',
+    "new Collection([5 => 'f', 'x.y' => ['z' => 1], 'x' => ['y' => 2]])->dot()",
+    fn () => d8Views((new Collection([5 => 'f', 'x.y' => ['z' => 1], 'x' => ['y' => 2]]))->dot()),
+);
+probe(
     'dot-special-keys',
     "new Collection([5 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 3 => ['x' => 'd'], 0 => 'a'])->dot()",
     fn () => d8Views((new Collection([
@@ -969,6 +974,11 @@ probe(
     'arrayable-operand',
     "new Collection(new Gh209Arrayable({$base}))",
     fn () => d8Views(new Collection(new Gh209Arrayable($c()))),
+);
+probe(
+    'arrayable-iterable-operand',
+    "new Collection(new Gh209IterableArrayable({$base}))",
+    fn () => d8Views(new Collection(new Gh209IterableArrayable($c()))),
 );
 probe(
     'arrayable-union',

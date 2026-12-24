@@ -2241,6 +2241,27 @@
             }
         },
         {
+            "label": "dot-key-is-a-path",
+            "php": "new Collection([5 => 'f', 'x.y' => ['z' => 1], 'x' => ['y' => 2]])->dot()",
+            "value": {
+                "all": {
+                    "5": "f",
+                    "x.y.z": 1,
+                    "x.y": 2
+                },
+                "values": [
+                    "f",
+                    1,
+                    2
+                ],
+                "keys": [
+                    5,
+                    "x.y.z",
+                    "x.y"
+                ]
+            }
+        },
+        {
             "label": "dot-special-keys",
             "php": "new Collection([5 => 'c', -1 => 'n', '01' => 'z', 4294967295 => 'b', 3 => ['x' => 'd'], 0 => 'a'])->dot()",
             "value": {
@@ -5768,6 +5789,27 @@
         {
             "label": "arrayable-operand",
             "php": "new Collection(new Gh209Arrayable(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])))",
+            "value": {
+                "all": {
+                    "2": "c",
+                    "0": "a",
+                    "1": "b"
+                },
+                "values": [
+                    "c",
+                    "a",
+                    "b"
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "arrayable-iterable-operand",
+            "php": "new Collection(new Gh209IterableArrayable(new Collection([2 => 'c', 0 => 'a', 1 => 'b'])))",
             "value": {
                 "all": {
                     "2": "c",

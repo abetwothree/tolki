@@ -1157,6 +1157,16 @@ class Gh209Arrayable implements Arrayable
     }
 }
 
+/** An Arrayable that can also be iterated, over items its toArray() does not list. */
+class Gh209IterableArrayable extends Gh209Arrayable implements IteratorAggregate
+{
+    /** Iterate an item that toArray() leaves out. */
+    public function getIterator(): Traversable
+    {
+        return new ArrayIterator(['iterated']);
+    }
+}
+
 /** A Collection whose all() hides the key 0. */
 class Gh209Hiding extends Collection
 {
