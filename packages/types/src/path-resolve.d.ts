@@ -143,6 +143,7 @@ export type ResolvePath<T, P> =
  * type C = ArrayResolvePath<{users: {name: string}[]}[], "0.users.0.name">; // string
  * type D = ArrayResolvePath<string[], null>; // string[]
  * type E = ArrayResolvePath<string[], string>; // unknown (non-literal)
+ * type F = ArrayResolvePath<{meta: any}[], "0.meta">; // any
  * ```
  */
 export type ArrayResolvePath<
@@ -161,17 +162,20 @@ export type ArrayResolvePath<
             ? string extends TPath
                 ? TDefault
                 : ResolvePath<TArray, TPath> extends infer R
-                  ? [R] extends [undefined]
-                      ? TDefault
-                      : R
+                  ? ResolvedOr<R, TDefault>
                   : TDefault
             : TPath extends number
               ? ResolvePath<TArray, `${TPath}`> extends infer R
-                  ? [R] extends [undefined]
-                      ? TDefault
-                      : R
+                  ? ResolvedOr<R, TDefault>
                   : TDefault
               : TDefault;
+
+/** What a path ends at, or the default where the types do not show it: `any` is a value, though `undefined` fits it. */
+type ResolvedOr<R, TDefault> = 0 extends 1 & R
+    ? R
+    : [R] extends [undefined]
+      ? TDefault
+      : R;
 
 /**
  * Ensures a resolved path type is an array type.

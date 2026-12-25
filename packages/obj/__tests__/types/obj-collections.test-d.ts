@@ -255,7 +255,7 @@ describe("mapSpread", () => {
     it("gives a record for data of type any", () => {
         const result = Obj.mapSpread(anything, (...args) => args);
 
-        expectTypeOf(result).toEqualTypeOf<Record<string, unknown[]>>();
+        expectTypeOf(result).toEqualTypeOf<Record<string, any[]>>();
         // @ts-expect-error -- it gives what the callback gives.
         expectTypeOf(result).toEqualTypeOf<Record<string, number>>();
     });

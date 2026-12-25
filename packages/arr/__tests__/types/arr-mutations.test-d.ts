@@ -272,6 +272,16 @@ describe("arr mutations type tests", () => {
             expectTypeOf(Arr.pull(idObjects, "0.id").value?.id).toBeNumber();
         });
 
+        it("types a path that ends at a value of type any as any", () => {
+            const rows: { meta: any }[] = [];
+
+            expectTypeOf(Arr.pull(rows, "0.meta").value).toBeAny();
+            // @ts-expect-error -- it is not the object that held the value.
+            expectTypeOf(Arr.pull(rows, "0.meta").value).toEqualTypeOf<{
+                meta: any;
+            } | null>();
+        });
+
         it("types the item for a path that the types do not follow", () => {
             const path: string = "0.id";
 

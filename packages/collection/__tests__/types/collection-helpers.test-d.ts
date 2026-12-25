@@ -784,6 +784,25 @@ describe("mapSpread", () => {
         expectTypeOf(refused).toBeFunction();
     });
 
+    it("hands over a row of type any as any, and one of type unknown as unknown", () => {
+        const anyRows = collect(anything as any[]);
+        const unknownRows = collect([] as unknown[]);
+
+        expectTypeOf(
+            Data.dataMapSpread(anyRows, (a, b) => a + b),
+        ).toEqualTypeOf<any[]>();
+        expectTypeOf(Obj.mapSpread(anyRows, (a, b) => a + b)).toEqualTypeOf<
+            Record<string, any>
+        >();
+        expectTypeOf(
+            Data.dataMapSpread(unknownRows, (...row) => row),
+        ).toEqualTypeOf<unknown[][]>();
+        // @ts-expect-error -- a row of type unknown may hold anything.
+        Data.dataMapSpread(unknownRows, (a) => a.id);
+        // @ts-expect-error -- so may it in obj.
+        Obj.mapSpread(unknownRows, (a) => a.id);
+    });
+
     it("types data of type any in data as before", () => {
         expectTypeOf(Data.dataMapSpread(anything, () => 1)).toEqualTypeOf<{
             [x: string]: number;

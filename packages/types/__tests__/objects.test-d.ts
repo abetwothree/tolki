@@ -632,8 +632,9 @@ describe("object helper types", () => {
             >();
         });
 
-        it("types every argument as unknown for an unknown row", () => {
+        it("types every argument as unknown for an unknown row, and as any for any", () => {
             expectTypeOf<SpreadArgs<unknown, "k">>().toEqualTypeOf<unknown[]>();
+            expectTypeOf<SpreadArgs<any, "k">>().toEqualTypeOf<any[]>();
         });
     });
 

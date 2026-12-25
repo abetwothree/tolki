@@ -658,10 +658,10 @@ export type MappedItems<T> = T extends KeyedCollection
     ? EnumerableRecord<T>
     : Record<string, T>;
 
-/** What a copy of the items holds, or a record of any key when their type names none. */
+/** What a copy of the items holds, or a record of any key when their type names none; it holds `any` for `any`. */
 type EnumerableEntries<I> = I extends object
     ? Simplify<SpreadItems<I>>
-    : Record<string, unknown>;
+    : Record<string, unknown extends I ? I : unknown>;
 
 /**
  * The leaf values left after fully flattening nested arrays and objects the way `flatten()` does: a Collection-like
@@ -835,11 +835,12 @@ export type CollapsedObject<T> = [
 
 /**
  * One row's items, as `mapSpread` reads it: a plain object or a Map stands for a PHP array, whose values spread, and
- * a null row gives none; an unknown or keyless object row may hold any. A type cannot tell a class instance from a
- * plain object, so an instance's fields spread and a plain object's `all` member unwraps, both unlike the runtime.
+ * a null row gives none; an unknown or keyless object row may hold any, and a row of type `any` gives `any`. A type
+ * cannot tell a class instance from a plain object, so an instance's fields spread and a plain object's `all` member
+ * unwraps, both unlike the runtime.
  */
 type SpreadRowItems<V> = unknown extends V
-    ? unknown[]
+    ? V[]
     : V extends null
       ? []
       : V extends readonly unknown[]

@@ -1254,6 +1254,7 @@ test("ProxyTarget", () => {
 // -------------------------------------------------
 
 import type {
+    ArrayResolvePath,
     ArrayResolvePathOrDefault,
     ArrayResolvePathOrNull,
 } from "../src/path-resolve.js";
@@ -1289,6 +1290,15 @@ test("ArrayResolvePathOrNull answers null through an optional segment", () => {
     >().toEqualTypeOf<string>();
 
     expectTypeOf<ArrayResolvePathOrNull<string[], 0>>().toEqualTypeOf<string>();
+});
+
+test("ArrayResolvePath gives any for a path that ends at any", () => {
+    expectTypeOf<ArrayResolvePath<{ a: any }[], "0.a", "D">>().toBeAny();
+    expectTypeOf<ArrayResolvePath<any[], 0, "D">>().toBeAny();
+    expectTypeOf<ArrayResolvePathOrNull<{ a: any }[], "0.a">>().toBeAny();
+    expectTypeOf<ArrayResolvePath<{ a: unknown }[], "0.a">>().toBeUnknown();
+    // @ts-expect-error -- it is not the fallback of a path that the types do not follow.
+    expectTypeOf<ArrayResolvePath<{ a: any }[], "0.a">>().toBeUnknown();
 });
 
 // -------------------------------------------------
@@ -1397,6 +1407,9 @@ test("EnumerableRecord is the record of the items that all() gives", () => {
     >();
     expectTypeOf<EnumerableRecord<{ all(): unknown }>>().toEqualTypeOf<
         Record<string, unknown>
+    >();
+    expectTypeOf<EnumerableRecord<{ all(): any }>>().toEqualTypeOf<
+        Record<string, any>
     >();
     // @ts-expect-error -- it is no list.
     expectTypeOf<EnumerableRecord<{ all(): number[] }>>().toBeArray();
