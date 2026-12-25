@@ -7491,10 +7491,9 @@ export class Collection<
      * @returns A JSON string representing the collection's items, each object at any depth written through its
      * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain or that its jsonSerialize() leaves
      * it to by giving the object itself; also past 512 levels, where Laravel gives false
-     * @throws What a method of an object throws, the error of JSON.stringify() for a circular structure or one that is
-     * too deep, and a RangeError for data without an end, such as a getter that gives a new object each time. A list of
-     * keys can leave each of them out, and a function all but the last one. Neither can leave out what a method of an
-     * item itself throws
+     * @throws What a method of an object throws, the error of JSON.stringify() for a structure that is circular or too
+     * deep, and a RangeError for data without an end, as a getter can give it. A list of keys can leave each of them
+     * out, a function all but the last. Neither can leave out what a method of an item itself throws
      */
     toJson(
         replacer?:
