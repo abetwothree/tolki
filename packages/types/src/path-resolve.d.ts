@@ -574,30 +574,39 @@ type ObjectSegmentMissing<V, M> = M extends true
         ? true
         : false;
 
-/** Walks a dot path to `[resolvedValue, mayBeMissing]`. */
-type ObjectPathWalk<
-    T,
-    P extends string,
-> = P extends `${infer Head}.${infer Rest}`
-    ? ObjectPathStep<T, Head> extends [infer V, infer M]
-        ? unknown extends V
-            ? [unknown, true]
-            : [NonNullable<V>] extends [never]
-              ? [never, true]
-              : ObjectPathWalk<NonNullable<V>, Rest> extends [
-                      infer RV,
-                      infer RM,
-                  ]
-                ? [RV, ObjectSegmentMissing<V, M> | RM]
-                : never
-        : never
-    : ObjectPathLeaf<T, P>;
+/** What a path reads in `T`: below a collection, a value that has no type takes the type of the default. */
+type ObjectPathRead<T, V, TDefault> = T extends KeyedCollection
+    ? unknown extends V
+        ? UntypedOr<V, TDefault>
+        : V
+    : V;
+
+/** Walks a dot path to `[resolvedValue, mayBeMissing]`, for each member of `T`. */
+type ObjectPathWalk<T, P extends string, TDefault> = T extends unknown
+    ? P extends `${infer Head}.${infer Rest}`
+        ? ObjectPathStep<T, Head> extends [infer V, infer M]
+            ? unknown extends V
+                ? [ObjectPathRead<T, unknown, TDefault>, true]
+                : [NonNullable<V>] extends [never]
+                  ? [never, true]
+                  : ObjectPathWalk<NonNullable<V>, Rest, TDefault> extends [
+                          infer RV,
+                          infer RM,
+                      ]
+                    ? [
+                          ObjectPathRead<T, RV, TDefault>,
+                          ObjectSegmentMissing<V, M> | RM,
+                      ]
+                    : never
+            : never
+        : ObjectPathLeaf<T, P, TDefault>
+    : never;
 
 /** A path's last segment: `[value, mayBeMissing]`, where an `undefined` value counts as missing. */
-type ObjectPathLeaf<T, K extends string> =
+type ObjectPathLeaf<T, K extends string, TDefault> =
     ObjectPathStep<T, K> extends [infer V, infer M]
         ? [
-              Exclude<V, undefined>,
+              ObjectPathRead<T, Exclude<V, undefined>, TDefault>,
               M extends true ? true : undefined extends V ? true : false,
           ]
         : never;
@@ -606,17 +615,19 @@ type ObjectPathLeaf<T, K extends string> =
  * A path from the top, the way `get()` reads it, for each member of `T`: a number key is one literal key and never
  * walks, and a dotted path is read as one literal key first whenever `T` may hold it.
  */
-type ObjectPathTop<T, P> = T extends unknown
+type ObjectPathTop<T, P, TDefault> = T extends unknown
     ? P extends number
-        ? ObjectPathLeaf<T, `${P}`>
+        ? ObjectPathLeaf<T, `${P}`, TDefault>
         : P extends `${string}.${string}`
           ? ObjectPathLiteral<T, P> extends true
-              ? ObjectPathLeaf<T, P>
+              ? ObjectPathLeaf<T, P, TDefault>
               : ObjectPathLiteral<T, P> extends false
-                ? ObjectPathWalk<T, P>
-                : ObjectPathLeaf<T, P> | ObjectPathWalk<T, P>
+                ? ObjectPathWalk<T, P, TDefault>
+                :
+                      | ObjectPathLeaf<T, P, TDefault>
+                      | ObjectPathWalk<T, P, TDefault>
           : P extends string
-            ? ObjectPathWalk<T, P>
+            ? ObjectPathWalk<T, P, TDefault>
             : never
     : never;
 
@@ -674,16 +685,14 @@ export type ObjectPathValue<T, D extends number = 5> = [D] extends [never]
                     }[keyof T]
               : never;
 
-/** What each member of `T` holds at a literal path, or the default, which an untyped item of a collection takes too. */
+/** What each member of `T` holds at a literal path, or the default. */
+// A collection may hold the dotted key itself, whose item an untyped value hides, so it takes the default's type last.
 type ObjectPathOr<T, P, TDefault> = T extends unknown
-    ? ObjectPathTop<T, P> extends [infer V, infer M]
-        ?
-              | (T extends KeyedCollection
-                    ? unknown extends V
-                        ? UntypedOr<V, TDefault>
-                        : V
-                    : V)
-              | (true extends M ? TDefault : never)
+    ? ObjectPathTop<T, P, T extends KeyedCollection ? null : TDefault> extends [
+          infer V,
+          infer M,
+      ]
+        ? ObjectPathRead<T, V, TDefault> | (true extends M ? TDefault : never)
         : TDefault
     : never;
 
@@ -704,6 +713,7 @@ type ObjectPathOr<T, P, TDefault> = T extends unknown
  * ObjectResolvePath<{ a: number }, null>                  // { a: number }
  * ObjectResolvePath<{ a: { b: number } }, string>         // { b: number } | number | null
  * ObjectResolvePath<Collection<unknown>, 0, string[]>     // string[]
+ * ObjectResolvePath<{ a: unknown }, "a", string[]>        // unknown
  */
 export type ObjectResolvePath<T, P, TDefault = null> = P extends
     | null

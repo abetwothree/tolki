@@ -299,6 +299,27 @@ describe("get", () => {
         expectTypeOf(Obj.get(keyed, "a")).toEqualTypeOf<number>();
     });
 
+    it("gives the type of the default for an item without a type of a collection in an object", () => {
+        const loose = { rows: collect(JSON.parse("[]") as any[]) };
+        const unknowns = { rows: collect([] as unknown[]) };
+        const none: string[] = [];
+        const plain: { tags: unknown } = { tags: [] };
+
+        expectTypeOf(Obj.get(loose, "rows.0.tags", none)).toEqualTypeOf<
+            string[]
+        >();
+        expectTypeOf(Obj.get(unknowns, "rows.0.tags", none)).toEqualTypeOf<
+            string[]
+        >();
+        expectTypeOf(Data.dataGet(loose, "rows.0.tags", none)).toEqualTypeOf<
+            string[]
+        >();
+        expectTypeOf(Obj.get(loose, "rows.0")).toBeAny();
+        expectTypeOf(Data.dataGet(loose, "rows.0")).toBeAny();
+        // @ts-expect-error -- a field of a plain object keeps its own type.
+        expectTypeOf(Obj.get(plain, "tags", none)).toEqualTypeOf<string[]>();
+    });
+
     it("lists each value that a path of any text may end at", () => {
         const path: string = "user.name";
 
@@ -353,6 +374,22 @@ describe("pull", () => {
         >();
         // @ts-expect-error -- the collection may hold no such key.
         expectTypeOf(Obj.pull(holder, "user.name").value).toBeString();
+    });
+
+    it("gives the type of the default for an item without a type", () => {
+        const loose = { rows: collect(JSON.parse("[]") as any[]) };
+        const none: string[] = [];
+
+        expectTypeOf(Obj.pull(loose, "rows.0.tags", none).value).toEqualTypeOf<
+            string[]
+        >();
+        expectTypeOf(
+            Data.dataPull(loose, "rows.0.tags", none).value,
+        ).toEqualTypeOf<string[]>();
+        expectTypeOf(Obj.pull(loose, "rows.0").value).toBeAny();
+        const { value } = Obj.pull(loose, "rows.0.tags", none);
+        // @ts-expect-error -- the default names a list, which has no title.
+        expectTypeOf(value.title).toBeAny();
     });
 });
 

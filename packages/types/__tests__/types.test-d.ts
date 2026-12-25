@@ -1515,6 +1515,40 @@ test("ObjectResolvePath gives the type of the default for an item of a collectio
     expectTypeOf<ObjectResolvePath<Loose, 0, string[]>>().toBeAny();
 });
 
+test("ObjectResolvePath gives the type of the default for such an item of a collection inside an object", () => {
+    type Loose = { rows: KeyedCollection<any> };
+    type Unknown = { rows?: KeyedCollection<unknown> | null };
+    type Tagged = { rows: KeyedCollection<{ tags: any }>[] };
+    type Either = { rows: KeyedCollection<any> | { tags: number }[] };
+
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0", string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<
+        ObjectResolvePath<Loose, "rows.0.tags", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Unknown, "rows.0.tags", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Tagged, "rows.0.0.tags", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Either, "rows.0.tags", string[]>
+    >().toEqualTypeOf<string[] | number>();
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0">>().toBeAny();
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0.tags">>().toBeUnknown();
+    // A field of a plain object keeps its own type.
+    expectTypeOf<
+        ObjectResolvePath<{ row: { tags: unknown } }, "row.tags", string[]>
+    >().toBeUnknown();
+    expectTypeOf<
+        ObjectResolvePath<{ row: { tags: any } }, "row.tags", string[]>
+    >().toBeAny();
+    // @ts-expect-error -- unknown would hide the type that the caller gives.
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0", string[]>>().toBeUnknown();
+});
+
 test("ObjectResolvePath gives any for data or a record of type any, whatever the default", () => {
     expectTypeOf<ObjectResolvePath<any, "a", string[]>>().toBeAny();
     expectTypeOf<
