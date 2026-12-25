@@ -15,6 +15,15 @@ const partial = keyed.filter((value) => value > 1);
 /** A collection that may hold a list or a record, as generic code hands one over. */
 declare const anyShape: Collection<number, string, "list" | "keyed">;
 
+/** A collection whose keys are strings, or data that gives each item a position. */
+declare const keyedOrSet: Collection<number, string, "keyed"> | Set<number>;
+declare const anyShapeOrList: Collection<number, string> | number[];
+
+/** A record of numbers or a list of strings, in a collection each. */
+declare const eitherItems:
+    | Collection<number, string, "keyed">
+    | Collection<string, number, "list">;
+
 /** A record and a list that hold a collection each. */
 const holder = { user: collect({ name: "Ana" }), tags: collect(["x"]) };
 const holders = [collect({ name: "Ana" })];
@@ -57,6 +66,29 @@ describe("from", () => {
         >();
     });
 
+    it("types what each member of a union gives", () => {
+        expectTypeOf(Arr.from(eitherItems)).toEqualTypeOf<
+            Record<string, number> | string[]
+        >();
+        expectTypeOf(Data.dataFrom(eitherItems)).toEqualTypeOf<
+            Record<string, number> | string[]
+        >();
+        // @ts-expect-error -- the record has no map().
+        Arr.from(eitherItems).map((item) => item);
+    });
+
+    it("types a list for a caller that names the type of an item", () => {
+        expectTypeOf(Arr.from<number>(listCollection)).toEqualTypeOf<
+            number[]
+        >();
+        expectTypeOf(Arr.from<unknown>(listCollection)).toEqualTypeOf<
+            unknown[]
+        >();
+        expectTypeOf(Arr.from<any>(new Set([1]))).toEqualTypeOf<any[]>();
+        // @ts-expect-error -- the collection holds no string.
+        Arr.from<string>(listCollection);
+    });
+
     it("types a record for each collection in obj", () => {
         expectTypeOf(Obj.from(keyed)).toEqualTypeOf<
             Record<"a" | "b", number>
@@ -85,10 +117,35 @@ describe("from", () => {
             [Symbol.iterator]: () => [1].values(),
         };
 
-        // Runtime: [1], as `all` is one more key of a plain object.
+        // Runtime: [1], as `all` is one more key of a plain object, while a class whose all() gives a string throws.
+        expectTypeOf(Arr.from(walked)).toEqualTypeOf<number[]>();
+        expectTypeOf(Arr.from({ ...walked, all: () => ["x"] })).toEqualTypeOf<
+            string[] | number[]
+        >();
+        // @ts-expect-error -- it never is the string.
         expectTypeOf(Arr.from(walked)).toEqualTypeOf<string | number[]>();
-        // @ts-expect-error -- it may be the list.
-        expectTypeOf(Arr.from(walked)).toEqualTypeOf<string>();
+    });
+
+    it("gives a caller with a type parameter what its constraint gives", () => {
+        const ofRecord = <T extends Collection<number, string, "keyed">>(
+            data: T,
+        ): Record<string, number> => Arr.from(data);
+        const ofList = <T extends Collection<number>>(
+            data: T,
+        ): Record<number, number> => Obj.from(data);
+
+        expectTypeOf(ofRecord).returns.toEqualTypeOf<Record<string, number>>();
+        expectTypeOf(ofList(listCollection)[0]).toEqualTypeOf<
+            number | undefined
+        >();
+
+        const refused = <T extends Collection<number, string, "keyed">>(
+            data: T,
+        ): number[] =>
+            // @ts-expect-error -- a keyed collection gives a record.
+            Arr.from(data);
+
+        expectTypeOf(refused).toBeFunction();
     });
 });
 
@@ -228,6 +285,44 @@ describe("every", () => {
         Data.dataEvery(keyed, isLater);
     });
 
+    it("hands over a key of either kind for a union", () => {
+        Arr.every(keyedOrSet, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<string | number>();
+
+            return true;
+        });
+        Data.dataEvery(anyShapeOrList, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<string | number>();
+
+            return true;
+        });
+        // @ts-expect-error -- a key of the collection is no number.
+        Arr.every(keyedOrSet, isLater);
+        // @ts-expect-error -- nor need it be one beside a list.
+        Arr.every(anyShapeOrList, isLater);
+        // @ts-expect-error -- nor through data.
+        Data.dataEvery(anyShapeOrList, isLater);
+    });
+
+    it("hands over a position where a plain object may have an all() that gives no items", () => {
+        const walked = {
+            all: () => "x",
+            [Symbol.iterator]: () => [1].values(),
+        };
+
+        // Runtime: 0 as the key of 1, while a class whose all() gives a string has no items.
+        Arr.every(walked, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<number>();
+
+            return true;
+        });
+        // @ts-expect-error -- the position of an item is no string.
+        Arr.every(walked, (_value, key: string) => key);
+    });
+
     it("hands over a number as the key of data of type any in arr", () => {
         Arr.every(anything, (value, key) => {
             expectTypeOf(value).toBeUnknown();
@@ -330,6 +425,44 @@ describe("some", () => {
         Data.dataSome(listCollection, isLater);
         // @ts-expect-error -- a key such as "a" is no number.
         Data.dataSome(keyed, isLater);
+    });
+
+    it("hands over a key of either kind for a union", () => {
+        Arr.some(keyedOrSet, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<string | number>();
+
+            return true;
+        });
+        Data.dataSome(anyShapeOrList, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<string | number>();
+
+            return true;
+        });
+        // @ts-expect-error -- a key of the collection is no number.
+        Arr.some(keyedOrSet, isLater);
+        // @ts-expect-error -- nor need it be one beside a list.
+        Arr.some(anyShapeOrList, isLater);
+        // @ts-expect-error -- nor through data.
+        Data.dataSome(anyShapeOrList, isLater);
+    });
+
+    it("hands over a position where a plain object may have an all() that gives no items", () => {
+        const walked = {
+            all: () => "x",
+            [Symbol.iterator]: () => [1].values(),
+        };
+
+        // Runtime: 0 as the key of 1, while a class whose all() gives a string has no items.
+        Arr.some(walked, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<number>();
+
+            return true;
+        });
+        // @ts-expect-error -- the position of an item is no string.
+        Arr.some(walked, (_value, key: string) => key);
     });
 
     it("hands over a number as the key of data of type any in arr", () => {
@@ -477,5 +610,21 @@ describe("mapWithKeys", () => {
         ).toEqualTypeOf<Record<number, number>>();
         // @ts-expect-error -- the record has none of the collection's methods.
         Obj.mapWithKeys({ id: 1 }, () => keyed).count();
+    });
+
+    it("gives a caller with a type parameter the items of its constraint", () => {
+        const ofRow = <T extends Collection<number, string, "keyed">>(
+            row: T,
+        ): Record<string, number> => Obj.mapWithKeys({ id: 1 }, () => row);
+
+        expectTypeOf(ofRow).returns.toEqualTypeOf<Record<string, number>>();
+
+        const refused = <T extends Collection<number>>(
+            row: T,
+        ): Record<string, string> =>
+            // @ts-expect-error -- the collection holds numbers.
+            Obj.mapWithKeys({ id: 1 }, () => row);
+
+        expectTypeOf(refused).toBeFunction();
     });
 });

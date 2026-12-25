@@ -279,20 +279,26 @@ type MapWithKeysList<T extends readonly unknown[]> = number extends T["length"]
     : { [I in keyof T & `${number}`]: T[I] };
 // every, some, flatten, mapSpread, from and mapWithKeys read a class with an all() by its items, and a plain object
 // with such a member by its own entries. Only a collection's other members tell the two apart, so any other type may
-// give either.
+// give either. Each asks T itself something first, so that TypeScript reads a type parameter by its constraint.
 type EnumerableValue<T> = T extends KeyedCollection
     ? T extends Iterable<infer V>
         ? V
         : ShownValue<EnumerableItems<T>>
     : ShownValue<EnumerableItems<T>> | ObjectValue<T>;
-type EnumerableKey<T> =
-    | ShownKey<EnumerableItems<T>>
-    | (T extends KeyedCollection ? never : ObjectKey<T>);
-type EnumerableMapped<T, R> =
-    | ([ShownKey<EnumerableItems<T>>] extends [never]
-          ? never
-          : Record<string, R>)
-    | (T extends KeyedCollection ? never : { -readonly [K in keyof T]: R });
+type EnumerableKey<T> = T extends unknown
+    ?
+          | ShownKey<EnumerableItems<T>>
+          | (T extends KeyedCollection ? never : ObjectKey<T>)
+    : never;
+type EnumerableMapped<T, R> = T extends unknown
+    ?
+          | ([ShownKey<EnumerableItems<T>>] extends [never]
+                ? never
+                : Record<string, R>)
+          | (T extends KeyedCollection
+                ? never
+                : { -readonly [K in keyof T]: R })
+    : never;
 // A value and a key of what all() gives, which has none when it is a scalar. A record of any key shows its values
 // without undefined. A key is any one unless the items are a list, as a subclass may hold items that all() leaves out.
 type ShownValue<I> = unknown extends I
@@ -309,12 +315,16 @@ type ShownKey<I> = unknown extends I
       : I extends object
         ? string | number
         : never;
-type EnumerableRecord<T> =
-    | EnumerableEntries<EnumerableItems<T>>
-    | (T extends KeyedCollection ? never : SpreadItems<T>);
+// from and mapWithKeys copy the entries into a plain record. Simplify gives that record a type of its own, because a
+// class or an interface does not fit a Record<string, unknown>.
+type EnumerableRecord<T> = T extends unknown
+    ?
+          | EnumerableEntries<EnumerableItems<T>>
+          | (T extends KeyedCollection ? never : Simplify<SpreadItems<T>>)
+    : never;
 type EnumerableEntries<I> = unknown extends I
     ? Record<string, unknown>
-    : SpreadItems<Extract<I, object>>;
+    : Simplify<SpreadItems<Extract<I, object>>>;
 // filter without a callback keeps a Map's non-falsy values, narrowed as TruthyObject narrows a record's per key.
 type TruthyValue<V> = Exclude<V, null | undefined | false | 0 | "">;
 // What a keyBy callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.

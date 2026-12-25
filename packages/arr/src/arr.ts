@@ -294,14 +294,24 @@ type ArrCollapse<TItem> =
           ? never
           : CollapsedObject<Record<number, TItem>>);
 
-// WalkedKey (every, some): an item's position, unless a collection holds the item under a key of its own. NotAny reads
-// `any` as a list, and without it the two functions would fit no function type whose callback takes a position.
-type WalkedKey<TItems> =
-    NotAny<TItems> extends { all(): infer TShown }
-        ? TShown extends readonly unknown[]
-            ? number
-            : string | number
-        : number;
+// WalkedKey (every, some): an item's position, unless a collection holds the item under a key of its own. `any` counts
+// as a list, or the two functions would fit no function type whose callback takes a position.
+type WalkedKey<TItems> = 0 extends 1 & TItems
+    ? number
+    : TItems extends { all(): infer TShown }
+      ? TShown extends readonly unknown[] | NoItems
+          ? number
+          : string | number
+      : number;
+// ShownItems (from): what all() of a collection gives. Any other type with an all() may be that of a plain object,
+// which is walked. The test of TItems comes first, so that TypeScript reads a type parameter by its constraint.
+type ShownItems<TItems> = TItems extends KeyedCollection
+    ? EnumerableItems<TItems>
+    :
+          | Exclude<EnumerableItems<TItems>, NoItems>
+          | (TItems extends Iterable<infer TValue> ? TValue[] : never);
+// What an all() may give that holds no items: every() and some() walk nothing then, and from() throws.
+type NoItems = PropertyKey | boolean | null | undefined;
 
 // PrependedItem (prepend): an element type that already holds the value keeps it, since TypeScript leaves a union of
 // two equal object types, such as a declared row and an object literal, unmerged.
@@ -1843,13 +1853,10 @@ export function forget<TValue>(
  * @throws Error if items is a WeakMap, whose values JavaScript cannot enumerate.
  */
 export function from<TValue>(items: ArrayItems<TValue>): TValue[];
-// A collection's all() gives a record for keyed items, where a walk of the collection would type a list. Any other type
-// with an all() may be that of a plain object, which is walked.
-export function from<TValue, TItems>(
-    items: Iterable<TValue> & NotAny<TItems> & { all(): unknown },
-):
-    | EnumerableItems<TItems>
-    | (TItems extends KeyedCollection ? never : TValue[]);
+// A collection's all() gives a record for keyed items, where a walk of the collection would type a list.
+export function from<TItems extends { all(): unknown }>(
+    items: Iterable<unknown> & NotAny<TItems> & { all(): unknown },
+): ShownItems<TItems>;
 export function from<TValue, TKey extends PropertyKey = PropertyKey>(
     items: Map<PropertyKey, TValue>,
 ): Record<TKey, TValue>;
@@ -2159,7 +2166,7 @@ export function hasAny<TValue>(
  */
 // Overload: array type with callback for proper type inference
 export function every<TValue>(
-    data: TValue[],
+    data: readonly TValue[],
     callback: (value: TValue, key: number) => unknown,
 ): boolean;
 // Overload: iterable type with callback for proper type inference
@@ -2233,7 +2240,7 @@ export function every<TValue>(
  */
 // Overload: array type with callback for proper type inference
 export function some<TValue>(
-    data: TValue[],
+    data: readonly TValue[],
     callback: (value: TValue, key: number) => unknown,
 ): boolean;
 // Overload: iterable type with callback for proper type inference

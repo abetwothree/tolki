@@ -78,6 +78,28 @@ describe("from", () => {
         expectTypeOf(Obj.from(plain)).toEqualTypeOf<number>();
     });
 
+    it("gives a caller with a type parameter what its constraint gives", () => {
+        const ofList = <T extends { all(): number[] }>(
+            data: T,
+        ): Record<number, number> => Obj.from(data);
+        const ofUnknown = <T extends { all(): unknown }>(
+            data: T,
+        ): Record<string, unknown> => Obj.from(data);
+
+        expectTypeOf(ofList(new ListSource())[0]).toEqualTypeOf<
+            number | undefined
+        >();
+        expectTypeOf(ofUnknown(new UnknownSource())["x"]).toBeUnknown();
+
+        const refused = <T extends { all(): number[] }>(
+            data: T,
+        ): Record<number, string> =>
+            // @ts-expect-error -- it holds numbers.
+            Obj.from(data);
+
+        expectTypeOf(refused).toBeFunction();
+    });
+
     it("reads data of type any as a record", () => {
         expectTypeOf(Obj.from(anything)).toEqualTypeOf<Record<number, any>>();
         // @ts-expect-error -- the record names no such key.
@@ -259,6 +281,38 @@ describe("mapSpread", () => {
 });
 
 describe("mapWithKeys", () => {
+    it("gives a record of the fields where a class may be read by its own", () => {
+        const result = Obj.mapWithKeys({ id: 1 }, () => new Source());
+        // Runtime: { x: 1 }, a plain record, which a class is not assignable to.
+        const items: Record<string, unknown> = result;
+
+        expectTypeOf(items["x"]).toBeUnknown();
+        expectTypeOf(result.x).toEqualTypeOf<string | number>();
+        expectTypeOf(Obj.mapWithKeys({ id: 1 }, () => plain)).toEqualTypeOf<
+            typeof plain
+        >();
+        // @ts-expect-error -- the class shows a number under its field's name.
+        result.x.toUpperCase();
+    });
+
+    it("gives a caller with a type parameter what its constraint gives", () => {
+        const ofList = <T extends { all(): number[] }>(
+            row: T,
+        ): Record<number, number> => Obj.mapWithKeys({ id: 1 }, () => row);
+
+        expectTypeOf(ofList(new ListSource())[0]).toEqualTypeOf<
+            number | undefined
+        >();
+
+        const refused = <T extends { all(): number[] }>(
+            row: T,
+        ): Record<number, string> =>
+            // @ts-expect-error -- it holds numbers.
+            Obj.mapWithKeys({ id: 1 }, () => row);
+
+        expectTypeOf(refused).toBeFunction();
+    });
+
     it("gives an unknown value for a callback that gives any", () => {
         expectTypeOf(Obj.mapWithKeys({ id: 1 }, () => anything)).toEqualTypeOf<
             Record<number, unknown>
