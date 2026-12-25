@@ -148,6 +148,35 @@ export const walkedRows: [name: string, make: () => object][] = [
 ];
 
 /**
+ * Get two ways to call the methods of a package with the classes above, which the types of the methods do not take.
+ *
+ * @param methods - What the package exports
+ * @returns `call`, which gives what a method gives for its arguments, and `calls`, which lists the arguments that a
+ *          method hands its callback for the data, where the callback gives the answer
+ */
+export function callersOf<TMethods extends object>(methods: TMethods) {
+    const call = (method: keyof TMethods, ...args: unknown[]): unknown =>
+        Reflect.apply(methods[method] as () => unknown, undefined, args);
+
+    const calls = (
+        method: keyof TMethods,
+        data: unknown,
+        answer: unknown,
+    ): unknown[] => {
+        const seen: unknown[] = [];
+        call(method, data, (...args: unknown[]) => {
+            seen.push(args);
+
+            return answer;
+        });
+
+        return seen;
+    };
+
+    return { call, calls };
+}
+
+/**
  * Search the collection above for a value, and list the keys the callback saw.
  *
  * @param method - A package's `first` or `last`, whose types reject the stand-in
