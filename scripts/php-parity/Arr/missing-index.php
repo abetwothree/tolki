@@ -102,6 +102,7 @@ $answers = [
     'flatten-nested' => ["Arr::flatten(['a' => \$items])", fn () => Arr::flatten(['a' => $items])],
     'flatten-nested-depth-1' => ["Arr::flatten(['a' => \$items], 1)", fn () => Arr::flatten(['a' => $items], 1)],
     'dot-nested' => ["Arr::dot(['a' => \$items])", fn () => Arr::dot(['a' => $items])],
+    'dot-nested-later-start' => ["Arr::dot(['a' => [1 => 'b']])", fn () => Arr::dot(['a' => [1 => 'b']])],
     'dot-list-item' => ['Arr::dot([$items, 5])', fn () => Arr::dot([$items, 5])],
     'get-nested' => [
         "Arr::get(['a' => \$items], 'a.1', 'default')",

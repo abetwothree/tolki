@@ -885,6 +885,21 @@
             }
         },
         {
+            "label": "dot-nested-later-start",
+            "php": "Arr::dot(['a' => [1 => 'b']])",
+            "value": {
+                "all": {
+                    "a.1": "b"
+                },
+                "values": [
+                    "b"
+                ],
+                "keys": [
+                    "a.1"
+                ]
+            }
+        },
+        {
             "label": "dot-list-item",
             "php": "Arr::dot([[0 => 1, 2 => 3], 5])",
             "value": {

@@ -481,6 +481,14 @@ describe("shift", () => {
             Object.assign(new Array<number>(3_000), { 0: 2, 2: 3 }),
         );
     });
+
+    it("leaves no index of a long list without an item", () => {
+        const items = new Array<number>(5_000);
+
+        // JS-only: PHP has no array of only missing indexes, so such a list is read as an empty one.
+        expect(Arr.shift(items)).toBeNull();
+        expect(items).toStrictEqual([]);
+    });
 });
 
 describe.each(["pop", "shift"])("%s", (name) => {

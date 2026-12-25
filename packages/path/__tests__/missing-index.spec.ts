@@ -232,10 +232,13 @@ describe.each([
 
 describe("dotFlattenObject", () => {
     it("gives no key to a missing index", () => {
-        // docs/php-parity/Arr/missing-index.json, "dot-nested"
+        // docs/php-parity/Arr/missing-index.json, "dot-nested", "dot-nested-later-start"
         expect(Path.dotFlattenObject({ a: numbers() })).toStrictEqual({
             "a.0": 1,
             "a.2": 3,
+        });
+        expect(Path.dotFlattenObject({ a: listOf({ 1: "b" }) })).toStrictEqual({
+            "a.1": "b",
         });
         // JS-only: PHP has no array of only missing indexes, so such a list stays whole, as an empty one does.
         expect(Path.dotFlattenObject({ a: gaps(2) })).toStrictEqual({
