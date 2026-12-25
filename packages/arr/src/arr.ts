@@ -2769,11 +2769,11 @@ export function pluck<TValue extends object>(
         isNull(key) || isUndefined(key) ? [] : {};
 
     // A class check reads a property descriptor, so each reader is chosen once, not per item.
-    const readValue = itemReader(valuePath);
+    const readItemValue = itemReader(valuePath);
     const readKey = itemReader(key);
 
     for (const item of listItems(values)) {
-        const itemValue = readValue(item);
+        const itemValue = readItemValue(item);
 
         if (isNull(key) || isUndefined(key)) {
             (results as unknown[]).push(itemValue);
