@@ -49,16 +49,24 @@ export type WithCollection<T> = 0 extends 1 & T
       : unknown;
 
 /**
- * The opposite of `WithCollection<T>`, for a row that types a plain record: `never` when a collection is among the
- * members, which leaves it to the rows after it, and `unknown` for anything else, `any` too.
+ * What a row that infers a record of the keys `K` and the values `V` asks of its data: `never` when they may come from a
+ * collection, which leaves it to the rows after it, else `unknown`. They may when the methods of a collection are among
+ * them, or for values of type `any` under any key, as a published class has private members of type `any`.
  *
  * @example
- * WithoutCollection<Collection<string> | string[]> // never
- * WithoutCollection<string[]>                      // unknown
+ * WithoutCollection<"a" | "b", number> // unknown
+ * WithoutCollection<string, number>    // unknown
+ * WithoutCollection<string, any>       // never
  */
-export type WithoutCollection<T> = [WithCollection<T>] extends [never]
-    ? unknown
-    : never;
+export type WithoutCollection<K, V> = string extends K
+    ? 0 extends 1 & V
+        ? never
+        : unknown
+    : [keyof KeyedCollection] extends [K]
+      ? [Extract<V, (...args: never[]) => unknown>] extends [never]
+          ? unknown
+          : never
+      : unknown;
 
 /**
  * Resolves the type of a value at a single key in a type.

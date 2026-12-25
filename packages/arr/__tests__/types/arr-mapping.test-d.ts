@@ -143,6 +143,25 @@ describe("arr mapping type tests", () => {
             expectTypeOf(result.note).toBeAny();
         });
 
+        it("returns a record of functions, and a record of values of type any", () => {
+            const readers = Arr.mapWithKeys(users, (user) => ({
+                all: () => [user],
+                names: () => [user],
+            }));
+            const loose = Arr.mapWithKeys(users, (user) => {
+                expectTypeOf(user.name).toEqualTypeOf<string>();
+
+                return { [user.name]: JSON.parse("1") };
+            });
+
+            expectTypeOf(readers.all()).toEqualTypeOf<
+                { id: number; name: string }[]
+            >();
+            expectTypeOf(loose).toEqualTypeOf<Record<string, any>>();
+            // @ts-expect-error -- it is a record of two keys.
+            expectTypeOf(readers.x).toBeFunction();
+        });
+
         it("returns the items of a collection or the record that a callback may return", () => {
             const result = Arr.mapWithKeys([1, 2], (v) =>
                 v > 1 ? new Source() : { b: v },

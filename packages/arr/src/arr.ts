@@ -2926,13 +2926,13 @@ export function mapWithKeys<
     TMapWithKeysValue,
     TKey extends number = number,
     TMapWithKeysKey extends string = string,
-    TMapped = unknown,
 >(
-    data: (ArrayItems<TValue> | null | undefined) & WithoutCollection<TMapped>,
+    data: (ArrayItems<TValue> | null | undefined) &
+        WithoutCollection<TMapWithKeysKey, TMapWithKeysValue>,
     callback: (
         value: TValue,
         index: TKey,
-    ) => Record<TMapWithKeysKey, TMapWithKeysValue> & TMapped,
+    ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
 // Overload: a callback that returns a collection, whose items are the pairs, or that may return one.
 export function mapWithKeys<TValue, TMapped = KeyedCollection>(
