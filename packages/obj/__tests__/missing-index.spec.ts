@@ -202,6 +202,15 @@ describe("forget", () => {
             data: { a: [3] },
         });
     });
+
+    it("removes the items that several keys named before the call", () => {
+        const items = { a: ["x", "b", "c"] };
+
+        // docs/php-parity/Arr/missing-index.json, "forget-nested-keys", "forget-nested-keys-last-first"
+        expect(Obj.forget(items, ["a.1", "a.2"])).toStrictEqual({ a: ["x"] });
+        expect(Obj.forget(items, ["a.2", "a.1"])).toStrictEqual({ a: ["x"] });
+        expect(items).toStrictEqual({ a: ["x", "b", "c"] });
+    });
 });
 
 describe("replaceRecursive", () => {

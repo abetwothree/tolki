@@ -274,6 +274,31 @@ describe("dataSet", () => {
     });
 });
 
+describe("dataForget", () => {
+    it("removes the items that several keys named before the call", () => {
+        const items = ["x", "b", "c"];
+
+        // docs/php-parity/Arr/missing-index.json, "forget-nested-keys", "forget-nested-keys-last-first"
+        for (const keys of [
+            [1, 2],
+            [2, 1],
+        ]) {
+            expect(
+                Data.dataForget(
+                    { a: items },
+                    keys.map((key) => `a.${key}`),
+                ),
+            ).toStrictEqual({ a: ["x"] });
+            expect(
+                Data.dataForget(
+                    [items],
+                    keys.map((key) => `0.${key}`),
+                ),
+            ).toStrictEqual([["x"]]);
+        }
+    });
+});
+
 describe("a list that holds undefined", () => {
     // JS-only: PHP has no undefined; an index that holds it is there, so it is an item as null is.
     it("keeps it as an item", () => {

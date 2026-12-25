@@ -82,6 +82,65 @@ describe("forgetKeys", () => {
         expect(items).toStrictEqual(listOf({ 0: 1, 2: 3, 4: 5 }));
     });
 
+    it.each([
+        ["forget-nested-keys", ["x", "b", "c"], [1, 2], ["x"]],
+        ["forget-nested-keys-last-first", ["x", "b", "c"], [2, 1], ["x"]],
+        [
+            "forget-nested-keys-missing-index",
+            listOf({ 1: "b", 2: "c" }),
+            [1, 2],
+            [],
+        ],
+        [
+            "forget-nested-keys-missing-index-last-first",
+            listOf({ 1: "b", 2: "c" }),
+            [2, 1],
+            [],
+        ],
+    ])("removes what each key named before the call: %s", (...row) => {
+        const [, items, [first, second], left] = row;
+        const before = items.slice();
+
+        // docs/php-parity/Arr/missing-index.json, "forget-nested-keys", "forget-nested-keys-last-first",
+        // "forget-nested-keys-missing-index", "forget-nested-keys-missing-index-last-first"
+        expect(
+            Path.forgetKeys({ a: items }, [`a.${first}`, `a.${second}`]),
+        ).toStrictEqual({ a: left });
+        expect(
+            Path.forgetKeys([items], [`0.${first}`, `0.${second}`]),
+        ).toStrictEqual([left]);
+        expect(
+            Path.forgetKeys({ a: new Map([["b", items]]) }, [
+                `a.b.${first}`,
+                `a.b.${second}`,
+            ]),
+        ).toStrictEqual({ a: new Map([["b", left]]) });
+        expect(items).toStrictEqual(before);
+    });
+
+    it("removes from an item whose place in the list an earlier key would change", () => {
+        const items = () => [{ b: 1 }, { b: 2, c: 3 }];
+
+        // docs/php-parity/Arr/missing-index.json, "forget-nested-keys-below"
+        expect(Path.forgetKeys({ a: items() }, ["a.0", "a.1.b"])).toStrictEqual(
+            { a: [{ c: 3 }] },
+        );
+        expect(Path.forgetKeys([items()], ["0.0", "0.1.b"])).toStrictEqual([
+            [{ c: 3 }],
+        ]);
+    });
+
+    it("renumbers no list beside the one that loses items", () => {
+        // JS-only: a list that loses no item keeps its missing index, as PHP leaves its keys alone.
+        expect(
+            Path.forgetKeys({ a: [numbers(), [1, 2, 3]] }, [
+                "a.1.0",
+                "a.1.1",
+                "a.0.1",
+            ]),
+        ).toStrictEqual({ a: [numbers(), [3]] });
+    });
+
     it("gives no list that ends in missing indexes", () => {
         // JS-only: PHP has no missing index after the last item, so a new list leaves none.
         expect(Path.forgetKeys(open(), 1)).toStrictEqual(numbers());

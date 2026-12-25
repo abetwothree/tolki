@@ -215,4 +215,26 @@ foreach ($mutators as $label => [$call, $mutate]) {
     );
 }
 
+// Each key names what it named before the call, as unset() leaves the other keys of an array alone.
+$letters = ["['x', 'b', 'c']", ['x', 'b', 'c']];
+$gapFirst = ["[1 => 'b', 2 => 'c']", [1 => 'b', 2 => 'c']];
+$rows = ["[['b' => 1], ['b' => 2, 'c' => 3]]", [['b' => 1], ['b' => 2, 'c' => 3]]];
+
+$forgets = [
+    'forget-nested-keys' => [$letters, ['a.1', 'a.2']],
+    'forget-nested-keys-last-first' => [$letters, ['a.2', 'a.1']],
+    'forget-nested-keys-missing-index' => [$gapFirst, ['a.1', 'a.2']],
+    'forget-nested-keys-missing-index-last-first' => [$gapFirst, ['a.2', 'a.1']],
+    'forget-nested-keys-below' => [$rows, ['a.0', 'a.1.b']],
+];
+
+foreach ($forgets as $label => [[$code, $nested], $keys]) {
+    probe(
+        $label,
+        "\$items = ['a' => {$code}]; Arr::forget(\$items, ['".implode("', '", $keys)
+            ."']), its result and what is left",
+        fn () => gh201Mutated(['a' => $nested], fn (&$items) => Arr::forget($items, $keys)),
+    );
+}
+
 emit();

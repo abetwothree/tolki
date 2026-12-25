@@ -1569,6 +1569,112 @@
                     ]
                 }
             }
+        },
+        {
+            "label": "forget-nested-keys",
+            "php": "$items = ['a' => ['x', 'b', 'c']]; Arr::forget($items, ['a.1', 'a.2']), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "a": [
+                            "x"
+                        ]
+                    },
+                    "values": [
+                        [
+                            "x"
+                        ]
+                    ],
+                    "keys": [
+                        "a"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "forget-nested-keys-last-first",
+            "php": "$items = ['a' => ['x', 'b', 'c']]; Arr::forget($items, ['a.2', 'a.1']), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "a": [
+                            "x"
+                        ]
+                    },
+                    "values": [
+                        [
+                            "x"
+                        ]
+                    ],
+                    "keys": [
+                        "a"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "forget-nested-keys-missing-index",
+            "php": "$items = ['a' => [1 => 'b', 2 => 'c']]; Arr::forget($items, ['a.1', 'a.2']), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "a": []
+                    },
+                    "values": [
+                        []
+                    ],
+                    "keys": [
+                        "a"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "forget-nested-keys-missing-index-last-first",
+            "php": "$items = ['a' => [1 => 'b', 2 => 'c']]; Arr::forget($items, ['a.2', 'a.1']), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "a": []
+                    },
+                    "values": [
+                        []
+                    ],
+                    "keys": [
+                        "a"
+                    ]
+                }
+            }
+        },
+        {
+            "label": "forget-nested-keys-below",
+            "php": "$items = ['a' => [['b' => 1], ['b' => 2, 'c' => 3]]]; Arr::forget($items, ['a.0', 'a.1.b']), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "a": {
+                            "1": {
+                                "c": 3
+                            }
+                        }
+                    },
+                    "values": [
+                        {
+                            "1": {
+                                "c": 3
+                            }
+                        }
+                    ],
+                    "keys": [
+                        "a"
+                    ]
+                }
+            }
         }
     ]
 }

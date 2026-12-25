@@ -346,6 +346,8 @@ export function forgetKeysObject<
     const keyList =
         isNull(keys) || isUndefined(keys) ? [] : isArray(keys) ? keys : [keys];
     const result = { ...data };
+    // A list that lost an item keeps the gap until the last key, so each key names what it did before the call.
+    const opened = new Set<unknown[]>();
 
     /**
      * Check whether a path segment is a valid array index for the given array.
@@ -379,7 +381,14 @@ export function forgetKeysObject<
         child: unknown,
     ): Record<string, unknown> | unknown[] | Map<unknown, unknown> | null => {
         if (isArray(child)) {
-            return dropTrailingGaps(child.slice());
+            const copy = dropTrailingGaps(child.slice());
+
+            // An earlier key may have made this list, and its copy takes its place.
+            if (opened.delete(child)) {
+                opened.add(copy);
+            }
+
+            return copy;
         }
 
         if (isMap(child)) {
@@ -468,8 +477,8 @@ export function forgetKeysObject<
         if (isArray(current)) {
             const index = toArrayIndex(leaf, current);
             if (!isNull(index)) {
-                current.splice(index, 1);
-                closeGaps(current);
+                delete current[index];
+                opened.add(current);
             }
 
             return;
@@ -490,6 +499,8 @@ export function forgetKeysObject<
         // unset casts a float to its integer part, so a float that names a literal key removes that part instead.
         forgetOne(name, isFloat(key) ? String(phpArrayKey(key)) : name);
     }
+
+    opened.forEach(closeGaps);
 
     return result;
 }
