@@ -203,7 +203,11 @@ export function isEnumerable(value: unknown): value is { all(): unknown } {
  * isKeyedCollection({ x: 1 }); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function isKeyedCollection(value: unknown): value is object {
+export function isKeyedCollection(value: unknown): value is {
+    all(): unknown;
+    offsetExists(offset: unknown): unknown;
+    offsetGet(offset: unknown): unknown;
+} {
     // Most values are plain data, for which `in` costs less than a look at the prototype, and it runs no getter.
     return (
         isObject(value) &&

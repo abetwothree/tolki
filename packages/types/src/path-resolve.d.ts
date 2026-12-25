@@ -23,12 +23,24 @@ export type UnwrapFn<T> = T extends (...args: unknown[]) => infer R ? R : T;
  */
 
 /**
+ * A collection, whose items the path helpers read by key: `offsetGet()` gives a `V`, and none of its members is read.
+ *
+ * @example
+ * KeyedCollection<string> // what a Collection<string> is assignable to
+ */
+export type KeyedCollection<V = unknown> = {
+    all(): unknown;
+    offsetExists(key: never): unknown;
+    offsetGet(key: never): V;
+};
+
+/**
  * Resolves the type of a value at a single key in a type.
  *
  * For arrays: numeric keys resolve to the element type.
  * For objects: string keys resolve to the property type.
  * For tuples: specific numeric keys resolve to the element at that position.
- * For Maps: any key resolves to the value type or `undefined`, since a Map may not hold it.
+ * For Maps and collections: any key resolves to the value type or `undefined`, since neither has to hold it.
  *
  * @example
  * ```ts
@@ -39,15 +51,17 @@ export type UnwrapFn<T> = T extends (...args: unknown[]) => infer R ? R : T;
  * ```
  */
 export type ResolveKey<T, K> = [T] extends [
-    Exclude<T, ReadonlyMap<unknown, unknown>>,
+    Exclude<T, ReadonlyMap<unknown, unknown> | KeyedCollection>,
 ]
     ? ResolveOwnKey<T, K>
     : // A Map stands for a PHP array, so its entries are its keys and `size` or a method never is.
       T extends ReadonlyMap<unknown, infer V>
       ? V | undefined
-      : ResolveOwnKey<T, K>;
+      : T extends KeyedCollection<infer V>
+        ? V | undefined
+        : ResolveOwnKey<T, K>;
 
-/** {@link ResolveKey} for a value that is not a Map: a property, a list element or a tuple member. */
+/** {@link ResolveKey} for a value that is no Map and no collection: a property, a list element or a tuple member. */
 type ResolveOwnKey<T, K> =
     // If K is directly a key of T (handles objects and tuple numeric indices)
     K extends keyof T
@@ -454,8 +468,8 @@ type ObjectIndexStep<T, K extends string> = K extends keyof T
       : [never, true];
 
 /**
- * Resolves one path segment to `[value, mayBeMissing]`. `get()` walks objects, lists and Maps, so a scalar or function
- * ends the path; a built-in object's members are mostly on its prototype, which `Object.hasOwn` doesn't see.
+ * Resolves one path segment to `[value, mayBeMissing]`. `get()` walks objects, lists, Maps and collections, so any
+ * scalar or function ends the path. A built-in object's members are mostly on its prototype, where get() reads none.
  */
 type ObjectPathStep<T, K extends string> = T extends readonly unknown[]
     ? K extends `${number}`
@@ -466,25 +480,27 @@ type ObjectPathStep<T, K extends string> = T extends readonly unknown[]
         : [never, true]
     : T extends ReadonlyMap<unknown, infer V>
       ? [V, true]
-      : T extends
-              | string
-              | number
-              | boolean
-              | bigint
-              | symbol
-              | ((...args: never[]) => unknown)
-        ? [never, true]
+      : T extends KeyedCollection<infer V>
+        ? [Exclude<V, undefined>, true]
         : T extends
-                | Date
-                | RegExp
-                | Promise<unknown>
-                | ReadonlySet<unknown>
-                | WeakMap<object, unknown>
-                | WeakSet<object>
-          ? [T[K & keyof T], true]
-          : IsBareObject<T> extends true
-            ? [unknown, true]
-            : ObjectKeyStep<T, K>;
+                | string
+                | number
+                | boolean
+                | bigint
+                | symbol
+                | ((...args: never[]) => unknown)
+          ? [never, true]
+          : T extends
+                  | Date
+                  | RegExp
+                  | Promise<unknown>
+                  | ReadonlySet<unknown>
+                  | WeakMap<object, unknown>
+                  | WeakSet<object>
+            ? [T[K & keyof T], true]
+            : IsBareObject<T> extends true
+              ? [unknown, true]
+              : ObjectKeyStep<T, K>;
 
 /** One segment through an object with declared keys or index signatures. */
 type ObjectKeyStep<T, K extends string> =
@@ -552,8 +568,8 @@ type ObjectPathTop<T, P> = T extends unknown
 
 /** Whether `get()` reads dotted path `P` as one literal key of `T`: always, never, or maybe (then it walks). */
 type ObjectPathLiteral<T, P extends string> =
-    // get() tries a dotted key on a Map before walking it, and a Map's type never promises which keys it holds.
-    T extends ReadonlyMap<unknown, unknown>
+    // get() tries a dotted key on a Map or a collection before walking it, and neither's type promises which it holds.
+    T extends ReadonlyMap<unknown, unknown> | KeyedCollection
         ? boolean
         : P extends KnownObjectKeys<T>
           ? Record<never, never> extends Pick<T, P & keyof T>
@@ -585,20 +601,24 @@ export type ObjectPathValue<T, D extends number = 5> = [D] extends [never]
         ?
               | Exclude<V, undefined>
               | ObjectPathValue<NonNullable<V>, ObjectPathDepth[D]>
-        : T extends (...args: never[]) => unknown
-          ? never
-          : T extends object
-            ? [keyof T] extends [never]
-                ? unknown
-                : {
-                      [K in keyof T]-?:
-                          | Exclude<T[K], undefined>
-                          | ObjectPathValue<
-                                NonNullable<T[K]>,
-                                ObjectPathDepth[D]
-                            >;
-                  }[keyof T]
-            : never;
+        : T extends KeyedCollection<infer V>
+          ?
+                | Exclude<V, undefined>
+                | ObjectPathValue<NonNullable<V>, ObjectPathDepth[D]>
+          : T extends (...args: never[]) => unknown
+            ? never
+            : T extends object
+              ? [keyof T] extends [never]
+                  ? unknown
+                  : {
+                        [K in keyof T]-?:
+                            | Exclude<T[K], undefined>
+                            | ObjectPathValue<
+                                  NonNullable<T[K]>,
+                                  ObjectPathDepth[D]
+                              >;
+                    }[keyof T]
+              : never;
 
 /**
  * Resolves the value at a dot path within an object, adding `TDefault`

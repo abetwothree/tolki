@@ -1346,6 +1346,79 @@ test("ItemPathValue collapses two wildcards in a row", () => {
 });
 
 // -------------------------------------------------
+// A path through a collection reads its items, never a member of its class
+// -------------------------------------------------
+
+import type {
+    KeyedCollection,
+    ObjectPathValue,
+    ObjectResolvePath,
+    ResolveKey,
+} from "../src/path-resolve.js";
+
+/** A collection of strings, with the members that a path must not reach. */
+interface Names {
+    all(): Record<string, string>;
+    count(): number;
+    offsetExists(key: PropertyKey): boolean;
+    offsetGet(key: PropertyKey): string | undefined;
+}
+
+/** A class that shows its items, but gives none by key: a path reads its own fields. */
+interface Shown {
+    all(): Record<string, string>;
+    name: number;
+}
+
+test("KeyedCollection takes a collection, and no other class with an all()", () => {
+    expectTypeOf<Names>().toExtend<KeyedCollection<string | undefined>>();
+    expectTypeOf<Names>().not.toExtend<KeyedCollection<number>>();
+    expectTypeOf<Shown>().not.toExtend<KeyedCollection>();
+});
+
+test("ResolveKey reads an item of a collection", () => {
+    expectTypeOf<ResolveKey<Names, "count">>().toEqualTypeOf<
+        string | undefined
+    >();
+    expectTypeOf<ResolveKey<Names | { count: 1 }, "count">>().toEqualTypeOf<
+        string | 1 | undefined
+    >();
+    expectTypeOf<ResolveKey<Shown, "name">>().toEqualTypeOf<number>();
+    expectTypeOf<() => number>().not.toExtend<ResolveKey<Names, "count">>();
+});
+
+test("ObjectResolvePath reads an item of a collection, which may be missing", () => {
+    type Name = ObjectResolvePath<{ user: Names }, "user.name">;
+    type Maybe = ObjectResolvePath<{ user?: Names | null }, "user.name", 0>;
+    type Dotted = ObjectResolvePath<Names, "first.name">;
+
+    expectTypeOf<Name>().toEqualTypeOf<string | null>();
+    expectTypeOf<Maybe>().toEqualTypeOf<string | 0>();
+    expectTypeOf<Dotted>().toEqualTypeOf<string | null>();
+    expectTypeOf<
+        ObjectResolvePath<{ user: Names }, "user.count">
+    >().toEqualTypeOf<string | null>();
+    expectTypeOf<
+        ObjectResolvePath<{ user: Shown }, "user.name">
+    >().toEqualTypeOf<number>();
+    expectTypeOf<null>().not.toEqualTypeOf<Name>();
+});
+
+test("ObjectPathValue lists the items of a collection for a path of any text", () => {
+    type Values = ObjectPathValue<{ user: Names }>;
+
+    expectTypeOf<Values>().toEqualTypeOf<Names | string>();
+    expectTypeOf<() => number>().not.toExtend<Values>();
+});
+
+test("ArrayResolvePathOrNull reads an item of a collection in a list", () => {
+    type Name = ArrayResolvePathOrNull<Names[], "0.name">;
+
+    expectTypeOf<Name>().toEqualTypeOf<string | null>();
+    expectTypeOf<Names>().not.toExtend<Name>();
+});
+
+// -------------------------------------------------
 // PluckValue keeps nesting, for the released packages that import it
 // -------------------------------------------------
 
