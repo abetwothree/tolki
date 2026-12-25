@@ -1349,11 +1349,13 @@ test("ItemPathValue collapses two wildcards in a row", () => {
 // A path through a collection reads its items, never a member of its class
 // -------------------------------------------------
 
+import type { EnumerableRecord } from "../src/objects.js";
 import type {
     KeyedCollection,
     ObjectPathValue,
     ObjectResolvePath,
     ResolveKey,
+    WithCollection,
 } from "../src/path-resolve.js";
 
 /** A collection of strings, with the members that a path must not reach. */
@@ -1374,6 +1376,30 @@ test("KeyedCollection takes a collection, and no other class with an all()", () 
     expectTypeOf<Names>().toExtend<KeyedCollection<string | undefined>>();
     expectTypeOf<Names>().not.toExtend<KeyedCollection<number>>();
     expectTypeOf<Shown>().not.toExtend<KeyedCollection>();
+});
+
+test("WithCollection takes data that may be a collection, and nothing else", () => {
+    expectTypeOf<WithCollection<Names>>().toBeUnknown();
+    expectTypeOf<WithCollection<Names | string[]>>().toBeUnknown();
+    expectTypeOf<WithCollection<string[]>>().toBeNever();
+    expectTypeOf<WithCollection<Shown>>().toBeNever();
+    expectTypeOf<WithCollection<any>>().toBeNever();
+    // @ts-expect-error -- one member of the union is a collection.
+    expectTypeOf<WithCollection<Names | string[]>>().toBeNever();
+});
+
+test("EnumerableRecord is the record of the items that all() gives", () => {
+    expectTypeOf<EnumerableRecord<{ all(): { x: number } }>>().toEqualTypeOf<{
+        x: number;
+    }>();
+    expectTypeOf<EnumerableRecord<{ all(): number[] }>>().toEqualTypeOf<
+        Record<number, number>
+    >();
+    expectTypeOf<EnumerableRecord<{ all(): unknown }>>().toEqualTypeOf<
+        Record<string, unknown>
+    >();
+    // @ts-expect-error -- it is no list.
+    expectTypeOf<EnumerableRecord<{ all(): number[] }>>().toBeArray();
 });
 
 test("ResolveKey reads an item of a collection", () => {

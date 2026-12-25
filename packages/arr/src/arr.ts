@@ -69,6 +69,7 @@ import type {
     TruthyArray,
     UndotArrayKey,
     UndotResult,
+    WithCollection,
 } from "@tolki/types";
 import {
     arrayableItems,
@@ -304,12 +305,6 @@ type WalkedKey<TItems> = 0 extends 1 & TItems
           : string | number
       : number;
 
-// WithCollection (from): takes a union that has a collection in it, and turns any other data away, `any` too.
-type WithCollection<T> = 0 extends 1 & T
-    ? never
-    : [Extract<T, KeyedCollection>] extends [never]
-      ? never
-      : unknown;
 // FromItems (from): what all() of a collection gives, or a walk of any other member of a union. EnumerableItems names
 // the record of an all() that gives a Map, and any other iterable that an all() gives is walked.
 type FromItems<T> = T extends KeyedCollection

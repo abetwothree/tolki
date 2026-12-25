@@ -104,20 +104,32 @@ describe("from", () => {
         const ofFields = <T extends { all(): number[]; b: string }>(
             data: T,
         ): string => Obj.from(data).b;
+        const ofRecord = <K extends string, V>(
+            data: Record<K, V>,
+        ): Record<string, V> => Obj.from(data);
 
         expectTypeOf(ofList(new ListSource())[0]).toEqualTypeOf<
             number | undefined
         >();
         expectTypeOf(ofUnknown(new UnknownSource())["x"]).toBeUnknown();
         expectTypeOf(ofFields(plain)).toBeString();
+        expectTypeOf(ofRecord({ a: 1 })).toEqualTypeOf<
+            Record<string, number>
+        >();
 
         const refused = <T extends ListSource>(
             data: T,
         ): Record<number, string> =>
             // @ts-expect-error -- it holds numbers.
             Obj.from(data);
+        const refusedRecord = <K extends string, V>(
+            data: Record<K, V>,
+        ): Record<string, string> =>
+            // @ts-expect-error -- its values are of any type.
+            Obj.from(data);
 
         expectTypeOf(refused).toBeFunction();
+        expectTypeOf(refusedRecord).toBeFunction();
     });
 
     it("reads data of type any as a record", () => {

@@ -35,6 +35,20 @@ export type KeyedCollection<V = unknown> = {
 };
 
 /**
+ * What a row that types each member of a union asks of its data: `unknown` when a collection is among the members, and
+ * `never` for any other data, `any` too, which leaves that data to the rows after it.
+ *
+ * @example
+ * WithCollection<Collection<string> | string[]> // unknown
+ * WithCollection<string[]>                      // never
+ */
+export type WithCollection<T> = 0 extends 1 & T
+    ? never
+    : [Extract<T, KeyedCollection>] extends [never]
+      ? never
+      : unknown;
+
+/**
  * Resolves the type of a value at a single key in a type.
  *
  * For arrays: numeric keys resolve to the element type.
