@@ -1955,10 +1955,9 @@ describe("a cycle through a method that gives a new object each time", () => {
             const nested = (Items: typeof Wrapped | typeof Paginated) =>
                 nest(1, times, (held) => new Items([held])) as Collection<1>;
 
-            // JS-only: PHP has no toJSON().
+            // JS-only: PHP has no toJSON(), and the limit of 32 walks inside each other is this port's own.
             expect(JSON.stringify(nested(Wrapped))).toBe(json);
             expect(collect([nested(Wrapped)]).toJson()).toBe(`[${json}]`);
-            // docs/php-parity/Collection/json-nested.json, "toJson-512-collections"
             expect(nested(Paginated).toJson()).toBe(json);
             expect(JSON.stringify(nested(Paginated).jsonSerialize())).toBe(
                 json,
@@ -1983,20 +1982,21 @@ describe("a cycle through a method that gives a new object each time", () => {
         expect(calls).toHaveBeenCalledTimes(32);
     });
 
-    it("gives a method that catches errors the text that it gets by itself", () => {
-        class Tree extends Holder {
-            jsonSerialize() {
-                try {
-                    return { tree: collect([this.held]).toJson(cut) };
-                } catch {
-                    return "caught";
-                }
+    class Tree extends Holder {
+        jsonSerialize() {
+            try {
+                return { tree: collect([this.held]).toJson(cut) };
+            } catch {
+                return "caught";
             }
         }
+    }
 
+    const circle: Record<string, unknown> = { id: 1 };
+    circle["other"] = circle;
+
+    it("gives a method that catches errors the text that it gets by itself", () => {
         const list = (held: unknown) => [held];
-        const circle: Record<string, unknown> = { id: 1 };
-        circle["other"] = circle;
         const deep = nest([new Tree(nest(1, 300, list))], 299, list);
 
         // JS-only: PHP has no replacer.
@@ -2008,6 +2008,25 @@ describe("a cycle through a method that gives a new object each time", () => {
             `${"[".repeat(301)}{"tree":"${"[".repeat(301)}1${"]".repeat(301)}"}${"]".repeat(301)}`,
         );
     });
+
+    it.each<[method: string, read: (items: Collection<Tree>) => unknown]>([
+        ["toJSON()", (items) => items.toJSON()],
+        ["jsonSerialize()", (items) => items.jsonSerialize()],
+        ["toJson()", (items) => JSON.parse(items.toJson())],
+    ])(
+        "lets a method keep the answer of %s only when it is the one that it gets by itself",
+        (_, read) => {
+            const items = collect([new Tree(circle)]);
+            let kept: unknown;
+            const jsonSerialize = () => (kept ??= read(items));
+            const keeper = Object.assign(new Holder(1), { jsonSerialize });
+
+            // JS-only: PHP has no replacer. An item of the kept answer catches the error of the first walk.
+            expect(collect([keeper]).toJson()).toBe(
+                '[[{"tree":"[{\\"id\\":1}]"}]]',
+            );
+        },
+    );
 
     it("gives a method that catches the error of a deep structure the one that toJson() throws", () => {
         const deep = collect([nest([], 600, (held) => [held])]);

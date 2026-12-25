@@ -111,17 +111,22 @@ export function walkJson(
         // To copy every container at once would cost too much, and few structures are circular.
         const encoded = encode(options, depth);
 
-        if (outer || !isRefused) {
+        if (!isRefused) {
             return encoded;
         }
     } catch (error) {
-        // Only the outermost walk goes on to a second one, as the work would double at every level otherwise.
-        if (outer || !isRefused) {
+        if (!isRefused) {
             throw error;
         }
     } finally {
         walks = outer;
         isRefused &&= walks > 0;
+    }
+
+    // Only the outermost walk goes on to a second one, as the work would double at every level otherwise.
+    // A method that keeps its answer would keep a wrong one, if a walk that has given up gave it a result.
+    if (outer) {
+        throw new TypeError(limitMessage);
     }
 
     const asks = options.asks === "now" ? "later" : options.asks;
