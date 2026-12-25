@@ -263,20 +263,30 @@ export type ArrayResolvePathOrNull<TArray extends readonly unknown[], TPath> =
  * optional `a` distributes through the walk. `Arr.get` never returns `undefined` for
  * that path — it returns its default, `null` when none was given — so the resolved
  * type must say so. A fully unresolved path is already `never` here and takes the
- * fallback whole.
+ * fallback whole. So does `any`, which would hide the type that the caller gives with
+ * a default; `null` gives none.
  *
  * @example
  * ```ts
  * type A = PathFallback<string | undefined, null>; // string | null
  * type B = PathFallback<string, "D">; // string
  * type C = PathFallback<never, "D">; // "D"
+ * type D = PathFallback<any, "D">; // "D"
+ * type E = PathFallback<any, null>; // any
  * ```
  */
 type PathFallback<TResolved, TFallback> = [TResolved] extends [never]
     ? TFallback
-    : TResolved extends undefined
-      ? TFallback
-      : TResolved;
+    : 0 extends 1 & TResolved
+      ? UntypedOr<TResolved, TFallback>
+      : TResolved extends undefined
+        ? TFallback
+        : TResolved;
+
+/** The type for a value that is `any` or `unknown`: that of the default, or its own where the default is empty. */
+type UntypedOr<T, TDefault> = [TDefault] extends [null | undefined]
+    ? T
+    : TDefault;
 
 /**
  * Resolves a path within an array and adds `| TDefault` only when the path
@@ -297,6 +307,9 @@ type PathFallback<TResolved, TFallback> = [TResolved] extends [never]
  *
  * // Non-literal path → element type | default
  * type B = ArrayResolvePathOrDefault<string[], number, number>; // string | number
+ *
+ * // Literal path that ends at any → the type of the default
+ * type C = ArrayResolvePathOrDefault<{ tags: any }[], "0.tags", string[]>; // string[]
  * ```
  */
 export type ArrayResolvePathOrDefault<
@@ -641,6 +654,19 @@ export type ObjectPathValue<T, D extends number = 5> = [D] extends [never]
                     }[keyof T]
               : never;
 
+/** What each member of `T` holds at a literal path, or the default, which an untyped item of a collection takes too. */
+type ObjectPathOr<T, P, TDefault> = T extends unknown
+    ? ObjectPathTop<T, P> extends [infer V, infer M]
+        ?
+              | (T extends KeyedCollection
+                    ? unknown extends V
+                        ? UntypedOr<V, TDefault>
+                        : V
+                    : V)
+              | (true extends M ? TDefault : never)
+        : TDefault
+    : never;
+
 /**
  * Resolves the value at a dot path within an object, adding `TDefault`
  * exactly when the path may not exist: an optional or nullable segment, an
@@ -657,6 +683,7 @@ export type ObjectPathValue<T, D extends number = 5> = [D] extends [never]
  * ObjectResolvePath<Record<string, number>, "x", 0>       // number | 0
  * ObjectResolvePath<{ a: number }, null>                  // { a: number }
  * ObjectResolvePath<{ a: { b: number } }, string>         // { b: number } | number | null
+ * ObjectResolvePath<Collection<unknown>, 0, string[]>     // string[]
  */
 export type ObjectResolvePath<T, P, TDefault = null> = P extends
     | null
@@ -664,9 +691,7 @@ export type ObjectResolvePath<T, P, TDefault = null> = P extends
     ? T
     : Record<never, never> extends Record<P & (string | number), unknown>
       ? ObjectPathValue<T> | TDefault
-      : ObjectPathTop<T, P> extends [infer V, infer M]
-        ? V | (true extends M ? TDefault : never)
-        : TDefault;
+      : ObjectPathOr<T, P, TDefault>;
 
 /** A depth `ObjectDotPath` can count down from; a larger one would index past `ObjectDotPathDepth` and lift the cap. */
 type ObjectDotPathMaxDepth = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;

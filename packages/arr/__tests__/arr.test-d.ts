@@ -8245,6 +8245,31 @@ describe("arr type tests", () => {
                     Arr.get([new Map<string, number>()], "0.n", "d"),
                 ).toEqualTypeOf<number | string>();
             });
+
+            it("returns the type of the default for a path that ends at any", () => {
+                const rows: { tags: any }[] = [{ tags: ["a"] }];
+                const lists: any[] = [[1, 2]];
+                const none: string[] = [];
+
+                expectTypeOf(Arr.get(rows, "0.tags", none)).toEqualTypeOf<
+                    string[]
+                >();
+                expectTypeOf(Arr.get(lists, 0, none)).toEqualTypeOf<string[]>();
+                expectTypeOf(Arr.get(lists, 0, () => none)).toEqualTypeOf<
+                    string[]
+                >();
+                // @ts-expect-error -- the default names a list, which has no title.
+                expectTypeOf(Arr.get(rows, "0.tags", none).title).toBeAny();
+            });
+
+            it("returns any for a path that ends at any, where no default names a type", () => {
+                const rows: { tags: any }[] = [{ tags: ["a"] }];
+
+                expectTypeOf(Arr.get(rows, "0.tags")).toBeAny();
+                expectTypeOf(Arr.get(rows, "0.tags", null)).toBeAny();
+                // @ts-expect-error -- it is not the null that stands for a missing value.
+                expectTypeOf(Arr.get(rows, "0.tags", null)).toBeNull();
+            });
         });
 
         describe("non-literal key without default", () => {

@@ -52,6 +52,13 @@ export const opaque: unknown = null;
 /** The record `numberMap` mirrors: the same keys and values as a plain object. */
 export const numberMapAsRecord: Record<string, number> = { a: 1, b: 2 };
 
+/** A collection whose items no type names. */
+export const looseItems = {
+    all: (): any[] => [],
+    offsetExists: (key: string | number): boolean => key === 0,
+    offsetGet: (_key: string | number): any => null,
+};
+
 /** A list of booleans, for the typed accessors. */
 export const booleanList = [true, false];
 

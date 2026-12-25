@@ -1302,6 +1302,21 @@ test("ArrayResolvePath gives any for a path that ends at any", () => {
     expectTypeOf<ArrayResolvePath<{ a: any }[], "0.a">>().toBeUnknown();
 });
 
+test("ArrayResolvePathOrDefault gives the type of the default for a path that ends at any", () => {
+    type Rows = { a: any }[];
+
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.a", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<any[], 0, "D">
+    >().toEqualTypeOf<"D">();
+    // Null says nothing of the value.
+    expectTypeOf<ArrayResolvePathOrDefault<Rows, "0.a", null>>().toBeAny();
+    // @ts-expect-error -- any would hide the type that the caller gives.
+    expectTypeOf<ArrayResolvePathOrDefault<Rows, "0.a", "D">>().toBeAny();
+});
+
 test("EnsureArray gives a list of any for any", () => {
     expectTypeOf<EnsureArray<any>>().toEqualTypeOf<any[]>();
     expectTypeOf<EnsureArray<string[]>>().toEqualTypeOf<string[]>();
@@ -1457,6 +1472,41 @@ test("ObjectResolvePath reads an item of a collection, which may be missing", ()
         ObjectResolvePath<{ user: Shown }, "user.name">
     >().toEqualTypeOf<number>();
     expectTypeOf<null>().not.toEqualTypeOf<Name>();
+});
+
+test("ObjectResolvePath gives the type of the default for an item of a collection that has no type", () => {
+    type Loose = KeyedCollection<any>;
+    type Unknown = KeyedCollection<unknown>;
+    type Tagged = KeyedCollection<{ tags: any }>;
+
+    expectTypeOf<ObjectResolvePath<Loose, 0, string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<ObjectResolvePath<Unknown, 0, string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<ObjectResolvePath<Tagged, "0.tags", string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<
+        ObjectResolvePath<Tagged, "0.tags.0", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Loose | any[], "a", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<ObjectResolvePath<Loose, 0>>().toBeAny();
+    expectTypeOf<ObjectResolvePath<Unknown, 0>>().toBeUnknown();
+    // @ts-expect-error -- any would hide the type that the caller gives.
+    expectTypeOf<ObjectResolvePath<Loose, 0, string[]>>().toBeAny();
+});
+
+test("ObjectResolvePath gives any for data or a record of type any, whatever the default", () => {
+    expectTypeOf<ObjectResolvePath<any, "a", string[]>>().toBeAny();
+    expectTypeOf<
+        ObjectResolvePath<Record<string, any>, "a", string[]>
+    >().toBeAny();
+    // @ts-expect-error -- the default is one of the values that it may give.
+    expectTypeOf<ObjectResolvePath<any, "a", 0>>().toEqualTypeOf<0>();
 });
 
 test("ObjectPathValue lists the items of a collection for a path of any text", () => {

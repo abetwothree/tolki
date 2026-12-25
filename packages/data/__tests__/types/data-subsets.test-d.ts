@@ -6,6 +6,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import {
     abc,
     box,
+    looseItems,
     nestedRecord,
     nestedRowList,
     numberList,
@@ -67,6 +68,26 @@ describe("data subsets type tests", () => {
             expectTypeOf(Data.dataGet(abc, "z", fallback)).toEqualTypeOf(
                 Obj.get(abc, "z", fallback),
             );
+        });
+
+        it("gives the type of the default for a path that ends at any", () => {
+            const rows: { tags: any }[] = [{ tags: ["a"] }];
+            const lists: any[] = [[1, 2]];
+            const none: string[] = [];
+
+            expectTypeOf(Data.dataGet(rows, "0.tags", none)).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(Data.dataGet(lists, 0, none)).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(Data.dataGet(looseItems, 0, none)).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(Data.dataGet(rows, "0.tags")).toBeAny();
+            expectTypeOf(Data.dataGet(looseItems, 0)).toBeAny();
+            // @ts-expect-error -- the default names a list, which has no title.
+            expectTypeOf(Data.dataGet(rows, "0.tags", none).title).toBeAny();
         });
 
         it("takes a read-only list", () => {
