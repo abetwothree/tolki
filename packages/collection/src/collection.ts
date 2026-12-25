@@ -8255,11 +8255,11 @@ export class Collection<
     protected jsonEncodableItems(isToJSON: boolean): unknown {
         // Without an override the items are walked once, where jsonSerialize() would walk them too.
         return serializesItems(this)
-            ? encodeJson(this.jsonItems(), isOwnCollection)
+            ? encodeJson(this.jsonItems(), convertsItself)
             : encodeJsonAnswer(
                   this.jsonSerialize(),
                   this,
-                  isOwnCollection,
+                  convertsItself,
                   isToJSON,
               );
     }
@@ -9699,6 +9699,20 @@ function serializesItems(collection: { jsonSerialize: unknown }): boolean {
 }
 
 /**
+ * Determine whether an object is written through the toJSON() of this class, which converts all that it holds.
+ *
+ * @param value - The object
+ * @returns False for a collection with another toJSON(), as its jsonSerialize() may be the nearer one of the two
+ */
+function convertsItself(
+    value: object,
+): value is Collection<unknown, PropertyKey> {
+    return (
+        isOwnCollection(value) && value.toJSON === Collection.prototype.toJSON
+    );
+}
+
+/**
  * Whether a list has no key but its indexes, as code can add another one to what all() gives.
  *
  * @param list - The list
@@ -9739,17 +9753,13 @@ function serializeItem(item: unknown, key: PropertyKey): unknown {
         return item;
     }
 
-    if (
-        isOwnCollection(item) &&
-        serializesItems(item) &&
-        item.toJSON === Collection.prototype.toJSON
-    ) {
+    if (convertsItself(item) && serializesItems(item)) {
         // Its jsonSerialize() would walk the items, which the collection around it does anyway.
         return item["jsonItems"]();
     }
 
     if (usesJsonSerialize(item)) {
-        return item.jsonSerialize();
+        return (item as JsonSerializable).jsonSerialize();
     }
 
     // A list is a PHP array, and JSON.stringify() asks one of a class for its toJSON().

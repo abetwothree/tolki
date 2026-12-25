@@ -958,6 +958,66 @@ describe("an object with a jsonSerialize() and a toJSON()", () => {
         expect(collect([team]).jsonSerialize()).toStrictEqual([[{ id: 1 }]]);
     });
 
+    /** Users whose toJSON() shows each password. */
+    class Users extends Collection<Record<string, unknown>, number, "list"> {
+        override toJSON(): unknown {
+            return { rows: this.all() };
+        }
+    }
+
+    /** Users whose jsonSerialize() leaves each password out, which its parent's toJSON() does not know. */
+    class SafeUsers extends Users {
+        override jsonSerialize() {
+            return this.all().map(({ id }) => ({ id }));
+        }
+    }
+
+    it("hides what a collection's jsonSerialize() hides, below a toJSON() of its parent", () => {
+        const users = new SafeUsers([{ id: 1, password: "p" }]);
+        const own = Object.assign(new Users([{ id: 1, password: "p" }]), {
+            jsonSerialize: () => ["own"],
+        });
+        const circle: Record<string, unknown> = { users };
+        circle["other"] = circle;
+
+        // JS-only: PHP has no toJSON(), so the nearer of the two methods is the one that knows what to hide.
+        for (const [held, json] of [
+            [users, '[{"id":1}]'],
+            [{ users }, '{"users":[{"id":1}]}'],
+            [new Map([["users", users]]), '{"users":[{"id":1}]}'],
+            [new Holder(users), '{"held":[{"id":1}]}'],
+            [new Serializable({ users }), '{"users":[{"id":1}]}'],
+            [collect([users]), '[[{"id":1}]]'],
+            [{ own }, '{"own":["own"]}'],
+        ] as const) {
+            expect(written(collect([held]))).toStrictEqual(text(`[${json}]`));
+        }
+
+        expect(
+            collect([circle]).toJson((key, value) =>
+                key === "other" ? undefined : value,
+            ),
+        ).toBe('[{"users":[{"id":1}]}]');
+    });
+
+    it("writes a collection through its toJSON() when that is the nearer one", () => {
+        class Rows extends SafeUsers {
+            override toJSON(): unknown {
+                return { count: this.count() };
+            }
+        }
+
+        const own = Object.assign(new SafeUsers([{ id: 1 }]), {
+            toJSON: () => "own",
+        });
+        const rows = new Rows([{ id: 1, password: "p" }]);
+
+        // JS-only: PHP has no toJSON().
+        expect(collect([rows, { rows, own }]).toJson()).toBe(
+            '[{"count":1},{"rows":{"count":1},"own":"own"}]',
+        );
+    });
+
     it("does not go through an overridden toJSON() in a collection's own toJson()", () => {
         const team = new PublicUsers([{ id: 1, token: "S" }]);
 
