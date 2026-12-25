@@ -36,7 +36,10 @@ interface JsonResult {
 }
 
 /** The first pass of one walk. */
-interface JsonWalk extends JsonResult {
+interface JsonWalk {
+    /** Apart from the visits, as a stand-in keeps the result for as long as it is kept itself. */
+    readonly result: JsonResult;
+
     /** The visit of each container that the pass has gone into, but not of a short one that holds no object. */
     readonly visits: Map<object, Visit>;
 }
@@ -459,7 +462,7 @@ function convertInPasses(
     convertFirst: typeof convert,
 ): object {
     try {
-        return convertFirst(value, { ...result, visits: new Map() }, 0);
+        return convertFirst(value, { result, visits: new Map() }, 0);
     } catch {
         // Circular or very deep data, or a getter that throws, which a replacer may leave out.
         return convertGraph(value, result);
@@ -579,7 +582,7 @@ function leafOf(value: object, result: JsonResult): object | undefined {
  * @throws RangeError when the pass gives up
  */
 function convert(value: object, walk: JsonWalk, depth: number): object {
-    return leafOf(value, walk) ?? convertContainer(value, walk, depth);
+    return leafOf(value, walk.result) ?? convertContainer(value, walk, depth);
 }
 
 /**
@@ -647,7 +650,7 @@ function endVisit(
     visit: Visit | undefined,
     walk: JsonWalk,
 ): object {
-    const shown = copy ? formerOr(source, copy, walk) : source;
+    const shown = copy ? formerOr(source, copy, walk.result) : source;
 
     if (visit) {
         visit.shown = shown;

@@ -2511,7 +2511,7 @@ describe("an override that changes what its parent gives", () => {
     type Row = Record<string, unknown>;
     type Change = (rows: Row[]) => unknown;
 
-    /** Collections of two rows that each hold the other one or not, whose given method changes what its parent gives. */
+    /** Collections of two rows that hold each other or not, whose given method changes what its parent gives. */
     const rowsWith = (method: string, change: Change) => {
         const Changed =
             method === "toJSON"
