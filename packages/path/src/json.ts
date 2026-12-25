@@ -784,10 +784,12 @@ function convertFields(source: object, walk: JsonWalk, depth: number): object {
 
         const item = (source as Record<string, unknown>)[key];
 
-        if (isTruthyObject(item)) {
-            visit ??= startVisit(source, walk);
-            copy = convertField(source, key, item, copy, walk, depth);
+        if (!isTruthyObject(item)) {
+            continue;
         }
+
+        visit ??= startVisit(source, walk);
+        copy = convertField(source, key, item, copy, walk, depth);
     }
 
     return endVisit(source, copy, visit, walk);
