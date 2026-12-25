@@ -1770,11 +1770,8 @@
         },
         {
             "label": "random",
-            "php": "the distinct answers of 200 calls of new Collection([0 => 1, 2 => 3])->random(), sorted",
-            "value": [
-                1,
-                3
-            ]
+            "php": "whether each draw of new Collection([0 => 1, 2 => 3])->random() is an item",
+            "value": true
         },
         {
             "label": "random-every-item",

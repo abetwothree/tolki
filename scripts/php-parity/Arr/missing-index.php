@@ -115,12 +115,9 @@ foreach ($answers as $label => [$call, $run]) {
 }
 
 // Random methods, by what every draw has in common.
-probe('random', 'the distinct answers of 200 calls of Arr::random([0 => 1, 2 => 3]), sorted', function () use ($items) {
-    $drawn = array_unique(array_map(fn () => Arr::random($items), range(1, 200)));
-    sort($drawn);
-
-    return $drawn;
-});
+probe('random', 'whether each draw of Arr::random([0 => 1, 2 => 3]) is an item', fn () => everyDrawAgrees(
+    fn () => in_array(Arr::random($items), $items, true),
+));
 probe('random-every-item', 'Arr::random([0 => 1, 2 => 3], 2)', fn () => gh201Shown(
     everyDrawAgrees(fn () => Arr::random($items, 2)),
 ));

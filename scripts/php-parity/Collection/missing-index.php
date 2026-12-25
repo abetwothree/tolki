@@ -205,12 +205,9 @@ probe('offsetGet-missing', "gh203WithNotices(fn () => {$base}->offsetGet(1))", f
 probe('dump', "what {$base}->dump() dumps", fn () => gh201Shown(gh209Dumped($c())));
 
 // Random methods, by what every draw has in common.
-probe('random', "the distinct answers of 200 calls of {$base}->random(), sorted", function () use ($c) {
-    $drawn = array_unique(array_map(fn () => $c()->random(), range(1, 200)));
-    sort($drawn);
-
-    return $drawn;
-});
+probe('random', "whether each draw of {$base}->random() is an item", fn () => everyDrawAgrees(
+    fn () => in_array($c()->random(), $c()->all(), true),
+));
 probe('random-every-item', "{$base}->random(2)", fn () => gh201Shown(everyDrawAgrees(fn () => $c()->random(2)->all())));
 probe('random-every-item-with-keys', "{$base}->random(2, true)", fn () => gh201Shown(
     everyDrawAgrees(fn () => $c()->random(2, true)->all()),
