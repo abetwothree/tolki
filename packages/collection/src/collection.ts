@@ -9743,14 +9743,16 @@ function convertsItself(
  * Get the keys that JSON.stringify() takes from a replacer that is a list.
  *
  * @param list - The list
- * @returns Each text and each number in it as a text, boxed ones too; JSON.stringify() ignores all else
+ * @returns Each text and each number in it as a text, boxed ones too, and each of them once; JSON.stringify() ignores
+ * all else
  */
 function replacerKeys(list: readonly unknown[]): string[] {
-    return list
-        .filter((key) => {
-            return [String, Number].some((Box) => Object(key) instanceof Box);
-        })
-        .map(String);
+    const keys = list.filter((key) => {
+        return [String, Number].some((Box) => Object(key) instanceof Box);
+    });
+
+    // A walk reads each key, so a double one would double its work at each level.
+    return [...new Set(keys.map(String))];
 }
 
 /**

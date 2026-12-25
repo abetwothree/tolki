@@ -1637,6 +1637,29 @@ describe("a list of keys", () => {
         expect(second).toHaveBeenCalledOnce();
     });
 
+    it("reads a field no more often when it names the key twice", () => {
+        const readsFor = (keys: string[]) => {
+            const read = vi.fn((level: number) =>
+                level ? nodeOf(level - 1) : null,
+            );
+            const nodeOf = (id: number): object => ({
+                id,
+                get child() {
+                    return read(id);
+                },
+            });
+            const json = collect([nodeOf(16)]).toJson(keys);
+
+            expect(json).toContain('{"id":0,"child":null}');
+
+            return read.mock.calls.length;
+        };
+
+        // JS-only: PHP has neither getters nor a replacer. Two reads at each level would be 2 ** 16 objects.
+        expect(readsFor(["id", "child", "child"])).toBe(34);
+        expect(readsFor(["id", "child"])).toBe(34);
+    });
+
     it("picks the entries of a Map, but keeps each item of a list", () => {
         const map = new Map<unknown, unknown>([
             ["id", user],
