@@ -70,6 +70,7 @@ import {
     sortSpecsComparator,
     storedItems,
     usesJsonSerialize,
+    withoutJsonMethods,
 } from "@tolki/path";
 import type {
     CaseValue,
@@ -7482,8 +7483,8 @@ export class Collection<
      * @param replacer - The replacer function or array for JSON.stringify
      * @param space - The number of spaces or string to use for indentation in the JSON string
      * @returns A JSON string representing the collection's items, each object at any depth written through its
-     * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain; also past 512 levels, where Laravel
-     * gives false
+     * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain or that its jsonSerialize() leaves it
+     * to by giving the object itself; also past 512 levels, where Laravel gives false
      * @throws What a method of an object throws, and the error of JSON.stringify() for a circular structure or one that
      * is too deep. A replacer can leave each of them out, but not what a method of an item itself throws
      */
@@ -7494,7 +7495,7 @@ export class Collection<
             | null,
         space?: string | number,
     ): string {
-        const items = this.jsonEncodableItems();
+        const items = this.jsonEncodableItems(false);
 
         if (isArray(replacer)) {
             return JSON.stringify(items, replacer, space);
@@ -7507,7 +7508,8 @@ export class Collection<
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
      * @returns What jsonSerialize() returns, where a Proxy stands in for each object that JSON.stringify() would not ask
-     * for its jsonSerialize(). It reads and changes the object itself, so an override finds the object
+     * for its jsonSerialize(). An override reads and changes the object itself through it, but it is not `===` the
+     * object, so compare the two by a field
      * @throws What a method of an item throws
      *
      * @example
@@ -7517,7 +7519,7 @@ export class Collection<
      */
     toJSON(): unknown {
         // Typed unknown so an argument with a toJSON of its own infers no item type through this one.
-        return this.jsonEncodableItems();
+        return this.jsonEncodableItems(true);
     }
 
     /**
@@ -8244,13 +8246,19 @@ export class Collection<
     /**
      * What json_encode() writes of this collection.
      *
+     * @param isToJSON - Whether toJSON() asks, which is not asked again for a jsonSerialize() that gives the collection
      * @returns What jsonSerialize() gives, in a form that JSON.stringify() writes as json_encode() does
      */
-    protected jsonEncodableItems(): unknown {
+    protected jsonEncodableItems(isToJSON: boolean): unknown {
         // Without an override the items are walked once, where jsonSerialize() would walk them too.
         return serializesItems(this)
             ? encodeJson(this.jsonItems(), isOwnCollection)
-            : encodeJsonAnswer(this.jsonSerialize(), this, "", isOwnCollection);
+            : encodeJsonAnswer(
+                  this.jsonSerialize(),
+                  this,
+                  isOwnCollection,
+                  isToJSON,
+              );
     }
 
     /**
@@ -9729,9 +9737,9 @@ function serializeItem(item: unknown, key: PropertyKey): unknown {
 
     const toJSON = item["toJSON"];
 
-    // A toJSON() that is nearer than the jsonSerialize() writes the object.
+    // A toJSON() that is nearer than the jsonSerialize() writes the object, and what it gives is asked for nothing.
     if (toJsonSerializable(item) && isFunction(toJSON)) {
-        return toJSON.call(item, String(key));
+        return withoutJsonMethods(toJSON.call(item, String(key)));
     }
 
     if (isFunction(item["toJson"])) {

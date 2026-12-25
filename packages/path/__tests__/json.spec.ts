@@ -3,6 +3,7 @@ import {
     encodeJsonAnswer,
     jsonArray,
     usesJsonSerialize,
+    withoutJsonMethods,
 } from "@tolki/path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -216,19 +217,94 @@ describe("encodeJson", () => {
         );
     });
 
-    it(
-        "refuses data that makes a new object at each read",
+    it("goes into a container that others hold once", () => {
+        const [users, last, item] = [
+            vi.fn(() => [new User()]),
+            vi.fn(() => 1),
+            vi.fn(() => 1),
+        ];
+        const shared = {
+            get users() {
+                return users();
+            },
+        };
+        const numbers = Array.from({ length: 100 }, (_, index) => index);
+        const record = Object.defineProperty({ ...numbers }, "last", {
+            get: last,
+            enumerable: true,
+        });
+        const list = Object.defineProperty([...numbers], 0, { get: item });
+        const rows = encodeJson(
+            Array.from({ length: 100 }, () => ({ shared, record, list })),
+            never,
+        ) as Array<{ shared: object }>;
+
+        // JS-only: PHP has no getters. A copy reads each one again, and so does the search for a missing index.
+        expect(users).toHaveBeenCalledTimes(2);
+        expect(last).toHaveBeenCalledOnce();
+        expect(item).toHaveBeenCalledTimes(2);
+        expect(new Set(rows.map((row) => row.shared)).size).toBe(1);
+    });
+
+    it("gives its first pass up at a circle, and past 1024 levels", () => {
+        const read = vi.fn((value: unknown) => value);
+        const circle = {
+            get next(): unknown {
+                return read(circle);
+            },
+        };
+        const list: unknown[] = [1];
+        Object.defineProperty(list, 0, { get: () => read(list) });
+        const above = (levels: number) => ({
+            get first() {
+                return read(1);
+            },
+            deep: below(levels, []),
+        });
+
+        // JS-only: PHP has no getters. The second pass reads each of them for itself.
+        expect(encodeJson(circle)).toBe(circle);
+        expect(encodeJson(list)).toBe(list);
+        expect(read.mock.calls.length).toBeLessThan(10);
+        read.mockClear();
+        encodeJson(above(1022));
+        expect(read).toHaveBeenCalledOnce();
+        encodeJson(above(1023));
+        expect(read).toHaveBeenCalledTimes(3);
+    });
+
+    it.each([1, 2])(
+        "refuses data that makes %i new objects at each read",
         { timeout: 60_000 },
-        () => {
-            const endless = (): object => ({
-                id: 1,
-                get next() {
-                    return endless();
-                },
-            });
+        (count) => {
+            const endless = (): object =>
+                Object.defineProperties(
+                    {},
+                    Object.fromEntries(
+                        Array.from({ length: count }, (_, index) => [
+                            index,
+                            { get: endless, enumerable: true },
+                        ]),
+                    ),
+                );
 
             // JS-only: PHP has no getters. The memory would end first.
             expect(() => encodeJson(endless())).toThrow(RangeError);
+        },
+    );
+
+    it(
+        "goes by the levels of circular data, not by its size",
+        { timeout: 60_000 },
+        () => {
+            const parent = { rows: [] as object[] };
+            parent.rows = Array.from({ length: 2 ** 20 }, (_, id) => ({
+                id,
+                parent,
+            }));
+
+            // JS-only: PHP refuses it, and has no replacer that could cut it.
+            expect(encodeJson(parent)).toBe(parent);
         },
     );
 
@@ -290,9 +366,13 @@ describe("encodeJson", () => {
     it("leaves out what an object inherits", () => {
         const prototype = { user: new User(), itself: {} };
         prototype.itself = prototype;
-        const value = Object.assign(Object.create(prototype), { a: 1 });
+        const circular = Object.assign(Object.create(prototype), { a: 1 });
+        const value = Object.assign(Object.create({ user: new User() }), {
+            a: 1,
+        });
 
         // JS-only: JSON.stringify() writes own keys only, as PHP objects have no prototype.
+        expect(encodeJson(circular, never)).toBe(circular);
         expect(encodeJson(value, never)).toBe(value);
     });
 });
@@ -400,14 +480,18 @@ describe("the stand-in that encodeJson() gives for an object", () => {
         expect(standInFor(account).method).toBe(method);
     });
 
-    it("is the same one for the same object", () => {
+    it("is the same one for the same object in one result", () => {
         const account = new Account();
-        const shown = standInFor(account);
+        const [first, second] = encodeJson([account, account], never) as [
+            Account,
+            Account,
+        ];
 
         // JS-only: PHP has no replacer, which may look for an object that it has seen.
-        expect(standInFor(account)).toBe(shown);
-        expect(encodeJson([shown], never)).toStrictEqual([shown]);
-        expect(standInFor(shown)).toBe(shown);
+        expect(second).toBe(first);
+        expect(standInFor(account)).not.toBe(first);
+        // One of another result stays as it is.
+        expect(standInFor(first)).toBe(first);
     });
 
     it("writes an object whose own toJSON is fixed", () => {
@@ -430,11 +514,161 @@ describe("the stand-in that encodeJson() gives for an object", () => {
         expect("token" in shown).toBe(true);
         expect(shown.isRicherThan(new Account(1))).toBe(true);
     });
+
+    it("writes an object with a toJSON of its own that is frozen later", () => {
+        const both = Object.assign(new Account(), {
+            jsonSerialize: () => 1,
+            toJSON: () => 2,
+        });
+        const shown = standInFor(both);
+
+        // JS-only: PHP has no toJSON(), and does not freeze an object.
+        expect(Object.getPrototypeOf(shown)).toBe(Account.prototype);
+        expect("token" in shown).toBe(true);
+        expect(Object.keys(shown)).toStrictEqual(Object.keys(both));
+        expect({ ...shown, toJSON: 1 }).toStrictEqual({ ...both, toJSON: 1 });
+        Object.defineProperty(shown, "name", { value: "b" });
+        delete shown.token;
+        expect(both.name).toBe("b");
+        expect("token" in both).toBe(false);
+        Object.freeze(both);
+        expect(JSON.stringify([shown])).toBe("[1]");
+        expect(Object.keys(shown)).toStrictEqual(Object.keys(both));
+    });
+});
+
+describe("the copies in what encodeJson() gives", () => {
+    /** Two objects that serialize as the given ones, as JSON.stringify() asks for them. */
+    const answersOf = (first: unknown, second: unknown = first) => {
+        const shown = encodeJson(
+            [new Serializable(first), new Serializable(second)],
+            never,
+        ) as [
+            { toJSON(key: string): unknown },
+            { toJSON(key: string): unknown },
+        ];
+
+        return shown.map((standIn) => () => standIn.toJSON("k")) as [
+            () => Record<string, unknown>,
+            () => Record<string, unknown>,
+        ];
+    };
+
+    const user = new User();
+
+    it.each<[name: string, make: () => object]>([
+        ["a plain object", () => ({ id: 1, user })],
+        ["a list", () => [1, user]],
+        ["a list with a missing index", () => Object.assign([], { 1: user })],
+        [
+            "a Map",
+            () =>
+                new Map<unknown, unknown>([
+                    [2, NaN],
+                    ["user", user],
+                ]),
+        ],
+        ["an object of a class", () => new Holder([user])],
+        ["what lies below 960 levels", () => [below(960, user)]],
+    ])("are the same ones while the data stays as it is: %s", (_, make) => {
+        const shared = make();
+        const [first, second] = answersOf({ shared }, { shared });
+        const [other] = answersOf({ shared });
+        const given = first()["shared"];
+
+        // JS-only: PHP has no replacer, which may look for an object that it has seen.
+        expect(given).not.toBe(shared);
+        expect(second()["shared"]).toBe(given);
+        expect(first()["shared"]).toBe(given);
+        // Another result has its own, as an override may change them.
+        expect(other()["shared"]).not.toBe(given);
+    });
+
+    it.each<[name: string, change: (shared: Record<string, unknown>) => void]>([
+        ["a field is set", (shared) => void (shared["id"] = 2)],
+        ["a field is added", (shared) => void (shared["added"] = 2)],
+        ["a field is deleted", (shared) => void delete shared["id"]],
+        [
+            "the order of the fields changes",
+            (shared) => {
+                delete shared["id"];
+                shared["id"] = 1;
+            },
+        ],
+        [
+            "an object is replaced",
+            (shared) => void (shared["user"] = new Serializable("other")),
+        ],
+    ])("show what changes between two of them: %s", (_, change) => {
+        const shared: Record<string, unknown> = { id: 1, user };
+        const [first, second] = answersOf({ shared });
+        const before = JSON.stringify(first());
+        change(shared);
+
+        // JS-only: PHP asks each object when it comes to it too.
+        expect(before).toBe('{"shared":{"id":1,"user":{"id":1}}}');
+        expect(JSON.stringify(second())).toBe(
+            JSON.stringify(encodeJson({ shared }, never)),
+        );
+        expect(JSON.stringify(second())).not.toBe(before);
+    });
+
+    it.each<[name: string, change: (copy: Record<string, unknown>) => void]>([
+        ["a field is set", (copy) => void (copy["id"] = 2)],
+        ["a field is added", (copy) => void (copy["added"] = 2)],
+        ["a field is deleted", (copy) => void delete copy["id"]],
+        [
+            "a toJSON() is added",
+            (copy) => {
+                Object.defineProperty(copy, "toJSON", { value: () => 1 });
+            },
+        ],
+    ])("are made anew when one of them is changed: %s", (_, change) => {
+        const [first, second] = answersOf({ shared: { id: 1, user } });
+        change(first()["shared"] as Record<string, unknown>);
+
+        // JS-only: an override or a replacer that changes a copy changes one place, as with another array in PHP.
+        expect(JSON.stringify(second())).toBe(
+            '{"shared":{"id":1,"user":{"id":1}}}',
+        );
+    });
+
+    it.each<[name: string, change: (copy: unknown[]) => void]>([
+        ["an item is set", (copy) => void (copy[0] = 2)],
+        ["an item is added", (copy) => void copy.push(2)],
+        ["an item is deleted", (copy) => void copy.pop()],
+    ])("are made anew when a list is changed: %s", (_, change) => {
+        const [first, second] = answersOf({ shared: [1, user] });
+        change(first()["shared"] as unknown[]);
+
+        // JS-only: as for a plain object.
+        expect(JSON.stringify(second())).toBe('{"shared":[1,{"id":1}]}');
+    });
+
+    it("are the same ones for what a jsonSerialize() gives itself", () => {
+        const itself = {
+            jsonSerialize: () => itself as unknown,
+            toJSON: () => itself as unknown,
+        };
+        Object.setPrototypeOf(itself, Holder.prototype);
+
+        // JS-only: as for what it holds.
+        for (const given of [[user], itself]) {
+            const [first, second] = answersOf(given);
+
+            expect(second()).toBe(first());
+        }
+    });
 });
 
 describe("encodeJsonAnswer", () => {
+    /** What a toJSON() writes in the place of its object. */
     const answerOf = (given: unknown, source: object = new User()) =>
-        encodeJsonAnswer(given, source, "k", never);
+        encodeJsonAnswer(given, source, never, true);
+
+    /** What another method writes, which JSON.stringify() would ask for the toJSON() of the object. */
+    const outside = (source: object) =>
+        encodeJsonAnswer(source, source, never, false);
 
     it("converts what a method gave", () => {
         // docs/php-parity/Collection/json-nested.json, "toJson-user-in-serialized-in-item",
@@ -454,7 +688,7 @@ describe("encodeJsonAnswer", () => {
 
         // JS-only: PHP has no toJSON().
         expect(answerOf({ toJSON })).toStrictEqual({
-            key: "k",
+            key: "",
             user: new User(),
         });
         expect(toJSON).toHaveBeenCalledOnce();
@@ -464,7 +698,63 @@ describe("encodeJsonAnswer", () => {
         expect(data.jsonSerialize).not.toHaveBeenCalled();
     });
 
-    it("writes the fields of an object that gives itself", () => {
+    it("asks the toJSON() of an object that gives itself", () => {
+        class Itself extends Holder {
+            jsonSerialize(): unknown {
+                return this;
+            }
+
+            toJSON(key: string): unknown {
+                return { key };
+            }
+        }
+
+        const itself = new Itself([new User()]);
+        const own = Object.assign(new Holder(1), {
+            jsonSerialize: () => own as unknown,
+            toJSON: () => "own",
+        });
+
+        // JS-only: PHP has no toJSON(), which hides a field here that the fields of the object would show.
+        expect(outside(itself)).toStrictEqual({ key: "" });
+        expect(outside(own)).toBe("own");
+        expect(answerOf(itself)).toStrictEqual({ key: "" });
+        expect(written([itself, { itself, own }])).toBe(
+            '[{"key":"0"},{"itself":{"key":"itself"},"own":"own"}]',
+        );
+        expect(written([new Serializable(itself)])).toBe('[{"key":"0"}]');
+    });
+
+    it("writes the fields of an object whose toJSON() gives itself too", () => {
+        class Money extends Number {
+            jsonSerialize(): unknown {
+                return this;
+            }
+
+            toJSON(): unknown {
+                return this;
+            }
+        }
+
+        class Itself extends Holder {
+            jsonSerialize(): unknown {
+                return this;
+            }
+
+            toJSON(): unknown {
+                return this;
+            }
+        }
+
+        const itself = new Itself([new User()]);
+
+        // JS-only: PHP has neither a toJSON() nor boxed values.
+        expect(written([new Money(5)])).toBe("[5]");
+        expect(JSON.stringify(outside(itself))).toBe('{"held":[{"id":1}]}');
+        expect(written([{ itself }])).toBe('[{"itself":{"held":[{"id":1}]}}]');
+    });
+
+    it("writes the fields of an object that gives itself to its own toJSON()", () => {
         class Itself extends Holder {
             toJSON() {
                 return "asked again";
@@ -518,6 +808,51 @@ describe("encodeJsonAnswer", () => {
 
         // JS-only: PHP has no stand-in.
         expect(JSON.stringify([shown])).toBe('[{"token":"t"}]');
+    });
+});
+
+describe("withoutJsonMethods", () => {
+    it("gives an object that is asked for no JSON again", () => {
+        class Itself extends User {
+            toJSON() {
+                return "asked again";
+            }
+        }
+
+        const itself = new Itself();
+        const fields = withoutJsonMethods(itself);
+
+        // JS-only: PHP has no toJSON(), whose answer JSON.stringify() asks for no other one.
+        expect(JSON.stringify([fields])).toBe('[{"id":1,"token":"t"}]');
+        expect(written([fields, withoutJsonMethods(new User())])).toBe(
+            '[{"id":1,"token":"t"},{"id":1,"token":"t"}]',
+        );
+        expect(fields).toBeInstanceOf(Itself);
+        expect(itself.toJSON()).toBe("asked again");
+        expect(written([withoutJsonMethods({ a: 1, toJSON: () => 2 })])).toBe(
+            '[{"a":1}]',
+        );
+        expect(
+            written([
+                withoutJsonMethods(Object.assign([1], { toJSON: () => 2 })),
+                withoutJsonMethods(
+                    Object.assign(Object(1), { toJSON: () => 2 }),
+                ),
+            ]),
+        ).toBe("[[1],1]");
+    });
+
+    it.each<[name: string, value: unknown]>([
+        ["null", null],
+        ["a scalar", 1],
+        ["a function", () => 1],
+        ["a plain object", { a: 1, jsonSerialize: () => 2 }],
+        ["a list", [1]],
+        ["an object without a method", new Holder(1)],
+        ["a boxed value", Object(1)],
+    ])("gives %s as it is", (_, value) => {
+        // JS-only: nothing asks it.
+        expect(withoutJsonMethods(value)).toBe(value);
     });
 });
 

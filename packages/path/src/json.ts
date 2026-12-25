@@ -19,42 +19,60 @@ type JsonEntries = ReadonlyArray<readonly [key: PropertyKey, item: unknown]>;
 /** Tells whether the toJSON() of an object converts all that the object holds, so that it can stay as it is. */
 type ConvertsItself = (value: object) => boolean;
 
-/** What one conversion hands down to each value below the outermost one. */
-interface JsonWalk {
+/**
+ * What the walks of one result share: the first one, and those that its stand-ins start when JSON.stringify() asks them.
+ * Nothing in it is given without reading the data again, as a method may change it between two walks.
+ */
+interface JsonResult {
     /** Undefined when each object of a class stays as it is, as in a jsonSerialize(). */
     readonly convertsItself: ConvertsItself | undefined;
 
-    /** How many containers the first pass has gone into. */
-    visits: number;
+    /** The stand-in of each object that has one, so that a replacer finds one object for one object. */
+    readonly standIns: Map<object, object>;
+
+    /** The former copy of each container, which is given again while the container converts to the same. */
+    readonly copies: Map<object, object>;
+}
+
+/** The first pass of one walk. */
+interface JsonWalk extends JsonResult {
+    /** The visit of each container that the pass has gone into, but not of a short one that holds no object. */
+    readonly visits: Map<object, Visit>;
+}
+
+/** The only visit of a container in the first pass. */
+interface Visit {
+    /** What is written in the place of the container, which is undefined while the visit lasts. */
+    shown: object | undefined;
 }
 
 /** A container that the second pass has come to. */
 interface Container {
     readonly source: object;
 
-    /** Each object in it: a container, or what is written in the place of another one. */
-    readonly items: Array<readonly [key: PropertyKey, item: object]>;
+    /** How many containers lie above it, on the way that led to it first. */
+    readonly level: number;
 
     /** The containers that hold it, which need a copy when it does. */
     readonly holders: Container[];
+
+    /** Each object in it: a container, or what is written in the place of another one. */
+    items: ReadonlyArray<readonly [key: PropertyKey, item: object]>;
 }
 
-/** How many levels the first pass goes down, as it calls itself for each of them. */
-const maxLevels = 512;
+/** How many levels the first pass goes down: it calls itself for each of them, and Node's stack ends near 1600. */
+const maxLevels = 1024;
 
-/** How many containers the first pass goes into: one that holds another twice at each level would keep it busy. */
-const maxVisits = 2 ** 25;
+/** How many levels the second pass goes down: data that makes a new object at each read would fill the memory. */
+const maxGraphLevels = 2 ** 18;
 
-/** How many containers the second pass goes into: data that makes a new object at each read would fill the memory. */
-const maxContainers = 2 ** 20;
+/** From how many items on the first pass remembers a container that holds no object. */
+const manyItems = 64;
 
 /** The objects that JSON.stringify() writes as the value that they hold, which a copy of their fields would lose. */
 const boxes = [Boolean, Number, String];
 
-/** The stand-in of each object that has one. */
-const standIns = /* @__PURE__ */ new WeakMap<object, object>();
-
-/** The object of each stand-in. */
+/** The object of each stand-in, of any result. */
 const sources = /* @__PURE__ */ new WeakMap<object, object>();
 
 /**
@@ -79,51 +97,53 @@ export function encodeJson(
     convertsItself?: ConvertsItself,
 ): unknown {
     return isTruthyObject(value)
-        ? convertInPasses(value, convertsItself, convert)
+        ? convertInPasses(value, resultOf(convertsItself), convert)
         : value;
 }
 
 /**
- * Convert what the jsonSerialize() of an object gave, for a toJSON() that writes the object.
+ * Convert what the jsonSerialize() of an object gave into what is written in the place of the object.
  *
  * @param given - What the method gave
  * @param source - The object
- * @param key - The key that the object is written under
  * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds
+ * @param isToJSON - Whether the toJSON() of the object is what writes it, so that it is not asked again when the object
+ * gives itself
  * @returns What JSON.stringify() writes in the place of the object
  *
  * @example
- * encodeJsonAnswer(new Map([[0, "a"]]), user, "", () => false); -> ["a"]
+ * encodeJsonAnswer(new Map([[0, "a"]]), user, () => false, true); -> ["a"]
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function encodeJsonAnswer(
     given: unknown,
     source: object,
-    key: string,
     convertsItself: ConvertsItself,
+    isToJSON: boolean,
 ): unknown {
-    if (!isTruthyObject(given)) {
+    const result = resultOf(convertsItself);
+
+    return isToJSON && given === source
+        ? encodeFields(source, result)
+        : answerOf(given, source, "", result);
+}
+
+/**
+ * Keep what the toJSON() of an object gave from being asked for its JSON, as JSON.stringify() asks an object once.
+ *
+ * @param given - What the method gave
+ * @returns The value itself when nothing would ask it, otherwise the value of a boxed one or a copy without the methods
+ *
+ * @example
+ * JSON.stringify([withoutJsonMethods(new Date(0))]); -> "[{}]"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function withoutJsonMethods(given: unknown): unknown {
+    if (!isTruthyObject(given) || !isAskedForJson(given)) {
         return given;
     }
 
-    // json_encode() writes an object that serializes as itself by its public properties.
-    if (given === source) {
-        return encodeFields(source, convertsItself);
-    }
-
-    if (!isPlainObject(given) && usesJsonSerialize(given)) {
-        return encodeJsonAnswer(
-            given.jsonSerialize(),
-            given,
-            key,
-            convertsItself,
-        );
-    }
-
-    // JSON.stringify() asks the answer of a toJSON() for no other one.
-    return hasToJSON(given)
-        ? given.toJSON(key)
-        : encodeJson(given, convertsItself);
+    return isBoxed(given) ? given.valueOf() : copyOf(given);
 }
 
 /**
@@ -141,7 +161,7 @@ export function encodeJsonAnswer(
 export function usesJsonSerialize(
     value: object,
 ): value is object & JsonSerializable {
-    if (!isFunction((value as Partial<JsonSerializable>).jsonSerialize)) {
+    if (!hasJsonSerialize(value)) {
         return false;
     }
 
@@ -203,7 +223,92 @@ export function jsonArray(
  * @returns True when it has a toJSON() that can be called
  */
 function hasToJSON(value: object): value is { toJSON(key: string): unknown } {
-    return isFunction((value as { toJSON?: unknown }).toJSON);
+    const { toJSON } = value as { toJSON?: unknown };
+
+    // Most objects have none, which is told without a call for each of them.
+    return toJSON !== undefined && isFunction(toJSON);
+}
+
+/**
+ * Determine whether an object has a jsonSerialize() that can be called.
+ *
+ * @param value - The object
+ * @returns True also for a plain object, in which the method is data
+ */
+function hasJsonSerialize(value: object): value is object & JsonSerializable {
+    const { jsonSerialize } = value as Partial<JsonSerializable>;
+
+    return jsonSerialize !== undefined && isFunction(jsonSerialize);
+}
+
+/**
+ * Determine whether an object is written through one of its methods.
+ *
+ * @param value - The object
+ * @returns True when JSON.stringify(), or a walk for it, would ask the object for its JSON
+ */
+function isAskedForJson(value: object): boolean {
+    return (
+        hasToJSON(value) || (!isPlainObject(value) && usesJsonSerialize(value))
+    );
+}
+
+/**
+ * Determine whether JSON.stringify() writes an object as the value that it holds.
+ *
+ * @param value - The object
+ * @returns True for a boxed boolean, number or string, also for one of a subclass
+ */
+function isBoxed(value: object): boolean {
+    return boxes.some((Box) => value instanceof Box);
+}
+
+/**
+ * Make what the walks of a new result share.
+ *
+ * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds
+ * @returns The state of the result
+ */
+function resultOf(convertsItself: ConvertsItself | undefined): JsonResult {
+    return { convertsItself, standIns: new Map(), copies: new Map() };
+}
+
+/**
+ * Get what is written in the place of an object that is written through its jsonSerialize().
+ *
+ * @param given - What the method gave
+ * @param source - The object
+ * @param key - The key that the object is written under
+ * @param result - The result that it is written in
+ * @returns What JSON.stringify() writes in the place of the object
+ */
+function answerOf(
+    given: unknown,
+    source: object,
+    key: string,
+    result: JsonResult,
+): unknown {
+    const answer = sourceOf(given);
+
+    if (!isTruthyObject(answer)) {
+        return answer;
+    }
+
+    // JSON.stringify() would ask the object for its toJSON() next, which may leave out a field.
+    if (answer === source) {
+        const own = hasToJSON(source) ? source.toJSON(key) : source;
+
+        return own === source ? encodeFields(source, result) : own;
+    }
+
+    if (!isPlainObject(answer) && usesJsonSerialize(answer)) {
+        return answerOf(answer.jsonSerialize(), answer, key, result);
+    }
+
+    // JSON.stringify() asks the answer of a toJSON() for no other one.
+    return hasToJSON(answer)
+        ? answer.toJSON(key)
+        : convertInPasses(answer, result, convert);
 }
 
 /**
@@ -217,48 +322,62 @@ function sourceOf(value: unknown): unknown {
 }
 
 /**
- * Get the stand-in of an object that its jsonSerialize() writes, which JSON.stringify() does not call.
+ * Make the stand-in of an object that its jsonSerialize() writes, which JSON.stringify() does not call.
  *
- * @param source - The object, or its stand-in
- * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds
- * @returns A Proxy that reads and changes the object itself, and whose toJSON() gives what the object is written as.
- * It is the same one each time
+ * @param source - The object
+ * @param result - The result that the stand-in is for, which keeps it
+ * @returns A Proxy that reads and changes the object itself, and whose toJSON() gives what the object is written as
  */
 function standInFor(
     source: object & JsonSerializable,
-    convertsItself: ConvertsItself,
+    result: JsonResult,
 ): object {
-    const known = sources.has(source) ? source : standIns.get(source);
-
-    if (known) {
-        return known;
-    }
-
     const toJSON = (key: string) => {
-        return encodeJsonAnswer(
-            source.jsonSerialize(),
-            source,
-            key,
-            convertsItself,
-        );
+        return answerOf(source.jsonSerialize(), source, key, result);
     };
-    const fixed = Object.getOwnPropertyDescriptor(source, "toJSON");
-    // A Proxy may show no other value for a property that is fixed on its target.
-    const target: object =
-        fixed?.configurable === false ? Object.create(source) : source;
-    const standIn: object = new Proxy(target, {
+    const handler: ProxyHandler<object> = {
         get: (_, key) => {
             return key === "toJSON" ? toJSON : readFor(standIn, source, key);
         },
         set: (_, key, value) => {
             return Reflect.set(source, key, sourceOf(value));
         },
-    });
+    };
+    // A Proxy may show no other value for a property that is fixed on its target, and the object may be frozen later.
+    const standIn: object = Object.hasOwn(source, "toJSON")
+        ? new Proxy(Object.create(Object.getPrototypeOf(source)), {
+              ...keyTrapsOf(source),
+              ...handler,
+          })
+        : new Proxy(source, handler);
 
-    standIns.set(source, standIn);
+    result.standIns.set(source, standIn);
     sources.set(standIn, source);
 
     return standIn;
+}
+
+/**
+ * Get the traps of a Proxy for the keys of an object that is not its target.
+ *
+ * @param source - The object
+ * @returns The traps that list, define and delete the keys of the object
+ */
+function keyTrapsOf(source: object): ProxyHandler<object> {
+    return {
+        has: (_, key) => Reflect.has(source, key),
+        ownKeys: () => Reflect.ownKeys(source),
+        getOwnPropertyDescriptor: (_, key) => {
+            const descriptor = Reflect.getOwnPropertyDescriptor(source, key);
+
+            // A Proxy may show no fixed key that its target has not.
+            return descriptor && { ...descriptor, configurable: true };
+        },
+        defineProperty: (_, key, descriptor) => {
+            return Reflect.defineProperty(source, key, descriptor);
+        },
+        deleteProperty: (_, key) => Reflect.deleteProperty(source, key),
+    };
 }
 
 /**
@@ -292,69 +411,128 @@ function readFor(standIn: object, source: object, key: PropertyKey): unknown {
  * Convert the fields of an object whose jsonSerialize() gives the object itself.
  *
  * @param source - The object
- * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds
+ * @param result - The result that it is written in
  * @returns The object, or a copy without its toJSON(), which would be asked again in what an override puts around it
  */
-function encodeFields(source: object, convertsItself: ConvertsItself): object {
-    const encoded = convertInPasses(source, convertsItself, convertContainer);
+function encodeFields(source: object, result: JsonResult): object {
+    const encoded = convertInPasses(source, result, convertContainer);
 
-    if (!hasToJSON(encoded)) {
-        return encoded;
-    }
-
-    return Object.defineProperty(
-        encoded === source ? copyOf(source) : encoded,
-        "toJSON",
-        { value: undefined, enumerable: false },
-    );
+    return hasToJSON(encoded) && !isBoxed(encoded)
+        ? formerOr(source, copyOf(source), result)
+        : encoded;
 }
 
 /**
- * Convert an object in one pass that keeps nothing, and in another one where that gives up.
+ * Convert an object in one pass that is quick, and in another one where that gives up.
  *
  * @param value - The object
- * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds
+ * @param result - The result that it is written in
  * @param convertFirst - The first pass
  * @returns The object itself when nothing in it needs a change, otherwise what is written in its place
  */
 function convertInPasses(
     value: object,
-    convertsItself: ConvertsItself | undefined,
+    result: JsonResult,
     convertFirst: typeof convert,
 ): object {
-    const walk: JsonWalk = { convertsItself, visits: 0 };
-
     try {
-        return convertFirst(value, walk, 0);
+        return convertFirst(value, { ...result, visits: new Map() }, 0);
     } catch {
         // Circular or very deep data, or a getter that throws, which a replacer may leave out.
-        return convertGraph(value, walk);
+        return convertGraph(value, result);
     }
+}
+
+/**
+ * Get the former copy of a container while the container converts to the same.
+ *
+ * @param source - The container
+ * @param copy - The copy that was made now
+ * @param result - The result that keeps the copies
+ * @returns The former copy when it holds the same entries now, else the new one, which takes its place
+ */
+function formerOr(source: object, copy: object, result: JsonResult): object {
+    const former = result.copies.get(source);
+
+    // An override or a replacer may have changed the former one, which is for one place then.
+    if (former && holdsTheSame(former, copy)) {
+        return former;
+    }
+
+    result.copies.set(source, copy);
+
+    return copy;
+}
+
+/**
+ * Determine whether JSON.stringify() writes the same entries of two copies.
+ *
+ * @param former - The former copy
+ * @param copy - The new one
+ * @returns True when both list the same keys in the same order, with one value for each of them
+ */
+function holdsTheSame(former: object, copy: object): boolean {
+    if (hasToJSON(former)) {
+        return false;
+    }
+
+    // Faster than a list of the keys. JSON.stringify() writes none of a list but its indexes.
+    if (isArray(copy)) {
+        return (
+            isArray(former) &&
+            former.length === copy.length &&
+            copy.every((item, index) => Object.is(item, former[index]))
+        );
+    }
+
+    const keys = Object.keys(copy);
+    const formerKeys = Object.keys(former);
+
+    return (
+        keys.length === formerKeys.length &&
+        keys.every((key, index) => {
+            return (
+                key === formerKeys[index] &&
+                Object.is(
+                    (copy as Record<string, unknown>)[key],
+                    (former as Record<string, unknown>)[key],
+                )
+            );
+        })
+    );
 }
 
 /**
  * Get what is written in the place of an object that is not a container.
  *
  * @param value - The object
- * @param walk - The walk
+ * @param result - The result that it is written in
  * @returns The object itself or its stand-in, or undefined for a container, whose items are converted
  */
-function leafOf(value: object, walk: JsonWalk): object | undefined {
+function leafOf(value: object, result: JsonResult): object | undefined {
+    const { convertsItself, standIns } = result;
+    // Looked up before all else, as each object of a long list may lead to that list again. Most data has none.
+    const known = standIns.size > 0 ? standIns.get(value) : undefined;
+
+    if (known) {
+        return known;
+    }
+
     if (isPlainObject(value)) {
         return hasToJSON(value) ? value : undefined;
     }
 
-    const { convertsItself } = walk;
-
-    if (convertsItself?.(value)) {
-        return value;
+    if (hasJsonSerialize(value)) {
+        // A stand-in of another result stays, as a method that ran in between may have given it.
+        return convertsItself &&
+            !sources.has(value) &&
+            !convertsItself(value) &&
+            usesJsonSerialize(value)
+            ? standInFor(value, result)
+            : value;
     }
 
-    if (usesJsonSerialize(value)) {
-        return convertsItself ? standInFor(value, convertsItself) : value;
-    }
-
-    if (hasToJSON(value)) {
+    if (hasToJSON(value) || convertsItself?.(value)) {
         return value;
     }
 
@@ -362,9 +540,7 @@ function leafOf(value: object, walk: JsonWalk): object | undefined {
         return undefined;
     }
 
-    return !convertsItself || boxes.some((Box) => value instanceof Box)
-        ? value
-        : undefined;
+    return !convertsItself || isBoxed(value) ? value : undefined;
 }
 
 /**
@@ -381,7 +557,7 @@ function convert(value: object, walk: JsonWalk, depth: number): object {
 }
 
 /**
- * Convert what a container holds in the first pass.
+ * Convert what a container holds in the first pass, which goes into it once.
  *
  * @param source - The container
  * @param walk - The walk
@@ -394,33 +570,78 @@ function convertContainer(
     walk: JsonWalk,
     depth: number,
 ): object {
-    if (depth >= maxLevels || ++walk.visits > maxVisits) {
-        throw new RangeError("Too many levels or containers for one pass.");
+    const visit = walk.visits.get(source);
+
+    if (visit?.shown) {
+        return visit.shown;
     }
 
-    if (isArray(source) && !hasGap(source)) {
-        return convertList(source, walk, depth);
+    // A visit that still lasts is one of a container that holds itself.
+    if (visit || depth >= maxLevels) {
+        throw new RangeError("Too many levels for one pass.");
     }
 
-    return isArray(source) || isMap(source)
-        ? convertEntries(entriesOf(source), walk, depth)
+    if (isArray(source)) {
+        return hasGap(source)
+            ? convertEntries(source, walk, depth)
+            : convertList(source, walk, depth);
+    }
+
+    return isMap(source)
+        ? convertEntries(source, walk, depth)
         : convertFields(source, walk, depth);
+}
+
+/**
+ * Start the visit of a container.
+ *
+ * @param source - The container
+ * @param walk - The walk, which finds the visit when it comes to the container again
+ * @returns The visit
+ */
+function startVisit(source: object, walk: JsonWalk): Visit {
+    const visit: Visit = { shown: undefined };
+    walk.visits.set(source, visit);
+
+    return visit;
+}
+
+/**
+ * End the visit of a container.
+ *
+ * @param source - The container
+ * @param copy - The copy that was made of it, if something in it needs a change
+ * @param visit - The visit, if the walk remembers it
+ * @param walk - The walk
+ * @returns What is written in the place of the container: itself, its former copy while that is the same, or the copy
+ */
+function endVisit(
+    source: object,
+    copy: object | undefined,
+    visit: Visit | undefined,
+    walk: JsonWalk,
+): object {
+    const shown = copy ? formerOr(source, copy, walk) : source;
+
+    if (visit) {
+        visit.shown = shown;
+    }
+
+    return shown;
 }
 
 /**
  * Convert the entries of a PHP array in the first pass.
  *
- * @param entries - The entries
+ * @param source - The Map, or the list that misses an index
  * @param walk - The walk
- * @param depth - How many levels lie above the array
+ * @param depth - How many levels lie above it
  * @returns The list or the record that json_encode() writes
  */
-function convertEntries(
-    entries: JsonEntries,
-    walk: JsonWalk,
-    depth: number,
-): object {
+function convertEntries(source: object, walk: JsonWalk, depth: number): object {
+    const entries = entriesOf(source);
     const array = jsonArray(entries) as Record<PropertyKey, unknown>;
+    const visit = startVisit(source, walk);
 
     for (const [key, item] of entries) {
         if (isTruthyObject(item)) {
@@ -429,7 +650,7 @@ function convertEntries(
         }
     }
 
-    return array;
+    return endVisit(source, array, visit, walk);
 }
 
 /**
@@ -442,6 +663,7 @@ function convertEntries(
  */
 function convertList(list: unknown[], walk: JsonWalk, depth: number): object {
     let copy: unknown[] | undefined;
+    let visit = list.length > manyItems ? startVisit(list, walk) : undefined;
 
     // Faster than a loop over entries(), which is felt in small lists.
     for (let index = 0; index < list.length; index++) {
@@ -451,6 +673,7 @@ function convertList(list: unknown[], walk: JsonWalk, depth: number): object {
             continue;
         }
 
+        visit ??= startVisit(list, walk);
         const converted = convert(item, walk, depth + 1);
 
         if (converted !== item) {
@@ -459,7 +682,7 @@ function convertList(list: unknown[], walk: JsonWalk, depth: number): object {
         }
     }
 
-    return copy ?? list;
+    return endVisit(list, copy, visit, walk);
 }
 
 /**
@@ -472,14 +695,26 @@ function convertList(list: unknown[], walk: JsonWalk, depth: number): object {
  */
 function convertFields(source: object, walk: JsonWalk, depth: number): object {
     let copy: Record<string, unknown> | undefined;
+    let visit: Visit | undefined;
+    let size = 0;
 
-    for (const key of Object.keys(source)) {
+    // Faster than a loop over Object.keys(), which is felt in small objects, as V8 knows hasOwnProperty() in it.
+    for (const key in source) {
+        if (!Object.prototype.hasOwnProperty.call(source, key)) {
+            continue;
+        }
+
+        if (++size > manyItems) {
+            visit ??= startVisit(source, walk);
+        }
+
         const item = (source as Record<string, unknown>)[key];
 
         if (!isTruthyObject(item)) {
             continue;
         }
 
+        visit ??= startVisit(source, walk);
         const converted = convert(item, walk, depth + 1);
 
         if (converted !== item) {
@@ -488,7 +723,7 @@ function convertFields(source: object, walk: JsonWalk, depth: number): object {
         }
     }
 
-    return copy ?? source;
+    return endVisit(source, copy, visit, walk);
 }
 
 /**
@@ -496,26 +731,28 @@ function convertFields(source: object, walk: JsonWalk, depth: number): object {
  * held.
  *
  * @param root - The container
- * @param walk - The walk
+ * @param result - The result that it is written in
  * @returns The container itself when nothing in it needs a change, otherwise a copy, in which a circle is one of copies
  * @throws RangeError for data without an end
  */
-function convertGraph(root: object, walk: JsonWalk): object {
-    const top: Container = { source: root, items: [], holders: [] };
+function convertGraph(root: object, result: JsonResult): object {
+    const top: Container = { source: root, level: 0, holders: [], items: [] };
     const containers = new Map([[root, top]]);
     const copies = new Map<Container, Record<PropertyKey, unknown>>();
+    const open = [top];
 
-    // The first two loops also walk what they add to their Map.
-    for (const container of containers.values()) {
-        if (containers.size > maxContainers) {
-            throw new RangeError("Too many objects to convert to JSON.");
+    // The last one first, so that data without an end soon gets to its last level.
+    for (let next = open.pop(); next; next = open.pop()) {
+        if (next.level > maxGraphLevels) {
+            throw new RangeError("Too many levels to convert to JSON.");
         }
 
-        if (readItems(container, containers, walk)) {
-            copies.set(container, copyOf(container.source));
+        if (readItems(next, containers, open, result)) {
+            copies.set(next, copyOf(next.source));
         }
     }
 
+    // It also walks what it adds to the Map.
     for (const { holders } of copies.keys()) {
         for (const holder of holders) {
             if (!copies.has(holder)) {
@@ -539,39 +776,49 @@ function convertGraph(root: object, walk: JsonWalk): object {
  *
  * @param container - The container, which gets its items
  * @param containers - The container of each object that the pass has come to, which gets those that are new
- * @param walk - The walk
+ * @param open - The containers to read, which gets those that are new
+ * @param result - The result that the container is written in
  * @returns Whether the container needs a copy, whatever the containers in it need
  */
 function readItems(
     container: Container,
     containers: Map<object, Container>,
-    walk: JsonWalk,
+    open: Container[],
+    result: JsonResult,
 ): boolean {
-    const { source, items } = container;
+    const { source } = container;
     let needsCopy = isMap(source) || (isArray(source) && hasGap(source));
 
-    for (const [key, item] of entriesOf(source)) {
-        if (!isTruthyObject(item)) {
-            continue;
-        }
+    container.items = entriesOf(source)
+        .filter((entry): entry is [PropertyKey, object] =>
+            isTruthyObject(entry[1]),
+        )
+        .map(([key, item]) => {
+            const leaf = leafOf(item, result);
 
-        const leaf = leafOf(item, walk);
-        items.push([key, leaf ?? item]);
+            if (leaf) {
+                needsCopy ||= leaf !== item;
 
-        if (leaf) {
-            needsCopy ||= leaf !== item;
+                return [key, leaf];
+            }
 
-            continue;
-        }
+            const held = containers.get(item);
 
-        const held = containers.get(item) ?? {
-            source: item,
-            items: [],
-            holders: [],
-        };
-        held.holders.push(container);
-        containers.set(item, held);
-    }
+            if (held) {
+                held.holders.push(container);
+            } else {
+                const found: Container = {
+                    source: item,
+                    level: container.level + 1,
+                    holders: [container],
+                    items: [],
+                };
+                containers.set(item, found);
+                open.push(found);
+            }
+
+            return [key, item];
+        });
 
     return needsCopy;
 }
@@ -632,11 +879,28 @@ function copyFields(source: object): Record<string, unknown> {
         copy = copyEachField(source);
     }
 
-    // A replacer may ask for the class, and for what its prototype gives.
-    return listInOrder(
-        Object.setPrototypeOf(copy, Object.getPrototypeOf(source)),
-        Object.keys(source),
-    );
+    // A replacer may ask for the class. A getter of the class finds no private field here, which only the object has.
+    Object.setPrototypeOf(copy, Object.getPrototypeOf(source));
+
+    if (isAskedForJson(copy)) {
+        silence(copy);
+    }
+
+    return listInOrder(copy, Object.keys(source));
+}
+
+/**
+ * Keep a copy from being asked for its JSON, so that its fields are written wherever an override puts it.
+ *
+ * @param copy - The copy, which is changed
+ */
+function silence(copy: object): void {
+    for (const method of ["toJSON", "jsonSerialize"]) {
+        Object.defineProperty(copy, method, {
+            value: undefined,
+            enumerable: false,
+        });
+    }
 }
 
 /**
