@@ -8660,6 +8660,20 @@ export class Collection<
 
         const source = readInOrder(items);
 
+        // Most collections are made of a short list, which slice() copies faster without the end that castToItems()
+        // gives it.
+        if (
+            isArray<TValue>(source) &&
+            source.length <= longList &&
+            this.getRawItems === Collection.prototype.getRawItems
+        ) {
+            const copy = source.slice();
+
+            if (!hasGap(copy)) {
+                return copy;
+            }
+        }
+
         // Laravel's constructor calls getArrayableItems(), which a subclass may override.
         const adopted = this.getRawItems(source);
         const order = isMap<PropertyKey, unknown>(source)
@@ -8836,11 +8850,12 @@ export class Collection<
         if (isArray<TValue>(value)) {
             // slice() visits each index, which takes seconds when the last one is far away. So only a short list is
             // copied at once, which reads it once, and a longer one is asked for a missing index first.
-            const start = value.slice(0, longList);
-            const list = start.length < longList ? start : value;
+            const start =
+                longList in value ? value : value.slice(0, longList + 1);
+            const list = start.length > longList ? value : start;
 
             if (!hasGap(list)) {
-                return list === start ? start : value.slice();
+                return list === value ? value.slice() : list;
             }
 
             // A missing index is not an item, as in a PHP array. The keys left are a list's own unless one is skipped.

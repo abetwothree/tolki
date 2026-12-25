@@ -539,6 +539,19 @@ describe("the constructor", () => {
         ]);
     });
 
+    it("reads a short list through an override of getRawItems()", () => {
+        class Loud extends Collection<unknown, Key> {
+            protected override getRawItems(items: unknown) {
+                return Object.values(super.getRawItems(items)).map(
+                    (value) => `${String(value)}!`,
+                );
+            }
+        }
+
+        // JS-only: as above. The constructor copies a short list itself, but not for a class that reads it otherwise.
+        expect(new Loud(["a", "b"]).all()).toStrictEqual(["a!", "b!"]);
+    });
+
     it("keeps the order of the source when an override gives a copy", () => {
         class Loud extends Collection<unknown, Key> {
             protected override getRawItems(items: unknown) {

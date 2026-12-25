@@ -5697,9 +5697,10 @@ function readValue(
     key: PathKey,
     defaultValue: unknown,
 ): unknown {
-    return isKeyedCollection(data)
-        ? objGet(data, key, defaultValue)
-        : getMixedValue(data, key, defaultValue);
+    // isArray() first, because a getter is mostly given a list, which the longer check would slow down.
+    return isArray(data) || !isKeyedCollection(data)
+        ? getMixedValue(data, key, defaultValue)
+        : objGet(data, key, defaultValue);
 }
 
 /**
