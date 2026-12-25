@@ -191,6 +191,35 @@ describe("arr mapping type tests", () => {
             // @ts-expect-error -- the caller names no "c".
             Arr.mapWithKeys<number, Kind>(rows, () => ({ x: "c" }));
         });
+
+        it("checks a literal against the type that the result is assigned to", () => {
+            type Kind = "a" | "b";
+            type Tagged = { id: number; kind: Kind };
+            const rows = [1] as number[] | null;
+
+            const tagged: Record<string, Tagged> = Arr.mapWithKeys([1], () => ({
+                x: { id: 1, kind: "a" },
+            }));
+            const typed: Record<string, Kind> = Arr.mapWithKeys(
+                rows,
+                (value) => ({ x: value > 1 ? "a" : "b" }),
+            );
+            const pair: { x: [number, Kind] } = Arr.mapWithKeys(
+                rows,
+                (value) => ({
+                    x: [value, "a"],
+                }),
+            );
+
+            expectTypeOf(tagged).toBeObject();
+            expectTypeOf(typed).toBeObject();
+            expectTypeOf(pair).toBeObject();
+            // @ts-expect-error -- "c" is no kind.
+            const wrong: Record<string, Kind> = Arr.mapWithKeys(rows, () => ({
+                x: "c",
+            }));
+            expectTypeOf(wrong).toBeObject();
+        });
     });
 
     describe("mapSpread", () => {

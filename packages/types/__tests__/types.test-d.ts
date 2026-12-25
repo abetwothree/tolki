@@ -1390,6 +1390,7 @@ import type {
     ObjectResolvePath,
     ResolveKey,
     WithCollection,
+    WithoutCollection,
 } from "../src/path-resolve.js";
 
 /** A collection of strings, with the members that a path must not reach. */
@@ -1420,6 +1421,17 @@ test("WithCollection takes data that may be a collection, and nothing else", () 
     expectTypeOf<WithCollection<any>>().toBeNever();
     // @ts-expect-error -- one member of the union is a collection.
     expectTypeOf<WithCollection<Names | string[]>>().toBeNever();
+});
+
+test("WithoutCollection refuses the members of a collection, and nothing else", () => {
+    type Member = "all" | "offsetExists" | "offsetGet" | "size";
+
+    expectTypeOf<WithoutCollection<Member, number | (() => 1)>>().toBeNever();
+    expectTypeOf<WithoutCollection<Member, number>>().toBeUnknown();
+    expectTypeOf<WithoutCollection<"all", () => 1>>().toBeUnknown();
+    expectTypeOf<WithoutCollection<string, () => 1>>().toBeUnknown();
+    // @ts-expect-error -- a record of these keys that holds functions is a collection.
+    expectTypeOf<WithoutCollection<Member, () => 1>>().toBeUnknown();
 });
 
 test("EnumerableRecord is the record of the items that all() gives", () => {

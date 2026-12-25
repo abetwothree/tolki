@@ -71,6 +71,7 @@ import type {
     UndotArrayKey,
     UndotResult,
     WithCollection,
+    WithoutCollection,
 } from "@tolki/types";
 import {
     arrayableItems,
@@ -2918,36 +2919,34 @@ export function map<TValue, TMapReturn>(
  * mapWithKeys([{id: 1, name: 'John'}], (item) => ({[item.name]: item.id})); -> {John: 1}
  * mapWithKeys(['a', 'b'], (value, index) => ({[value]: index})); -> {a: 0, b: 1}
  */
-// Overload: a callback that returns a collection, whose items are the pairs. WithCollection stands on the data, so that
-// a callback that returns any, or only throws, keeps the record below, as does a caller that names the types.
-export function mapWithKeys<TValue, TMapped = KeyedCollection>(
-    data: (ArrayItems<TValue> | null | undefined) & WithCollection<TMapped>,
-    callback: (value: TValue, index: number) => TMapped & object,
-): EnumerableRecord<TMapped>;
-// Overload: array type with callback for proper type inference
+// Overload: a callback that returns a record. It comes first: TypeScript types a literal in the callback once, and only
+// this row tells it the value type that the caller names, or that the result is assigned to.
 export function mapWithKeys<
     TValue,
     TMapWithKeysValue,
     TKey extends number = number,
     TMapWithKeysKey extends string = string,
 >(
-    data: ArrayItems<TValue>,
+    data: (ArrayItems<TValue> | null | undefined) &
+        WithoutCollection<TMapWithKeysKey, TMapWithKeysValue>,
     callback: (
         value: TValue,
         index: TKey,
     ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
-// Overload: a callback that only throws, for data that may be null. The next row would read it as a collection.
-export function mapWithKeys<TValue>(
+// Overload: a callback that returns a collection, whose items are the pairs, or that may return one.
+export function mapWithKeys<TValue, TMapped = KeyedCollection>(
+    data: (ArrayItems<TValue> | null | undefined) & WithCollection<TMapped>,
+    callback: (value: TValue, index: number) => TMapped & object,
+): EnumerableRecord<TMapped>;
+// Overload: a caller whose own type parameter is the collection, which the row above does not take, as its members are
+// not known yet.
+export function mapWithKeys<TValue, TMapped>(
     data: ArrayItems<TValue> | null | undefined,
-    callback: (value: TValue, index: number) => never,
-): Record<string, unknown>;
-// Overload: a caller whose own type parameter is the collection, which the first row does not take, as its members are
-// not known yet. A class without a symbol member fits the record row, which gives the fields of the class for it. The
-// key has a type parameter so that two named types skip this row, which would widen a literal for the record row.
-export function mapWithKeys<TValue, TKey extends number, TMapped>(
-    data: ArrayItems<TValue> | null | undefined,
-    callback: (value: TValue, index: TKey) => NotAny<TMapped> & KeyedCollection,
+    callback: (
+        value: TValue,
+        index: number,
+    ) => NotAny<TMapped> & KeyedCollection,
 ): MappedItems<TMapped>;
 // Overload: untyped array or nullish fallback
 export function mapWithKeys<

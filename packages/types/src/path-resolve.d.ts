@@ -49,6 +49,22 @@ export type WithCollection<T> = 0 extends 1 & T
       : unknown;
 
 /**
+ * What a row for a plain record of the keys `K` and the values `V` asks of its data: `never` when the keys and the
+ * methods of a collection are among them, which leaves a class with these to a row for collections, else `unknown`.
+ *
+ * @example
+ * WithoutCollection<"a" | "b", number> // unknown
+ * WithoutCollection<string, unknown>   // unknown
+ */
+export type WithoutCollection<K, V> = string extends K
+    ? unknown
+    : [keyof KeyedCollection] extends [K]
+      ? [Extract<V, (...args: never[]) => unknown>] extends [never]
+          ? unknown
+          : never
+      : unknown;
+
+/**
  * Resolves the type of a value at a single key in a type.
  *
  * For arrays: numeric keys resolve to the element type.
