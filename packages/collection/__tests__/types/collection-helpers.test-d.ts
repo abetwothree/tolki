@@ -320,6 +320,23 @@ describe("get", () => {
         expectTypeOf(Obj.get(plain, "tags", none)).toEqualTypeOf<string[]>();
     });
 
+    it("reads no dotted key of a collection of a list", () => {
+        const rows = [{ name: "Ana" }];
+
+        expectTypeOf(
+            Data.dataGet(collect(rows), "0.name", ""),
+        ).toEqualTypeOf<string>();
+        expectTypeOf(
+            Obj.get(collect(rows), "0.name", ""),
+        ).toEqualTypeOf<string>();
+        // Text keys may have a dot, so the item under the whole key is among the values.
+        expectTypeOf(
+            Data.dataGet(collect({} as Record<string, Date>), "0.name", ""),
+        ).toEqualTypeOf<string | Date>();
+        // @ts-expect-error -- a list has no key "0.name".
+        Data.dataGet(collect(rows), "0.name", "").name?.trim();
+    });
+
     it("lists each value that a path of any text may end at", () => {
         const path: string = "user.name";
 

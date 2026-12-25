@@ -634,19 +634,30 @@ type ObjectPathTop<T, P, TDefault> = T extends unknown
 /** Whether `get()` reads dotted path `P` as one literal key of `T`: always, never, or maybe (then it walks). */
 type ObjectPathLiteral<T, P extends string> =
     // get() tries a dotted key on a Map or a collection before walking it, and neither's type promises which it holds.
-    T extends ReadonlyMap<unknown, unknown> | KeyedCollection
-        ? boolean
-        : P extends KnownObjectKeys<T>
-          ? Record<never, never> extends Pick<T, P & keyof T>
+    T extends KeyedCollection
+        ? ObjectItemsLiteral<ReturnType<T["all"]>>
+        : T extends ReadonlyMap<unknown, unknown>
+          ? boolean
+          : P extends KnownObjectKeys<T>
+            ? Record<never, never> extends Pick<T, P & keyof T>
+                ? boolean
+                : true
+            : string extends keyof T
               ? boolean
-              : true
-          : string extends keyof T
+              : P extends `${number}`
+                ? number extends keyof T
+                    ? boolean
+                    : false
+                : false;
+
+/** Whether the items of a collection may have a dotted key: those of a list, or with number keys alone, never do. */
+type ObjectItemsLiteral<TItems> = TItems extends unknown
+    ? number extends keyof TItems
+        ? string extends keyof TItems
             ? boolean
-            : P extends `${number}`
-              ? number extends keyof T
-                  ? boolean
-                  : false
-              : false;
+            : false
+        : boolean
+    : never;
 
 /**
  * Every value a dot path through `T` can reach, to a bounded depth. Used when
@@ -686,7 +697,8 @@ export type ObjectPathValue<T, D extends number = 5> = [D] extends [never]
               : never;
 
 /** What each member of `T` holds at a literal path, or the default. */
-// A collection may hold the dotted key itself, whose item an untyped value hides, so it takes the default's type last.
+// For data that is a collection the type of the default comes last, so that it also stands for the item that the
+// collection may hold under the whole dotted key: with a value of type any, no type tells the two apart.
 type ObjectPathOr<T, P, TDefault> = T extends unknown
     ? ObjectPathTop<T, P, T extends KeyedCollection ? null : TDefault> extends [
           infer V,

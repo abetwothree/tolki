@@ -1549,6 +1549,39 @@ test("ObjectResolvePath gives the type of the default for such an item of a coll
     expectTypeOf<ObjectResolvePath<Loose, "rows.0", string[]>>().toBeUnknown();
 });
 
+test("ObjectResolvePath reads no dotted key of a collection that is a list, or that has number keys", () => {
+    type Row = { name: string };
+    type List = KeyedCollection<Row> & { all(): Row[] };
+    type Numbered = KeyedCollection<Row> & { all(): Record<number, Row> };
+    type Named = KeyedCollection<Row> & { all(): Record<string, Row> };
+    type Either = KeyedCollection<Row> & {
+        all(): Row[] | Record<string, Row>;
+    };
+    type Loose = KeyedCollection<Row> & { all(): any };
+
+    expectTypeOf<
+        ObjectResolvePath<List, "0.name", "">
+    >().toEqualTypeOf<string>();
+    expectTypeOf<
+        ObjectResolvePath<Numbered, "7.name", "">
+    >().toEqualTypeOf<string>();
+    // Text keys may have a dot, so the item under the whole key is among the values.
+    expectTypeOf<ObjectResolvePath<Named, "0.name", "">>().toEqualTypeOf<
+        string | Row
+    >();
+    expectTypeOf<ObjectResolvePath<Either, "0.name", "">>().toEqualTypeOf<
+        string | Row
+    >();
+    expectTypeOf<ObjectResolvePath<Loose, "0.name", "">>().toEqualTypeOf<
+        string | Row
+    >();
+    expectTypeOf<
+        ObjectResolvePath<KeyedCollection<Row>, "0.name", "">
+    >().toEqualTypeOf<string | Row>();
+    // @ts-expect-error -- a list has no key "0.name".
+    expectTypeOf<Row>().toExtend<ObjectResolvePath<List, "0.name", "">>();
+});
+
 test("ObjectResolvePath gives any for data or a record of type any, whatever the default", () => {
     expectTypeOf<ObjectResolvePath<any, "a", string[]>>().toBeAny();
     expectTypeOf<
