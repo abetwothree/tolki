@@ -188,6 +188,7 @@ import type {
     MapEntryValue,
     NotAny,
     PathKey,
+    SpreadArgs,
     UndotArrayKey,
     UndotValue,
 } from "@tolki/types";
@@ -1678,6 +1679,24 @@ export function dataMapWithKeys<
     ) as Record<TMapWithKeysKey, TMapWithKeysValue>;
 }
 
+// A collection's items go to arr as a list, where obj's own row for a collection gives a record. The first row reads a
+// type parameter by its constraint, and the second takes a union of collections, whose rows Iterable<TRow> can't join.
+interface CollectionMapSpread {
+    <TRow, TReturn>(
+        data: Iterable<TRow> & KeyedCollection,
+        callback: (...args: SpreadArgs<TRow, number>) => TReturn,
+    ): TReturn[];
+    <TItems, TReturn>(
+        data: NotAny<TItems> & Iterable<unknown> & KeyedCollection,
+        callback: (
+            ...args: SpreadArgs<
+                TItems extends Iterable<infer TRow> ? TRow : never,
+                number
+            >
+        ) => TReturn,
+    ): TReturn[];
+}
+
 /**
  * Map data by spreading array items to callback.
  *
@@ -1693,7 +1712,7 @@ export function dataMapWithKeys<
  * dataMapSpread(new Map([[2, ['c', 1]], [0, ['a', 2]]]), (x) => x + ++calls); -> {2: 'c1', 0: 'a2'}
  */
 export const dataMapSpread = dataMapSpreadImpl as unknown as Dispatched<
-    typeof arrMapSpread,
+    CollectionMapSpread & typeof arrMapSpread,
     typeof objMapSpread
 >;
 

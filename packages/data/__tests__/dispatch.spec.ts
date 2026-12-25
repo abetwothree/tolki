@@ -301,7 +301,8 @@ describe("data helper exports", () => {
         .flatMap((statement) => [...statement.declarationList.declarations]);
 
     /**
-     * Reads the delegate pair a helper's `Dispatched<typeof A, typeof B>` cast names.
+     * Reads the delegate pair a helper's `Dispatched<typeof A, typeof B>` cast names. An argument may add rows of its own
+     * to its delegate, as `Rows & typeof A`, which has to name one delegate still.
      */
     const typedPair = (cast: ts.Expression): string[] => {
         const type = ts.isAsExpression(cast) ? cast.type : undefined;
@@ -309,9 +310,15 @@ describe("data helper exports", () => {
         return type !== undefined &&
             ts.isTypeReferenceNode(type) &&
             type.typeName.getText(file) === "Dispatched"
-            ? (type.typeArguments ?? []).map((arg) =>
-                  ts.isTypeQueryNode(arg) ? arg.exprName.getText(file) : "?",
-              )
+            ? (type.typeArguments ?? []).map((arg) => {
+                  const named = (
+                      ts.isIntersectionTypeNode(arg) ? [...arg.types] : [arg]
+                  ).filter(ts.isTypeQueryNode);
+
+                  return named.length === 1
+                      ? named[0]!.exprName.getText(file)
+                      : "?";
+              })
             : [];
     };
 

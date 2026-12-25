@@ -668,6 +668,67 @@ describe("mapSpread", () => {
         Obj.mapSpread(pairs, (id: string) => id);
     });
 
+    it("gives a list for a collection in data, and hands over each row's position", () => {
+        const pairs = collect({ x: [1, "a"] as [number, string] });
+        const listed = collect([[1, "a"] as [number, string]]);
+
+        expectTypeOf(
+            Data.dataMapSpread(pairs, (id, name, key) => {
+                expectTypeOf(id).toEqualTypeOf<number>();
+                expectTypeOf(name).toEqualTypeOf<string>();
+                expectTypeOf(key).toEqualTypeOf<number>();
+
+                return true;
+            }),
+        ).toEqualTypeOf<boolean[]>();
+        expectTypeOf(Data.dataMapSpread(listed, (id) => id)).toEqualTypeOf<
+            number[]
+        >();
+        // @ts-expect-error -- the row starts with a number.
+        Data.dataMapSpread(pairs, (id: string) => id);
+        // @ts-expect-error -- a list has no such key.
+        expectTypeOf(Data.dataMapSpread(pairs, () => 1).x).toBeNumber();
+    });
+
+    it("gives a list for each collection of a union in data", () => {
+        const either = (): Collection<[number]> | Collection<[string]> =>
+            collect([[1] as [number]]);
+
+        expectTypeOf(
+            Data.dataMapSpread(either(), (first) => {
+                expectTypeOf(first).toEqualTypeOf<number | string>();
+
+                return true;
+            }),
+        ).toEqualTypeOf<boolean[]>();
+        // @ts-expect-error -- a row may start with a string.
+        Data.dataMapSpread(either(), (first: number) => first);
+    });
+
+    it("gives a caller with a type parameter a list in data", () => {
+        const ofRows = <T extends Collection<[number], string, "keyed">>(
+            data: T,
+        ): number[] => Data.dataMapSpread(data, (first) => first);
+
+        expectTypeOf(ofRows).returns.toEqualTypeOf<number[]>();
+
+        const refused = <T extends Collection<[number], string, "keyed">>(
+            data: T,
+        ): Record<string, number> =>
+            // @ts-expect-error -- the helper gives a list.
+            Data.dataMapSpread(data, (first) => first);
+
+        expectTypeOf(refused).toBeFunction();
+    });
+
+    it("types data of type any in data as before", () => {
+        expectTypeOf(Data.dataMapSpread(anything, () => 1)).toEqualTypeOf<{
+            [x: string]: number;
+        }>();
+        // @ts-expect-error -- it is not typed as a collection's list.
+        Data.dataMapSpread(anything, () => 1).push(1);
+    });
+
     it("spreads the fields of a plain object with an all() in data", () => {
         const rows = { all: () => [[1, 2]], b: ["x"] as [string] };
 

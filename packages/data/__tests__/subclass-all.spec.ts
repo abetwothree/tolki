@@ -108,3 +108,20 @@ describe("dataMapWithKeys", () => {
         },
     );
 });
+
+describe("dataMapSpread", () => {
+    it("gives a list for a collection, and hands over each row's position", () => {
+        const rows = new IterableUserTarget([
+            ["id", [1, 2]],
+            ["secret", [3]],
+        ]);
+
+        // JS-only: PHP's mapSpread() takes no collection. One goes to arr as the list of its items, whatever its keys.
+        expect(
+            Data.dataMapSpread(rows, (...args: unknown[]) => args),
+        ).toStrictEqual([
+            [1, 2, 0],
+            [3, 1],
+        ]);
+    });
+});
