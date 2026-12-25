@@ -176,6 +176,21 @@ describe("arr mapping type tests", () => {
             const counts: Record<string, number> = result;
             expectTypeOf(counts).toBeObject();
         });
+
+        it("checks a literal against the type that the caller names for the values", () => {
+            type Kind = "a" | "b";
+            const rows = [1] as number[] | null;
+            const result = Arr.mapWithKeys<number, Kind>(rows, () => ({
+                x: "a",
+            }));
+
+            expectTypeOf(result).toEqualTypeOf<Record<string, Kind>>();
+            expectTypeOf(
+                Arr.mapWithKeys<number, Kind>([1], () => ({ x: "a" })),
+            ).toEqualTypeOf<Record<string, Kind>>();
+            // @ts-expect-error -- the caller names no "c".
+            Arr.mapWithKeys<number, Kind>(rows, () => ({ x: "c" }));
+        });
     });
 
     describe("mapSpread", () => {

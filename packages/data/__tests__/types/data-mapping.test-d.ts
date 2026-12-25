@@ -284,6 +284,21 @@ describe("data mapping type tests", () => {
             ).toEqualTypeOf<Record<"fixed", number>>();
         });
 
+        it("checks a literal against the type that the caller names for the values", () => {
+            type Kind = "a" | "b";
+
+            expectTypeOf(
+                Data.dataMapWithKeys<Row, Kind>(rowList, () => ({ x: "a" })),
+            ).toEqualTypeOf<Record<string, Kind>>();
+            expectTypeOf(
+                Data.dataMapWithKeys<Row, [number, string]>(rowList, (row) => ({
+                    x: [row.id, row.name],
+                })),
+            ).toEqualTypeOf<Record<string, [number, string]>>();
+            // @ts-expect-error -- the caller names no "c".
+            Data.dataMapWithKeys<Row, Kind>(rowList, () => ({ x: "c" }));
+        });
+
         it("files a [key, value] tuple from a list's callback under its key", () => {
             expectTypeOf(
                 Data.dataMapWithKeys(rowList, (row) => [row.name, row.id]),
