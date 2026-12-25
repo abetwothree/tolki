@@ -1578,6 +1578,10 @@ test("ObjectResolvePath reads no dotted key of a collection that is a list, or t
     expectTypeOf<
         ObjectResolvePath<KeyedCollection<Row>, "0.name", "">
     >().toEqualTypeOf<string | Row>();
+    // An item of type any stays any at each path below it.
+    expectTypeOf<
+        ObjectResolvePath<KeyedCollection<any> & { all(): any[] }, "0.name">
+    >().toBeAny();
     // @ts-expect-error -- a list has no key "0.name".
     expectTypeOf<Row>().toExtend<ObjectResolvePath<List, "0.name", "">>();
 });

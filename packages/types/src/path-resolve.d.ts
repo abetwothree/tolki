@@ -634,8 +634,11 @@ type ObjectPathTop<T, P, TDefault> = T extends unknown
 /** Whether `get()` reads dotted path `P` as one literal key of `T`: always, never, or maybe (then it walks). */
 type ObjectPathLiteral<T, P extends string> =
     // get() tries a dotted key on a Map or a collection before walking it, and neither's type promises which it holds.
-    T extends KeyedCollection
-        ? ObjectItemsLiteral<ReturnType<T["all"]>>
+    T extends KeyedCollection<infer V>
+        ? 0 extends 1 & V
+            ? // The item under the whole key gives any, where the walk below an item of type any would give unknown.
+              boolean
+            : ObjectItemsLiteral<ReturnType<T["all"]>>
         : T extends ReadonlyMap<unknown, unknown>
           ? boolean
           : P extends KnownObjectKeys<T>

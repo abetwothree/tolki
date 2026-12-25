@@ -329,6 +329,7 @@ describe("get", () => {
         expectTypeOf(
             Obj.get(collect(rows), "0.name", ""),
         ).toEqualTypeOf<string>();
+        expectTypeOf(Data.dataGet(collect([] as any[]), "0.name")).toBeAny();
         // Text keys may have a dot, so the item under the whole key is among the values.
         expectTypeOf(
             Data.dataGet(collect({} as Record<string, Date>), "0.name", ""),
