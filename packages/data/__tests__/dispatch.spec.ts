@@ -311,12 +311,12 @@ describe("data helper exports", () => {
             ts.isTypeReferenceNode(type) &&
             type.typeName.getText(file) === "Dispatched"
             ? (type.typeArguments ?? []).map((arg) => {
-                  const named = (
+                  const [delegate, ...others] = (
                       ts.isIntersectionTypeNode(arg) ? [...arg.types] : [arg]
                   ).filter(ts.isTypeQueryNode);
 
-                  return named.length === 1
-                      ? named[0]!.exprName.getText(file)
+                  return delegate && others.length === 0
+                      ? delegate.exprName.getText(file)
                       : "?";
               })
             : [];
