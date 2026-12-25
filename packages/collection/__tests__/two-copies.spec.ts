@@ -290,6 +290,29 @@ describe("another copy's subclass with an all() of its own", () => {
         ).toStrictEqual(both);
         expect(spread.mock.calls).toStrictEqual([[1, "x", 0]]);
     });
+
+    it.each([
+        ["this copy", Collection],
+        ["another copy", another.Collection],
+        ["a published copy", published.Collection],
+    ] as Array<[copy: string, base: typeof Collection]>)(
+        "leaves out an item under a symbol key, from %s",
+        (_, base) => {
+            class Marked extends base<unknown, string> {
+                override all(): never {
+                    return new Map<PropertyKey, unknown>([
+                        [Symbol("mark"), "x"],
+                        ["id", 1],
+                    ]) as never;
+                }
+            }
+
+            const merged = collect({ a: 0 }).merge(new Marked());
+
+            // JS-only: PHP has no symbol key, so an operand's keys have no place for one.
+            expect(merged.all()).toStrictEqual({ a: 0, id: 1 });
+        },
+    );
 });
 
 describe("a collection behind a proxy", () => {

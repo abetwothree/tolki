@@ -9557,11 +9557,13 @@ function collectionEntries(
         return shown ? value["visibleEntries"]() : value["entriesInOrder"]();
     }
 
+    const items = shown ? enumerableItems(value) : storedItems(value);
+
+    // PHP has no symbol key, and entriesOf() would make a text of one.
     return entriesOf(
-        (shown ? enumerableItems(value) : storedItems(value)) as Record<
-            PropertyKey,
-            unknown
-        >,
+        (isMap(items)
+            ? new Map([...items].filter(([key]) => !isSymbol(key)))
+            : items) as Record<PropertyKey, unknown>,
     );
 }
 
