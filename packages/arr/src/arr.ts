@@ -3172,6 +3172,21 @@ export function prepend<TValue>(
  * pull(['a', 'b', 'c'], 5, 'x'); -> { value: 'x', data: ['a', 'b', 'c'] }
  * pull(['a', ['b', 'c']], '1.2', 'x'); -> { value: 'x', data: ['a', ['b', 'c']] }
  */
+// Overload: a literal path into an item. It is typed as the item itself where the types do not show what it ends at.
+export function pull<
+    TValue,
+    TPath extends `${string}.${string}`,
+    TDefault = null,
+>(
+    data: ArrayItems<TValue>,
+    key: TPath,
+    defaultValue?: TDefault | (() => TDefault),
+): {
+    value:
+        | Exclude<ArrayResolvePath<TValue[], TPath, TValue>, undefined>
+        | TDefault;
+    data: TValue[];
+};
 // Overload: typed array without a default
 export function pull<TValue>(
     data: ArrayItems<TValue>,

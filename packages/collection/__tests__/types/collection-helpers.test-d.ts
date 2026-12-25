@@ -293,6 +293,49 @@ describe("get", () => {
     });
 });
 
+describe("pull", () => {
+    it("types the item that a path into a collection ends at", () => {
+        const nested = [{ user: collect({ name: "Ana" }) }];
+
+        expectTypeOf(Arr.pull(holders, "0.name").value).toEqualTypeOf<
+            string | null
+        >();
+        expectTypeOf(Arr.pull(holders, "0.name", 7).value).toEqualTypeOf<
+            string | number
+        >();
+        expectTypeOf(Arr.pull(nested, "0.user.name").value).toEqualTypeOf<
+            string | null
+        >();
+        expectTypeOf(Data.dataPull(holders, "0.name").value).toEqualTypeOf<
+            string | null
+        >();
+        // @ts-expect-error -- the value is the item, not the collection.
+        Arr.pull(holders, "0.name").value?.count();
+    });
+
+    it("types the collection itself for its own index", () => {
+        expectTypeOf(Arr.pull(holders, 0).value?.count()).toEqualTypeOf<
+            number | undefined
+        >();
+        expectTypeOf(Arr.pull(holders, "0").value?.count()).toEqualTypeOf<
+            number | undefined
+        >();
+        // @ts-expect-error -- it is the collection, not an item of it.
+        expectTypeOf(Arr.pull(holders, 0).value).toEqualTypeOf<string | null>();
+    });
+
+    it("types an item of a collection that a record holds", () => {
+        expectTypeOf(Obj.pull(holder, "user.name").value).toEqualTypeOf<
+            string | null
+        >();
+        expectTypeOf(Data.dataPull(holder, "user.name").value).toEqualTypeOf<
+            string | null
+        >();
+        // @ts-expect-error -- the collection may hold no such key.
+        expectTypeOf(Obj.pull(holder, "user.name").value).toBeString();
+    });
+});
+
 /** A callback that takes a number for the key, which only the items of a list have. */
 const isLater = (value: number, key: number) => key < value;
 
