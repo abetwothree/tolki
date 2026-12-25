@@ -46,6 +46,9 @@ import {
 
 import { isKeyedCollection, readItemKey } from "./item.js";
 
+/** Stands in a list for an item that a key of forgetKeysObject() removed, until its last key. */
+const removedItem = /* @__PURE__ */ Symbol("removed");
+
 /**
  * Parse a key into segments for mixed array/object path traversal.
  * Converts dot notation strings and numbers into path segments that can be
@@ -346,8 +349,8 @@ export function forgetKeysObject<
     const keyList =
         isNull(keys) || isUndefined(keys) ? [] : isArray(keys) ? keys : [keys];
     const result = { ...data };
-    // Each list copied for several keys, with the places it lost an item at. They stay gaps until the last key, so that
-    // each key names what it did before the call.
+    // Each list copied for several keys, with the places it lost an item at. They are taken out after the last key, so
+    // that each key names what it did before the call.
     const copies =
         keyList.length > 1 ? new Map<unknown[], number[]>() : undefined;
 
@@ -362,7 +365,12 @@ export function forgetKeysObject<
      */
     const toArrayIndex = (segment: string, arr: unknown[]): number | null => {
         const index = phpArrayKey(segment);
-        if (!isInteger(index) || index < 0 || isGap(arr[index], index, arr)) {
+        if (
+            !isInteger(index) ||
+            index < 0 ||
+            arr[index] === removedItem ||
+            isGap(arr[index], index, arr)
+        ) {
             return null;
         }
 
@@ -488,7 +496,8 @@ export function forgetKeysObject<
                 current.splice(index, 1);
                 closeGaps(current);
             } else {
-                delete current[index];
+                // A missing index would mark the place too, but engines are slow to delete one.
+                current[index] = removedItem;
                 places.push(index);
             }
 
@@ -512,6 +521,8 @@ export function forgetKeysObject<
     }
 
     copies?.forEach((places, list) => {
+        // closeGaps() then takes the gaps from before the call. One walk over the list would do both, but takes half as
+        // long again for a list of 100 items.
         for (const index of places.sort((a, b) => b - a)) {
             list.splice(index, 1);
         }

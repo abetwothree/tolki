@@ -227,6 +227,7 @@ $forgets = [
     'forget-nested-keys-missing-index' => [$gapFirst, ['a.1', 'a.2']],
     'forget-nested-keys-missing-index-last-first' => [$gapFirst, ['a.2', 'a.1']],
     'forget-nested-keys-below' => [$rows, ['a.0', 'a.1.b']],
+    'forget-nested-key-twice' => [$letters, ['a.1', 'a.1']],
 ];
 
 foreach ($forgets as $label => [[$code, $nested], $keys]) {

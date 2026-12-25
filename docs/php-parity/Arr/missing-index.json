@@ -1690,6 +1690,30 @@
                     ]
                 }
             }
+        },
+        {
+            "label": "forget-nested-key-twice",
+            "php": "$items = ['a' => ['x', 'b', 'c']]; Arr::forget($items, ['a.1', 'a.1']), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "a": {
+                            "0": "x",
+                            "2": "c"
+                        }
+                    },
+                    "values": [
+                        {
+                            "0": "x",
+                            "2": "c"
+                        }
+                    ],
+                    "keys": [
+                        "a"
+                    ]
+                }
+            }
         }
     ]
 }

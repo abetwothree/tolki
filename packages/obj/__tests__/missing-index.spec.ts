@@ -211,6 +211,13 @@ describe("forget", () => {
         expect(Obj.forget(items, ["a.2", "a.1"])).toStrictEqual({ a: ["x"] });
         expect(items).toStrictEqual({ a: ["x", "b", "c"] });
     });
+
+    it("removes nothing for a key that names an item a second time", () => {
+        // docs/php-parity/Arr/missing-index.json, "forget-nested-key-twice"
+        expect(
+            Obj.forget({ a: ["x", "b", "c"] }, ["a.1", "a.1"]),
+        ).toStrictEqual({ a: ["x", "c"] });
+    });
 });
 
 describe("replaceRecursive", () => {
