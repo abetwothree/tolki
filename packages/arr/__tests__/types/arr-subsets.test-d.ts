@@ -433,6 +433,35 @@ describe("arr subsets type tests", () => {
                 Arr.get(rows, 0, fallback);
             expectTypeOf(wrong).toBeFunction();
         });
+
+        it("lets a class with a caller's own items stand for the class with their base type", () => {
+            type Entity = { id: number };
+            type Named = { id: number; name: string };
+            class Repo<T extends Entity> {
+                rows: T[] = [];
+
+                first() {
+                    return Arr.get(this.rows, 0, null);
+                }
+            }
+            // A class of its own: one class with both methods did not show the difference.
+            class Page<T extends Entity> {
+                rows: T[] = [];
+                fallback?: T;
+
+                first() {
+                    return Arr.get(this.rows, 0, this.fallback);
+                }
+            }
+            const show = (repo: Repo<Entity>) => repo.first();
+            const page: Page<Entity> = new Page<Named>();
+
+            expectTypeOf(show(new Repo<Named>())).toEqualTypeOf<Entity>();
+            expectTypeOf(page).toEqualTypeOf<Page<Entity>>();
+            // @ts-expect-error -- the items of the base type have no name.
+            const wrong: Repo<Named> = new Repo<Entity>();
+            expectTypeOf(wrong).toEqualTypeOf<Repo<Named>>();
+        });
     });
 
     // pluck, select and keyBy once constrained their row type on

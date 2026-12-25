@@ -335,6 +335,8 @@ export type ArrayResolvePathOrDefault<
     IsLiteral<TPath> extends true
         ? ArrayPathFallback<
               ArrayResolvePath<TArray, TPath, TDefault>,
+              // Asked without the default, as one of the caller's own type would leave a path to nothing undecided too.
+              ArrayResolvePath<TArray, TPath, never>,
               TArray,
               TPath,
               TDefault
@@ -342,26 +344,26 @@ export type ArrayResolvePathOrDefault<
         : ArrayResolvePath<TArray, TPath, TArray[number]> | TDefault;
 
 /** {@link PathFallback}, where any, or an unknown item of a collection in the list, takes the type of the default. */
-// TypeScript cannot decide a path into items of a caller's own type parameter, and then checks what every branch gives.
-// So for a default of type any each branch is any or the value itself, and the item still fits the caller's type.
+// For items of a caller's own type TypeScript checks what every branch gives, so with a default of type any each branch
+// is any or the value itself. `TAsked` is what the path gives without a default, and the list itself is not asked: a
+// class of `T[]` would not fit the class of its base type then.
 type ArrayPathFallback<
     TResolved,
+    TAsked,
     TArray extends readonly unknown[],
     TPath,
     TDefault,
-> =
-    // Asked without the default, as one of the caller's own type would leave a path to nothing undecided too.
-    unknown extends ArrayResolvePath<TArray, TPath, never>
-        ? 0 extends 1 & TResolved
-            ? UntypedOr<TResolved | TDefault, TDefault>
-            :
-                  | ObjectPathWalk<
-                        TArray,
-                        `${TPath & (string | number)}`,
-                        TDefault
-                    >[0]
-                  | TDefault
-        : PathFallback<TResolved, TDefault>;
+> = unknown extends TAsked
+    ? 0 extends 1 & TAsked
+        ? UntypedOr<TResolved | TDefault, TDefault>
+        :
+              | ObjectPathWalk<
+                    TArray,
+                    `${TPath & (string | number)}`,
+                    TDefault
+                >[0]
+              | TDefault
+    : PathFallback<TResolved, TDefault>;
 
 /**
  * Gets the type of a value at a given path in an object or array.
