@@ -2804,8 +2804,9 @@ export function pop<TValue>(
         return [];
     }
 
-    // A count that it refuses must leave the list as it is.
-    const actualCount = takeCount(data as TValue[], count);
+    // A count that it refuses must leave the list as it is; one item, the count of most calls, is never refused.
+    const actualCount =
+        count === 1 ? count : takeCount(data as TValue[], count);
 
     // Only the end is looked at, so a loop that empties a list does not read all of it per call; array_pop() keeps the
     // other keys, so the gaps before the last item stay.
@@ -3475,8 +3476,8 @@ export function shift<TValue>(
     }
 
     const values = data as TValue[];
-    // A count that it refuses must leave the list as it is.
-    const actualCount = takeCount(values, count);
+    // A count that it refuses must leave the list as it is; one item, the count of most calls, is never refused.
+    const actualCount = count === 1 ? count : takeCount(values, count);
     dropLeadingGaps(values);
 
     if (values.length === 0) {
@@ -4212,12 +4213,13 @@ export function splice<TValue, TReplacements>(
     }
 
     // An argument that it refuses must leave the list as it is.
-    const { start, count } = resolveSpliceRange(
-        listItems(data).length,
-        offset,
-        length,
-    );
-    closeGaps(data);
+    const items = listItems(data);
+    const { start, count } = resolveSpliceRange(items.length, offset, length);
+
+    // closeGaps() reads the whole list too, so it is asked only when the list misses an index.
+    if (items !== data) {
+        closeGaps(data);
+    }
 
     return data.splice(start, count, ...flatReplacement);
 }
@@ -5692,12 +5694,12 @@ export function intersectByKeys<TValue>(
 }
 
 /**
- * Read the value that a typed getter checks, as get() reads it.
+ * Read the value that a typed getter checks.
  *
  * @param data - The data the getter was given
  * @param key - The key or dot-notated path of the item to read
- * @param defaultValue - The answer for a key that is missing or holds null, or a function that gives it
- * @returns The value, which a collection gives by its own keys
+ * @param defaultValue - The answer for a missing key, or a function that gives it
+ * @returns The value, which a collection gives by its own keys, and null for a key that holds null
  */
 function readValue(
     data: unknown,
@@ -5715,14 +5717,14 @@ function readValue(
  *
  * @param list - The list to take the items from
  * @param count - How many items the caller asked for, above 0
- * @returns The number of items to take, which may go past the items of a list with a missing index
+ * @returns The number of items to take, which may be more than the list has
  * @throws Error for a fraction below 2 that the items do not cap, as PHP's range() throws its ValueError.
  */
 function takeCount(list: readonly unknown[], count: number): number {
     // Only a fraction depends on the number of items, which takes a read of the whole list per call.
-    const size = isInteger(count) ? list.length : listItems(list).length;
-
-    return resolveTakeCount(count, size);
+    return isInteger(count)
+        ? count
+        : resolveTakeCount(count, listItems(list).length);
 }
 
 /**

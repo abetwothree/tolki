@@ -247,13 +247,12 @@ describe("except", () => {
     it("gives what forget() gives for data that is no list", () => {
         const user = { name: "Ana", password: "x" };
 
-        // JS-only: the types take a list only, but forget() answers plain JavaScript for a record and a Map.
+        // JS-only: the types take a list only, but plain JavaScript may hand over a record.
         expect(call("except", user, "password")).toStrictEqual({ name: "Ana" });
+        // JS-only: a Map has no own fields, so forget() copies none of its entries, the name included.
         expect(
             call("except", new Map(Object.entries(user)), "password"),
-        ).toStrictEqual(
-            call("forget", new Map(Object.entries(user)), "password"),
-        );
+        ).toStrictEqual({});
     });
 });
 
@@ -513,6 +512,24 @@ describe("splice", () => {
         // JS-only: PHP keeps no missing index for array_splice() to count.
         expect(Arr.splice(items, -2, 1)).toStrictEqual([3]);
         expect(items).toStrictEqual([1, 6]);
+    });
+
+    it("looks for a gap once", () => {
+        const items = Array.from({ length: 100 }, (_, index) => index);
+        let reads = 0;
+        const counted = new Proxy(items, {
+            get: (target, key, receiver): unknown => {
+                if (/^\d+$/.test(String(key))) {
+                    reads++;
+                }
+
+                return Reflect.get(target, key, receiver);
+            },
+        });
+
+        // JS-only: a bound on the work. Each item is read once to find a gap, and the item that goes once more.
+        expect(Arr.splice(counted, 99, 1)).toStrictEqual([99]);
+        expect(reads).toBe(101);
     });
 
     it("inserts the items of a list without its gap", () => {

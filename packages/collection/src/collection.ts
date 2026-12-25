@@ -8665,7 +8665,8 @@ export class Collection<
         if (
             isArray<TValue>(source) &&
             source.length <= longList &&
-            this.getRawItems === Collection.prototype.getRawItems
+            this.getRawItems === Collection.prototype.getRawItems &&
+            this.castToItems === Collection.prototype.castToItems
         ) {
             const copy = source.slice();
 

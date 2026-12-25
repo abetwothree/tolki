@@ -552,6 +552,26 @@ describe("the constructor", () => {
         expect(new Loud(["a", "b"]).all()).toStrictEqual(["a!", "b!"]);
     });
 
+    // JS-only: castToItems() stands for PHP's (array) cast. The constructor copies a list of up to 10,000 items itself.
+    it.each([2, 10_001])(
+        "casts a list of %i items through an override of castToItems()",
+        (length) => {
+            class Loud extends Collection<unknown, Key> {
+                protected override castToItems(value: unknown) {
+                    return Object.values(super.castToItems(value)).map(
+                        (item) => `${String(item)}!`,
+                    );
+                }
+            }
+
+            const items = Array.from({ length }, (_, index) => index);
+            const loud = items.map((item) => `${item}!`);
+
+            expect(new Loud(items).all()).toStrictEqual(loud);
+            expect(Loud.make(items).all()).toStrictEqual(loud);
+        },
+    );
+
     it("keeps the order of the source when an override gives a copy", () => {
         class Loud extends Collection<unknown, Key> {
             protected override getRawItems(items: unknown) {
