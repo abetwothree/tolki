@@ -224,12 +224,14 @@ export function jsonArray(
 }
 
 /**
- * Determine whether JSON.stringify() asks an object for its JSON.
+ * Determine whether JSON.stringify() asks a value for its JSON.
  *
- * @param value - The object
+ * @param value - An object or a BigInt, as no other value is asked
  * @returns True when it has a toJSON() that can be called
  */
-function hasToJSON(value: object): value is { toJSON(key: string): unknown } {
+function hasToJSON<TValue extends object | bigint>(
+    value: TValue,
+): value is TValue & { toJSON(key: string): unknown } {
     const { toJSON } = value as { toJSON?: unknown };
 
     // Most objects have none, which is told without a call for each of them.
@@ -298,7 +300,10 @@ function answerOf(
     const answer = sourceOf(given);
 
     if (!isTruthyObject(answer)) {
-        return answer;
+        // JSON.stringify() asks a BigInt for its toJSON() too, but asks nothing of what a stand-in gives.
+        return typeof answer === "bigint" && hasToJSON(answer)
+            ? answer.toJSON(key)
+            : answer;
     }
 
     // JSON.stringify() would ask the object for its toJSON() next, which may leave out a field.

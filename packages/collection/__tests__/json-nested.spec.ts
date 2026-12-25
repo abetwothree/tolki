@@ -860,6 +860,31 @@ describe("what JavaScript writes in its own way", () => {
         expect(toJSON).toHaveBeenCalledOnce();
     });
 
+    it("asks a BigInt that a jsonSerialize() gives for its toJSON()", () => {
+        const toJSON = vi.fn(function (this: unknown, key: string) {
+            return `${String(this)} under ${key}`;
+        });
+        const id = new Serializable(5n);
+        Object.defineProperty(BigInt.prototype, "toJSON", {
+            configurable: true,
+            value: toJSON,
+        });
+
+        try {
+            // JS-only: PHP has no BigInt, and a program gives JavaScript's a toJSON() in this way.
+            expect(collect({ id }).toJson()).toBe('{"id":"5 under id"}');
+            expect(collect([{ id }]).toJson()).toBe('[{"id":"5 under id"}]');
+            expect(collect([{ id: new Serializable(id) }]).toJson()).toBe(
+                '[{"id":"5 under id"}]',
+            );
+            expect(toJSON).toHaveBeenCalledTimes(3);
+        } finally {
+            Reflect.deleteProperty(BigInt.prototype, "toJSON");
+        }
+
+        expect(() => collect([{ id }]).toJson()).toThrow("BigInt");
+    });
+
     it("writes a value that is no object as JSON.stringify() does", () => {
         const values = {
             method: () => 1,
