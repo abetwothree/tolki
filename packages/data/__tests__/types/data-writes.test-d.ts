@@ -245,6 +245,26 @@ describe("data writes type tests", () => {
                 recordAnswer,
             );
         });
+
+        it("names no type for a key that a caller's own type of object does not declare", () => {
+            const named = <T extends { id: number }>(row: T) => {
+                const name = Data.dataPull(row, "name").value;
+
+                return name as string;
+            };
+            const size = <T extends { id: number }>(row: T): number => {
+                const name = Data.dataPull(row, "name").value;
+
+                return typeof name === "string" ? name.length : 0;
+            };
+
+            expectTypeOf(named({ id: 1 })).toEqualTypeOf<string>();
+            expectTypeOf(size({ id: 1 })).toEqualTypeOf<number>();
+            const wrong = <T extends { id: number }>(row: T): string =>
+                // @ts-expect-error -- the object may hold anything there.
+                Data.dataPull(row, "name").value;
+            expectTypeOf(wrong).toBeFunction();
+        });
     });
 
     describe("a read-only list backing", () => {

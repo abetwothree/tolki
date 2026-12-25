@@ -721,14 +721,23 @@ export type ObjectPathValue<T, D extends number = 5> = [D] extends [never]
                     }[keyof T]
               : never;
 
-/** What each member of `T` holds at a literal path, or the default. */
-// For data that is a collection the type of the default comes last, so that it also stands for the item that the
-// collection may hold under the whole dotted key: with a value of type any, no type tells the two apart.
-type ObjectPathOr<T, P, TDefault> = T extends unknown
-    ? ObjectPathTop<T, P, T extends KeyedCollection ? null : TDefault> extends [
-          infer V,
-          infer M,
-      ]
+/** What `T` holds at a literal path, or the default. */
+// Not distributed over `T`: TypeScript would answer for a caller's own type parameter from its constraint alone. A key
+// that it does not declare would be the default there and nothing else, which refuses `as string` and `typeof`.
+type ObjectPathOr<T, P, TDefault> = [T] extends [KeyedCollection]
+    ? ObjectItemOr<T, P, TDefault>
+    : ObjectPathTop<Exclude<T, KeyedCollection>, P, TDefault> extends [
+            infer V,
+            infer M,
+        ]
+      ? V | (true extends M ? TDefault : never) | ObjectItemOr<T, P, TDefault>
+      : TDefault;
+
+/** {@link ObjectPathOr} for each member of `T` that is a collection, and `never` for any other. */
+// The type of the default comes last, so that it also stands for the item that the collection may hold under the whole
+// dotted key: with a value of type any, no type tells the two apart.
+type ObjectItemOr<T, P, TDefault> = T extends KeyedCollection
+    ? ObjectPathTop<T, P, null> extends [infer V, infer M]
         ? ObjectPathRead<T, V, TDefault> | (true extends M ? TDefault : never)
         : TDefault
     : never;

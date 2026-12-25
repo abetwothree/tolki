@@ -129,6 +129,26 @@ describe("data subsets type tests", () => {
             expectTypeOf(wrong).toBeFunction();
         });
 
+        it("names no type for a key that a caller's own type of object does not declare", () => {
+            const named = <T extends { id: number }>(row: T) => {
+                const name = Data.dataGet(row, "name");
+
+                return name as string;
+            };
+            const size = <T extends { id: number }>(row: T): number => {
+                const name = Data.dataGet(row, "name");
+
+                return typeof name === "string" ? name.length : 0;
+            };
+
+            expectTypeOf(named({ id: 1 })).toEqualTypeOf<string>();
+            expectTypeOf(size({ id: 1 })).toEqualTypeOf<number>();
+            const wrong = <T extends { id: number }>(row: T): string =>
+                // @ts-expect-error -- the object may hold anything there.
+                Data.dataGet(row, "name");
+            expectTypeOf(wrong).toBeFunction();
+        });
+
         it("takes a read-only list", () => {
             expectTypeOf(Data.dataGet(readonlyNumberList, 0)).toEqualTypeOf(
                 Arr.get(readonlyNumberList, 0),
