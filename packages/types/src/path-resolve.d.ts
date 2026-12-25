@@ -194,13 +194,16 @@ type ResolvedOr<R, TDefault> = 0 extends 1 & R
  * type B = EnsureArray<number>; // unknown[]
  * type C = EnsureArray<unknown>; // unknown[]
  * type D = EnsureArray<never>; // unknown[]
+ * type E = EnsureArray<any>; // any[], as the value is still a list
  * ```
  */
 export type EnsureArray<T> = [T] extends [never]
     ? unknown[]
-    : T extends readonly unknown[]
-      ? T
-      : unknown[];
+    : 0 extends 1 & T
+      ? T[]
+      : T extends readonly unknown[]
+        ? T
+        : unknown[];
 
 /**
  * Checks whether a type is a literal string or number, rather than a

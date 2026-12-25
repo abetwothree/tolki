@@ -932,6 +932,22 @@ describe("arr type tests", () => {
                 const result = Arr.arrayItem(data, "0.key");
                 expectTypeOf(result).toEqualTypeOf<number[] | unknown[]>();
             });
+
+            it("gives a list of any where the path or the item is any", () => {
+                const lists: any[] = [[1, 2]];
+                const orders: { lines: any }[] = [{ lines: [1] }];
+
+                expectTypeOf(Arr.arrayItem(lists, 0)).toEqualTypeOf<any[]>();
+                expectTypeOf(Arr.arrayItem(lists, 0, [])).toEqualTypeOf<
+                    any[]
+                >();
+                expectTypeOf(Arr.arrayItem(orders, "0.lines")).toEqualTypeOf<
+                    any[]
+                >();
+                // @ts-expect-error -- arrayItem() throws for anything but a list.
+                const text: string = Arr.arrayItem(lists, 0);
+                expectTypeOf(text).toBeString();
+            });
         });
 
         describe("Infers specific array types even with default value", () => {

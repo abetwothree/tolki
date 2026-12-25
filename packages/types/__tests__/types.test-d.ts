@@ -1257,6 +1257,7 @@ import type {
     ArrayResolvePath,
     ArrayResolvePathOrDefault,
     ArrayResolvePathOrNull,
+    EnsureArray,
 } from "../src/path-resolve.js";
 
 type OptionalIntermediate = { a?: { b: string } }[];
@@ -1299,6 +1300,14 @@ test("ArrayResolvePath gives any for a path that ends at any", () => {
     expectTypeOf<ArrayResolvePath<{ a: unknown }[], "0.a">>().toBeUnknown();
     // @ts-expect-error -- it is not the fallback of a path that the types do not follow.
     expectTypeOf<ArrayResolvePath<{ a: any }[], "0.a">>().toBeUnknown();
+});
+
+test("EnsureArray gives a list of any for any", () => {
+    expectTypeOf<EnsureArray<any>>().toEqualTypeOf<any[]>();
+    expectTypeOf<EnsureArray<string[]>>().toEqualTypeOf<string[]>();
+    expectTypeOf<EnsureArray<never>>().toEqualTypeOf<unknown[]>();
+    // @ts-expect-error -- a helper that throws for anything but a list never gives another value.
+    expectTypeOf<EnsureArray<any>>().toBeAny();
 });
 
 // -------------------------------------------------

@@ -81,6 +81,19 @@ describe("data guards type tests", () => {
             );
         });
 
+        it("gives a list of any for a list whose item or path is any", () => {
+            const lists: any[] = [[1, 2]];
+            const orders: { lines: any }[] = [{ lines: [1] }];
+
+            expectTypeOf(Data.dataItem(lists, 0)).toEqualTypeOf<any[]>();
+            expectTypeOf(Data.dataItem(orders, "0.lines")).toEqualTypeOf<
+                any[]
+            >();
+            // @ts-expect-error -- dataItem() of a list throws for anything but a list.
+            const text: string = Data.dataItem(lists, 0);
+            expectTypeOf(text).toBeString();
+        });
+
         it("keeps a record off arr's rows", () => {
             // Standing control for the Part B tightening this conversion needed: arr must
             // stay ineligible for a record, or dispatch answers `unknown[]` again.
