@@ -292,6 +292,10 @@ type ShownValue<I> = I extends readonly (infer E)[]
       ? ObjectValue<Required<I>>
       : unknown;
 type ShownKey<I> = I extends readonly unknown[] ? number : string | number;
+// from copies the own entries of each member of a union, or the items of a collection.
+type FromItems<T> = T extends KeyedCollection
+    ? EnumerableRecord<T>
+    : SpreadItems<T>;
 // filter without a callback keeps a Map's non-falsy values, narrowed as TruthyObject narrows a record's per key.
 type TruthyValue<V> = Exclude<V, null | undefined | false | 0 | "">;
 // What a keyBy callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.
@@ -2379,7 +2383,7 @@ export function from(items: NonObjectItems): Record<string, unknown>;
 export function from<T>(
     items: NotAny<T> & KeyedCollection,
 ): EnumerableRecord<T>;
-export function from<T extends object>(items: T): SpreadItems<T>;
+export function from<T extends object>(items: T): FromItems<T>;
 export function from(items: unknown): Record<string, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
 export function from(items: unknown): Record<string, unknown> {

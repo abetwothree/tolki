@@ -304,6 +304,25 @@ type WalkedKey<TItems> = 0 extends 1 & TItems
           : string | number
       : number;
 
+// WithCollection (from): takes a union that has a collection in it, and turns any other data away, `any` too.
+type WithCollection<T> = 0 extends 1 & T
+    ? never
+    : [Extract<T, KeyedCollection>] extends [never]
+      ? never
+      : unknown;
+// FromItems (from): what all() of a collection gives, or a walk of any other member of a union. EnumerableItems names
+// the record of an all() that gives a Map, and any other iterable that an all() gives is walked.
+type FromItems<T> = T extends KeyedCollection
+    ? ShownItems<EnumerableItems<T>>
+    : T extends ReadonlyMap<unknown, infer V>
+      ? Record<PropertyKey, V>
+      : ShownItems<T>;
+type ShownItems<I> = I extends KeyedCollection
+    ? I
+    : I extends Iterable<infer V>
+      ? V[]
+      : I;
+
 // PrependedItem (prepend): an element type that already holds the value keeps it, since TypeScript leaves a union of
 // two equal object types, such as a declared row and an object literal, unmerged.
 type PrependedItem<TValue, TPrependValue> = [TPrependValue] extends [TValue]
@@ -1844,10 +1863,17 @@ export function forget<TValue>(
  * @throws Error if items is a WeakMap, whose values JavaScript cannot enumerate.
  */
 export function from<TValue>(items: ArrayItems<TValue>): TValue[];
+// A caller that names `any` as the type of an item gets a list of it for a collection too.
+export function from<TValue>(
+    items: 0 extends 1 & TValue ? Iterable<unknown> & KeyedCollection : never,
+): TValue[];
 // A collection's all() gives a record for keyed items, where a walk of the collection would type a list.
 export function from<TItems extends KeyedCollection>(
     items: Iterable<unknown> & NotAny<TItems> & KeyedCollection,
-): EnumerableItems<TItems>;
+): FromItems<TItems>;
+export function from<TItems extends Iterable<unknown>>(
+    items: TItems & WithCollection<TItems>,
+): FromItems<TItems>;
 export function from<TValue, TKey extends PropertyKey = PropertyKey>(
     items: Map<PropertyKey, TValue>,
 ): Record<TKey, TValue>;

@@ -24,6 +24,22 @@ declare const eitherItems:
     | Collection<number, string, "keyed">
     | Collection<string, number, "list">;
 
+/** A collection of a record, or data that gives a list. */
+declare const keyedOrList:
+    | Collection<number, string, "keyed">
+    | readonly number[];
+declare const anyData:
+    | Collection<number, string, "keyed">
+    | Set<string>
+    | boolean[];
+
+/** A collection whose `all()` gives another iterable than an array. */
+declare const setShown: Iterable<number> & {
+    all(): Set<number>;
+    offsetExists(key: number): boolean;
+    offsetGet(key: number): number;
+};
+
 /** A record and a list that hold a collection each. */
 const holder = { user: collect({ name: "Ana" }), tags: collect(["x"]) };
 const holders = [collect({ name: "Ana" })];
@@ -83,6 +99,39 @@ describe("from", () => {
         Arr.from(eitherItems).map((item) => item);
     });
 
+    it("types what a list or another iterable in a union with a collection gives", () => {
+        type Either = Record<string, number> | number[];
+
+        expectTypeOf(Arr.from(keyedOrList)).toEqualTypeOf<Either>();
+        expectTypeOf(Data.dataFrom(keyedOrList)).toEqualTypeOf<Either>();
+        expectTypeOf(Arr.from(keyedOrSet)).toEqualTypeOf<Either>();
+        expectTypeOf(Data.dataFrom(keyedOrSet)).toEqualTypeOf<Either>();
+        expectTypeOf(Arr.from(anyData)).toEqualTypeOf<
+            Record<string, number> | string[] | boolean[]
+        >();
+        // @ts-expect-error -- the record has no map().
+        Arr.from(keyedOrList).map((item) => item);
+        // @ts-expect-error -- nor has it one through data.
+        Data.dataFrom(keyedOrSet).map((item) => item);
+    });
+
+    it("types a Map in a union with a collection as a record", () => {
+        const either = (): typeof keyed | Map<string, string> => keyed;
+
+        expectTypeOf(Arr.from(either())).toEqualTypeOf<
+            Record<"a" | "b", number> | Record<PropertyKey, string>
+        >();
+        // @ts-expect-error -- neither gives a list of pairs.
+        expectTypeOf(Arr.from(either())).toExtend<unknown[]>();
+    });
+
+    it("types a list where all() gives another iterable", () => {
+        expectTypeOf(Arr.from(setShown)).toEqualTypeOf<number[]>();
+        expectTypeOf(Data.dataFrom(setShown)).toEqualTypeOf<number[]>();
+        // @ts-expect-error -- it never is the Set.
+        expectTypeOf(Arr.from(setShown)).toEqualTypeOf<Set<number>>();
+    });
+
     it("types a list for a caller that names the type of an item", () => {
         expectTypeOf(Arr.from<number>(listCollection)).toEqualTypeOf<
             number[]
@@ -91,6 +140,8 @@ describe("from", () => {
             unknown[]
         >();
         expectTypeOf(Arr.from<any>(new Set([1]))).toEqualTypeOf<any[]>();
+        expectTypeOf(Arr.from<any>(listCollection)).toEqualTypeOf<any[]>();
+        expectTypeOf(Data.dataFrom<any>(listCollection)).toEqualTypeOf<any[]>();
         // @ts-expect-error -- the collection holds no string.
         Arr.from<string>(listCollection);
     });
@@ -104,6 +155,23 @@ describe("from", () => {
         >();
         // @ts-expect-error -- the record has none of the collection's methods.
         Obj.from(keyed).count();
+    });
+
+    it("types a record for a collection in a union in obj", () => {
+        type Given = typeof keyed | { c: string };
+        const either = (): Given => keyed;
+
+        expectTypeOf(Obj.from(either())).toEqualTypeOf<
+            Record<"a" | "b", number> | { c: string }
+        >();
+        expectTypeOf(Obj.from(keyedOrList)).toEqualTypeOf<
+            Record<string, number> | Record<number, number>
+        >();
+        expectTypeOf(Data.dataFrom(either())).toEqualTypeOf<
+            Record<"a" | "b", number> | { c: string }
+        >();
+        // @ts-expect-error -- it never is the collection.
+        expectTypeOf(Obj.from(either())).toEqualTypeOf<Given>();
     });
 
     it("types what a list or a record gives for data of type any", () => {
@@ -140,7 +208,11 @@ describe("from", () => {
             data: T,
         ): Record<number, number> => Obj.from(data);
 
+        const ofSet = <T extends Set<number>>(data: T): number[] =>
+            Arr.from(data);
+
         expectTypeOf(ofRecord).returns.toEqualTypeOf<Record<string, number>>();
+        expectTypeOf(ofSet).returns.toEqualTypeOf<number[]>();
         expectTypeOf(ofList(listCollection)[0]).toEqualTypeOf<
             number | undefined
         >();
