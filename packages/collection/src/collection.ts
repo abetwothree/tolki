@@ -7493,7 +7493,11 @@ export class Collection<
      */
     toJson(
         replacer?:
-            | ((this: unknown, key: string, value: unknown) => unknown)
+            | ((
+                  this: Record<string, unknown>,
+                  key: string,
+                  value: unknown,
+              ) => unknown)
             | (number | string)[]
             | null,
         space?: string | number,
@@ -7535,7 +7539,11 @@ export class Collection<
      */
     toPrettyJson(
         replacer?:
-            | ((this: unknown, key: string, value: unknown) => unknown)
+            | ((
+                  this: Record<string, unknown>,
+                  key: string,
+                  value: unknown,
+              ) => unknown)
             | (number | string)[]
             | null,
         space: string | number = 4,
