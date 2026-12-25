@@ -409,6 +409,208 @@ describe("encodeJson", () => {
     });
 });
 
+describe("encodeJson() with the keys of a replacer's list", () => {
+    /** What JSON.stringify() writes of a value that is converted for these keys. */
+    const listed = (value: unknown, keys: string[]) =>
+        JSON.stringify(encodeJson(value, never, new Set(keys)), keys);
+
+    /** The same of a value in a circle, which the second pass converts and which is left out here. */
+    const listedInCircle = (value: object, keys: string[]) =>
+        JSON.stringify(
+            encodeJson(circleIn(value), never, new Set([...keys, "circle"])),
+            keys,
+        );
+
+    /** An order whose class reads a private field, and a Map as the Map that it is. */
+    class Order {
+        readonly #cents = 500;
+        readonly #owner = new User();
+        id = 1;
+        tags = new Map([["id", 7]]);
+
+        get total() {
+            return this.#cents / 100;
+        }
+
+        get size() {
+            return this.tags.size;
+        }
+
+        get owner() {
+            return this.#owner;
+        }
+
+        sum() {
+            return this.#cents;
+        }
+    }
+
+    class DoubleOrder extends Order {
+        override get total() {
+            return super.total * 2;
+        }
+    }
+
+    it.each([
+        ["in the first pass", listed],
+        ["in a circle", listedInCircle],
+    ])("reads no other key of an object, %s", (_, write) => {
+        const other = vi.fn(() => {
+            throw new Error("other");
+        });
+        const read = vi.fn(() => new User());
+        const row = Object.defineProperties(
+            { id: 1, token: "t" },
+            {
+                other: { get: other, enumerable: true },
+                user: { get: read, enumerable: true },
+            },
+        );
+        const holder = Object.assign(new Holder(row), { other: row });
+
+        // JS-only: PHP has neither getters nor a replacer.
+        expect(write({ holder }, ["holder", "held", "id", "user"])).toBe(
+            '{"holder":{"held":{"id":1,"user":{"id":1}}}}',
+        );
+        expect(other).not.toHaveBeenCalled();
+        expect(read).toHaveBeenCalled();
+    });
+
+    it("reads an inherited key on the object, and converts what it gives", () => {
+        const keys = "order id total size owner sum token".split(" ");
+        const data = [{ order: new Order() }, new DoubleOrder()];
+        const order = '"size":1,"owner":{"id":1}}';
+
+        // JS-only: PHP has neither getters nor a replacer. A copy has no private field, and a record for the Map.
+        expect(listed(data, keys)).toBe(
+            `[{"order":{"id":1,"total":5,${order}},{"id":1,"total":10,${order}]`,
+        );
+        expect(listedInCircle({ order: new Order() }, keys)).toBe(
+            `{"order":{"id":1,"total":5,${order}}`,
+        );
+        // No own field needs a change here.
+        const lone = Object.create({ user: new User() }) as object;
+        expect(listed({ lone }, ["lone", "user", "id", "token"])).toBe(
+            '{"lone":{"user":{"id":1}}}',
+        );
+    });
+
+    it("picks the keys of a record after all keys have told a list from it", () => {
+        const user = new User();
+        const listOf = (...items: unknown[]) => new Map(items.entries());
+        const endless = (): object => ({
+            get id() {
+                return endless();
+            },
+        });
+
+        for (const write of [listed, listedInCircle]) {
+            const data = {
+                list: listOf(user, 2),
+                record: new Map<unknown, unknown>([
+                    [0, user],
+                    ["id", 5],
+                    ["x", user],
+                ]),
+                gapped: Object.assign([], { 0: 1, 2: user }),
+                plain: [user, 2],
+                endless: new Map([["next", endless()]]),
+            };
+            const keys = "list record gapped plain endless id 0".split(" ");
+
+            // JS-only: PHP has no replacer. JSON.stringify() writes each index of a list, whatever the keys are.
+            expect(write(data, keys)).toBe(
+                '{"list":[{"id":1},2],"record":{"id":5,"0":{"id":1}},"gapped":{"0":1},"plain":[{"id":1},2],"endless":{}}',
+            );
+        }
+    });
+
+    it("gives data itself in which no listed key needs a change", () => {
+        const data = { id: 1, user: new User(), list: [{ map: new Map() }] };
+        const order = new Order();
+
+        // JS-only: PHP has no replacer.
+        for (const value of [data, circleIn({ ...data }), order]) {
+            expect(
+                encodeJson(value, never, new Set(["id", "list", "circle"])),
+            ).toBe(value);
+        }
+    });
+
+    it("throws what a listed getter throws, when JSON.stringify() comes to it", () => {
+        const failing = (message: string) => () => {
+            throw new Error(message);
+        };
+        const data = {
+            user: new User(),
+            first: { toJSON: failing("first") },
+            get broken() {
+                return failing("broken")();
+            },
+        };
+        const keys = ["user", "id", "first", "broken"];
+
+        // JS-only: PHP has neither getters nor a replacer.
+        expect(() => listed(data, ["user", "id", "broken"])).toThrow("broken");
+        expect(() => listed(data, keys)).toThrow("first");
+        expect(() => listed(data, keys.toReversed())).toThrow("broken");
+        expect(listed(data, ["user", "id"])).toBe('{"user":{"id":1}}');
+    });
+
+    it("writes no function, and asks a copy for no toJSON()", () => {
+        class Itself extends Holder {
+            readonly #sum = 5;
+
+            get sum() {
+                return this.#sum;
+            }
+
+            jsonSerialize(): unknown {
+                return this;
+            }
+
+            toJSON(): unknown {
+                return this instanceof Itself ? this : "asked again";
+            }
+        }
+
+        const itself = new Itself(new User());
+        const data = Object.assign(JSON.parse('{"__proto__":{"id":3}}'), {
+            user: new User(),
+            call: () => 1,
+        });
+
+        // JS-only: PHP has no toJSON(). JSON.stringify() asks the answer of a toJSON() for no other one.
+        const keys = ["held", "id", "sum", "toJSON", "constructor"];
+        const given = withoutJsonMethods(itself, new Set(keys));
+        expect(listed([itself], keys)).toBe('[{"held":{"id":1},"sum":5}]');
+        expect(listed([given], keys)).toBe('[{"held":{"id":1},"sum":5}]');
+        expect(listed([new Itself(1)], keys)).toBe('[{"held":1,"sum":5}]');
+        expect(listed([data], ["user", "id", "call", "__proto__"])).toBe(
+            '[{"user":{"id":1,"__proto__":{"__proto__":null}},"__proto__":{"id":3,"__proto__":{"__proto__":null}}}]',
+        );
+    });
+
+    it("keeps one copy of a container, so that a listed circle is refused", () => {
+        const shared = { id: 1, user: new User() };
+        const comments = Array.from(
+            { length: 2 },
+            () => new Serializable({ shared }),
+        );
+        const [first, second] = encodeJson(
+            comments,
+            never,
+            new Set(["shared", "id", "user"]),
+        ) as Array<{ toJSON(key: string): { shared: unknown } }>;
+
+        // JS-only: PHP has no replacer.
+        expect(second?.toJSON("1").shared).toBe(first?.toJSON("0").shared);
+        expect(() =>
+            listed(circleIn({ user: new User() }), ["circle", "user"]),
+        ).toThrow("circular structure");
+    });
+});
+
 describe("the stand-in that encodeJson() gives for an object", () => {
     /** An account whose methods read a private field. */
     class Account {
@@ -1045,7 +1247,9 @@ describe("withoutJsonMethods", () => {
             (value) => Object.assign(value, { toJSON: () => 2 }) as unknown,
         );
         expect(written(asked)).toBe("[2,2,2,2]");
-        expect(written(asked.map(withoutJsonMethods))).toBe('[[1],1,"a",true]');
+        expect(written(asked.map((value) => withoutJsonMethods(value)))).toBe(
+            '[[1],1,"a",true]',
+        );
     });
 
     it.each<[name: string, value: unknown]>([

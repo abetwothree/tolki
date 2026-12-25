@@ -19,6 +19,9 @@ type JsonEntries = ReadonlyArray<readonly [key: PropertyKey, item: unknown]>;
 /** Tells whether the toJSON() of an object converts all that the object holds, so that it can stay as it is. */
 type ConvertsItself = (value: object) => boolean;
 
+/** The keys of a replacer that is a list, which are all that JSON.stringify() reads of an object then. */
+type ListedKeys = ReadonlySet<string>;
+
 /**
  * What the walks of one result share: the first one, and those that its stand-ins start when JSON.stringify() asks
  * them. Nothing in it is given without reading the data again, as a method may change it between two walks. It is held
@@ -27,6 +30,9 @@ type ConvertsItself = (value: object) => boolean;
 interface JsonResult {
     /** Undefined when each object of a class stays as it is, as in a jsonSerialize(). */
     readonly convertsItself: ConvertsItself | undefined;
+
+    /** Undefined when a walk has to read each own key, as no replacer or a function gets what it gives. */
+    readonly keys: ListedKeys | undefined;
 
     /** The stand-in of each object that has one, so that a replacer finds one object for one object. */
     readonly standIns: WeakMap<object, object>;
@@ -92,7 +98,9 @@ const sources = /* @__PURE__ */ new WeakMap<object, object>();
  * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds. Any
  * other object gets a stand-in when its jsonSerialize() writes it, and its fields are converted when it has no method.
  * Without this function each object of a class stays as it is
- * @returns The value itself when nothing in it needs a change, otherwise a copy of what is around each change
+ * @param keys - The keys of the list that JSON.stringify() gets as its replacer. No other key of an object is read
+ * @returns The value itself when nothing in it needs a change, otherwise a copy of what is around each change, which
+ * holds nothing but the listed keys
  *
  * @example
  * encodeJson({ a: new Map([[0, "x"]]) }); -> { a: ["x"] }
@@ -102,9 +110,10 @@ const sources = /* @__PURE__ */ new WeakMap<object, object>();
 export function encodeJson(
     value: unknown,
     convertsItself?: ConvertsItself,
+    keys?: ListedKeys,
 ): unknown {
     return isTruthyObject(value)
-        ? convertInPasses(value, resultOf(convertsItself), convert)
+        ? convertInPasses(value, resultOf(convertsItself, keys), convert)
         : value;
 }
 
@@ -116,6 +125,7 @@ export function encodeJson(
  * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds
  * @param isToJSON - Whether the toJSON() of the object is what writes it, so that it is not asked again when the object
  * gives itself
+ * @param keys - The keys of the list that JSON.stringify() gets as its replacer. No other key of an object is read
  * @returns What JSON.stringify() writes in the place of the object
  *
  * @example
@@ -127,8 +137,9 @@ export function encodeJsonAnswer(
     source: object,
     convertsItself: ConvertsItself,
     isToJSON: boolean,
+    keys?: ListedKeys,
 ): unknown {
-    const result = resultOf(convertsItself);
+    const result = resultOf(convertsItself, keys);
 
     return isToJSON && given === source
         ? encodeFields(source, result)
@@ -139,18 +150,19 @@ export function encodeJsonAnswer(
  * Keep what the toJSON() of an object gave from being asked for its JSON, as JSON.stringify() asks an object once.
  *
  * @param given - What the method gave
+ * @param keys - The keys of the list that JSON.stringify() gets as its replacer. The copy holds no other key
  * @returns The value itself when nothing would ask it, otherwise the value of a boxed one or a copy without the methods
  *
  * @example
  * JSON.stringify([withoutJsonMethods(new Date(0))]); -> "[{}]"
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function withoutJsonMethods(given: unknown): unknown {
+export function withoutJsonMethods(given: unknown, keys?: ListedKeys): unknown {
     if (!isTruthyObject(given) || !isAskedForJson(given)) {
         return given;
     }
 
-    return isBoxed(given) ? given.valueOf() : copyOf(given);
+    return isBoxed(given) ? given.valueOf() : copyOf(given, keys);
 }
 
 /**
@@ -188,6 +200,7 @@ export function usesJsonSerialize(value: object): boolean {
  * Make the list or the record that json_encode() writes for a PHP array.
  *
  * @param entries - The entries of the array
+ * @param isList - Whether to make a list, which the keys tell unless some entries are left out
  * @returns The items as a list when the keys run from 0, else a record that lists them in the order of the entries
  *
  * @example
@@ -197,8 +210,9 @@ export function usesJsonSerialize(value: object): boolean {
 /* @__NO_SIDE_EFFECTS__ */
 export function jsonArray(
     entries: JsonEntries,
+    isList: boolean = isListOf(entries),
 ): unknown[] | Record<PropertyKey, unknown> {
-    if (entries.every(([key], index) => key === index)) {
+    if (isList) {
         return entries.map(([, item]) => item);
     }
 
@@ -220,6 +234,16 @@ export function jsonArray(
               entries.map(([key]) => String(key)),
           )
         : record;
+}
+
+/**
+ * Determine whether json_encode() writes a PHP array as a list.
+ *
+ * @param entries - The entries of the array
+ * @returns True when the keys run from 0, and when there are none
+ */
+function isListOf(entries: JsonEntries): boolean {
+    return entries.every(([key], index) => key === index);
 }
 
 /**
@@ -275,10 +299,19 @@ function isBoxed(value: object): boolean {
  * Make what the walks of a new result share.
  *
  * @param convertsItself - Tells whether an object can stay as it is, because its toJSON() converts what it holds
+ * @param keys - The keys of a replacer that is a list
  * @returns The state of the result
  */
-function resultOf(convertsItself: ConvertsItself | undefined): JsonResult {
-    return { convertsItself, standIns: new WeakMap(), copies: new WeakMap() };
+function resultOf(
+    convertsItself: ConvertsItself | undefined,
+    keys: ListedKeys | undefined,
+): JsonResult {
+    return {
+        convertsItself,
+        keys,
+        standIns: new WeakMap(),
+        copies: new WeakMap(),
+    };
 }
 
 /**
@@ -452,7 +485,7 @@ function encodeFields(source: object, result: JsonResult): object {
     const encoded = convertInPasses(source, result, convertContainer);
 
     return hasToJSON(encoded)
-        ? formerOr(source, copyOf(source), result)
+        ? formerOr(source, copyOf(source, result.keys), result)
         : encoded;
 }
 
@@ -624,8 +657,12 @@ function convertContainer(
             : convertList(source, walk, depth);
     }
 
-    return isMap(source)
-        ? convertEntries(source, walk, depth)
+    if (isMap(source)) {
+        return convertEntries(source, walk, depth);
+    }
+
+    return walk.result.keys
+        ? convertListed(source, walk.result.keys, walk, depth)
         : convertFields(source, walk, depth);
 }
 
@@ -676,8 +713,8 @@ function endVisit(
  * @returns The list or the record that json_encode() writes
  */
 function convertEntries(source: object, walk: JsonWalk, depth: number): object {
-    const entries = entriesOf(source);
-    const array = jsonArray(entries) as Record<PropertyKey, unknown>;
+    const [entries, isList] = arrayEntriesOf(source, walk.result.keys);
+    const array = jsonArray(entries, isList) as Record<PropertyKey, unknown>;
     const visit = startVisit(source, walk);
 
     for (const [key, item] of entries) {
@@ -747,20 +784,74 @@ function convertFields(source: object, walk: JsonWalk, depth: number): object {
 
         const item = (source as Record<string, unknown>)[key];
 
-        if (!isTruthyObject(item)) {
-            continue;
-        }
-
-        visit ??= startVisit(source, walk);
-        const converted = convert(item, walk, depth + 1);
-
-        if (converted !== item) {
-            copy ??= copyFields(source);
-            copy[key] = converted;
+        if (isTruthyObject(item)) {
+            visit ??= startVisit(source, walk);
+            copy = convertField(source, key, item, copy, walk, depth);
         }
     }
 
     return endVisit(source, copy, visit, walk);
+}
+
+/**
+ * Convert the listed keys of an object in the first pass, inherited ones too, as JSON.stringify() reads these alone.
+ *
+ * @param source - The object, on which a getter of its class runs, so that it finds each private field
+ * @param keys - The keys
+ * @param walk - The walk
+ * @param depth - How many levels lie above it
+ * @returns The object itself when no listed key needs a change, otherwise a copy
+ */
+function convertListed(
+    source: object,
+    keys: ListedKeys,
+    walk: JsonWalk,
+    depth: number,
+): object {
+    let copy: Record<string, unknown> | undefined;
+    let visit: Visit | undefined;
+
+    for (const key of keys) {
+        const item = (source as Record<string, unknown>)[key];
+
+        if (isTruthyObject(item)) {
+            visit ??= startVisit(source, walk);
+            copy = convertField(source, key, item, copy, walk, depth);
+        }
+    }
+
+    return endVisit(source, copy, visit, walk);
+}
+
+/**
+ * Convert an object that a field holds in the first pass.
+ *
+ * @param source - The object that has the field
+ * @param key - The key of the field
+ * @param item - The object in the field
+ * @param copy - The copy of the object that has the field, if another field has needed one
+ * @param walk - The walk
+ * @param depth - How many levels lie above the object that has the field
+ * @returns The copy, which is made now when this is the first field that needs a change, or undefined without a change
+ */
+function convertField(
+    source: object,
+    key: string,
+    item: object,
+    copy: Record<string, unknown> | undefined,
+    walk: JsonWalk,
+    depth: number,
+): Record<string, unknown> | undefined {
+    const converted = convert(item, walk, depth + 1);
+
+    if (converted === item) {
+        return copy;
+    }
+
+    const changed = copy ?? copyFields(source, walk.result.keys);
+    changed[key] = converted;
+
+    return changed;
 }
 
 /**
@@ -825,7 +916,7 @@ function copyGraph(
 
     for (const container of containers) {
         const former = result.copies.get(container.source);
-        copies.set(container, copyOf(container.source));
+        copies.set(container, copyOf(container.source, result.keys));
 
         if (former) {
             shown.set(container.source, former);
@@ -913,7 +1004,7 @@ function readItems(
     const { source } = container;
     let needsCopy = isMap(source) || (isArray(source) && hasGap(source));
 
-    container.items = entriesOf(source)
+    container.items = entriesOf(source, result.keys)
         .filter((entry): entry is [PropertyKey, object] =>
             isTruthyObject(entry[1]),
         )
@@ -951,20 +1042,17 @@ function readItems(
  * Get the entries that JSON.stringify() writes of a container.
  *
  * @param source - The container
+ * @param keys - The keys of a replacer that is a list
  * @returns The entries, without a field whose getter throws
  */
-function entriesOf(source: object): JsonEntries {
-    if (isMap(source)) {
-        return phpEntries(source);
-    }
-
-    if (isArray(source)) {
-        return listEntries(source);
+function entriesOf(source: object, keys: ListedKeys | undefined): JsonEntries {
+    if (isMap(source) || isArray(source)) {
+        return arrayEntriesOf(source, keys)[0];
     }
 
     const entries: Array<[string, unknown]> = [];
 
-    for (const key of Object.keys(source)) {
+    for (const key of keys ?? Object.keys(source)) {
         try {
             entries.push([key, (source as Record<string, unknown>)[key]]);
         } catch {
@@ -976,31 +1064,78 @@ function entriesOf(source: object): JsonEntries {
 }
 
 /**
+ * Get the entries that JSON.stringify() writes of the PHP array that a Map or a list stands for.
+ *
+ * @param source - The Map or the list
+ * @param keys - The keys of a replacer that is a list
+ * @returns The entries, and whether they are those of a list. All keys tell that, before the listed ones are picked, as
+ * JSON.stringify() writes each item of a list
+ */
+function arrayEntriesOf(
+    source: object,
+    keys: ListedKeys | undefined,
+): [entries: JsonEntries, isList: boolean] {
+    const entries = isMap(source)
+        ? phpEntries(source)
+        : listEntries(source as readonly unknown[]);
+    const isList = isListOf(entries);
+
+    return [
+        keys && !isList
+            ? entries.filter(([key]) => keys.has(String(key)))
+            : entries,
+        isList,
+    ];
+}
+
+/**
  * Copy a container.
  *
  * @param source - The container
- * @returns The list or the record that json_encode() writes, or an object of the same class with the same fields
+ * @param keys - The keys of a replacer that is a list
+ * @returns The list or the record that json_encode() writes, or what copyFields() gives for another object
  */
-function copyOf(source: object): Record<PropertyKey, unknown> {
+function copyOf(
+    source: object,
+    keys?: ListedKeys,
+): Record<PropertyKey, unknown> {
     return isMap(source) || isArray(source)
-        ? (jsonArray(entriesOf(source)) as Record<PropertyKey, unknown>)
-        : copyFields(source);
+        ? (jsonArray(...arrayEntriesOf(source, keys)) as Record<
+              PropertyKey,
+              unknown
+          >)
+        : copyFields(source, keys);
 }
 
 /**
  * Copy the fields of an object.
  *
  * @param source - The object
+ * @param keys - The keys of a replacer that is a list
  * @returns An object of the same class that lists the same keys in the same order. It holds each key itself, so that
- * setting one runs no setter, not even that of __proto__
+ * setting one runs no setter, not even that of __proto__. With a list of keys it is a record of these alone, inherited
+ * ones too, which JSON.stringify() would read of the object
  */
-function copyFields(source: object): Record<string, unknown> {
+function copyFields(
+    source: object,
+    keys?: ListedKeys,
+): Record<string, unknown> {
+    if (keys) {
+        const record = copyEachField(source, keys);
+
+        if (hasToJSON(record)) {
+            silence(record);
+        }
+
+        return record;
+    }
+
     let copy: Record<string, unknown>;
 
     try {
         copy = { ...source };
     } catch {
-        copy = copyEachField(source);
+        copy = copyEachField(source, Object.keys(source));
     }
 
     // A replacer may ask for the class. A getter of the class finds no private field here, which only the object has.
@@ -1028,15 +1163,20 @@ function silence(copy: object): void {
 }
 
 /**
- * Copy the fields of an object one by one, where a getter throws.
+ * Copy the fields of an object one by one, where a getter throws, or where not all of them are copied.
  *
  * @param source - The object
- * @returns A plain object, in which such a field throws too when something reads it, as a replacer may leave it out
+ * @param keys - The keys of the fields
+ * @returns A plain object, in which a field whose getter throws does so too when something reads it, because
+ * JSON.stringify() may come to another error first, and a replacer may leave the field out
  */
-function copyEachField(source: object): Record<string, unknown> {
+function copyEachField(
+    source: object,
+    keys: Iterable<string>,
+): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
 
-    for (const key of Object.keys(source)) {
+    for (const key of keys) {
         const get = () => {
             return (source as Record<string, unknown>)[key];
         };

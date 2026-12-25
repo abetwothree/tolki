@@ -7483,13 +7483,17 @@ export class Collection<
     /**
      * Get the collection of items as JSON.
      *
-     * @param replacer - The replacer function or array for JSON.stringify
+     * @param replacer - The replacer function or list of keys for JSON.stringify. The fields of an object are read
+     * before a function is asked for them, but a field that a list leaves out is not read. Only a nested collection and
+     * a jsonSerialize() do not know the list: they read each field, and JSON.stringify() leaves out what is not listed
      * @param space - The number of spaces or string to use for indentation in the JSON string
      * @returns A JSON string representing the collection's items, each object at any depth written through its
-     * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain or that its jsonSerialize() leaves it
-     * to by giving the object itself; also past 512 levels, where Laravel gives false
-     * @throws What a method of an object throws, and the error of JSON.stringify() for a circular structure or one that
-     * is too deep. A replacer can leave each of them out, but not what a method of an item itself throws
+     * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain or that its jsonSerialize() leaves
+     * it to by giving the object itself; also past 512 levels, where Laravel gives false
+     * @throws What a method of an object throws, the error of JSON.stringify() for a circular structure or one that is
+     * too deep, and a RangeError for data without an end, such as a getter that gives a new object each time. A list of
+     * keys can leave each of them out, and a function all but the last one. Neither can leave out what a method of an
+     * item itself throws
      */
     toJson(
         replacer?:
@@ -7502,20 +7506,29 @@ export class Collection<
             | null,
         space?: string | number,
     ): string {
-        const items = this.jsonEncodableItems(false);
-
-        if (isArray(replacer)) {
-            return JSON.stringify(items, replacer, space);
+        if (!isArray(replacer)) {
+            return JSON.stringify(
+                this.jsonEncodableItems(false),
+                replacer ?? undefined,
+                space,
+            );
         }
 
-        return JSON.stringify(items, replacer ?? undefined, space);
+        // One read of the list, so that no field is written for a key that the conversion has not seen.
+        const keys = replacerKeys(replacer);
+
+        return JSON.stringify(
+            this.jsonEncodableItems(false, keys),
+            [...keys],
+            space,
+        );
     }
 
     /**
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
-     * @returns What jsonSerialize() returns, where a Proxy stands in for each object that JSON.stringify() would not ask
-     * for its jsonSerialize(). An override reads and changes the object itself through it, but it is not `===` the
+     * @returns What jsonSerialize() returns, where a Proxy stands in for each object that JSON.stringify() would not
+     * ask for its jsonSerialize(). An override reads and changes the object itself through it, but it is not `===` the
      * object, so compare the two by a field
      * @throws What a method of an item throws
      *
@@ -8258,40 +8271,46 @@ export class Collection<
      * What json_encode() writes of this collection.
      *
      * @param isToJSON - Whether toJSON() asks, which is not asked again for a jsonSerialize() that gives the collection
+     * @param keys - The keys of a replacer that is a list, so that no other key of an object is read
      * @returns What jsonSerialize() gives, in a form that JSON.stringify() writes as json_encode() does
      */
-    protected jsonEncodableItems(isToJSON: boolean): unknown {
+    protected jsonEncodableItems(
+        isToJSON: boolean,
+        keys?: ReadonlySet<string>,
+    ): unknown {
         // Without an override the items are walked once, where jsonSerialize() would walk them too.
         return serializesItems(this)
-            ? encodeJson(this.jsonItems(), convertsItself)
+            ? encodeJson(this.jsonItems(keys), convertsItself, keys)
             : encodeJsonAnswer(
                   this.jsonSerialize(),
                   this,
                   convertsItself,
                   isToJSON,
+                  keys,
               );
     }
 
     /**
      * The items that all() shows, each asked for its JSON.
      *
+     * @param keys - The keys of a replacer that is a list, so that no other key of an object is read
      * @returns A list when the keys are 0..n-1 in order, else a record that lists them in this collection's order
      */
-    protected jsonItems(): object {
+    protected jsonItems(keys?: ReadonlySet<string>): object {
         // Faster than the entries, which a list needs only for a key that code has added to it.
         if (
             isArray(this.items) &&
             this.showsAllItems() &&
             holdsOnlyIndexes(this.items)
         ) {
-            return serializeList(this.items);
+            return serializeList(this.items, keys);
         }
 
         const entries = this.visibleEntries();
         const items = jsonArray(entries) as Record<PropertyKey, unknown>;
 
         for (const [key, item] of entries) {
-            const given = serializeItem(item, key);
+            const given = serializeItem(item, key, keys);
 
             if (given !== item) {
                 // The items hold every key themselves, so this runs no setter, not even that of __proto__.
@@ -9721,6 +9740,24 @@ function convertsItself(
 }
 
 /**
+ * Get the keys that JSON.stringify() takes from a replacer that is a list.
+ *
+ * @param list - The list
+ * @returns Each text and each number in it as a text, boxed ones too; JSON.stringify() ignores all else
+ */
+function replacerKeys(list: readonly unknown[]): Set<string> {
+    return new Set(
+        list
+            .filter((key) => {
+                return [String, Number].some((Box) => {
+                    return Object(key) instanceof Box;
+                });
+            })
+            .map(String),
+    );
+}
+
+/**
  * Whether a list has no key but its indexes, as code can add another one to what all() gives.
  *
  * @param list - The list
@@ -9735,14 +9772,18 @@ function holdsOnlyIndexes(list: readonly unknown[]): boolean {
  * Ask each item of a list for its JSON.
  *
  * @param list - The list
+ * @param keys - The keys of a replacer that is a list
  * @returns What the items serialize as, which misses the indexes that the list misses
  */
-function serializeList(list: readonly unknown[]): unknown[] {
+function serializeList(
+    list: readonly unknown[],
+    keys: ReadonlySet<string> | undefined,
+): unknown[] {
     const given: unknown[] = [];
 
     // map() would make a list of the same class, whose toJSON() would then write it.
     list.forEach((item, index) => {
-        given[index] = serializeItem(item, index);
+        given[index] = serializeItem(item, index, keys);
     });
 
     return given;
@@ -9753,9 +9794,14 @@ function serializeList(list: readonly unknown[]): unknown[] {
  *
  * @param item - The item
  * @param key - The key of the item
+ * @param keys - The keys of a replacer that is a list
  * @returns What the item serializes as, or the item itself when it converts through none of them
  */
-function serializeItem(item: unknown, key: PropertyKey): unknown {
+function serializeItem(
+    item: unknown,
+    key: PropertyKey,
+    keys: ReadonlySet<string> | undefined,
+): unknown {
     // A plain object is data, as a PHP array is, whatever conversion members it holds.
     if (!isTruthyObject(item) || isPlainObject(item)) {
         return item;
@@ -9763,7 +9809,7 @@ function serializeItem(item: unknown, key: PropertyKey): unknown {
 
     if (convertsItself(item) && serializesItems(item)) {
         // Its jsonSerialize() would walk the items, which the collection around it does anyway.
-        return item["jsonItems"]();
+        return item["jsonItems"](keys);
     }
 
     if (usesJsonSerialize(item)) {
@@ -9779,7 +9825,7 @@ function serializeItem(item: unknown, key: PropertyKey): unknown {
 
     // A toJSON() that is nearer than the jsonSerialize() writes the object, and what it gives is asked for nothing.
     if (toJsonSerializable(item) && isFunction(toJSON)) {
-        return withoutJsonMethods(toJSON.call(item, String(key)));
+        return withoutJsonMethods(toJSON.call(item, String(key)), keys);
     }
 
     if (isFunction(item["toJson"])) {

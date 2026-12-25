@@ -1493,6 +1493,239 @@ describe("a replacer", () => {
     });
 });
 
+describe("a list of keys", () => {
+    /** Data without an end, as each getter makes the next object. */
+    const page = (id: number): object => ({
+        id,
+        get next() {
+            return page(id + 1);
+        },
+    });
+
+    it("leaves out what has no end, or throws, without reading it", () => {
+        class Pages extends Collection<object> {
+            override jsonSerialize() {
+                return { ...super.jsonSerialize(), id: 0, next: page(1) };
+            }
+        }
+
+        const broken = vi.fn(() => {
+            throw new Error("broken");
+        });
+        const row = Object.defineProperty({ id: 1, user }, "broken", {
+            get: broken,
+            enumerable: true,
+        });
+
+        // JS-only: PHP has neither getters nor a replacer.
+        expect(collect([page(1)]).toJson(["id"])).toBe('[{"id":1}]');
+        expect(collect([{ a: page(1), id: 2 }]).toJson(["a", "id"])).toBe(
+            '[{"a":{"id":1},"id":2}]',
+        );
+        expect(collect([collect([page(1)])]).toJson(["id"])).toBe(
+            '[[{"id":1}]]',
+        );
+        expect(new Pages([user]).toJson(["id"])).toBe('{"id":0}');
+        expect(collect({ user, page: page(1) }).toJson(["user", "id"])).toBe(
+            '{"user":{"id":1}}',
+        );
+        expect(
+            collect([new Serializable(page(1))]).toPrettyJson(["id"], 0),
+        ).toBe('[{"id":1}]');
+        expect(collect([row]).toJson(["user", "id"])).toBe(
+            '[{"user":{"id":1},"id":1}]',
+        );
+        expect(broken).not.toHaveBeenCalled();
+        expect(() => collect([row]).toJson(["id", "broken"])).toThrow("broken");
+        expect(() => collect([page(1)]).toJson(["id", "next"])).toThrow(
+            RangeError,
+        );
+    });
+
+    it("does not read the data that many objects share, when it leaves that out", () => {
+        const viewers = Array.from({ length: 3000 }, (_, id) => new User(id));
+        const read = vi.fn(() => viewers);
+        const post = Object.defineProperty({ id: 1 }, "viewers", {
+            get: read,
+            enumerable: true,
+        });
+        const comments = Array.from(
+            { length: 3000 },
+            (_, id) => new Serializable({ id, post }),
+        );
+        const ids = comments.map((_, id) => ({ id }));
+
+        // JS-only: PHP has no replacer. Each comment would convert the 3,000 viewers again.
+        expect(collect([{ comments }]).toJson(["comments", "id"])).toBe(
+            JSON.stringify([{ comments: ids }]),
+        );
+        expect(read).not.toHaveBeenCalled();
+        expect(
+            collect([{ comments: comments.slice(0, 1) }]).toJson([
+                "comments",
+                "post",
+                "viewers",
+                "id",
+            ]),
+        ).toBe(
+            JSON.stringify([
+                {
+                    comments: [
+                        {
+                            post: {
+                                viewers: viewers.map(({ id }) => ({ id })),
+                                id: 1,
+                            },
+                            id: 0,
+                        },
+                    ],
+                },
+            ]),
+        );
+    });
+
+    it("may cut a circle, or go round it", () => {
+        const circle: Record<string, unknown> = { id: 1, user };
+        circle["self"] = circle;
+
+        // JS-only: PHP has no replacer.
+        expect(collect([circle]).toJson(["id", "user"])).toBe(
+            '[{"id":1,"user":{"id":1}}]',
+        );
+        expect(() => collect([circle]).toJson(["user", "self"])).toThrow(
+            "circular structure",
+        );
+    });
+
+    it("takes what JSON.stringify() takes for a key", () => {
+        const items = collect([
+            { 1: "a", 2: "b", NaN: "c", id: 1, true: 2, user },
+        ]);
+        const list = [
+            "user",
+            1,
+            Object(2),
+            Object("id"),
+            Number.NaN,
+            1,
+            true,
+            null,
+            undefined,
+            Object(true),
+            ["id"],
+        ];
+
+        // JS-only: PHP has no replacer.
+        expect(Reflect.apply(items.toJson, items, [list])).toBe(
+            '[{"user":{"id":1},"1":"a","2":"b","id":1,"NaN":"c"}]',
+        );
+        expect(Reflect.apply(items.toPrettyJson, items, [list, 0])).toBe(
+            Reflect.apply(items.toJson, items, [list]),
+        );
+        expect(items.toJson([])).toBe("[{}]");
+    });
+
+    it("reads its keys once, as a second read may give another one", () => {
+        const list = ["id", "id"];
+        const second = vi.fn(() => (second.mock.calls.length > 1 ? "user" : 1));
+        Object.defineProperty(list, 1, { get: second });
+
+        // JS-only: PHP has no replacer. The user is not converted for a key that the first read did not give.
+        expect(collect([{ id: 1, user: new User(2) }]).toJson(list)).toBe(
+            '[{"id":1}]',
+        );
+        expect(second).toHaveBeenCalledOnce();
+    });
+
+    it("picks the entries of a Map, but keeps each item of a list", () => {
+        const map = new Map<unknown, unknown>([
+            ["id", user],
+            ["x", 1],
+        ]);
+        const list = new Map([
+            [0, user],
+            [1, new User(2)],
+        ]);
+
+        // JS-only: PHP has no replacer.
+        expect(collect([{ map, list }]).toJson(["map", "list", "id"])).toBe(
+            '[{"map":{"id":{"id":1}},"list":[{"id":1},{"id":2}]}]',
+        );
+    });
+
+    it("reaches an item whose toJSON() gives the item itself", () => {
+        const other = vi.fn(() => user);
+
+        class Invoice extends Serializable {
+            readonly #cents = 500;
+
+            get total() {
+                return this.#cents / 100;
+            }
+
+            toJSON() {
+                return this;
+            }
+        }
+
+        const invoice = Object.defineProperty(new Invoice(user), "other", {
+            get: other,
+            enumerable: true,
+        });
+
+        // JS-only: PHP has neither getters nor a replacer.
+        for (const items of [[invoice], { a: invoice }, [collect([invoice])]]) {
+            const json = collect(items).toJson([
+                "a",
+                "serialized",
+                "id",
+                "total",
+            ]);
+
+            expect(json).toContain('{"serialized":{"id":1},"total":5}');
+        }
+        expect(other).not.toHaveBeenCalled();
+    });
+
+    it("may name a getter of a class that reads a private field", () => {
+        class Order {
+            readonly #cents = 500;
+            readonly #owner = user;
+            id = 1;
+            tags = new Map([["a", 1]]);
+
+            get total() {
+                return this.#cents / 100;
+            }
+
+            get size() {
+                return this.tags.size;
+            }
+
+            get owner() {
+                return this.#owner;
+            }
+        }
+
+        class Bare {
+            get owner() {
+                return user;
+            }
+        }
+
+        const keys = ["order", "id", "total", "size", "owner", "token"];
+        const json = '{"id":1,"total":5,"size":1,"owner":{"id":1}}';
+
+        // JS-only: PHP has neither getters nor a replacer.
+        expect(
+            collect([{ order: new Order() }, new Order()]).toJson(keys),
+        ).toBe(`[{"order":${json}},${json}]`);
+        expect(collect([{ order: new Bare() }]).toJson(keys)).toBe(
+            '[{"order":{"owner":{"id":1}}}]',
+        );
+    });
+});
+
 describe("the depth of what a collection writes", () => {
     it.each<[holder: string, hold: (held: unknown) => unknown]>([
         ["lists", (held) => [held]],
@@ -1898,10 +2131,16 @@ describe("a circular structure", () => {
         const read = vi.fn(() => members);
         Object.defineProperty(team, "members", { get: read, enumerable: true });
 
-        // JS-only: PHP has no getters. The copy of the team reads each of them again.
-        expect(collect(members).toJson(["id"])).toBe(
-            JSON.stringify(members.map(({ id }) => ({ id }))),
-        );
+        // JS-only: PHP has no getters, and no replacer. A list of keys leaves the getter unread.
+        const ids = JSON.stringify(members.map(({ id }) => ({ id })));
+        expect(collect(members).toJson(["id"])).toBe(ids);
+        expect(read).not.toHaveBeenCalled();
+
+        // The copy of the team reads each of them again.
+        const withoutTeam = (key: string, value: unknown) => {
+            return key === "team" ? undefined : value;
+        };
+        expect(collect(members).toJson(withoutTeam)).toBe(ids);
         expect(read).toHaveBeenCalledTimes(2);
         expect(collect(members).jsonSerialize()).toHaveLength(100);
         expect(read).toHaveBeenCalledTimes(3);
