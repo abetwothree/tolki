@@ -294,6 +294,28 @@ describe("arr mapping type tests", () => {
                 Arr.mapWithKeys<T, T | Kind>(rows, () => ({ x: "c" }));
             expectTypeOf(wrong).toBeFunction();
         });
+
+        it("takes a callback whose parameter is typed more narrowly than the items", () => {
+            type Row = { id: number };
+            const rows: (Row | null)[] = [{ id: 1 }];
+            const result = Arr.mapWithKeys(rows, (row: Row) => ({
+                [row.id]: row,
+            }));
+
+            expectTypeOf(result).toEqualTypeOf<Record<string, Row>>();
+            // @ts-expect-error -- the record holds rows.
+            expectTypeOf(result).toEqualTypeOf<Record<string, number>>();
+        });
+
+        it("takes a union of lists", () => {
+            type Row = { id: number };
+            const rows = [{ id: 1 }] as Row[] | string[];
+            const result = Arr.mapWithKeys(rows, (row) => ({ x: row }));
+
+            expectTypeOf(result).toEqualTypeOf<{ x: unknown }>();
+            // @ts-expect-error -- the callback gets the item as unknown.
+            Arr.mapWithKeys(rows, (row) => ({ x: row.id }));
+        });
     });
 
     describe("mapSpread", () => {
