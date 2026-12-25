@@ -397,6 +397,47 @@ describe("arr subsets type tests", () => {
     // pluck, select and keyBy once constrained their row type on
     // `Record<string, unknown>`, which an interface does not satisfy — it has no
     // implicit index signature — so interface-typed rows widened or failed outright.
+    describe("get", () => {
+        it("gives the item of a caller's own type, whatever a default of type any holds", () => {
+            type Entity = { id: number };
+            const first = <T extends Entity>(rows: T[], fallback: any): T =>
+                Arr.get(rows, 0, fallback);
+            const id = <T extends Entity>(rows: T[], fallback: any): number =>
+                Arr.get(rows, "0.id", fallback);
+            const use = <T extends Entity>(rows: T[], take: (row: T) => void) =>
+                take(Arr.get(rows, 0, JSON.parse("{}")));
+            class Repo<T extends Entity> {
+                rows: T[] = [];
+
+                first(fallback?: any): T | undefined {
+                    return Arr.get(this.rows, 0, fallback);
+                }
+            }
+
+            expectTypeOf(first([{ id: 1 }], null)).toEqualTypeOf<Entity>();
+            expectTypeOf(id([{ id: 1 }], null)).toEqualTypeOf<number>();
+            expectTypeOf(use).toBeFunction();
+            expectTypeOf(new Repo<Entity>().first()).toEqualTypeOf<
+                Entity | undefined
+            >();
+            const wrong = <T extends Entity>(rows: T[]): T =>
+                // @ts-expect-error -- a default of another type may be what it gives.
+                Arr.get(rows, 0, "none");
+            expectTypeOf(wrong).toBeFunction();
+        });
+
+        it("gives a default of a caller's own type for a path below an item of type unknown", () => {
+            const read = <T>(rows: unknown[], fallback: T): T =>
+                Arr.get(rows, "0.name", fallback);
+
+            expectTypeOf(read([], 7)).toEqualTypeOf<number>();
+            const wrong = <T>(rows: unknown[], fallback: T): T =>
+                // @ts-expect-error -- the item itself is there, and it is unknown.
+                Arr.get(rows, 0, fallback);
+            expectTypeOf(wrong).toBeFunction();
+        });
+    });
+
     describe("interface-typed rows", () => {
         it("keys an interface-typed row list by its own row type", () => {
             expectTypeOf(Arr.keyBy(interfaceRows, "id")).toEqualTypeOf<

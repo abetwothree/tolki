@@ -49,9 +49,9 @@ export type WithCollection<T> = 0 extends 1 & T
       : unknown;
 
 /**
- * What a row that infers a record of the keys `K` and the values `V` asks of its data: `never` when they may come from a
- * collection, which leaves it to the rows after it, else `unknown`. They may when the methods of a collection are among
- * them, or for values of type `any` under any key, as a published class has private members of type `any`.
+ * What a row that infers a record of the keys `K` and the values `V` asks of its data: `never` when they may come from
+ * a collection, which leaves it to the rows after it, else `unknown`. They may when the methods of a collection are
+ * among them, or for values of type `any` under any key, as a published class has private members of type `any`.
  *
  * @example
  * WithoutCollection<"a" | "b", number> // unknown
@@ -283,25 +283,20 @@ export type ArrayResolvePathOrNull<TArray extends readonly unknown[], TPath> =
  * optional `a` distributes through the walk. `Arr.get` never returns `undefined` for
  * that path — it returns its default, `null` when none was given — so the resolved
  * type must say so. A fully unresolved path is already `never` here and takes the
- * fallback whole. So does `any`, which would hide the type that the caller gives with
- * a default; `null` gives none.
+ * fallback whole.
  *
  * @example
  * ```ts
  * type A = PathFallback<string | undefined, null>; // string | null
  * type B = PathFallback<string, "D">; // string
  * type C = PathFallback<never, "D">; // "D"
- * type D = PathFallback<any, "D">; // "D"
- * type E = PathFallback<any, null>; // any
  * ```
  */
 type PathFallback<TResolved, TFallback> = [TResolved] extends [never]
     ? TFallback
-    : 0 extends 1 & TResolved
-      ? UntypedOr<TResolved, TFallback>
-      : TResolved extends undefined
-        ? TFallback
-        : TResolved;
+    : TResolved extends undefined
+      ? TFallback
+      : TResolved;
 
 /** The type for a value that is `any` or `unknown`: that of the default, or its own where the default is empty. */
 type UntypedOr<T, TDefault> = [TDefault] extends [null | undefined]
@@ -338,30 +333,35 @@ export type ArrayResolvePathOrDefault<
     TDefault,
 > =
     IsLiteral<TPath> extends true
-        ? PathFallback<
-              ArrayUnknownOr<
-                  ArrayResolvePath<TArray, TPath, TDefault>,
-                  TArray,
-                  TPath,
-                  TDefault
-              >,
+        ? ArrayPathFallback<
+              ArrayResolvePath<TArray, TPath, TDefault>,
+              TArray,
+              TPath,
               TDefault
           >
         : ArrayResolvePath<TArray, TPath, TArray[number]> | TDefault;
 
-/** What a path resolved to, where an unknown item of a collection in the list takes the type of the default. */
-type ArrayUnknownOr<TResolved, TArray, TPath, TDefault> = 0 extends 1 &
-    TResolved
-    ? TResolved
-    : unknown extends TResolved
-      ?
-            | ObjectPathWalk<
-                  TArray,
-                  `${TPath & (string | number)}`,
-                  TDefault
-              >[0]
-            | TDefault
-      : TResolved;
+/** {@link PathFallback}, where any, or an unknown item of a collection in the list, takes the type of the default. */
+// TypeScript cannot decide a path into items of a caller's own type parameter, and then checks what every branch gives.
+// So for a default of type any each branch is any or the value itself, and the item still fits the caller's type.
+type ArrayPathFallback<
+    TResolved,
+    TArray extends readonly unknown[],
+    TPath,
+    TDefault,
+> =
+    // Asked without the default, as one of the caller's own type would leave a path to nothing undecided too.
+    unknown extends ArrayResolvePath<TArray, TPath, never>
+        ? 0 extends 1 & TResolved
+            ? UntypedOr<TResolved | TDefault, TDefault>
+            :
+                  | ObjectPathWalk<
+                        TArray,
+                        `${TPath & (string | number)}`,
+                        TDefault
+                    >[0]
+                  | TDefault
+        : PathFallback<TResolved, TDefault>;
 
 /**
  * Gets the type of a value at a given path in an object or array.
