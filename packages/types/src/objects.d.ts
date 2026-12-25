@@ -189,6 +189,16 @@ export type MapData<TMap> = TMap &
     (0 extends 1 & TMap ? never : unknown);
 
 /**
+ * `T`, or `unknown` for `any`. TypeScript hands an `any` argument to the first row whose parameter is `any` too, so
+ * a row that asks for a `T` with some member takes a `NotAny<T>`, which leaves `any` to the rows it matched before.
+ *
+ * @example
+ * NotAny<string> // string
+ * NotAny<any>    // unknown
+ */
+export type NotAny<T> = 0 extends 1 & T ? unknown : T;
+
+/**
  * The object an obj helper returns after renumbering integer-like keys: `T`
  * itself when it has none, otherwise a record of its values.
  *

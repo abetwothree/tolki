@@ -42,6 +42,7 @@ import type {
     NonKeyedItems,
     NonNullableObject,
     NonObjectItems,
+    NotAny,
     ObjectDeepPartial,
     ObjectFlatValue,
     ObjectKey,
@@ -276,23 +277,38 @@ type BareObjectKey<T> =
 type MapWithKeysList<T extends readonly unknown[]> = number extends T["length"]
     ? Record<number, T[number]>
     : { [I in keyof T & `${number}`]: T[I] };
-// The items of a class with an all(), as every, some, flatten and mapSpread walk them. A collection also names them in
-// its iterator, without the undefined that a record of any key has. A key is any one unless the items are a list, as a
-// subclass may hold items that its all() leaves out.
-type EnumerableValue<T> = T extends KeyedCollection & Iterable<infer V>
-    ? V
-    : EnumerableItems<T> extends infer I
-      ? I extends readonly (infer E)[]
-          ? E
-          : I extends object
-            ? ObjectValue<Required<I>>
-            : unknown
-      : never;
-type EnumerableKey<T> = [EnumerableItems<T>] extends [readonly unknown[]]
-    ? number
-    : string | number;
-// from and mapWithKeys read a class with an all() by its items, and keep the entries of a plain object that has such a
-// member. Only a collection's other members tell the two apart, so any other type may give either.
+// every, some, flatten, mapSpread, from and mapWithKeys read a class with an all() by its items, and a plain object
+// with such a member by its own entries. Only a collection's other members tell the two apart, so any other type may
+// give either.
+type EnumerableValue<T> = T extends KeyedCollection
+    ? T extends Iterable<infer V>
+        ? V
+        : ShownValue<EnumerableItems<T>>
+    : ShownValue<EnumerableItems<T>> | ObjectValue<T>;
+type EnumerableKey<T> =
+    | ShownKey<EnumerableItems<T>>
+    | (T extends KeyedCollection ? never : ObjectKey<T>);
+type EnumerableMapped<T, R> =
+    | ([ShownKey<EnumerableItems<T>>] extends [never]
+          ? never
+          : Record<string, R>)
+    | (T extends KeyedCollection ? never : { -readonly [K in keyof T]: R });
+// A value and a key of what all() gives, which has none when it is a scalar. A record of any key shows its values
+// without undefined. A key is any one unless the items are a list, as a subclass may hold items that all() leaves out.
+type ShownValue<I> = unknown extends I
+    ? unknown
+    : I extends readonly (infer E)[]
+      ? E
+      : I extends object
+        ? ObjectValue<Required<I>>
+        : never;
+type ShownKey<I> = unknown extends I
+    ? string | number
+    : I extends readonly unknown[]
+      ? number
+      : I extends object
+        ? string | number
+        : never;
 type EnumerableRecord<T> =
     | EnumerableEntries<EnumerableItems<T>>
     | (T extends KeyedCollection ? never : SpreadItems<T>);
@@ -2004,10 +2020,10 @@ export function flatten<TMap>(
 export function flatten(data: NonKeyedItems, depth?: number): unknown[];
 export function flatten(data: NonObjectItems, depth?: number): unknown[];
 export function flatten<T>(
-    data: T & { all(): unknown },
+    data: NotAny<T> & { all(): unknown },
 ): ObjectFlatValue<EnumerableValue<T>>[];
 export function flatten<T>(
-    data: T & { all(): unknown },
+    data: NotAny<T> & { all(): unknown },
     depth: number,
 ): FlattenReach<EnumerableValue<T>>[];
 export function flatten<T extends object>(
@@ -2371,7 +2387,9 @@ export function from(
         | ((...args: never[]) => unknown),
 ): never;
 export function from(items: NonObjectItems): Record<string, unknown>;
-export function from<T>(items: T & { all(): unknown }): EnumerableRecord<T>;
+export function from<T>(
+    items: NotAny<T> & { all(): unknown },
+): EnumerableRecord<T>;
 export function from<T extends object>(items: T): SpreadItems<T>;
 export function from(items: unknown): Record<string, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
@@ -2688,7 +2706,7 @@ export function every(
     callback: (value: unknown, key: string | number) => unknown,
 ): boolean;
 export function every<T>(
-    data: T & { all(): unknown },
+    data: NotAny<T> & { all(): unknown },
     callback: (value: EnumerableValue<T>, key: EnumerableKey<T>) => unknown,
 ): boolean;
 export function every<T extends object>(
@@ -2752,7 +2770,7 @@ export function some(
     callback: (value: unknown, key: string | number) => unknown,
 ): boolean;
 export function some<T>(
-    data: T & { all(): unknown },
+    data: NotAny<T> & { all(): unknown },
     callback: (value: EnumerableValue<T>, key: EnumerableKey<T>) => unknown,
 ): boolean;
 export function some<T extends object>(
@@ -3805,7 +3823,7 @@ export function mapWithKeys<TValue, TKey, TMapped>(
     callback: (
         value: TValue,
         key: MapArrayKey<TKey>,
-    ) => TMapped & { all(): unknown },
+    ) => NotAny<TMapped> & { all(): unknown },
 ): EnumerableRecord<TMapped>;
 export function mapWithKeys<
     TValue,
@@ -3819,13 +3837,6 @@ export function mapWithKeys<
         key: MapArrayKey<TKey>,
     ) => Record<TMapKey, TMapValue>,
 ): Record<TMapKey, TMapValue>;
-export function mapWithKeys<TMap, TMapped>(
-    data: MapData<TMap>,
-    callback: (
-        value: MapEntryValue<TMap>,
-        key: MapEntryKey<TMap>,
-    ) => TMapped & { all(): unknown },
-): EnumerableRecord<TMapped>;
 export function mapWithKeys<TMap, TMapped extends readonly unknown[]>(
     data: MapData<TMap>,
     callback: (
@@ -3833,6 +3844,13 @@ export function mapWithKeys<TMap, TMapped extends readonly unknown[]>(
         key: MapEntryKey<TMap>,
     ) => readonly [...TMapped],
 ): MapWithKeysList<TMapped>;
+export function mapWithKeys<TMap, TMapped>(
+    data: MapData<TMap>,
+    callback: (
+        value: MapEntryValue<TMap>,
+        key: MapEntryKey<TMap>,
+    ) => NotAny<TMapped> & { all(): unknown },
+): EnumerableRecord<TMapped>;
 export function mapWithKeys<TMap, TMapKey extends PropertyKey, TMapValue>(
     data: MapData<TMap>,
     callback: (
@@ -3878,7 +3896,7 @@ export function mapWithKeys<T extends object, TMapped>(
     callback: (
         value: ObjectValue<T>,
         key: ObjectKey<T>,
-    ) => TMapped & { all(): unknown },
+    ) => NotAny<TMapped> & { all(): unknown },
 ): EnumerableRecord<TMapped>;
 export function mapWithKeys<
     T extends object,
@@ -3975,9 +3993,9 @@ export function mapSpread<R>(
     callback: (...args: unknown[]) => R,
 ): Record<string, R>;
 export function mapSpread<T, R>(
-    data: T & { all(): unknown },
+    data: NotAny<T> & { all(): unknown },
     callback: (...args: SpreadArgs<EnumerableValue<T>, EnumerableKey<T>>) => R,
-): Record<string, R>;
+): EnumerableMapped<T, R>;
 export function mapSpread<T extends object, R>(
     data: T,
     callback: (...args: SpreadArgs<ObjectValue<T>, ObjectKey<T>>) => R,

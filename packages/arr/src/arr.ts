@@ -53,9 +53,11 @@ import type {
     FlattenItemReach,
     ItemKeyObject,
     ItemPathValue,
+    KeyedCollection,
     MapArrayKey,
     NonNullableArray,
     NonObjectItems,
+    NotAny,
     ObjectFlatValue,
     ObjectValue,
     PathKey,
@@ -292,12 +294,14 @@ type ArrCollapse<TItem> =
           ? never
           : CollapsedObject<Record<number, TItem>>);
 
-// WalkedKey (every, some): an item's position, unless a collection holds the item under a key of its own.
-type WalkedKey<TItems> = TItems extends { all(): infer TShown }
-    ? TShown extends readonly unknown[]
-        ? number
-        : string | number
-    : number;
+// WalkedKey (every, some): an item's position, unless a collection holds the item under a key of its own. NotAny reads
+// `any` as a list, and without it the two functions would fit no function type whose callback takes a position.
+type WalkedKey<TItems> =
+    NotAny<TItems> extends { all(): infer TShown }
+        ? TShown extends readonly unknown[]
+            ? number
+            : string | number
+        : number;
 
 // PrependedItem (prepend): an element type that already holds the value keeps it, since TypeScript leaves a union of
 // two equal object types, such as a declared row and an object literal, unmerged.
@@ -1839,10 +1843,13 @@ export function forget<TValue>(
  * @throws Error if items is a WeakMap, whose values JavaScript cannot enumerate.
  */
 export function from<TValue>(items: ArrayItems<TValue>): TValue[];
-// A collection's all() gives a record for keyed items, where a walk of the collection would type a list.
-export function from<TItems>(
-    items: TItems & Iterable<unknown> & { all(): unknown },
-): EnumerableItems<TItems>;
+// A collection's all() gives a record for keyed items, where a walk of the collection would type a list. Any other type
+// with an all() may be that of a plain object, which is walked.
+export function from<TValue, TItems>(
+    items: Iterable<TValue> & NotAny<TItems> & { all(): unknown },
+):
+    | EnumerableItems<TItems>
+    | (TItems extends KeyedCollection ? never : TValue[]);
 export function from<TValue, TKey extends PropertyKey = PropertyKey>(
     items: Map<PropertyKey, TValue>,
 ): Record<TKey, TValue>;
@@ -2157,7 +2164,7 @@ export function every<TValue>(
 ): boolean;
 // Overload: iterable type with callback for proper type inference
 export function every<TValue, TItems = Iterable<TValue>>(
-    data: Iterable<TValue> & TItems,
+    data: Iterable<TValue> & NotAny<TItems>,
     callback: (value: TValue, key: WalkedKey<TItems>) => unknown,
 ): boolean;
 // Overload: untyped array or nullish fallback
@@ -2231,7 +2238,7 @@ export function some<TValue>(
 ): boolean;
 // Overload: iterable type with callback for proper type inference
 export function some<TValue, TItems = Iterable<TValue>>(
-    data: Iterable<TValue> & TItems,
+    data: Iterable<TValue> & NotAny<TItems>,
     callback: (value: TValue, key: WalkedKey<TItems>) => unknown,
 ): boolean;
 // Overload: untyped array or nullish fallback

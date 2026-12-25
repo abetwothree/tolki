@@ -15,6 +15,7 @@ import type {
     NonKeyedItems,
     NonNullableObject,
     NonObjectItems,
+    NotAny,
     ObjectDotPath,
     ObjectDotPathValue,
     ObjectFlatValue,
@@ -143,6 +144,34 @@ describe("object helper types", () => {
                 MapEntryValue<Map<number, string> | string[] | null>
             >().toEqualTypeOf<string>();
             expectTypeOf<MapEntryValue<string[]>>().toEqualTypeOf<never>();
+        });
+    });
+
+    describe("NotAny", () => {
+        function rowFor<T>(data: NotAny<T> & { id: unknown }): T;
+        function rowFor<T extends object>(data: T): "the row below";
+        function rowFor(data: unknown): unknown {
+            return data;
+        }
+
+        it("keeps any other type, unknown and never too", () => {
+            expectTypeOf<NotAny<string | null>>().toEqualTypeOf<
+                string | null
+            >();
+            expectTypeOf<NotAny<unknown>>().toEqualTypeOf<unknown>();
+            expectTypeOf<NotAny<never>>().toEqualTypeOf<never>();
+            // @ts-expect-error -- it is the string alone.
+            expectTypeOf<NotAny<string>>().toEqualTypeOf<unknown>();
+        });
+
+        it("leaves any to the row below", () => {
+            expectTypeOf(rowFor({ id: 1 })).toEqualTypeOf<{ id: number }>();
+            // JSON.parse is typed as returning any.
+            expectTypeOf(
+                rowFor(JSON.parse("{}")),
+            ).toEqualTypeOf<"the row below">();
+            // @ts-expect-error -- the first row would give any.
+            expectTypeOf(rowFor(JSON.parse("{}"))).toBeAny();
         });
     });
 

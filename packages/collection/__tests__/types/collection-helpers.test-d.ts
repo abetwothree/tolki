@@ -22,6 +22,12 @@ const holders = [collect({ name: "Ana" })];
 /** A record that holds a list of collections. */
 const deep = { rows: [{ user: collect({ name: "Ana" }) }] };
 
+/** What JSON.parse() is typed to give. */
+const anything = JSON.parse("{}");
+
+/** A plain object, for which `all` is one more key. */
+const plainList = { all: () => [1, 2], b: "x" };
+
 describe("from", () => {
     it("types what all() of a collection gives", () => {
         expectTypeOf(Arr.from(keyed)).toEqualTypeOf<
@@ -60,6 +66,29 @@ describe("from", () => {
         >();
         // @ts-expect-error -- the record has none of the collection's methods.
         Obj.from(keyed).count();
+    });
+
+    it("types what a list or a record gives for data of type any", () => {
+        expectTypeOf(Arr.from(anything)).toEqualTypeOf<unknown[]>();
+        expectTypeOf(Data.dataFrom(anything)).toEqualTypeOf<
+            Record<number, any>
+        >();
+        // @ts-expect-error -- a list has no such member.
+        expectTypeOf(Arr.from(anything)).toHaveProperty("nope");
+        // @ts-expect-error -- nor does the record name one.
+        expectTypeOf(Data.dataFrom(anything)).toHaveProperty("nope");
+    });
+
+    it("types a walk too where a plain object may have both an all() and an iterator", () => {
+        const walked = {
+            all: () => "x",
+            [Symbol.iterator]: () => [1].values(),
+        };
+
+        // Runtime: [1], as `all` is one more key of a plain object.
+        expectTypeOf(Arr.from(walked)).toEqualTypeOf<string | number[]>();
+        // @ts-expect-error -- it may be the list.
+        expectTypeOf(Arr.from(walked)).toEqualTypeOf<string>();
     });
 });
 
@@ -132,6 +161,12 @@ describe("get", () => {
 /** A callback that takes a number for the key, which only the items of a list have. */
 const isLater = (value: number, key: number) => key < value;
 
+/** A function that asks a callback about each number of an iterable, and gives it a key. */
+type Walk<TKey> = (
+    data: Iterable<number>,
+    callback: (value: number, key: TKey) => boolean,
+) => boolean;
+
 describe("every", () => {
     it("hands over an item and its key in arr", () => {
         Arr.every(keyed, (value, key) => {
@@ -192,6 +227,53 @@ describe("every", () => {
         // @ts-expect-error -- a key such as "a" is no number.
         Data.dataEvery(keyed, isLater);
     });
+
+    it("hands over a number as the key of data of type any in arr", () => {
+        Arr.every(anything, (value, key) => {
+            expectTypeOf(value).toBeUnknown();
+            expectTypeOf(key).toEqualTypeOf<number>();
+
+            return key % 2 === 0;
+        });
+        // @ts-expect-error -- the position of an item is no string.
+        Arr.every(anything, (_value, key: string) => key);
+    });
+
+    it("hands over any value and its key for data of type any in data", () => {
+        Data.dataEvery(anything, (value, key) => {
+            expectTypeOf(value).toBeAny();
+            expectTypeOf(key).toEqualTypeOf<string | number>();
+
+            return true;
+        });
+        // @ts-expect-error -- a key is no boolean.
+        Data.dataEvery(anything, (_value, key: boolean) => key);
+    });
+
+    it("hands over the fields of a plain object with an all() in data", () => {
+        Data.dataEvery(plainList, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<
+                number | string | (() => number[])
+            >();
+            expectTypeOf(key).toEqualTypeOf<number | "all" | "b">();
+
+            return true;
+        });
+        // @ts-expect-error -- it holds a string and a function too.
+        Data.dataEvery(plainList, (value) => value.toFixed(0));
+    });
+
+    it("fits a function type that takes an iterable and a position in arr", () => {
+        // Assigned, as toEqualTypeOf() compares one overload only.
+        const ofNumbers: Walk<number> = Arr.every;
+
+        expectTypeOf(ofNumbers).returns.toBeBoolean();
+
+        // @ts-expect-error -- the callback is given a number, not a string, as the key.
+        const byText: Walk<string> = Arr.every;
+
+        expectTypeOf(byText).returns.toBeBoolean();
+    });
 });
 
 describe("some", () => {
@@ -249,6 +331,53 @@ describe("some", () => {
         // @ts-expect-error -- a key such as "a" is no number.
         Data.dataSome(keyed, isLater);
     });
+
+    it("hands over a number as the key of data of type any in arr", () => {
+        Arr.some(anything, (value, key) => {
+            expectTypeOf(value).toBeUnknown();
+            expectTypeOf(key).toEqualTypeOf<number>();
+
+            return key % 2 === 0;
+        });
+        // @ts-expect-error -- the position of an item is no string.
+        Arr.some(anything, (_value, key: string) => key);
+    });
+
+    it("hands over any value and its key for data of type any in data", () => {
+        Data.dataSome(anything, (value, key) => {
+            expectTypeOf(value).toBeAny();
+            expectTypeOf(key).toEqualTypeOf<string | number>();
+
+            return true;
+        });
+        // @ts-expect-error -- a key is no boolean.
+        Data.dataSome(anything, (_value, key: boolean) => key);
+    });
+
+    it("hands over the fields of a plain object with an all() in data", () => {
+        Data.dataSome(plainList, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<
+                number | string | (() => number[])
+            >();
+            expectTypeOf(key).toEqualTypeOf<number | "all" | "b">();
+
+            return true;
+        });
+        // @ts-expect-error -- it holds a string and a function too.
+        Data.dataSome(plainList, (value) => value.toFixed(0));
+    });
+
+    it("fits a function type that takes an iterable and a position in arr", () => {
+        // Assigned, as toEqualTypeOf() compares one overload only.
+        const ofNumbers: Walk<number> = Arr.some;
+
+        expectTypeOf(ofNumbers).returns.toBeBoolean();
+
+        // @ts-expect-error -- the callback is given a number, not a string, as the key.
+        const byText: Walk<string> = Arr.some;
+
+        expectTypeOf(byText).returns.toBeBoolean();
+    });
 });
 
 describe("flatten", () => {
@@ -272,6 +401,14 @@ describe("flatten", () => {
         expectTypeOf(Obj.flatten(keyed, 1)).toEqualTypeOf<number[]>();
         // @ts-expect-error -- it holds numbers only.
         expectTypeOf(Obj.flatten(keyed, 1)).toEqualTypeOf<string[]>();
+    });
+
+    it("types the fields of a plain object with an all() in data", () => {
+        expectTypeOf(Data.dataFlatten(plainList)).toEqualTypeOf<
+            (number | string | (() => number[]))[]
+        >();
+        // @ts-expect-error -- it holds a string and a function too.
+        expectTypeOf(Data.dataFlatten(plainList)).toEqualTypeOf<number[]>();
     });
 });
 
@@ -300,6 +437,20 @@ describe("mapSpread", () => {
         ).toEqualTypeOf<Record<string, boolean>>();
         // @ts-expect-error -- the row starts with a number.
         Obj.mapSpread(pairs, (id: string) => id);
+    });
+
+    it("spreads the fields of a plain object with an all() in data", () => {
+        const rows = { all: () => [[1, 2]], b: ["x"] as [string] };
+
+        Data.dataMapSpread(rows, (first) => {
+            expectTypeOf(first).toEqualTypeOf<
+                number | string | (() => number[][])
+            >();
+
+            return true;
+        });
+        // @ts-expect-error -- the plain object's own row starts with a string.
+        Data.dataMapSpread(rows, (first: number) => first);
     });
 });
 
