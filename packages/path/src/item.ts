@@ -426,8 +426,8 @@ function hasOwnAll(collection: { all(): unknown }): boolean {
     let base: unknown;
     let link: unknown = collection;
 
-    // The class is found by its method, as a collection may come from another copy of the package. The last one found is
-    // the collection's own, where a class nearer by may wrap that method for a subclass.
+    // The class is found by its method, as a collection may come from another copy of the package. The last one found
+    // is the collection's own, where a class nearer by may wrap that method for a subclass.
     while (isObject(link)) {
         if (Object.hasOwn(link, "entriesInOrder")) {
             base = link;
