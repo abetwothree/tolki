@@ -164,6 +164,13 @@ describe("get", () => {
         expect(call("get", three(), 2, "default")).toBe(3);
     });
 
+    it("gives the collection itself for a null key", () => {
+        const items = three();
+
+        // docs/php-parity/Arr/subclass-all.json, "get-null-key"
+        expect(call("get", items, null, "default")).toBe(items);
+    });
+
     it("reads a key of a collection it holds", () => {
         // docs/php-parity/Arr/subclass-all.json, "get-item"
         expect(call("get", [secretLast()], "0.secret", "default")).toBe("x");

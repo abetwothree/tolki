@@ -183,10 +183,12 @@ describe("push", () => {
         expect(Obj.push(nested(), "a", 9)).toStrictEqual({
             a: listOf({ 0: 1, 2: 3, 3: 9 }),
         });
+
+        const items = trailing();
+
         // JS-only: PHP has no missing index after the last item, so the next key follows that item.
-        expect(Obj.push({ a: trailing() }, "a", 9)).toStrictEqual({
-            a: [1, 3, 9],
-        });
+        expect(Obj.push({ a: items }, "a", 9)).toStrictEqual({ a: [1, 3, 9] });
+        expect(items).toStrictEqual(trailing());
     });
 });
 

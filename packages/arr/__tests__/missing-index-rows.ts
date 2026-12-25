@@ -206,6 +206,19 @@ export const arrItemsAnswers: ItemsAnswerRow[] = [
 
 // docs/php-parity/Collection/missing-index.json, each row under the label it starts with
 export const collectionItemsAnswers: ItemsAnswerRow[] = [
+    // Two items to a chunk, which a cut by two indexes would not give.
+    [
+        "chunk-of-two",
+        listOf({ 0: 1, 2: 3, 4: 5 }),
+        [2, true],
+        [{ 0: 1, 2: 3 }, { 4: 5 }],
+    ],
+    [
+        "chunk-of-two-without-keys",
+        listOf({ 0: 1, 2: 3, 4: 5 }),
+        [2, false],
+        [[1, 3], [5]],
+    ],
     ["takeWhile", listOf({ 0: 1, 2: 1, 3: 3 }), [1], [1, 1]],
     ["pluck-key", rows(), ["v", "v"], { 1: 1, 3: 3 }],
     ["replace-operand", ["x", "y", "z"], [numbers()], [1, "y", 3]],

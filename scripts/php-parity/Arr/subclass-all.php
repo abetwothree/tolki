@@ -163,6 +163,13 @@ probe('mapSpread', "Arr::mapSpread({$secretLast}, fn (...\$args) => count(\$args
     fn () => Arr::mapSpread($l(), fn (...$args) => count($args)),
 ));
 
+// Without a key, get() hands back the collection itself.
+probe('get-null-key', "\$c = {$three}; Arr::get(\$c, null, 'default') === \$c", function () use ($t) {
+    $items = $t();
+
+    return Arr::get($items, null, 'default') === $items;
+});
+
 // The typed getters read through get(): each finds its item, falls back to its default, and refuses another type.
 $typedItems = "['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]";
 $typed = fn () => new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]);

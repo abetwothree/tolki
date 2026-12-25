@@ -567,6 +567,11 @@
             "message": "Illuminate\\Support\\Arr::mapSpread(): Argument #1 ($array) must be of type array, Gh201PublicUser given"
         },
         {
+            "label": "get-null-key",
+            "php": "$c = new Gh201FirstTwo([1, 2, 3]); Arr::get($c, null, 'default') === $c",
+            "value": true
+        },
+        {
             "label": "string-found",
             "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'secret')",
             "value": "x"

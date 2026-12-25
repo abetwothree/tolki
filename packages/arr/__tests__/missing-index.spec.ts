@@ -103,7 +103,10 @@ describe("a list with a missing index", () => {
     it.each(trailingAnswers)(
         "stays a list when it is [1, 3, , ], for %s",
         (label, args, result) => {
-            expect(call(label, trailing(), ...args)).toStrictEqual(result);
+            const items = trailing();
+
+            expect(call(label, items, ...args)).toStrictEqual(result);
+            expect(items).toStrictEqual(trailing());
         },
     );
 });

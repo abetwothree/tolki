@@ -222,6 +222,13 @@ probe('shuffle', "{$base}->shuffle(), its keys and its sorted values", function 
 });
 
 // Static methods.
+// Two items to a chunk, which a cut by two indexes would not give.
+$three = 'new Collection([0 => 1, 2 => 3, 4 => 5])';
+$t = fn () => new Collection([0 => 1, 2 => 3, 4 => 5]);
+
+probe('chunk-of-two', "{$three}->chunk(2)", fn () => gh201Shown($t()->chunk(2)));
+probe('chunk-of-two-without-keys', "{$three}->chunk(2, false)", fn () => gh201Shown($t()->chunk(2, false)));
+
 probe('make', 'Collection::make([0 => 1, 2 => 3])', fn () => gh201Shown(Collection::make([0 => 1, 2 => 3])));
 probe('wrap', 'Collection::wrap([0 => 1, 2 => 3])', fn () => gh201Shown(Collection::wrap([0 => 1, 2 => 3])));
 probe('unwrap', "Collection::unwrap({$base})", fn () => gh201Shown(Collection::unwrap($c())));
