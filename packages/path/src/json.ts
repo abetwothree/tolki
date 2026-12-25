@@ -165,9 +165,8 @@ export function withoutJsonMethods(given: unknown): unknown {
  * usesJsonSerialize(new Date()); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function usesJsonSerialize(
-    value: object,
-): value is object & JsonSerializable {
+export function usesJsonSerialize(value: object): boolean {
+    // No type guard: a false answer would leave out of the type each class that has the method.
     if (!hasJsonSerialize(value)) {
         return false;
     }
@@ -314,7 +313,9 @@ function answerOf(
     }
 
     if (!isPlainObject(answer) && usesJsonSerialize(answer)) {
-        return answerOf(answer.jsonSerialize(), answer, key, result);
+        const next = (answer as JsonSerializable).jsonSerialize();
+
+        return answerOf(next, answer, key, result);
     }
 
     // JSON.stringify() asks the answer of a toJSON() for no other one, so a stand-in would show its raw fields.
@@ -343,7 +344,9 @@ function sourceOf(value: unknown): unknown {
  */
 function shownOf(source: object, key: string, result: JsonResult): unknown {
     if (usesJsonSerialize(source)) {
-        return answerOf(source.jsonSerialize(), source, key, result);
+        const given = (source as JsonSerializable).jsonSerialize();
+
+        return answerOf(given, source, key, result);
     }
 
     return hasToJSON(source)
