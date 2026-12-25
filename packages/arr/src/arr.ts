@@ -2919,8 +2919,8 @@ export function map<TValue, TMapReturn>(
  * mapWithKeys([{id: 1, name: 'John'}], (item) => ({[item.name]: item.id})); -> {John: 1}
  * mapWithKeys(['a', 'b'], (value, index) => ({[value]: index})); -> {a: 0, b: 1}
  */
-// Overload: a callback that returns a record. It comes first: TypeScript types a literal in the callback once, and only
-// this row tells it the value type that the caller names, or that the result is assigned to.
+// Overload: only this row checks a literal in the callback against the value type that the caller names, or that the
+// result is assigned to. TypeScript types the literal once, for the first row, so it has to be this one.
 export function mapWithKeys<
     TValue,
     TMapWithKeysValue,
@@ -2934,21 +2934,35 @@ export function mapWithKeys<
         index: TKey,
     ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
-// Overload: a callback that returns a collection, whose items are the pairs, or that may return one.
+// Overload: only this row takes a callback that may return a collection, whose items are the pairs, or else a record.
 export function mapWithKeys<TValue, TMapped = KeyedCollection>(
     data: (ArrayItems<TValue> | null | undefined) & WithCollection<TMapped>,
     callback: (value: TValue, index: number) => TMapped & object,
 ): EnumerableRecord<TMapped>;
-// Overload: a caller whose own type parameter is the collection, which the row above does not take, as its members are
-// not known yet.
-export function mapWithKeys<TValue, TMapped>(
+// Overload: only this row takes a callback that returns the caller's own type parameter for a collection. It has three
+// type parameters so that a call that names two of them gets to the next row.
+export function mapWithKeys<TValue, TIndex extends number, TMapped>(
     data: ArrayItems<TValue> | null | undefined,
     callback: (
         value: TValue,
-        index: number,
+        index: TIndex,
     ) => NotAny<TMapped> & KeyedCollection,
 ): MappedItems<TMapped>;
-// Overload: untyped array or nullish fallback
+// Overload: only this row takes a generic callback that is passed by name, for items of type any or of the caller's own
+// type parameter: the first row cannot tell yet that the values are not those of a collection.
+export function mapWithKeys<
+    TValue,
+    TMapWithKeysValue,
+    TKey extends number = number,
+    TMapWithKeysKey extends string = string,
+>(
+    data: ArrayItems<TValue> | null | undefined,
+    callback: (
+        value: TValue,
+        index: TKey,
+    ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
+): Record<TMapWithKeysKey, TMapWithKeysValue>;
+// Overload: only this row takes a callback whose parameter is typed more narrowly than the items, and a union of lists.
 export function mapWithKeys<
     TValue,
     TMapWithKeysValue,

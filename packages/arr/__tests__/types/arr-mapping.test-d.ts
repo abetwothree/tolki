@@ -253,6 +253,47 @@ describe("arr mapping type tests", () => {
             }));
             expectTypeOf(wrong).toBeObject();
         });
+
+        it("takes a generic callback that is passed by name", () => {
+            type Entity = { id: number };
+            const byId = <T extends Entity>(row: T) => ({ [row.id]: row });
+            const byIndex = <T>(row: T, index: number): Record<string, T> => ({
+                [index]: row,
+            });
+            const loose: any[] = [];
+            const indexed = <T extends Entity>(rows: T[]): Record<string, T> =>
+                Arr.mapWithKeys(rows, byId);
+            const listed = <T>(rows: T[]) => Arr.mapWithKeys(rows, byIndex);
+
+            expectTypeOf(Arr.mapWithKeys(loose, byId)).toEqualTypeOf<
+                Record<string, any>
+            >();
+            expectTypeOf(Arr.mapWithKeys(loose, byIndex)).toEqualTypeOf<
+                Record<string, any>
+            >();
+            expectTypeOf(indexed([{ id: 1 }])).toEqualTypeOf<
+                Record<string, Entity>
+            >();
+            expectTypeOf(listed(["a"])).toEqualTypeOf<Record<string, string>>();
+            // @ts-expect-error -- a string has no id.
+            Arr.mapWithKeys(["a"], byId);
+        });
+
+        it("checks a literal against a type parameter that the caller names", () => {
+            type Kind = "a" | "b";
+            const flagged = <T extends { id: number }>(rows: T[]) =>
+                Arr.mapWithKeys<T, T | Kind>(rows, (row) => ({
+                    [row.id]: row.id ? row : "a",
+                }));
+
+            expectTypeOf(flagged([{ id: 1 }])).toEqualTypeOf<
+                Record<string, { id: number } | Kind>
+            >();
+            const wrong = <T extends { id: number }>(rows: T[]) =>
+                // @ts-expect-error -- the caller names no "c".
+                Arr.mapWithKeys<T, T | Kind>(rows, () => ({ x: "c" }));
+            expectTypeOf(wrong).toBeFunction();
+        });
     });
 
     describe("mapSpread", () => {
