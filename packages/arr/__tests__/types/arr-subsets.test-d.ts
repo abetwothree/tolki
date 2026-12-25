@@ -394,9 +394,6 @@ describe("arr subsets type tests", () => {
         });
     });
 
-    // pluck, select and keyBy once constrained their row type on
-    // `Record<string, unknown>`, which an interface does not satisfy — it has no
-    // implicit index signature — so interface-typed rows widened or failed outright.
     describe("get", () => {
         it("gives the item of a caller's own type, whatever a default of type any holds", () => {
             type Entity = { id: number };
@@ -438,6 +435,9 @@ describe("arr subsets type tests", () => {
         });
     });
 
+    // pluck, select and keyBy once constrained their row type on
+    // `Record<string, unknown>`, which an interface does not satisfy — it has no
+    // implicit index signature — so interface-typed rows widened or failed outright.
     describe("interface-typed rows", () => {
         it("keys an interface-typed row list by its own row type", () => {
             expectTypeOf(Arr.keyBy(interfaceRows, "id")).toEqualTypeOf<
