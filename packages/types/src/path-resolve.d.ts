@@ -338,8 +338,30 @@ export type ArrayResolvePathOrDefault<
     TDefault,
 > =
     IsLiteral<TPath> extends true
-        ? PathFallback<ArrayResolvePath<TArray, TPath, TDefault>, TDefault>
+        ? PathFallback<
+              ArrayUnknownOr<
+                  ArrayResolvePath<TArray, TPath, TDefault>,
+                  TArray,
+                  TPath,
+                  TDefault
+              >,
+              TDefault
+          >
         : ArrayResolvePath<TArray, TPath, TArray[number]> | TDefault;
+
+/** What a path resolved to, where an unknown item of a collection in the list takes the type of the default. */
+type ArrayUnknownOr<TResolved, TArray, TPath, TDefault> = 0 extends 1 &
+    TResolved
+    ? TResolved
+    : unknown extends TResolved
+      ?
+            | ObjectPathWalk<
+                  TArray,
+                  `${TPath & (string | number)}`,
+                  TDefault
+              >[0]
+            | TDefault
+      : TResolved;
 
 /**
  * Gets the type of a value at a given path in an object or array.

@@ -1602,6 +1602,33 @@ test("ObjectPathValue lists the items of a collection for a path of any text", (
     expectTypeOf<() => number>().not.toExtend<Values>();
 });
 
+test("ArrayResolvePathOrDefault gives the type of the default for an untyped item of a collection in a list", () => {
+    type Rows = { rows: KeyedCollection<unknown>; note: unknown }[];
+
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.rows.0", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<KeyedCollection<unknown>[], "0.0", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.rows.0", null>
+    >().toBeUnknown();
+    // A field of a plain object, and a default of type unknown, keep their own type.
+    expectTypeOf<
+        ArrayResolvePathOrDefault<{ note: any }[], "0.note", unknown>
+    >().toBeUnknown();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.note", string[]>
+    >().toBeUnknown();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.missing", unknown>
+    >().toBeUnknown();
+    type Given = ArrayResolvePathOrDefault<Rows, "0.rows.0", 7>;
+    // @ts-expect-error -- unknown would hide the type that the caller gives.
+    expectTypeOf<Given>().toBeUnknown();
+});
+
 test("ArrayResolvePathOrNull reads an item of a collection in a list", () => {
     type Name = ArrayResolvePathOrNull<Names[], "0.name">;
 

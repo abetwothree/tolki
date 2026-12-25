@@ -314,6 +314,12 @@ describe("get", () => {
         expectTypeOf(Data.dataGet(loose, "rows.0.tags", none)).toEqualTypeOf<
             string[]
         >();
+        expectTypeOf(Arr.get([unknowns], "0.rows.0", none)).toEqualTypeOf<
+            string[]
+        >();
+        expectTypeOf(Data.dataGet([unknowns], "0.rows.0", none)).toEqualTypeOf<
+            string[]
+        >();
         expectTypeOf(Obj.get(loose, "rows.0")).toBeAny();
         expectTypeOf(Data.dataGet(loose, "rows.0")).toBeAny();
         // @ts-expect-error -- a field of a plain object keeps its own type.
