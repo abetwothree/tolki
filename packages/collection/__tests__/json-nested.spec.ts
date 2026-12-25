@@ -3459,6 +3459,22 @@ describe("what changes while a collection is written", () => {
         expect(post["seen"]).toBe(false);
     });
 
+    it("shows in one place when a replacer hides a field of a copy", () => {
+        const shared = { id: 1, user };
+        const items = collect([
+            { a: new Serializable(shared), b: new Serializable(shared) },
+        ]);
+        // JS-only: PHP has no replacer, and copies an array for each place.
+        expect(
+            items.toJson((key, value) =>
+                key === "a"
+                    ? Object.defineProperty(value, "id", { enumerable: false })
+                    : value,
+            ),
+        ).toBe('[{"a":{"user":{"id":1}},"b":{"id":1,"user":{"id":1}}}]');
+        expect(Object.keys(shared)).toStrictEqual(["id", "user"]);
+    });
+
     it("shows in no other result of toJSON()", () => {
         const items = collect([{ held: { id: 1, owner: user } }]);
         const [first, second] = [items.toJSON(), items.toJSON()] as [

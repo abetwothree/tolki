@@ -546,23 +546,21 @@ function holdsTheSame(former: object, copy: object): boolean {
     // Faster than a list of the keys. JSON.stringify() writes none of a list but its indexes.
     if (isArray(copy)) {
         return (
-            isArray(former) &&
-            !hasToJSON(former) &&
-            former.length === copy.length &&
-            copy.every((item, index) => Object.is(item, former[index]))
+            isArray(former) && !hasToJSON(former) && isSameList(copy, former)
         );
     }
 
     const keys = Reflect.ownKeys(copy);
-    const formerKeys = Reflect.ownKeys(former);
 
     try {
+        // JSON.stringify() writes the enumerable keys alone, and a replacer may have hidden one.
         return (
-            keys.length === formerKeys.length &&
-            keys.every((key, index) => {
-                return (
-                    key === formerKeys[index] &&
-                    Object.is(Reflect.get(copy, key), Reflect.get(former, key))
+            isSameList(Object.keys(copy), Object.keys(former)) &&
+            isSameList(keys, Reflect.ownKeys(former)) &&
+            keys.every((key) => {
+                return Object.is(
+                    Reflect.get(copy, key),
+                    Reflect.get(former, key),
                 );
             })
         );
@@ -570,6 +568,23 @@ function holdsTheSame(former: object, copy: object): boolean {
         // A getter that throws, whose field a list of keys may leave out.
         return false;
     }
+}
+
+/**
+ * Determine whether two lists hold the same items in the same order.
+ *
+ * @param list - A list without a missing index
+ * @param other - The other list
+ * @returns True when both have the same length and one item at each index
+ */
+function isSameList(
+    list: readonly unknown[],
+    other: readonly unknown[],
+): boolean {
+    return (
+        list.length === other.length &&
+        list.every((item, index) => Object.is(item, other[index]))
+    );
 }
 
 /**
