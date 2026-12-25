@@ -20,18 +20,19 @@ type JsonEntries = ReadonlyArray<readonly [key: PropertyKey, item: unknown]>;
 type ConvertsItself = (value: object) => boolean;
 
 /**
- * What the walks of one result share: the first one, and those that its stand-ins start when JSON.stringify() asks them.
- * Nothing in it is given without reading the data again, as a method may change it between two walks.
+ * What the walks of one result share: the first one, and those that its stand-ins start when JSON.stringify() asks
+ * them. Nothing in it is given without reading the data again, as a method may change it between two walks. It is held
+ * weakly, as a result may be written many times, with other objects each time.
  */
 interface JsonResult {
     /** Undefined when each object of a class stays as it is, as in a jsonSerialize(). */
     readonly convertsItself: ConvertsItself | undefined;
 
     /** The stand-in of each object that has one, so that a replacer finds one object for one object. */
-    readonly standIns: Map<object, object>;
+    readonly standIns: WeakMap<object, object>;
 
     /** The former copy of each container, which is given again while the container converts to the same. */
-    readonly copies: Map<object, object>;
+    readonly copies: WeakMap<object, object>;
 }
 
 /** The first pass of one walk. */
@@ -59,6 +60,9 @@ interface Container {
     /** Each object in it: a container, or what is written in the place of another one. */
     items: ReadonlyArray<readonly [key: PropertyKey, item: object]>;
 }
+
+/** The new copy of each container that needs one in the second pass. */
+type ContainerCopies = Map<Container, Record<PropertyKey, unknown>>;
 
 /** How many levels the first pass goes down: it calls itself for each of them, and Node's stack ends near 1600. */
 const maxLevels = 1024;
@@ -270,7 +274,7 @@ function isBoxed(value: object): boolean {
  * @returns The state of the result
  */
 function resultOf(convertsItself: ConvertsItself | undefined): JsonResult {
-    return { convertsItself, standIns: new Map(), copies: new Map() };
+    return { convertsItself, standIns: new WeakMap(), copies: new WeakMap() };
 }
 
 /**
@@ -305,10 +309,10 @@ function answerOf(
         return answerOf(answer.jsonSerialize(), answer, key, result);
     }
 
-    // JSON.stringify() asks the answer of a toJSON() for no other one.
+    // JSON.stringify() asks the answer of a toJSON() for no other one, so a stand-in would show its raw fields.
     return hasToJSON(answer)
         ? answer.toJSON(key)
-        : convertInPasses(answer, result, convert);
+        : encodeFields(answer, result);
 }
 
 /**
@@ -322,18 +326,33 @@ function sourceOf(value: unknown): unknown {
 }
 
 /**
+ * Get what an object is written as, through the method that is the nearest now, as another one may have changed that.
+ *
+ * @param source - The object
+ * @param key - The key that the object is written under
+ * @param result - The result that it is written in
+ * @returns What JSON.stringify() writes in the place of the object
+ */
+function shownOf(source: object, key: string, result: JsonResult): unknown {
+    if (usesJsonSerialize(source)) {
+        return answerOf(source.jsonSerialize(), source, key, result);
+    }
+
+    return hasToJSON(source)
+        ? source.toJSON(key)
+        : encodeFields(source, result);
+}
+
+/**
  * Make the stand-in of an object that its jsonSerialize() writes, which JSON.stringify() does not call.
  *
  * @param source - The object
  * @param result - The result that the stand-in is for, which keeps it
  * @returns A Proxy that reads and changes the object itself, and whose toJSON() gives what the object is written as
  */
-function standInFor(
-    source: object & JsonSerializable,
-    result: JsonResult,
-): object {
+function standInFor(source: object, result: JsonResult): object {
     const toJSON = (key: string) => {
-        return answerOf(source.jsonSerialize(), source, key, result);
+        return shownOf(source, key, result);
     };
     const handler: ProxyHandler<object> = {
         get: (_, key) => {
@@ -408,16 +427,20 @@ function readFor(standIn: object, source: object, key: PropertyKey): unknown {
 }
 
 /**
- * Convert the fields of an object whose jsonSerialize() gives the object itself.
+ * Convert the fields of an object that is not asked for its JSON, or not again.
  *
  * @param source - The object
  * @param result - The result that it is written in
  * @returns The object, or a copy without its toJSON(), which would be asked again in what an override puts around it
  */
 function encodeFields(source: object, result: JsonResult): object {
+    if (isBoxed(source)) {
+        return source;
+    }
+
     const encoded = convertInPasses(source, result, convertContainer);
 
-    return hasToJSON(encoded) && !isBoxed(encoded)
+    return hasToJSON(encoded)
         ? formerOr(source, copyOf(source), result)
         : encoded;
 }
@@ -465,14 +488,14 @@ function formerOr(source: object, copy: object, result: JsonResult): object {
 }
 
 /**
- * Determine whether JSON.stringify() writes the same entries of two copies.
+ * Determine whether a replacer and JSON.stringify() find the same in two copies.
  *
  * @param former - The former copy
  * @param copy - The new one
- * @returns True when both list the same keys in the same order, with one value for each of them
+ * @returns True when both have one class and list the same keys in the same order, with one value for each of them
  */
 function holdsTheSame(former: object, copy: object): boolean {
-    if (hasToJSON(former)) {
+    if (Object.getPrototypeOf(former) !== Object.getPrototypeOf(copy)) {
         return false;
     }
 
@@ -480,26 +503,29 @@ function holdsTheSame(former: object, copy: object): boolean {
     if (isArray(copy)) {
         return (
             isArray(former) &&
+            !hasToJSON(former) &&
             former.length === copy.length &&
             copy.every((item, index) => Object.is(item, former[index]))
         );
     }
 
-    const keys = Object.keys(copy);
-    const formerKeys = Object.keys(former);
+    const keys = Reflect.ownKeys(copy);
+    const formerKeys = Reflect.ownKeys(former);
 
-    return (
-        keys.length === formerKeys.length &&
-        keys.every((key, index) => {
-            return (
-                key === formerKeys[index] &&
-                Object.is(
-                    (copy as Record<string, unknown>)[key],
-                    (former as Record<string, unknown>)[key],
-                )
-            );
-        })
-    );
+    try {
+        return (
+            keys.length === formerKeys.length &&
+            keys.every((key, index) => {
+                return (
+                    key === formerKeys[index] &&
+                    Object.is(Reflect.get(copy, key), Reflect.get(former, key))
+                );
+            })
+        );
+    } catch {
+        // A getter that throws, whose field a list of keys may leave out.
+        return false;
+    }
 }
 
 /**
@@ -511,8 +537,8 @@ function holdsTheSame(former: object, copy: object): boolean {
  */
 function leafOf(value: object, result: JsonResult): object | undefined {
     const { convertsItself, standIns } = result;
-    // Looked up before all else, as each object of a long list may lead to that list again. Most data has none.
-    const known = standIns.size > 0 ? standIns.get(value) : undefined;
+    // Looked up before all else, as each object of a long list may lead to that list again.
+    const known = convertsItself && standIns.get(value);
 
     if (known) {
         return known;
@@ -738,7 +764,7 @@ function convertFields(source: object, walk: JsonWalk, depth: number): object {
 function convertGraph(root: object, result: JsonResult): object {
     const top: Container = { source: root, level: 0, holders: [], items: [] };
     const containers = new Map([[root, top]]);
-    const copies = new Map<Container, Record<PropertyKey, unknown>>();
+    const copied = new Set<Container>();
     const open = [top];
 
     // The last one first, so that data without an end soon gets to its last level.
@@ -748,27 +774,114 @@ function convertGraph(root: object, result: JsonResult): object {
         }
 
         if (readItems(next, containers, open, result)) {
-            copies.set(next, copyOf(next.source));
+            copied.add(next);
         }
     }
 
-    // It also walks what it adds to the Map.
-    for (const { holders } of copies.keys()) {
+    addHolders(copied);
+
+    return copyGraph(copied, result).get(root) ?? root;
+}
+
+/**
+ * Add each container that holds one of the given ones, at any depth.
+ *
+ * @param containers - The containers, which get those that hold them
+ */
+function addHolders(containers: Set<Container>): void {
+    // It also walks what it adds to the Set.
+    for (const { holders } of containers) {
         for (const holder of holders) {
-            if (!copies.has(holder)) {
-                copies.set(holder, copyOf(holder.source));
-            }
+            containers.add(holder);
+        }
+    }
+}
+
+/**
+ * Copy the containers that the second pass has found to need it.
+ *
+ * @param containers - The containers, with all that hold one of them
+ * @param result - The result that keeps the copies
+ * @returns What is written in the place of each container: its former copy while the container, and all that it leads
+ * to, converts to the same, else a new one, which takes the place of the former one
+ */
+function copyGraph(
+    containers: ReadonlySet<Container>,
+    result: JsonResult,
+): Map<object, object> {
+    const copies: ContainerCopies = new Map();
+    const shown = new Map<object, object>();
+
+    for (const container of containers) {
+        const former = result.copies.get(container.source);
+        copies.set(container, copyOf(container.source));
+
+        if (former) {
+            shown.set(container.source, former);
         }
     }
 
-    for (const [{ items }, copy] of copies) {
-        for (const [key, item] of items) {
-            const container = containers.get(item);
-            copy[key] = (container && copies.get(container)) ?? item;
+    const changed = changedIn(copies, shown);
+    const renewed = [...copies].filter(([container]) => changed.has(container));
+
+    for (const [{ source }, copy] of renewed) {
+        shown.set(source, copy);
+        result.copies.set(source, copy);
+    }
+
+    for (const [container, copy] of renewed) {
+        fillCopy(copy, container, shown);
+    }
+
+    return shown;
+}
+
+/**
+ * Find the containers whose former copy cannot be given again.
+ *
+ * @param copies - The new copy of each container, which gets the former copies of what it holds
+ * @param formers - The former copy of each container that has one
+ * @returns The containers that hold another thing now, or that lead to one of these
+ */
+function changedIn(
+    copies: ContainerCopies,
+    formers: ReadonlyMap<object, object>,
+): ReadonlySet<Container> {
+    const changed = new Set<Container>();
+
+    for (const [container, copy] of copies) {
+        const former = formers.get(container.source);
+
+        if (former) {
+            fillCopy(copy, container, formers);
+        }
+
+        if (!former || !holdsTheSame(former, copy)) {
+            changed.add(container);
         }
     }
 
-    return copies.get(top) ?? root;
+    // The others hold nothing but former copies that stay, also in a circle.
+    addHolders(changed);
+
+    return changed;
+}
+
+/**
+ * Put what is written in the place of each object into the copy of a container.
+ *
+ * @param copy - The copy, which is changed
+ * @param container - The container
+ * @param shown - What is written in the place of each container that needs a copy
+ */
+function fillCopy(
+    copy: Record<PropertyKey, unknown>,
+    { items }: Container,
+    shown: ReadonlyMap<object, object>,
+): void {
+    for (const [key, item] of items) {
+        copy[key] = shown.get(item) ?? item;
+    }
 }
 
 /**

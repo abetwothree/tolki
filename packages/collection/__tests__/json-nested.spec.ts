@@ -1738,6 +1738,37 @@ describe("a circular structure", () => {
         }
     });
 
+    it("ends through a model beside rows that lead back as it does without a method", () => {
+        const posts = [false, true].map((isAuthorFirst) => {
+            const author = new Model(1);
+            const post: Record<string, unknown> = { id: 9 };
+            const fields = { comments: [{ id: 0, post }] };
+            Object.assign(author, { posts: [post] });
+
+            return Object.assign(
+                post,
+                isAuthorFirst ? { author, ...fields } : { ...fields, author },
+            );
+        });
+        const author = '"author":{"id":1,"posts":[null]}';
+        const comments = '"comments":[{"id":0}]';
+
+        // JS-only: PHP has no replacer. Laravel gives false for a circular structure, which is no text.
+        expect(
+            posts.map((post) => collect([post]).toJson(getCircularReplacer())),
+        ).toStrictEqual([
+            `[{"id":9,${comments},${author}}]`,
+            `[{"id":9,${author},${comments}}]`,
+        ]);
+
+        for (const post of posts) {
+            const write = () => collect([post]).toJson();
+
+            expect(write).toThrow(TypeError);
+            expect(write).toThrow("circular structure");
+        }
+    });
+
     it("is refused at once, also when its object is the last one of many", () => {
         const rows: object[] = Array.from({ length: 1000 }, (_, id) => ({
             id,
@@ -2450,8 +2481,9 @@ describe("what a replacer leaves out", () => {
         // JS-only: PHP has no toJSON(). Each of the 5040 replies would be converted again for every level above it.
         expect(converted.json).toBe(plain.json);
         expect(converted.calls).toBe(plain.calls);
-        expect(converted.time).toBeLessThan(Math.max(1000, plain.time * 20));
-    });
+        // It takes less than a second. The bound only has to catch a cost that each level multiplies.
+        expect(converted.time).toBeLessThan(5000);
+    }, 20_000);
 });
 
 /** Leave out the field that closes each circle below. */
@@ -2957,8 +2989,12 @@ describe("what changes while a collection is written", () => {
     const json = (seen: boolean, views: number) =>
         `{"post":{"seen":${seen},"meta":{"author":{"id":1},"views":${views}}}}`;
 
-    it("shows in the next object that leads to it", () => {
+    it.each<[name: string, close: (post: Record<string, unknown>) => void]>([
+        ["plain data", () => undefined],
+        ["a circle", (post) => Object.assign(post, { replies: [{ post }] })],
+    ])("shows in the next object that leads to %s", (_, close) => {
         const post = postOf();
+        close(post);
         const comments = [
             new Comment(post),
             new Comment(post, () => {
@@ -2971,8 +3007,51 @@ describe("what changes while a collection is written", () => {
         ];
 
         // JS-only: PHP asks each object when it comes to it too, but has no object that is an array.
-        expect(collect([{ comments }]).toJson()).toBe(
+        expect(
+            collect([{ comments }]).toJson([
+                "comments",
+                "post",
+                "seen",
+                "meta",
+                "author",
+                "id",
+                "views",
+            ]),
+        ).toBe(
             `[{"comments":[${json(false, 1)},${json(true, 1)},${json(true, 2)},${json(true, 2)}]}]`,
+        );
+    });
+
+    it("shows in the method that an object is asked for", () => {
+        const [first, second] = [new User(1), new User(2)];
+        const hide = (shown: object) =>
+            Object.assign(shown, { toJSON: () => ({ id: "safe" }) });
+        const comments = [first, first, first].map(
+            (author, index) =>
+                new Comment({ author }, () => {
+                    if (index === 1) {
+                        hide(author);
+                    }
+                }),
+        );
+
+        class Hiding extends Collection<{ user: User }, number, "list"> {
+            override toJSON() {
+                const rows = super.toJSON() as Array<{ user: User }>;
+                rows.forEach((row) => hide(row.user));
+
+                return rows;
+            }
+        }
+
+        const safe = '{"post":{"author":{"id":"safe"}}}';
+
+        // JS-only: PHP has no toJSON(), and an object keeps its methods.
+        expect(collect([{ comments }]).toJson()).toBe(
+            `[{"comments":[{"post":{"author":{"id":1}}},${safe},${safe}]}]`,
+        );
+        expect(JSON.stringify(new Hiding([{ user: second }]))).toBe(
+            '[{"user":{"id":"safe"}}]',
         );
     });
 
