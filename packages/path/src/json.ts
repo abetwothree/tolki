@@ -1162,14 +1162,16 @@ function copyFields(
 /**
  * Keep a copy from being asked for its JSON, so that its fields are written wherever an override puts it.
  *
- * @param copy - The copy, which is changed
+ * @param copy - The copy, which is changed. A field that has the name of a method, but is none, stays
  */
 function silence(copy: object): void {
     for (const method of ["toJSON", "jsonSerialize"]) {
-        Object.defineProperty(copy, method, {
-            value: undefined,
-            enumerable: false,
-        });
+        if (isFunction(Reflect.get(copy, method))) {
+            Object.defineProperty(copy, method, {
+                value: undefined,
+                enumerable: false,
+            });
+        }
     }
 }
 

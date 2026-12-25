@@ -1243,6 +1243,14 @@ describe("withoutJsonMethods", () => {
         expect(written([withoutJsonMethods({ a: 1, toJSON: () => 2 })])).toBe(
             '[{"a":1}]',
         );
+        expect(
+            written([
+                withoutJsonMethods({
+                    jsonSerialize: { a: 1 },
+                    toJSON: () => 2,
+                }),
+            ]),
+        ).toBe('[{"jsonSerialize":{"a":1}}]');
         const asked = [[1], Object(1), Object("a"), Object(true)].map(
             (value) => Object.assign(value, { toJSON: () => 2 }) as unknown,
         );

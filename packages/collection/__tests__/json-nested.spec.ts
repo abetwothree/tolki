@@ -1190,6 +1190,29 @@ describe("an object with a jsonSerialize() and a toJSON()", () => {
         });
     });
 
+    it("writes a field that has the name of a method, but is none", () => {
+        class Item {
+            toJSON: unknown = { map: new Map([["a", 1]]), user };
+
+            jsonSerialize(): unknown {
+                return this;
+            }
+        }
+
+        const named = Object.assign(new Item(), { toJSON: user, id: 2 });
+        const scalar = Object.assign(new Item(), { toJSON: 5, user });
+
+        // JS-only: PHP has no toJSON(), and JSON.stringify() asks a function only.
+        expect(written(collect([{ item: new Item() }]))).toStrictEqual(
+            text('[{"item":{"toJSON":{"map":{"a":1},"user":{"id":1}}}}]'),
+        );
+        expect(written(collect([{ named, scalar }]))).toStrictEqual(
+            text(
+                '[{"named":{"toJSON":{"id":1},"id":2},"scalar":{"toJSON":5,"user":{"id":1}}}]',
+            ),
+        );
+    });
+
     it("is asked for its toJSON() once, also when that gives another object with one", () => {
         class Counted {
             constructor(
