@@ -160,6 +160,22 @@ describe("arr mapping type tests", () => {
             // @ts-expect-error -- the named value is a string.
             Arr.mapWithKeys<number, string>([1], anything).a?.toFixed(0);
         });
+
+        it("returns that record too for data that may be null", () => {
+            const rows = [1] as number[] | null;
+            const fail = (): never => {
+                throw new Error("no pairs");
+            };
+            const result = Arr.mapWithKeys(rows, fail);
+
+            expectTypeOf(result).toEqualTypeOf<Record<string, unknown>>();
+            expectTypeOf(
+                Arr.mapWithKeys<number, string>(rows, fail),
+            ).toEqualTypeOf<Record<string, string>>();
+            // @ts-expect-error -- no type says that the values are numbers.
+            const counts: Record<string, number> = result;
+            expectTypeOf(counts).toBeObject();
+        });
     });
 
     describe("mapSpread", () => {

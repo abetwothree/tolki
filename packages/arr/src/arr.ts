@@ -2937,6 +2937,11 @@ export function mapWithKeys<
         index: TKey,
     ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+// Overload: a callback that only throws, for data that may be null. The next row would read it as a collection.
+export function mapWithKeys<TValue>(
+    data: ArrayItems<TValue> | null | undefined,
+    callback: (value: TValue, index: number) => never,
+): Record<string, unknown>;
 // Overload: a caller whose own type parameter is the collection, which the first row does not take, as its members are
 // not known yet. A class without a symbol member fits the record row, which gives the fields of the class for it.
 export function mapWithKeys<TValue, TMapped>(
