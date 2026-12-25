@@ -1190,6 +1190,34 @@ describe("an object with a jsonSerialize() and a toJSON()", () => {
         });
     });
 
+    it("asks a collection of a class that has both for its jsonSerialize(), at any depth", () => {
+        class Members extends Collection<User, number, "list"> {
+            override jsonSerialize(): never {
+                return this.map(({ id }) => ({
+                    id,
+                    by: "jsonSerialize",
+                })).all() as never;
+            }
+
+            override toJSON(): unknown {
+                return this.map(({ id }) => ({ id, by: "toJSON" })).all();
+            }
+        }
+
+        const members = new Members([user]);
+        const json = '[{"id":1,"by":"jsonSerialize"}]';
+
+        // JS-only: PHP has no toJSON(). JSON.stringify() asks the outermost object for nothing else.
+        expect(members.toJson()).toBe(json);
+        expect(written(collect([members]))).toStrictEqual(text(`[${json}]`));
+        expect(written(collect([{ members }]))).toStrictEqual(
+            text(`[{"members":${json}}]`),
+        );
+        expect(written(collect([{ a: [members] }]))).toStrictEqual(
+            text(`[{"a":[${json}]}]`),
+        );
+    });
+
     it("writes a field that has the name of a method, but is none", () => {
         class Item {
             toJSON: unknown = { map: new Map([["a", 1]]), user };
@@ -1793,6 +1821,54 @@ describe("a list of keys", () => {
         ).toBe(`[{"order":${json}},${json}]`);
         expect(collect([{ order: new Bare() }]).toJson(keys)).toBe(
             '[{"order":{"owner":{"id":1}}}]',
+        );
+    });
+});
+
+describe("a listed getter that reads an object with a jsonSerialize()", () => {
+    class Order {
+        user = user;
+        lines = [user];
+
+        get label() {
+            return JSON.stringify(this.user);
+        }
+
+        get buyer() {
+            return this.user;
+        }
+
+        get parties() {
+            return { buyer: this.user, lines: this.lines };
+        }
+    }
+
+    it("converts the object that it gives", () => {
+        // JS-only: PHP has neither getters nor a replacer.
+        expect(
+            collect([{ order: new Order() }]).toJson([
+                "order",
+                "buyer",
+                "parties",
+                "lines",
+                "id",
+                "token",
+            ]),
+        ).toBe(
+            '[{"order":{"buyer":{"id":1},"parties":{"buyer":{"id":1},"lines":[{"id":1}]},"lines":[{"id":1}]}}]',
+        );
+    });
+
+    it("leaves the text that it makes as it is", () => {
+        const order = new Order();
+
+        // JS-only: the class itself made this text, and JSON.stringify() asks for no jsonSerialize(). It is the same
+        // wherever order.label is read, so nothing in it is hidden here.
+        expect(order.label).toBe('{"token":"t","id":1}');
+        expect(
+            collect([{ order }]).toJson(["order", "user", "id", "label"]),
+        ).toBe(
+            `[{"order":{"user":{"id":1},"label":${JSON.stringify(order.label)}}}]`,
         );
     });
 });
