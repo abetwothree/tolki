@@ -3533,8 +3533,8 @@ export function shift<TValue>(
     }
 
     if (count === 1) {
-        const shifted = values.shift() as TValue;
-        dropLeadingGaps(values);
+        const shifted = values[0] as TValue;
+        dropLeadingGaps(values, 1);
 
         return shifted;
     }
@@ -3542,31 +3542,59 @@ export function shift<TValue>(
     const shiftedValues: TValue[] = [];
 
     for (let i = 0; i < actualCount && values.length > 0; i++) {
-        shiftedValues.push(values.shift() as TValue);
-        dropLeadingGaps(values);
+        shiftedValues.push(values[0] as TValue);
+        dropLeadingGaps(values, 1);
     }
 
     return shiftedValues;
 }
 
 /**
- * Cut off the missing indexes before a list's first item.
+ * Cut off the start of a list, up to its first item at or after an index.
  *
  * Only the start is looked at, so a loop that empties a list does not read all of it per call; a gap further in stays
  * until it comes to the front.
  *
  * @sideEffects mutates - Shortens the given list.
  * @param list - The list to shorten
+ * @param from - The index to look from, which cuts off each item before it too
  * @returns Nothing
  */
-function dropLeadingGaps(list: unknown[]): void {
-    const start = list.findIndex((item, index) => !isGap(item, index, list));
-    const gaps = start === -1 ? list.length : start;
+function dropLeadingGaps(list: unknown[], from: number = 0): void {
+    const limit = Math.min(from + 1000, list.length);
+    let start = from;
 
-    // splice() writes the length even when it cuts nothing off, which throws for a frozen list.
-    if (gaps > 0) {
-        list.splice(0, gaps);
+    while (start < limit && isGap(list[start], start, list)) {
+        start++;
     }
+
+    // Nothing is written when nothing is cut off, as a frozen list throws even for the length it has.
+    if (start === 0) {
+        return;
+    }
+
+    if (start < limit || limit === list.length) {
+        // shift() cuts off one index without moving the others.
+        if (start === 1) {
+            list.shift();
+        } else {
+            list.splice(0, start);
+        }
+
+        return;
+    }
+
+    // The first item may be millions of indexes away, each of which splice() would move. Only the items are written.
+    const entries = listEntries(list).filter(([index]) => index >= from);
+    const first = entries[0]?.[0] ?? list.length;
+    const length = list.length - first;
+    list.length = 0;
+
+    for (const [index, item] of entries) {
+        list[index - first] = item;
+    }
+
+    list.length = length;
 }
 
 /**

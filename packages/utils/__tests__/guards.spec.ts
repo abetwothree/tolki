@@ -1329,6 +1329,23 @@ describe("Utils", () => {
             expect(Utils.dropTrailingGaps(new Array(3))).toStrictEqual([]);
         });
 
+        it("visits no more than some of the missing indexes", () => {
+            const list = farList();
+            Reflect.deleteProperty(list, 50_000_000);
+
+            // JS-only: a list keeps its length, so a step back over each index below 50,000,000 would take seconds.
+            expect(Utils.dropTrailingGaps(list)).toStrictEqual(["a"]);
+        });
+
+        it("cuts off any number of missing indexes", () => {
+            const list = listOf({ 1: 1 }, 2_000);
+
+            expect(Utils.dropTrailingGaps(list)).toStrictEqual(
+                listOf({ 1: 1 }),
+            );
+            expect(Utils.dropTrailingGaps(new Array(2_000))).toStrictEqual([]);
+        });
+
         it("keeps an undefined item at the end", () => {
             expect(Utils.dropTrailingGaps([1, undefined])).toStrictEqual([
                 1,

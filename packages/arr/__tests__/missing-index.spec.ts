@@ -453,6 +453,36 @@ describe("shift", () => {
     });
 });
 
+describe.each([
+    ["pop", "x", ["a"], ["x", "a"]],
+    ["shift", "a", ["x"], ["a", "x"]],
+])("%s", (name, taken, left, both) => {
+    it("visits no more than some of the missing indexes", () => {
+        const items = farList();
+
+        // JS-only: a list keeps its length, so a visit to each index below 50,000,000 would take seconds.
+        expect(call(name, items)).toBe(taken);
+        expect(items).toStrictEqual(left);
+        expect(call(name, farList(), 2)).toStrictEqual(both);
+    });
+});
+
+describe("shift", () => {
+    it("keeps the distance between the items after a far one", () => {
+        const items = Object.assign(new Array<number>(5_000), {
+            0: 1,
+            2_000: 2,
+            2_002: 3,
+        });
+
+        // JS-only: shift() closes the gap at the start alone, however long it is.
+        expect(Arr.shift(items)).toBe(1);
+        expect(items).toStrictEqual(
+            Object.assign(new Array<number>(3_000), { 0: 2, 2: 3 }),
+        );
+    });
+});
+
 describe.each(["pop", "shift"])("%s", (name) => {
     it("writes nothing to a frozen list without an item", () => {
         // JS-only: PHP cannot freeze an array.

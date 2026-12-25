@@ -1175,12 +1175,19 @@ export function listItems<T>(list: readonly T[]): readonly T[] {
  * dropTrailingGaps([1, undefined]); -> [1, undefined]
  */
 export function dropTrailingGaps<T>(list: T[]): T[] {
-    while (
-        list.length > 0 &&
-        isGap(list[list.length - 1], list.length - 1, list)
-    ) {
-        list.length--;
+    // One at a time is the fastest for a few, and a loop of pop() calls meets only a few at each call.
+    for (let step = 0; step < 1000; step++) {
+        const last = list.length - 1;
+
+        if (last < 0 || !isGap(list[last], last, list)) {
+            return list;
+        }
+
+        list.length = last;
     }
+
+    // The last item may be millions of indexes away, and listEntries() reads only those that are there.
+    list.length = (listEntries(list).at(-1)?.[0] ?? -1) + 1;
 
     return list;
 }
