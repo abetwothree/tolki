@@ -298,10 +298,12 @@ type ShownKey<I> = I extends readonly unknown[] ? number : string | number;
 type SpreadResult<T, R> = T extends KeyedCollection
     ? Record<string, R>
     : { -readonly [K in keyof T]: R };
-// from copies the items of a collection in a union, or the own entries of any other member.
+// from copies the items of a collection in a union, the entries of a Map, or the own entries of any other member.
 type FromItems<T> = T extends KeyedCollection
     ? EnumerableRecord<T>
-    : SpreadItems<T>;
+    : T extends ReadonlyMap<unknown, infer V>
+      ? Record<string, V>
+      : SpreadItems<T>;
 // filter without a callback keeps a Map's non-falsy values, narrowed as TruthyObject narrows a record's per key.
 type TruthyValue<V> = Exclude<V, null | undefined | false | 0 | "">;
 // What a keyBy callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.

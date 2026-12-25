@@ -53,6 +53,18 @@ describe("from", () => {
         expectTypeOf(Obj.from(plain)).toEqualTypeOf<Record<number, number>>();
     });
 
+    it("gives the entries of a Map in a union with a collection", () => {
+        const either = (): ListSource | Map<string, string> =>
+            new Map([["a", "x"]]);
+        const result = Obj.from(either());
+
+        expectTypeOf(result).toEqualTypeOf<
+            Record<number, number> | Record<string, string>
+        >();
+        // @ts-expect-error -- the Map holds strings.
+        expectTypeOf(result).toEqualTypeOf<Record<number, number>>();
+    });
+
     it("gives a caller with a type parameter what its constraint gives", () => {
         const ofList = <T extends ListSource>(
             data: T,
