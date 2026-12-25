@@ -181,11 +181,11 @@ import { isKeyedCollection } from "@tolki/path";
 import type {
     ArrayItems,
     DataItems,
-    EnumerableRecord,
     KeyedCollection,
     MapData,
     MapEntryKey,
     MapEntryValue,
+    MappedItems,
     NotAny,
     PathKey,
     SpreadArgs,
@@ -1557,7 +1557,7 @@ export function dataMapWithKeys<TMap, TMapped>(
         value: MapEntryValue<TMap>,
         key: MapEntryKey<TMap>,
     ) => NotAny<TMapped> & KeyedCollection,
-): EnumerableRecord<TMapped>;
+): MappedItems<TMapped>;
 export function dataMapWithKeys<
     TMap,
     TMapWithKeysKey extends PropertyKey,
@@ -1587,7 +1587,7 @@ export function dataMapWithKeys<TValue, TMapped>(
         value: TValue,
         index: number,
     ) => NotAny<TMapped> & KeyedCollection,
-): EnumerableRecord<TMapped>;
+): MappedItems<TMapped>;
 export function dataMapWithKeys<
     TValue,
     TMapWithKeysValue,
@@ -1614,7 +1614,7 @@ export function dataMapWithKeys<
 export function dataMapWithKeys<TValue, TKey extends PropertyKey, TMapped>(
     data: Record<TKey, TValue>,
     callback: (value: TValue, key: TKey) => NotAny<TMapped> & KeyedCollection,
-): EnumerableRecord<TMapped>;
+): MappedItems<TMapped>;
 export function dataMapWithKeys<
     TValue,
     TMapWithKeysValue,
@@ -1712,7 +1712,7 @@ interface CollectionMapSpread {
  * dataMapSpread(new Map([[2, ['c', 1]], [0, ['a', 2]]]), (x) => x + ++calls); -> {2: 'c1', 0: 'a2'}
  */
 export const dataMapSpread = dataMapSpreadImpl as unknown as Dispatched<
-    CollectionMapSpread & typeof arrMapSpread,
+    typeof arrMapSpread & CollectionMapSpread,
     typeof objMapSpread
 >;
 

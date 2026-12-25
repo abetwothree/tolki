@@ -803,6 +803,15 @@ describe("mapSpread", () => {
         Obj.mapSpread(unknownRows, (a) => a.id);
     });
 
+    it("types data of type any as the type that the caller names", () => {
+        type Pair = { a: number; b: number };
+        const result = Obj.mapSpread<Pair, string>(anything, (a, b) => a + b);
+
+        expectTypeOf(result).toEqualTypeOf<{ a: string; b: string }>();
+        // @ts-expect-error -- the named object has no other key.
+        expectTypeOf(result).toHaveProperty("c");
+    });
+
     it("types data of type any in data as before", () => {
         expectTypeOf(Data.dataMapSpread(anything, () => 1)).toEqualTypeOf<{
             [x: string]: number;
@@ -965,5 +974,16 @@ describe("mapWithKeys", () => {
         >();
         // @ts-expect-error -- a value of any key may be missing, and is no number.
         Arr.mapWithKeys([1], () => anything).a.toFixed(0);
+    });
+
+    it("types a record of the value that the caller names for a callback of type any", () => {
+        expectTypeOf(
+            Data.dataMapWithKeys<number, string>([1], () => anything),
+        ).toEqualTypeOf<Record<string, string>>();
+        expectTypeOf(
+            Obj.mapWithKeys<any, "a", string>(anything, () => anything),
+        ).toEqualTypeOf<Record<"a", string>>();
+        // @ts-expect-error -- the named value is a string.
+        Data.dataMapWithKeys<number, string>([1], () => anything).a?.toFixed(0);
     });
 });

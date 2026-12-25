@@ -294,6 +294,10 @@ type ShownValue<I> = I extends readonly (infer E)[]
       ? ObjectValue<Required<I>>
       : unknown;
 type ShownKey<I> = I extends readonly unknown[] ? number : string | number;
+// mapSpread gives a record for a collection. Another type gets here only when a caller names it for data of type any.
+type SpreadResult<T, R> = T extends KeyedCollection
+    ? Record<string, R>
+    : { -readonly [K in keyof T]: R };
 // from copies the items of a collection in a union, or the own entries of any other member.
 type FromItems<T> = T extends KeyedCollection
     ? EnumerableRecord<T>
@@ -3804,7 +3808,7 @@ export function mapWithKeys<TValue, TKey, TMapped extends readonly unknown[]>(
     data: ReadonlyMap<TKey, TValue>,
     callback: (value: TValue, key: MapArrayKey<TKey>) => readonly [...TMapped],
 ): MapWithKeysList<TMapped>;
-export function mapWithKeys<TValue, TKey, TMapped>(
+export function mapWithKeys<TValue, TKey, TMapped extends KeyedCollection>(
     data: ReadonlyMap<TKey, TValue>,
     callback: (
         value: TValue,
@@ -3830,7 +3834,7 @@ export function mapWithKeys<TMap, TMapped extends readonly unknown[]>(
         key: MapEntryKey<TMap>,
     ) => readonly [...TMapped],
 ): MapWithKeysList<TMapped>;
-export function mapWithKeys<TMap, TMapped>(
+export function mapWithKeys<TMap, TMapped extends KeyedCollection>(
     data: MapData<TMap>,
     callback: (
         value: MapEntryValue<TMap>,
@@ -3877,7 +3881,7 @@ export function mapWithKeys<
         key: ObjectKey<T>,
     ) => readonly [...TMapped],
 ): MapWithKeysList<TMapped>;
-export function mapWithKeys<T extends object, TMapped>(
+export function mapWithKeys<T extends object, TMapped extends KeyedCollection>(
     data: T,
     callback: (
         value: ObjectValue<T>,
@@ -3981,7 +3985,7 @@ export function mapSpread<R>(
 export function mapSpread<T, R>(
     data: NotAny<T> & KeyedCollection,
     callback: (...args: SpreadArgs<EnumerableValue<T>, EnumerableKey<T>>) => R,
-): Record<string, R>;
+): SpreadResult<T, R>;
 export function mapSpread<T extends object, R>(
     data: T,
     callback: (...args: SpreadArgs<ObjectValue<T>, ObjectKey<T>>) => R,
