@@ -5147,7 +5147,7 @@ c.all().a;
   ```
 
   `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When one of those integer keys comes after a larger one, or after a negative or string key, their result is not an ordinary object:
-  - `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, throw on it. They also throw when something inside the collection gives such keys: a `Map` in arrays and plain objects at any depth, an item that is a collection, or an item whose own `toJson()`, `toJSON()`, `jsonSerialize()` or `toArray()` gives them.
+  - `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, throw on it. They also throw when something inside the collection gives such keys: a `Map` in arrays and plain objects at any depth, an item that is a collection, or an item whose own `toJson()`, `toJSON()`, `jsonSerialize()` or `toArray()` gives them. For `toJSON()`, the `Map` can also be in a public field of your own class.
   - They throw on the result of `toJSON()`, whatever its keys are, when it holds an object that is written through its `jsonSerialize()` inside an item. In the result of `jsonSerialize()`, they copy such an object with all its fields, such as a password. They copy a collection inside an item with its internal fields, and with no error.
   - Pass them `JSON.parse(collection.toJson())` instead. This copy holds plain objects, so it lists those keys from low to high: `3`, then `7` here. To keep the order, send the text from `collection.toJson()` and read it with `Collection.fromJson()` on the other side. That keeps the order of the top-level keys. For data that leads back to itself, `toJson()` throws too: see [JSON](#json).
   - As in any JSON, a `Date` becomes text, a `Set` becomes `{}`, and an `undefined` field is left out. A `BigInt` makes `toJson()` throw. [JSON](#json) tells what a `Map` becomes.
@@ -5270,9 +5270,10 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
   // => '[{"user":{"guest":true}}]'
   ```
 
-- In two cases an object is still written with all its fields, so a password does reach the text:
-  - The `toJSON()` of another object gives it. Give what its `jsonSerialize()` returns: `{ user: this.user.jsonSerialize() }`, not `{ user: this.user }`.
-  - Your replacer turns a `Set` into a list. Without a replacer, a `Set` is written as `{}`. Let a collection convert the objects: `value instanceof Set ? collect([...value]).toJSON() : value`.
+- What a `toJSON()` or a replacer of yours gives is not converted. `JSON.stringify()` does not call a `jsonSerialize()` in it, so a password does reach the text. It writes a `Map` in it as `{}`, and a missing index as `null`. Let a collection convert what you give:
+  - In a `toJSON()`, write `return collect({ user: this.user }).toJSON()`, not `return { user: this.user }`.
+  - In a replacer, do the same with each object that you give, for example when you turn a `Set` into a list: `value instanceof Set ? collect([...value]).toJSON() : value`. Without a replacer, a `Set` is written as `{}`.
+  - In a `jsonSerialize()`, you do not need this, because a collection converts what that method gives. Give your objects and collections as they are, as in `{ replies: this.replies }`. A call to `toJSON()` there gives the same text, but makes deep data much slower to write.
 
 - In your own subclass of `Collection`, override `jsonSerialize()` to change its JSON, and build the answer from `super.jsonSerialize()`. `toJson()`, `toPrettyJson()`, `JSON.stringify(collection)` and the string cast all use it, and convert the objects in your answer.
 
@@ -5342,7 +5343,7 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
   In `super.toJSON()`, an object with a `jsonSerialize()` inside an item is a stand-in for your own object. It reads and changes your object, but it is not `===` it, and a `Set` of your objects does not find it. Compare by a field, such as `id`. The stand-in still has every field, such as the password, so do not copy its fields into your answer.
 
 - `jsonSerialize()` called on its own converts each item that is a collection, or that has a method such as `jsonSerialize()` or `toArray()`. It also converts a `Map` in arrays and plain objects at any depth. It leaves an object of your own class further down as it is, as in Laravel. PHP's `json_encode()` converts such an object later, but `JSON.stringify()` writes every field of it. Pass `JSON.stringify()` the collection itself, or the result of `toJSON()`. <!-- docs/php-parity/Collection/json-nested.json, "jsonSerialize-user-item", "jsonSerialize-user-in-item" -->
-- A `Map` at any depth is written as the PHP array that it stands for. It is a list when its keys are 0, 1, 2 and so on, in that order, and when it is empty. Any other `Map` is an object, with its keys in the order of the `Map`. A list with a missing index is an object too. A `Map` that the `toJSON()` of an object gives is written as `{}`. <!-- docs/php-parity/Collection/json-nested.json, "toJson-array-in-item", "toJson-list-item", "toJson-empty-in-item", "toJson-out-of-order-in-item", "toJson-missing-index-in-item" -->
+- A `Map` at any depth is written as the PHP array that it stands for. It is a list when its keys are 0, 1, 2 and so on, in that order, and when it is empty. Any other `Map` is an object, with its keys in the order of the `Map`. A list with a missing index is an object too. What a `toJSON()` or a replacer gives is not converted, as said above. <!-- docs/php-parity/Collection/json-nested.json, "toJson-array-in-item", "toJson-list-item", "toJson-empty-in-item", "toJson-out-of-order-in-item", "toJson-missing-index-in-item" -->
 - A plain object inside the collection is always written as an object. When it is empty, or its keys are 0, 1, 2 and so on, PHP writes a list. Use an array, a `Map` or a collection where you need a list. <!-- docs/php-parity/Collection/json-nested.json, "toJson-empty-in-item", "toJson-list-item" -->
 
   ```js
@@ -5365,8 +5366,7 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
 - Data that leads back to itself, such as a comment and its author that hold each other, makes `toJson()` throw a `TypeError` or a `RangeError`. Laravel's gives `false`. Leave out the way back in `jsonSerialize()`: give an `author_id`, not the author. <!-- docs/php-parity/Collection/json-nested.json, "toJson-circular-objects" -->
   - A replacer can leave it out by its key. One that skips the objects it has seen, with a `WeakSet`, can still end in a `RangeError`.
   - A replacer can be slow here. When 3,000 comments share an author who leads back to them, the author is converted again for each comment, which can take seconds.
-- In your `jsonSerialize()`, give a collection itself, as in `{ replies: this.replies }`, and not its `toJSON()`. The text is the same, and deep data is written much faster.
-- A replacer gets the converted values: what `jsonSerialize()` gives and not the object, and a list or an object and not the `Map`. So look at the key, and not for your own objects with `===` or `instanceof`. A `Date` is not converted: read it as `this[key]`, as in any replacer.
+- A replacer gets the converted values: what `jsonSerialize()` gives and not the object, and a list or an object and not the `Map`. So look at the key, and not for your own objects with `===` or `instanceof`. Inside an item, use `this[key]`, as in any replacer: `this[key] instanceof Date` and `this[key] instanceof User` both work. An item itself, such as the `Date` in `collect({ day })`, is already converted there.
 
   ```js
   import { collect } from "@tolki/collection";
