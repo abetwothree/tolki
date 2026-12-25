@@ -803,6 +803,24 @@ describe("mapSpread", () => {
         Obj.mapSpread(unknownRows, (a) => a.id);
     });
 
+    it("spreads a collection for a caller that names the row type as no list", () => {
+        const rows = collect([1] as any[]);
+        const result = Data.dataMapSpread<Record<string, any>, number>(
+            rows,
+            (a, b) => {
+                expectTypeOf(a).toBeAny();
+                expectTypeOf(b).toBeAny();
+
+                return 1;
+            },
+        );
+
+        expectTypeOf(result).toEqualTypeOf<number[]>();
+        // @ts-expect-error -- it is a list, where data that holds keys of its own gives a record.
+        const record: Record<string, number> = result;
+        expectTypeOf(record).toBeObject();
+    });
+
     it("types data of type any as the type that the caller names", () => {
         type Pair = { a: number; b: number };
         const result = Obj.mapSpread<Pair, string>(anything, (a, b) => a + b);

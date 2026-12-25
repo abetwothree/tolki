@@ -1681,6 +1681,7 @@ export function dataMapWithKeys<
 
 // A collection's items go to arr as a list, where obj's own row for a collection gives a record. The first row reads a
 // type parameter by its constraint, and the second takes a union of collections, whose rows Iterable<TRow> can't join.
+// A caller may also name a type for the data that is no list; the arguments are any then.
 interface CollectionMapSpread {
     <TRow, TReturn>(
         data: Iterable<TRow> & KeyedCollection,
@@ -1690,7 +1691,7 @@ interface CollectionMapSpread {
         data: NotAny<TItems> & Iterable<unknown> & KeyedCollection,
         callback: (
             ...args: SpreadArgs<
-                TItems extends Iterable<infer TRow> ? TRow : never,
+                TItems extends Iterable<infer TRow> ? TRow : any,
                 number
             >
         ) => TReturn,
