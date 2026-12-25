@@ -649,4 +649,106 @@ describe("mapWithKeys", () => {
 
         expectTypeOf(refused).toBeFunction();
     });
+
+    it("types the items of a collection that a list's callback returns in arr", () => {
+        const names: readonly string[] = ["x"];
+
+        expectTypeOf(
+            Arr.mapWithKeys(names, (value, index) => {
+                expectTypeOf(value).toEqualTypeOf<string>();
+                expectTypeOf(index).toEqualTypeOf<number>();
+
+                return collect({ a: index });
+            }),
+        ).toEqualTypeOf<Record<"a", number>>();
+        expectTypeOf(Arr.mapWithKeys([1], () => listCollection)).toEqualTypeOf<
+            Record<number, number>
+        >();
+        expectTypeOf(Arr.mapWithKeys(null, () => keyed)).toEqualTypeOf<
+            Record<"a" | "b", number>
+        >();
+        // @ts-expect-error -- the record has none of the collection's methods.
+        Arr.mapWithKeys([1], () => keyed).count();
+    });
+
+    it("types the items of a collection for each kind of data in data", () => {
+        expectTypeOf(
+            Data.dataMapWithKeys([1], (value, index) => {
+                expectTypeOf(value).toEqualTypeOf<number>();
+                expectTypeOf(index).toEqualTypeOf<number>();
+
+                return collect({ a: "x" });
+            }),
+        ).toEqualTypeOf<Record<"a", string>>();
+        expectTypeOf(
+            Data.dataMapWithKeys({ id: 1 }, (value, key) => {
+                expectTypeOf(value).toEqualTypeOf<number>();
+                expectTypeOf(key).toEqualTypeOf<"id">();
+
+                return collect({ a: "x" });
+            }),
+        ).toEqualTypeOf<Record<"a", string>>();
+        expectTypeOf(
+            Data.dataMapWithKeys(new Map([["id", 1]]), (value, key) => {
+                expectTypeOf(value).toEqualTypeOf<number>();
+                expectTypeOf(key).toEqualTypeOf<string | number>();
+
+                return collect({ a: "x" });
+            }),
+        ).toEqualTypeOf<Record<"a", string>>();
+        // @ts-expect-error -- the record has none of the collection's methods.
+        Data.dataMapWithKeys([1], () => keyed).count();
+        // @ts-expect-error -- nor has it for a record.
+        Data.dataMapWithKeys({ id: 1 }, () => keyed).count();
+        // @ts-expect-error -- nor for a Map.
+        Data.dataMapWithKeys(new Map([["id", 1]]), () => keyed).count();
+    });
+
+    it("types the items of each collection that a callback may return", () => {
+        type Either = Record<string, number> | Record<number, string>;
+
+        expectTypeOf(
+            Arr.mapWithKeys([1], () => eitherItems),
+        ).toEqualTypeOf<Either>();
+        expectTypeOf(
+            Obj.mapWithKeys({ id: 1 }, () => eitherItems),
+        ).toEqualTypeOf<Either>();
+        expectTypeOf(
+            Data.dataMapWithKeys([1], () => eitherItems),
+        ).toEqualTypeOf<Either>();
+
+        const either = Arr.mapWithKeys([1], () => eitherItems);
+
+        // @ts-expect-error -- the callback may give the list, whose items are strings.
+        expectTypeOf(either).toExtend<Record<string, number>>();
+    });
+
+    it("gives a caller with a type parameter those items in arr and data too", () => {
+        type Row = Collection<number, string, "keyed">;
+
+        const ofArr = <T extends Row>(row: T): Record<string, number> =>
+            Arr.mapWithKeys([1], () => row);
+        const ofData = <T extends Row>(row: T): Record<string, number> =>
+            Data.dataMapWithKeys({ id: 1 }, () => row);
+
+        expectTypeOf(ofArr).returns.toEqualTypeOf<Record<string, number>>();
+        expectTypeOf(ofData).returns.toEqualTypeOf<Record<string, number>>();
+
+        const refused = <T extends Row>(row: T): Record<string, string> =>
+            // @ts-expect-error -- the collection holds numbers.
+            Arr.mapWithKeys([1], () => row);
+
+        expectTypeOf(refused).toBeFunction();
+    });
+
+    it("types a record of any values for a callback of type any", () => {
+        expectTypeOf(Arr.mapWithKeys([1], () => anything)).toEqualTypeOf<
+            Record<string, unknown>
+        >();
+        expectTypeOf(Data.dataMapWithKeys([1], () => anything)).toEqualTypeOf<
+            Record<PropertyKey, unknown>
+        >();
+        // @ts-expect-error -- a value of any key may be missing, and is no number.
+        Arr.mapWithKeys([1], () => anything).a.toFixed(0);
+    });
 });

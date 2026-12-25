@@ -49,6 +49,7 @@ import type {
     DotReach,
     EnsureArray,
     EnumerableItems,
+    EnumerableRecord,
     FlattenItemReach,
     ItemKeyObject,
     ItemPathValue,
@@ -2903,6 +2904,15 @@ export function mapWithKeys<
         index: TKey,
     ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+// Overload: a callback that returns a collection, whose items are the pairs. It comes after the row above, which no
+// class fits, so that a callback typed any keeps the record that row gives.
+export function mapWithKeys<TValue, TMapped>(
+    data: ArrayItems<TValue> | null | undefined,
+    callback: (
+        value: TValue,
+        index: number,
+    ) => NotAny<TMapped> & KeyedCollection,
+): EnumerableRecord<TMapped>;
 // Overload: untyped array or nullish fallback
 export function mapWithKeys<
     TValue,

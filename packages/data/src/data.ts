@@ -181,9 +181,12 @@ import { isKeyedCollection } from "@tolki/path";
 import type {
     ArrayItems,
     DataItems,
+    EnumerableRecord,
+    KeyedCollection,
     MapData,
     MapEntryKey,
     MapEntryValue,
+    NotAny,
     PathKey,
     UndotArrayKey,
     UndotValue,
@@ -1534,7 +1537,8 @@ function dataSelectImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * dataMapWithKeys(new Map([[2, 'c'], [0, 'a']]), (value, key) => [`k${key}`, value]); -> {k2: 'c', k0: 'a'}
  */
 // Each tuple row comes before its record row: one row taking `[K, V] | Record<K, V>` would read a tuple as a
-// record too, and infer V as the union of every member the array has.
+// record too, and infer V as the union of every member the array has. A collection's row comes before it as well,
+// or the record would hold the members of its class, where the runtime gives the collection's items.
 export function dataMapWithKeys<
     TMap,
     TMapWithKeysKey extends PropertyKey,
@@ -1546,6 +1550,13 @@ export function dataMapWithKeys<
         key: MapEntryKey<TMap>,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+export function dataMapWithKeys<TMap, TMapped>(
+    data: MapData<TMap>,
+    callback: (
+        value: MapEntryValue<TMap>,
+        key: MapEntryKey<TMap>,
+    ) => NotAny<TMapped> & KeyedCollection,
+): EnumerableRecord<TMapped>;
 export function dataMapWithKeys<
     TMap,
     TMapWithKeysKey extends PropertyKey,
@@ -1569,6 +1580,13 @@ export function dataMapWithKeys<
         index: number,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+export function dataMapWithKeys<TValue, TMapped>(
+    data: ArrayItems<TValue>,
+    callback: (
+        value: TValue,
+        index: number,
+    ) => NotAny<TMapped> & KeyedCollection,
+): EnumerableRecord<TMapped>;
 export function dataMapWithKeys<
     TValue,
     TMapWithKeysValue,
@@ -1592,6 +1610,10 @@ export function dataMapWithKeys<
         key: TKey,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+export function dataMapWithKeys<TValue, TKey extends PropertyKey, TMapped>(
+    data: Record<TKey, TValue>,
+    callback: (value: TValue, key: TKey) => NotAny<TMapped> & KeyedCollection,
+): EnumerableRecord<TMapped>;
 export function dataMapWithKeys<
     TValue,
     TMapWithKeysValue,
