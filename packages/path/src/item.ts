@@ -212,8 +212,10 @@ export function isKeyedCollection(value: unknown): value is {
     return (
         isObject(value) &&
         "offsetGet" in value &&
-        isEnumerable(value) &&
-        isArrayAccess(value)
+        !isPlainObject(value) &&
+        isFunction(value["all"]) &&
+        isFunction(value["offsetExists"]) &&
+        isFunction(value["offsetGet"])
     );
 }
 
@@ -368,12 +370,18 @@ function expandedValues(target: unknown): unknown[] | null {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function enumerableItems(value: unknown): unknown {
-    if (!isEnumerable(value)) {
-        return value;
-    }
+    return isEnumerable(value) ? shownItems(value) : value;
+}
 
-    const items = value.all();
-    const entries = storedEntries(value, items);
+/**
+ * Get what the `all()` of an Enumerable gives, in the stored order.
+ *
+ * @param collection - The Enumerable to read
+ * @returns What `all()` gives, or a Map in stored order when `all()` gives a plain object with an array index for a key
+ */
+function shownItems(collection: { all(): unknown }): unknown {
+    const items = collection.all();
+    const entries = storedEntries(collection, items);
 
     return isNull(entries) ? items : new Map(entries);
 }
@@ -395,20 +403,48 @@ export function enumerableItems(value: unknown): unknown {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function storedItems(value: unknown): unknown {
+    return isKeyedCollection(value)
+        ? loopedItems(value)
+        : enumerableItems(value);
+}
+
+/**
+ * Get what a loop over the data of a function walks.
+ *
+ * Another class may have an `all()` that has nothing to do with Laravel's, so only that of a collection is asked.
+ *
+ * @param data - The data the function was given
+ * @returns What storedItems() gives for a collection, or any other data as it is
+ *
+ * @example
+ * walkedItems(collect(["a"])); -> ["a"]
+ * walkedItems({ x: 1 }); -> { x: 1 }
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function walkedItems(data: unknown): unknown {
+    return isKeyedCollection(data) ? loopedItems(data) : data;
+}
+
+/**
+ * Get the items that a loop over a collection sees.
+ *
+ * @param collection - The collection to read
+ * @returns Its stored items, or what its `all()` gives when that is the same or the collection does not list them
+ */
+function loopedItems(collection: { all(): unknown }): unknown {
     if (
-        !isKeyedCollection(value) ||
-        !("entriesInOrder" in value) ||
-        !isFunction(value.entriesInOrder) ||
-        !hasOwnAll(value)
+        !("entriesInOrder" in collection) ||
+        !isFunction(collection.entriesInOrder) ||
+        !hasOwnAll(collection)
     ) {
-        return enumerableItems(value);
+        return shownItems(collection);
     }
 
-    const stored: unknown = value.entriesInOrder();
+    const stored: unknown = collection.entriesInOrder();
 
     // A class of another kind may use the name for data of its own.
     if (!isPairList(stored)) {
-        return enumerableItems(value);
+        return shownItems(collection);
     }
 
     return stored.every(([key], index) => key === index)

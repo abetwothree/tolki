@@ -19,6 +19,7 @@ import {
     sortSpecsComparator,
     storedItems,
     undotExpandObject,
+    walkedItems,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
 import type {
@@ -455,18 +456,6 @@ function entriesOf<TValue, TKey extends PropertyKey = PropertyKey>(
  */
 function holdsKeys(data: unknown): data is object {
     return accessible(data) || isKeyedCollection(data);
-}
-
-/**
- * Get what a loop over the data of a function walks.
- *
- * Another class may have an `all()` that has nothing to do with Laravel's, so only that of a collection is asked.
- *
- * @param data - The data the function was given.
- * @returns A collection's stored items, whatever a subclass's own `all()` leaves out, or any other data as it is.
- */
-function walkedItems(data: unknown): unknown {
-    return isKeyedCollection(data) ? storedItems(data) : data;
 }
 
 /**
