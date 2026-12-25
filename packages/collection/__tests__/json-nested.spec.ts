@@ -129,7 +129,7 @@ class SafeUser extends Serializable {
 /** A collection whose toJSON() leaves the token out. */
 class PublicUsers extends Collection<Record<string, unknown>, number, "list"> {
     override toJSON(): unknown {
-        return this.map(({ token: _, ...shown }) => shown).all();
+        return this.map(({ id }) => ({ id })).all();
     }
 }
 
@@ -916,7 +916,7 @@ describe("an object with a jsonSerialize() and a toJSON()", () => {
     it("asks a collection's toJSON() that gives a collection of its class once", () => {
         class Mapped extends Collection<Record<string, unknown>, number> {
             override toJSON(): unknown {
-                return this.map(({ token: _, ...shown }) => shown);
+                return this.map(({ id }) => ({ id }));
             }
         }
 
