@@ -1423,15 +1423,14 @@ test("WithCollection takes data that may be a collection, and nothing else", () 
     expectTypeOf<WithCollection<Names | string[]>>().toBeNever();
 });
 
-test("WithoutCollection refuses the members of a collection, and nothing else", () => {
-    type Member = "all" | "offsetExists" | "offsetGet" | "size";
-
-    expectTypeOf<WithoutCollection<Member, number | (() => 1)>>().toBeNever();
-    expectTypeOf<WithoutCollection<Member, number>>().toBeUnknown();
-    expectTypeOf<WithoutCollection<"all", () => 1>>().toBeUnknown();
-    expectTypeOf<WithoutCollection<string, () => 1>>().toBeUnknown();
-    // @ts-expect-error -- a record of these keys that holds functions is a collection.
-    expectTypeOf<WithoutCollection<Member, () => 1>>().toBeUnknown();
+test("WithoutCollection refuses data that may be a collection, and nothing else", () => {
+    expectTypeOf<WithoutCollection<Names>>().toBeNever();
+    expectTypeOf<WithoutCollection<Names | string[]>>().toBeNever();
+    expectTypeOf<WithoutCollection<string[]>>().toBeUnknown();
+    expectTypeOf<WithoutCollection<Shown>>().toBeUnknown();
+    expectTypeOf<WithoutCollection<any>>().toBeUnknown();
+    // @ts-expect-error -- one member is a collection.
+    expectTypeOf<WithoutCollection<Names | string[]>>().toBeUnknown();
 });
 
 test("EnumerableRecord is the record of the items that all() gives", () => {

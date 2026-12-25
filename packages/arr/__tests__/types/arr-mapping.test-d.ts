@@ -129,6 +129,20 @@ describe("arr mapping type tests", () => {
             result.x.toUpperCase();
         });
 
+        it("returns the items of a collection that has a member of type any", () => {
+            // The private members of a published Collection have type any too.
+            class Loose extends Source {
+                note: any;
+                readonly [Symbol.toStringTag] = "Loose";
+            }
+
+            const result = Arr.mapWithKeys([1], () => new Loose());
+
+            expectTypeOf(result).toEqualTypeOf<Shown>();
+            // @ts-expect-error -- the record has no field of the class.
+            expectTypeOf(result.note).toBeAny();
+        });
+
         it("returns the items of a collection or the record that a callback may return", () => {
             const result = Arr.mapWithKeys([1, 2], (v) =>
                 v > 1 ? new Source() : { b: v },
