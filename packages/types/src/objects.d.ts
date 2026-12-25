@@ -636,6 +636,22 @@ export type EnumerableItems<T> = T extends {
     : T;
 
 /**
+ * The plain record that `from()` and `mapWithKeys()` make of a collection's items. It has a type of its own, because a
+ * class or an interface that `all()` names does not fit a `Record<string, unknown>`.
+ *
+ * @example
+ * EnumerableRecord<{ all(): { x: number } }> // { x: number }
+ * EnumerableRecord<{ all(): number[] }>      // Record<number, number>
+ * EnumerableRecord<{ all(): unknown }>       // Record<string, unknown>
+ */
+export type EnumerableRecord<T> = EnumerableEntries<EnumerableItems<T>>;
+
+/** What a copy of the items holds, or a record of any key when their type names none. */
+type EnumerableEntries<I> = I extends object
+    ? Simplify<SpreadItems<I>>
+    : Record<string, unknown>;
+
+/**
  * The leaf values left after fully flattening nested arrays and objects the way `flatten()` does: a Collection-like
  * value is read through `all()` first, and a `Date`, `RegExp`, `Map`, `Set`, `Promise` or function is a leaf.
  * The runtime keeps a class instance whole too, but a type can't tell one from a plain object, so it walks it.

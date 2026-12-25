@@ -24,7 +24,6 @@ import {
     getRaw,
     hasMixed,
     isCanonicalUndotIndex,
-    isEnumerable,
     isKeyedCollection,
     isNestedArray,
     itemPathReader,
@@ -298,20 +297,11 @@ type ArrCollapse<TItem> =
 // as a list, or the two functions would fit no function type whose callback takes a position.
 type WalkedKey<TItems> = 0 extends 1 & TItems
     ? number
-    : TItems extends { all(): infer TShown }
-      ? TShown extends readonly unknown[] | NoItems
+    : TItems extends KeyedCollection
+      ? EnumerableItems<TItems> extends readonly unknown[]
           ? number
           : string | number
       : number;
-// ShownItems (from): what all() of a collection gives. Any other type with an all() may be that of a plain object,
-// which is walked. The test of TItems comes first, so that TypeScript reads a type parameter by its constraint.
-type ShownItems<TItems> = TItems extends KeyedCollection
-    ? EnumerableItems<TItems>
-    :
-          | Exclude<EnumerableItems<TItems>, NoItems>
-          | (TItems extends Iterable<infer TValue> ? TValue[] : never);
-// What an all() may give that holds no items: every() and some() walk nothing then, and from() throws.
-type NoItems = PropertyKey | boolean | null | undefined;
 
 // PrependedItem (prepend): an element type that already holds the value keeps it, since TypeScript leaves a union of
 // two equal object types, such as a declared row and an object literal, unmerged.
@@ -393,7 +383,7 @@ function holdsKeys(data: unknown): data is object {
  * @returns A collection's stored values as a list, or any other data as it is.
  */
 function walkedValues(data: unknown): unknown {
-    return isEnumerable(data) ? arrayableValues(storedItems(data)) : data;
+    return isKeyedCollection(data) ? arrayableValues(storedItems(data)) : data;
 }
 
 /**
@@ -1676,7 +1666,7 @@ export function flatten<TValue>(
 
     if (!accessible(data)) {
         // obj walks the items of a collection, whatever their keys are.
-        return isEnumerable(data)
+        return isKeyedCollection(data)
             ? (objFlatten(data, depth) as TValue[])
             : result;
     }
@@ -1854,9 +1844,9 @@ export function forget<TValue>(
  */
 export function from<TValue>(items: ArrayItems<TValue>): TValue[];
 // A collection's all() gives a record for keyed items, where a walk of the collection would type a list.
-export function from<TItems extends { all(): unknown }>(
-    items: Iterable<unknown> & NotAny<TItems> & { all(): unknown },
-): ShownItems<TItems>;
+export function from<TItems extends KeyedCollection>(
+    items: Iterable<unknown> & NotAny<TItems> & KeyedCollection,
+): EnumerableItems<TItems>;
 export function from<TValue, TKey extends PropertyKey = PropertyKey>(
     items: Map<PropertyKey, TValue>,
 ): Record<TKey, TValue>;
@@ -1879,7 +1869,7 @@ export function from(items: unknown): unknown {
  */
 function fromItems(items: unknown): unknown[] | Record<string, unknown> {
     // Arr::from() asks a collection for all(), where a walk would also give the items a subclass leaves out of it.
-    if (isEnumerable(items)) {
+    if (isKeyedCollection(items)) {
         const shown = enumerableItems(items);
 
         if (isPlainObject(shown)) {
@@ -1887,7 +1877,7 @@ function fromItems(items: unknown): unknown[] | Record<string, unknown> {
         }
 
         // An all() that gives a collection, itself perhaps, is not asked again.
-        return isEnumerable(shown)
+        return isKeyedCollection(shown)
             ? (shown as unknown as Record<string, unknown>)
             : fromItems(shown);
     }
@@ -2199,7 +2189,7 @@ export function every<TValue>(
     }
 
     // Laravel loops over a collection by its own keys, and obj walks them.
-    if (isEnumerable(data)) {
+    if (isKeyedCollection(data)) {
         return objEvery(
             data,
             callback as (value: unknown, key: string | number) => unknown,
@@ -2274,7 +2264,7 @@ export function some<TValue>(
     }
 
     // Laravel loops over a collection by its own keys, and obj walks them.
-    if (isEnumerable(data)) {
+    if (isKeyedCollection(data)) {
         return objSome(
             data,
             callback as (value: unknown, key: string | number) => unknown,
@@ -2734,7 +2724,7 @@ export function pluck<TValue extends object>(
 ): unknown[] | Record<string | number, unknown> {
     if (!accessible(data)) {
         // obj walks the items of a collection, whatever their keys are.
-        return isEnumerable(data)
+        return isKeyedCollection(data)
             ? objPluck(
                   data,
                   value as string | ((item: unknown) => unknown) | null,
@@ -2957,7 +2947,7 @@ export function mapWithKeys<
         const mappedObject = callback(value, i as TKey);
 
         // Laravel loops over what the callback returned, a collection too.
-        const entries = isEnumerable(mappedObject)
+        const entries = isKeyedCollection(mappedObject)
             ? keyedEntries(storedItems(mappedObject) as object)
             : Object.entries(mappedObject);
 

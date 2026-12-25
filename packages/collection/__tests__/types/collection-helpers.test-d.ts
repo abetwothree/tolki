@@ -37,6 +37,12 @@ const anything = JSON.parse("{}");
 /** A plain object, for which `all` is one more key. */
 const plainList = { all: () => [1, 2], b: "x" };
 
+/** A class that is no collection, as a repository whose `all()` asks a server and whose walk gives what it holds. */
+declare const repository: Iterable<number> & {
+    find(id: number): string;
+    all(): Promise<string[]>;
+};
+
 describe("from", () => {
     it("types what all() of a collection gives", () => {
         expectTypeOf(Arr.from(keyed)).toEqualTypeOf<
@@ -111,19 +117,19 @@ describe("from", () => {
         expectTypeOf(Data.dataFrom(anything)).toHaveProperty("nope");
     });
 
-    it("types a walk too where a plain object may have both an all() and an iterator", () => {
+    it("types a walk of any other value that has an all()", () => {
         const walked = {
-            all: () => "x",
+            all: () => ["x"],
             [Symbol.iterator]: () => [1].values(),
         };
 
-        // Runtime: [1], as `all` is one more key of a plain object, while a class whose all() gives a string throws.
         expectTypeOf(Arr.from(walked)).toEqualTypeOf<number[]>();
-        expectTypeOf(Arr.from({ ...walked, all: () => ["x"] })).toEqualTypeOf<
-            string[] | number[]
-        >();
-        // @ts-expect-error -- it never is the string.
-        expectTypeOf(Arr.from(walked)).toEqualTypeOf<string | number[]>();
+        expectTypeOf(Arr.from(repository)).toEqualTypeOf<number[]>();
+        expectTypeOf(Data.dataFrom(repository)).toEqualTypeOf<number[]>();
+        // @ts-expect-error -- what all() gives is not read.
+        expectTypeOf(Arr.from(walked)).toEqualTypeOf<string[]>();
+        // @ts-expect-error -- nor is it for a class.
+        expectTypeOf(Arr.from(repository)).toEqualTypeOf<Promise<string[]>>();
     });
 
     it("gives a caller with a type parameter what its constraint gives", () => {
@@ -334,6 +340,17 @@ describe("every", () => {
         Arr.every(anything, (_value, key: string) => key);
     });
 
+    it("hands over a position for any other class with an all() in arr", () => {
+        Arr.every(repository, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<number>();
+
+            return true;
+        });
+        // @ts-expect-error -- the position of an item is no string.
+        Arr.every(repository, (_value, key: string) => key);
+    });
+
     it("hands over any value and its key for data of type any in data", () => {
         Data.dataEvery(anything, (value, key) => {
             expectTypeOf(value).toBeAny();
@@ -347,14 +364,12 @@ describe("every", () => {
 
     it("hands over the fields of a plain object with an all() in data", () => {
         Data.dataEvery(plainList, (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<
-                number | string | (() => number[])
-            >();
-            expectTypeOf(key).toEqualTypeOf<number | "all" | "b">();
+            expectTypeOf(value).toEqualTypeOf<string | (() => number[])>();
+            expectTypeOf(key).toEqualTypeOf<"all" | "b">();
 
             return true;
         });
-        // @ts-expect-error -- it holds a string and a function too.
+        // @ts-expect-error -- it holds a string and a function.
         Data.dataEvery(plainList, (value) => value.toFixed(0));
     });
 
@@ -476,6 +491,17 @@ describe("some", () => {
         Arr.some(anything, (_value, key: string) => key);
     });
 
+    it("hands over a position for any other class with an all() in arr", () => {
+        Arr.some(repository, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<number>();
+
+            return true;
+        });
+        // @ts-expect-error -- the position of an item is no string.
+        Arr.some(repository, (_value, key: string) => key);
+    });
+
     it("hands over any value and its key for data of type any in data", () => {
         Data.dataSome(anything, (value, key) => {
             expectTypeOf(value).toBeAny();
@@ -489,14 +515,12 @@ describe("some", () => {
 
     it("hands over the fields of a plain object with an all() in data", () => {
         Data.dataSome(plainList, (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<
-                number | string | (() => number[])
-            >();
-            expectTypeOf(key).toEqualTypeOf<number | "all" | "b">();
+            expectTypeOf(value).toEqualTypeOf<string | (() => number[])>();
+            expectTypeOf(key).toEqualTypeOf<"all" | "b">();
 
             return true;
         });
-        // @ts-expect-error -- it holds a string and a function too.
+        // @ts-expect-error -- it holds a string and a function.
         Data.dataSome(plainList, (value) => value.toFixed(0));
     });
 
@@ -538,9 +562,9 @@ describe("flatten", () => {
 
     it("types the fields of a plain object with an all() in data", () => {
         expectTypeOf(Data.dataFlatten(plainList)).toEqualTypeOf<
-            (number | string | (() => number[]))[]
+            (string | (() => number[]))[]
         >();
-        // @ts-expect-error -- it holds a string and a function too.
+        // @ts-expect-error -- it holds a string and a function.
         expectTypeOf(Data.dataFlatten(plainList)).toEqualTypeOf<number[]>();
     });
 });
@@ -576,9 +600,7 @@ describe("mapSpread", () => {
         const rows = { all: () => [[1, 2]], b: ["x"] as [string] };
 
         Data.dataMapSpread(rows, (first) => {
-            expectTypeOf(first).toEqualTypeOf<
-                number | string | (() => number[][])
-            >();
+            expectTypeOf(first).toEqualTypeOf<string | (() => number[][])>();
 
             return true;
         });

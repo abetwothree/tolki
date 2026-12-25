@@ -7,8 +7,19 @@ interface Shown {
     y?: string;
 }
 
-/** A class with a field of its own that shows other items, and gives none of them by key. */
-class Source {
+/** What makes a class a collection, beside its all(): an item for each key. */
+class Keyed {
+    offsetExists(key: string): boolean {
+        return key !== "";
+    }
+
+    offsetGet(key: string): unknown {
+        return key;
+    }
+}
+
+/** A collection with a field of its own that shows other items. */
+class Source extends Keyed {
     x = "state";
 
     all(): Shown {
@@ -16,22 +27,22 @@ class Source {
     }
 }
 
-/** A class that shows its items in a Map. */
-class MapSource {
+/** A collection that shows its items in a Map. */
+class MapSource extends Keyed {
     all(): Map<"a" | "b", number> {
         return new Map([["a", 1]]);
     }
 }
 
-/** A class that shows a list. */
-class ListSource {
+/** A collection that shows a list. */
+class ListSource extends Keyed {
     all(): number[] {
         return [1];
     }
 }
 
-/** A class whose items no type names. */
-class UnknownSource {
+/** A collection whose items no type names. */
+class UnknownSource extends Keyed {
     x = 1;
 
     all(): unknown {
@@ -39,59 +50,68 @@ class UnknownSource {
     }
 }
 
-/** A plain object, for which `all` is one more key. */
-const plain = { all: () => 1, b: 2 };
+/** A class with a method that has the name alone, and a field. */
+class Repository {
+    id = 1;
 
-/** A plain object whose `all` gives a list, as that of a class may. */
-const plainList = { all: () => [1, 2], b: "x" };
+    all(): Promise<string[]> {
+        return Promise.resolve(["a"]);
+    }
+}
+
+/** A plain object, for which `all` is one more key. */
+const plain = { all: () => [1, 2], b: "x" };
 
 /** What JSON.parse() is typed to give. */
 const anything = JSON.parse("{}");
 
 describe("from", () => {
-    it("gives the items or the fields where the type may be that of either", () => {
+    it("gives the items of a collection as a plain record", () => {
         const items = Obj.from(new Source());
+        // A class or an interface is not assignable to this one.
+        const record: Record<string, unknown> = items;
 
-        // Runtime: { x: 1 }, as from() asks the class for all().
-        expectTypeOf(items).toEqualTypeOf<Shown | Source>();
-        expectTypeOf(items.x).toEqualTypeOf<string | number>();
-        // @ts-expect-error -- the class shows a number under its field's name.
+        expectTypeOf(record["x"]).toBeUnknown();
+        expectTypeOf(items).toEqualTypeOf<Shown>();
+        expectTypeOf(Obj.from(new MapSource())).toEqualTypeOf<
+            Record<"a" | "b", number>
+        >();
+        expectTypeOf(Obj.from(new ListSource())).toEqualTypeOf<
+            Record<number, number>
+        >();
+        expectTypeOf(Obj.from(new UnknownSource())).toEqualTypeOf<
+            Record<string, unknown>
+        >();
+        // @ts-expect-error -- the collection shows a number under its field's name.
         items.x.toUpperCase();
     });
 
-    it("reads a Map or a list that all() gives as a record", () => {
-        expectTypeOf(Obj.from(new MapSource())).toEqualTypeOf<
-            Record<"a" | "b", number> | MapSource
-        >();
-        expectTypeOf(Obj.from(new ListSource())).toEqualTypeOf<
-            Record<number, number> | ListSource
-        >();
-        expectTypeOf(Obj.from(new UnknownSource())).toEqualTypeOf<
-            Record<string, unknown> | UnknownSource
-        >();
-    });
-
-    it("keeps a plain object whose all() gives no items", () => {
-        // Runtime: a copy, all() included, as a plain object stands for a PHP array.
+    it("gives the fields of a class with another all(), and of a plain object", () => {
+        // Runtime: { id: 1 }, as nothing asks for the promise.
+        expectTypeOf(Obj.from(new Repository())).toEqualTypeOf<Repository>();
         expectTypeOf(Obj.from(plain)).toEqualTypeOf<typeof plain>();
-        // @ts-expect-error -- the record is no number, which its all() gives.
-        expectTypeOf(Obj.from(plain)).toEqualTypeOf<number>();
+        // @ts-expect-error -- it is no record of the numbers that `all` gives.
+        expectTypeOf(Obj.from(plain)).toEqualTypeOf<Record<number, number>>();
     });
 
     it("gives a caller with a type parameter what its constraint gives", () => {
-        const ofList = <T extends { all(): number[] }>(
+        const ofList = <T extends ListSource>(
             data: T,
         ): Record<number, number> => Obj.from(data);
-        const ofUnknown = <T extends { all(): unknown }>(
+        const ofUnknown = <T extends UnknownSource>(
             data: T,
         ): Record<string, unknown> => Obj.from(data);
+        const ofFields = <T extends { all(): number[]; b: string }>(
+            data: T,
+        ): string => Obj.from(data).b;
 
         expectTypeOf(ofList(new ListSource())[0]).toEqualTypeOf<
             number | undefined
         >();
         expectTypeOf(ofUnknown(new UnknownSource())["x"]).toBeUnknown();
+        expectTypeOf(ofFields(plain)).toBeString();
 
-        const refused = <T extends { all(): number[] }>(
+        const refused = <T extends ListSource>(
             data: T,
         ): Record<number, string> =>
             // @ts-expect-error -- it holds numbers.
@@ -108,45 +128,40 @@ describe("from", () => {
 });
 
 describe("every", () => {
-    // Runtime: a class is asked for all(), and a plain object is walked, which the type cannot tell apart.
-    it("hands over an item or a field where the type may be that of either", () => {
+    it("hands over an item of a collection and its key", () => {
         Obj.every(new MapSource(), (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<
-                number | (() => Map<"a" | "b", number>)
-            >();
+            expectTypeOf(value).toEqualTypeOf<number>();
             expectTypeOf(key).toEqualTypeOf<string | number>();
 
             return true;
         });
         Obj.every(new ListSource(), (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<number | (() => number[])>();
-            expectTypeOf(key).toEqualTypeOf<number | "all">();
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<number>();
 
             return true;
         });
-        Obj.every(plainList, (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<
-                number | string | (() => number[])
-            >();
-            expectTypeOf(key).toEqualTypeOf<number | "all" | "b">();
-
-            return true;
-        });
-        // @ts-expect-error -- the plain object holds a string and a function too.
-        Obj.every(plainList, (value) => value.toFixed(0));
-        // @ts-expect-error -- nor is each item of the class a string.
+        // @ts-expect-error -- no item is a string.
         Obj.every(new MapSource(), (value: string) => value);
     });
 
-    it("hands over the fields alone where all() gives no items", () => {
+    it("hands over a field of a class with another all(), and of a plain object", () => {
+        Obj.every(new Repository(), (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<
+                number | (() => Promise<string[]>)
+            >();
+            expectTypeOf(key).toEqualTypeOf<"all" | "id">();
+
+            return true;
+        });
         Obj.every(plain, (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<number | (() => number)>();
+            expectTypeOf(value).toEqualTypeOf<string | (() => number[])>();
             expectTypeOf(key).toEqualTypeOf<"all" | "b">();
 
             return true;
         });
-        // @ts-expect-error -- `all` is a function.
-        Obj.every(plain, (value: number) => value);
+        // @ts-expect-error -- `all` is a function, and none of its numbers is a value.
+        Obj.every(plain, (value: string | number) => value);
     });
 
     it("hands over a string or a number as the key of data of type any", () => {
@@ -162,38 +177,40 @@ describe("every", () => {
 });
 
 describe("some", () => {
-    it("hands over an item or a field where the type may be that of either", () => {
+    it("hands over an item of a collection and its key", () => {
         Obj.some(new MapSource(), (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<
-                number | (() => Map<"a" | "b", number>)
-            >();
+            expectTypeOf(value).toEqualTypeOf<number>();
             expectTypeOf(key).toEqualTypeOf<string | number>();
 
             return true;
         });
-        Obj.some(plainList, (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<
-                number | string | (() => number[])
-            >();
-            expectTypeOf(key).toEqualTypeOf<number | "all" | "b">();
+        Obj.some(new ListSource(), (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(key).toEqualTypeOf<number>();
 
             return true;
         });
-        // @ts-expect-error -- the plain object holds a string and a function too.
-        Obj.some(plainList, (value) => value.toFixed(0));
-        // @ts-expect-error -- nor is each item of the class a string.
+        // @ts-expect-error -- no item is a string.
         Obj.some(new MapSource(), (value: string) => value);
     });
 
-    it("hands over the fields alone where all() gives no items", () => {
+    it("hands over a field of a class with another all(), and of a plain object", () => {
+        Obj.some(new Repository(), (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<
+                number | (() => Promise<string[]>)
+            >();
+            expectTypeOf(key).toEqualTypeOf<"all" | "id">();
+
+            return true;
+        });
         Obj.some(plain, (value, key) => {
-            expectTypeOf(value).toEqualTypeOf<number | (() => number)>();
+            expectTypeOf(value).toEqualTypeOf<string | (() => number[])>();
             expectTypeOf(key).toEqualTypeOf<"all" | "b">();
 
             return true;
         });
-        // @ts-expect-error -- `all` is a function.
-        Obj.some(plain, (value: number) => value);
+        // @ts-expect-error -- `all` is a function, and none of its numbers is a value.
+        Obj.some(plain, (value: string | number) => value);
     });
 
     it("hands over a string or a number as the key of data of type any", () => {
@@ -209,26 +226,22 @@ describe("some", () => {
 });
 
 describe("flatten", () => {
-    it("gives the items or the fields where the type may be that of either", () => {
-        expectTypeOf(Obj.flatten(new MapSource(), 1)).toEqualTypeOf<
-            (number | (() => Map<"a" | "b", number>))[]
-        >();
-        expectTypeOf(Obj.flatten(plainList)).toEqualTypeOf<
-            (number | string | (() => number[]))[]
-        >();
-        expectTypeOf(Obj.flatten(plainList, 1)).toEqualTypeOf<
-            (number | string | (() => number[]))[]
-        >();
-        // @ts-expect-error -- the plain object holds a string and a function too.
-        expectTypeOf(Obj.flatten(plainList)).toEqualTypeOf<number[]>();
+    it("gives the items of a collection", () => {
+        expectTypeOf(Obj.flatten(new MapSource())).toEqualTypeOf<number[]>();
+        expectTypeOf(Obj.flatten(new MapSource(), 1)).toEqualTypeOf<number[]>();
+        // @ts-expect-error -- no item is a string.
+        expectTypeOf(Obj.flatten(new MapSource())).toEqualTypeOf<string[]>();
     });
 
-    it("gives the fields alone where all() gives no items", () => {
+    it("gives the fields of a plain object with an all()", () => {
         expectTypeOf(Obj.flatten(plain)).toEqualTypeOf<
-            (number | (() => number))[]
+            (string | (() => number[]))[]
         >();
-        // @ts-expect-error -- `all` is a function.
-        expectTypeOf(Obj.flatten(plain)).toEqualTypeOf<number[]>();
+        expectTypeOf(Obj.flatten(plain, 1)).toEqualTypeOf<
+            (string | (() => number[]))[]
+        >();
+        // @ts-expect-error -- `all` is a function, and none of its numbers is a value.
+        expectTypeOf(Obj.flatten(plain)).toEqualTypeOf<(string | number)[]>();
     });
 
     it("gives any value for data of type any", () => {
@@ -240,28 +253,25 @@ describe("flatten", () => {
 });
 
 describe("mapSpread", () => {
-    it("spreads a row of either where the type may be that of either", () => {
-        const rows = { all: () => [[1] as [number]], b: ["x"] as [string] };
-        const result = Obj.mapSpread(rows, (first, second) => {
-            // Runtime: the function under "all", then "x" under "b", as the object is a plain one.
-            expectTypeOf(first).toEqualTypeOf<
-                number | string | (() => [number][])
-            >();
-            expectTypeOf(second).toEqualTypeOf<number | "all" | "b">();
+    it("gives a record of any key for a collection", () => {
+        const result = Obj.mapSpread(new MapSource(), (first, second) => {
+            expectTypeOf(first).toEqualTypeOf<number>();
+            expectTypeOf(second).toEqualTypeOf<string | number>();
 
             return true;
         });
 
-        expectTypeOf(result).toEqualTypeOf<
-            Record<string, boolean> | { all: boolean; b: boolean }
-        >();
-        // @ts-expect-error -- the plain object's own row starts with a string.
-        Obj.mapSpread(rows, (first: number) => first);
+        expectTypeOf(result).toEqualTypeOf<Record<string, boolean>>();
+        // @ts-expect-error -- no item is a string.
+        Obj.mapSpread(new MapSource(), (first: string) => first);
     });
 
-    it("keeps the keys where all() gives no items", () => {
-        const result = Obj.mapSpread(plain, (first) => {
-            expectTypeOf(first).toEqualTypeOf<number | (() => number)>();
+    it("keeps the keys of a plain object with an all()", () => {
+        const rows = { all: () => [[1] as [number]], b: ["x"] as [string] };
+        const result = Obj.mapSpread(rows, (first, second) => {
+            // Runtime: the function under "all", then "x" under "b".
+            expectTypeOf(first).toEqualTypeOf<string | (() => [number][])>();
+            expectTypeOf(second).toEqualTypeOf<"all" | "b">();
 
             return true;
         });
@@ -281,36 +291,56 @@ describe("mapSpread", () => {
 });
 
 describe("mapWithKeys", () => {
-    it("gives a record of the fields where a class may be read by its own", () => {
+    it("gives the items of a collection that the callback returns", () => {
         const result = Obj.mapWithKeys({ id: 1 }, () => new Source());
-        // Runtime: { x: 1 }, a plain record, which a class is not assignable to.
-        const items: Record<string, unknown> = result;
 
-        expectTypeOf(items["x"]).toBeUnknown();
-        expectTypeOf(result.x).toEqualTypeOf<string | number>();
-        expectTypeOf(Obj.mapWithKeys({ id: 1 }, () => plain)).toEqualTypeOf<
-            typeof plain
-        >();
-        // @ts-expect-error -- the class shows a number under its field's name.
+        expectTypeOf(result).toEqualTypeOf<Shown>();
+        // @ts-expect-error -- the collection shows a number under its field's name.
         result.x.toUpperCase();
     });
 
+    it("gives the fields of a plain object with an all()", () => {
+        const result = Obj.mapWithKeys({ id: 1 }, () => plain);
+
+        expectTypeOf(result).toEqualTypeOf<
+            Record<"all" | "b", string | (() => number[])>
+        >();
+        // @ts-expect-error -- it names no other key.
+        expectTypeOf(result).toHaveProperty("nope");
+    });
+
     it("gives a caller with a type parameter what its constraint gives", () => {
-        const ofList = <T extends { all(): number[] }>(
-            row: T,
-        ): Record<number, number> => Obj.mapWithKeys({ id: 1 }, () => row);
+        const ofList = <T extends ListSource>(row: T): Record<number, number> =>
+            Obj.mapWithKeys({ id: 1 }, () => row);
 
         expectTypeOf(ofList(new ListSource())[0]).toEqualTypeOf<
             number | undefined
         >();
 
-        const refused = <T extends { all(): number[] }>(
+        const refused = <T extends ListSource>(
             row: T,
         ): Record<number, string> =>
             // @ts-expect-error -- it holds numbers.
             Obj.mapWithKeys({ id: 1 }, () => row);
 
         expectTypeOf(refused).toBeFunction();
+    });
+
+    it("gives the items of a collection for each kind of Map", () => {
+        const maps = new Map() as Map<string, number> | Map<number, string>;
+        const result = Obj.mapWithKeys(maps, (value, key) => {
+            expectTypeOf(value).toEqualTypeOf<string | number>();
+            expectTypeOf(key).toEqualTypeOf<string | number>();
+
+            return new MapSource();
+        });
+
+        expectTypeOf(result).toEqualTypeOf<Record<"a" | "b", number>>();
+        expectTypeOf(
+            Obj.mapWithKeys(new Map([["id", 1]]), () => new MapSource()),
+        ).toEqualTypeOf<Record<"a" | "b", number>>();
+        // @ts-expect-error -- the record has none of the collection's methods.
+        expectTypeOf(result).toHaveProperty("all");
     });
 
     it("gives an unknown value for a callback that gives any", () => {

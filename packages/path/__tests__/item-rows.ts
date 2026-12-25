@@ -97,6 +97,56 @@ export class EnumerableMap extends Map<string, string> {
     }
 }
 
+/** Rows that a loop walks, and a field of their class. */
+class WalkedRows {
+    id = 7;
+
+    *[Symbol.iterator](): Generator<number[]> {
+        yield [5, 6];
+        yield [7, 8];
+    }
+}
+
+/** Rows whose `all()` loads others from a server. */
+export class ServerRows extends WalkedRows {
+    all(): Promise<number[]> {
+        return Promise.resolve([1, 2]);
+    }
+}
+
+/** Rows whose `all()` tells whether each of them passes a check. */
+export class CheckedRows extends WalkedRows {
+    all(): boolean {
+        return true;
+    }
+}
+
+/** Rows whose `all()` lists other rows, which nothing reads by key. */
+export class ListedRows extends WalkedRows {
+    all(): number[][] {
+        return [
+            [1, 2],
+            [3, 4],
+        ];
+    }
+}
+
+/** A class with an `all()` of its own that no loop walks. */
+export class Repository {
+    ids = [7, 1];
+
+    all(): string {
+        return "every row";
+    }
+}
+
+/** The classes above that a loop walks. None gives an item by key, as a collection does. */
+export const walkedRows: [name: string, make: () => object][] = [
+    ["a promise", () => new ServerRows()],
+    ["a boolean", () => new CheckedRows()],
+    ["other rows", () => new ListedRows()],
+];
+
 /**
  * Search the collection above for a value, and list the keys the callback saw.
  *
