@@ -3584,7 +3584,21 @@ function dropLeadingGaps(list: unknown[], from: number = 0): void {
         return;
     }
 
-    // The first item may be millions of indexes away, each of which splice() would move. Only the items are written.
+    moveFarItems(list, from);
+}
+
+/**
+ * Move the items of a list to its start, from an index on, over more missing indexes than a walk should visit.
+ *
+ * It stands apart from dropLeadingGaps(), which an engine inlines only while it is short.
+ *
+ * @sideEffects mutates - Shortens the given list.
+ * @param list - The list to shorten
+ * @param from - The index to look from, which cuts off each item before it too
+ * @returns Nothing
+ */
+function moveFarItems(list: unknown[], from: number): void {
+    // splice() would move each index up to the last item, millions perhaps, where this writes the items only.
     const entries = listEntries(list).filter(([index]) => index >= from);
     const first = entries[0]?.[0] ?? list.length;
     const length = list.length - first;
