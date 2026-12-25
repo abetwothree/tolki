@@ -6,6 +6,7 @@ import {
     isNestedArray,
     readLiteralKey,
     storedItems,
+    walkedItems,
 } from "@tolki/path";
 import { describe, expect, it } from "vitest";
 
@@ -18,6 +19,7 @@ import {
     OrderedItemsTarget,
     outOfOrder,
     PublicUserTarget,
+    Repository,
     StoredItemsTarget,
 } from "./item-rows.js";
 
@@ -364,5 +366,24 @@ describe("readLiteralKey", () => {
         // JS-only: a Map stands for a PHP array, so its own members are no keys.
         expect(readLiteralKey(items, "2")).toEqual({ found: true, value: "c" });
         expect(readLiteralKey(items, "size")).toEqual({ found: false });
+    });
+});
+
+describe("walkedItems", () => {
+    it("gives the items of a collection that a loop sees", () => {
+        // docs/php-parity/Arr/subclass-all.json, "every-first-two": three items under the keys 0, 1 and 2.
+        expect(walkedItems(new FirstTwoTarget([1, 2, 3]))).toStrictEqual([
+            1, 2, 3,
+        ]);
+    });
+
+    it("gives any other value as it is", () => {
+        const repository = new Repository();
+        const items = [1];
+
+        // JS-only: a class whose all() has nothing to do with Laravel's is not asked for it.
+        expect(walkedItems(repository)).toBe(repository);
+        expect(walkedItems(items)).toBe(items);
+        expect(walkedItems(null)).toBeNull();
     });
 });
