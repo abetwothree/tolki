@@ -189,9 +189,51 @@ describe("storedItems", () => {
         ]).toStrictEqual([["x", 1]]);
     });
 
+    it("reads what a subclass stores that wraps entriesInOrder() too", () => {
+        class Wrapping extends PublicUserTarget {
+            override entriesInOrder(): [number | string, unknown][] {
+                return super.entriesInOrder().toReversed();
+            }
+        }
+
+        const user = new Wrapping([
+            ["id", 1],
+            ["secret", "x"],
+        ]);
+
+        // JS-only: PHP reads the items themselves, and has no such method for a subclass to wrap.
+        expect([...(storedItems(user) as Map<string, unknown>)]).toStrictEqual([
+            ["secret", "x"],
+            ["id", 1],
+        ]);
+    });
+
+    it("follows all() of a class that is no collection", () => {
+        /** A class without offsetGet(), whose entriesInOrder() is data of its own. */
+        class Ledger {
+            all() {
+                return { shown: 1 };
+            }
+
+            entriesInOrder() {
+                return [["page", 1]];
+            }
+        }
+
+        class Archive extends Ledger {
+            override all() {
+                return { shown: 2 };
+            }
+        }
+
+        // JS-only: a class of another kind may use the name for data of its own.
+        expect(storedItems(new Archive())).toStrictEqual({ shown: 2 });
+    });
+
     it.each<[string, unknown]>([
         ["a number", 1],
         ["a list with a record among its pairs", [["x", 1], { id: 1 }]],
+        ["a list that misses an index", Object.assign([], { 1: ["x", 1] })],
     ])("follows all() when entriesInOrder() is or gives %s", (_, answer) => {
         class Reports extends ItemsTarget {
             entriesInOrder(): unknown {

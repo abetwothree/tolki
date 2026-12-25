@@ -396,7 +396,7 @@ export function enumerableItems(value: unknown): unknown {
 /* @__NO_SIDE_EFFECTS__ */
 export function storedItems(value: unknown): unknown {
     if (
-        !isEnumerable(value) ||
+        !isKeyedCollection(value) ||
         !("entriesInOrder" in value) ||
         !isFunction(value.entriesInOrder) ||
         !hasOwnAll(value)
@@ -423,11 +423,17 @@ export function storedItems(value: unknown): unknown {
  * @returns True when a subclass, or the instance itself, has an `all()` that may show other items than the stored ones
  */
 function hasOwnAll(collection: { all(): unknown }): boolean {
-    let base: unknown = collection;
+    let base: unknown;
+    let link: unknown = collection;
 
-    // The class is found by its method, as a collection may come from another copy of the package.
-    while (isObject(base) && !Object.hasOwn(base, "entriesInOrder")) {
-        base = Object.getPrototypeOf(base);
+    // The class is found by its method, as a collection may come from another copy of the package. The last one found is
+    // the collection's own, where a class nearer by may wrap that method for a subclass.
+    while (isObject(link)) {
+        if (Object.hasOwn(link, "entriesInOrder")) {
+            base = link;
+        }
+
+        link = Object.getPrototypeOf(link);
     }
 
     return !isObject(base) || base["all"] !== collection.all;
@@ -437,10 +443,11 @@ function hasOwnAll(collection: { all(): unknown }): boolean {
  * Determine whether a value lists entries, as a collection's `orderedEntries()` and `entriesInOrder()` do.
  *
  * @param value - What the method gave
- * @returns True for a list that holds nothing but lists
+ * @returns True for a list that holds nothing but lists and misses no index
  */
 function isPairList(value: unknown): value is [key: unknown, item: unknown][] {
-    return isArray(value) && value.every((entry) => isArray(entry));
+    // findIndex() reads a missing index as undefined, where every() would pass over it.
+    return isArray(value) && value.findIndex((entry) => !isArray(entry)) === -1;
 }
 
 /**
