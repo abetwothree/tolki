@@ -1179,14 +1179,18 @@ function silence(copy: object): void {
  * Copy the fields of an object one by one, where a getter throws.
  *
  * @param source - The object
- * @returns A plain object, in which such a field throws too when something reads it, as a replacer may leave it out
+ * @returns A plain object with the enumerable keys, as a spread gives them, symbols too, in which such a field throws too when something reads it, as a replacer may leave it out
  */
 function copyEachField(source: object): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
 
-    for (const key of Object.keys(source)) {
+    for (const key of Reflect.ownKeys(source)) {
+        if (!Object.prototype.propertyIsEnumerable.call(source, key)) {
+            continue;
+        }
+
         try {
-            defineKey(copy, key, (source as Record<string, unknown>)[key]);
+            defineKey(copy, key, Reflect.get(source, key));
         } catch {
             throwLater(copy, key, source);
         }
@@ -1229,11 +1233,11 @@ function pickFields(source: object, keys: ListedKeys): Record<string, unknown> {
  * @param key - The key of the field
  * @param source - The object
  */
-function throwLater(copy: object, key: string, source: object): void {
+function throwLater(copy: object, key: PropertyKey, source: object): void {
     Object.defineProperty(copy, key, {
         configurable: true,
         enumerable: true,
-        get: () => (source as Record<string, unknown>)[key],
+        get: () => Reflect.get(source, key) as unknown,
     });
 }
 

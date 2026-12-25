@@ -1359,6 +1359,31 @@ describe("the keys of what a collection writes", () => {
     });
 });
 
+describe("a copy of an object whose getter throws", () => {
+    it("holds the symbol keys that another copy holds", () => {
+        const [tag, hidden, broken] = [Symbol("t"), Symbol("h"), Symbol("b")];
+        const failing = () => {
+            throw new Error("broken");
+        };
+        const row = Object.defineProperties(
+            { map: new Map([["a", 1]]), [tag]: "tag" },
+            {
+                broken: { get: failing, enumerable: true },
+                [broken]: { get: failing, enumerable: true },
+                [hidden]: { value: "hidden" },
+            },
+        );
+        const seen = (of: symbol) => (key: string, value: unknown) => {
+            return key === "0" ? String(Reflect.get(Object(value), of)) : value;
+        };
+
+        // JS-only: PHP has neither symbol keys nor getters, and no replacer.
+        expect(collect([row]).toJson(seen(tag))).toBe('["tag"]');
+        expect(collect([row]).toJson(seen(hidden))).toBe('["undefined"]');
+        expect(() => collect([row]).toJson(seen(broken))).toThrow("broken");
+    });
+});
+
 describe("jsonSerialize", () => {
     it("writes out a Map, and leaves an object further down as it is", () => {
         const holder = new Holder(new Map([["a", 1]]));
