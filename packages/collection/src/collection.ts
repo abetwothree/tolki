@@ -55,15 +55,9 @@ import {
     dataValues,
 } from "@tolki/data";
 import type { SortDirection } from "@tolki/enum";
-import type { JsonWalk } from "@tolki/path";
 import {
-    asksLater,
-    callAtLevel,
+    encodeJson,
     encodeJsonAnswer,
-    encodeJsonEntries,
-    encodeJsonObject,
-    encodeJsonRecord,
-    encodeLater,
     enumerableItems,
     isEnumerable,
     isNestedArray,
@@ -75,7 +69,7 @@ import {
     readItemPath,
     sortSpecsComparator,
     storedItems,
-    walkJson,
+    usesJsonSerialize,
 } from "@tolki/path";
 import type {
     CaseValue,
@@ -7467,10 +7461,9 @@ export class Collection<
     /**
      * Convert the object into something JSON serializable.
      *
-     * @returns The items, each converted to a JSON-serializable form: a list when the keys are 0..n-1 in order or
-     * there are none, else a record that lists its keys in this collection's order. A Map at any depth is converted
-     * the same way, an object below an item is left as it is, and a circular structure stays circular. In data that is
-     * circular or deeper than 512 levels, each value is converted when it is read
+     * @returns What each item serializes as: a list when the keys are 0..n-1 in order or there are none, else a record
+     * that lists its keys in this collection's order. A Map and a list with a missing index are converted the same way
+     * at any depth, an object below an item is left as it is, and a circular structure stays circular
      * @throws What a method of an item throws
      *
      * @example
@@ -7480,9 +7473,7 @@ export class Collection<
      */
     jsonSerialize(): unknown[] | CollectionItems<unknown, TKey, TShape>;
     jsonSerialize(): unknown {
-        return walkJson({ asks: false, encodeCollection }, (walk, depth) =>
-            this.jsonItems(walk, depth),
-        );
+        return encodeJson(this.jsonItems());
     }
 
     /**
@@ -7491,10 +7482,10 @@ export class Collection<
      * @param replacer - The replacer function or array for JSON.stringify
      * @param space - The number of spaces or string to use for indentation in the JSON string
      * @returns A JSON string representing the collection's items, each object at any depth written through its
-     * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain
-     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure, and what a method of
-     * an object throws, unless the replacer leaves that part out; RangeError when a method calls toJson() on data that
-     * leads back to its own object
+     * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain; also past 512 levels, where Laravel
+     * gives false
+     * @throws What a method of an object throws, and the error of JSON.stringify() for a circular structure or one that
+     * is too deep. A replacer can leave each of them out, but not what a method of an item itself throws
      */
     toJson(
         replacer?:
@@ -7515,10 +7506,9 @@ export class Collection<
     /**
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
-     * @returns What jsonSerialize() returns, with each object at any depth replaced by what its own one returns, or a
-     * toJSON() that is nearer on its prototype chain. In data that is circular or too deep, or in which a method
-     * throws, each value is converted when it is read, so that a replacer can leave it out
-     * @throws TypeError when something reads past 512 levels of it
+     * @returns What jsonSerialize() returns, where a Proxy stands in for each object that JSON.stringify() would not ask
+     * for its jsonSerialize(). It reads and changes the object itself, so an override finds the object
+     * @throws What a method of an item throws
      *
      * @example
      *
@@ -7535,10 +7525,8 @@ export class Collection<
      *
      * @param replacer - The replacer function or array for JSON.stringify
      * @param space - The number of spaces or string to use for indentation in the JSON string
-     * @returns A pretty-printed JSON string representing the collection's items
-     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure, and what a method of
-     * an object throws, unless the replacer leaves that part out; RangeError when a method calls toJson() on data that
-     * leads back to its own object
+     * @returns A pretty-printed JSON string representing the collection's items, as toJson() writes them
+     * @throws What toJson() throws
      */
     toPrettyJson(
         replacer?:
@@ -8256,43 +8244,43 @@ export class Collection<
     /**
      * What json_encode() writes of this collection.
      *
-     * @returns What jsonSerialize() gives, with each object at any depth replaced by what its own methods give
+     * @returns What jsonSerialize() gives, in a form that JSON.stringify() writes as json_encode() does
      */
     protected jsonEncodableItems(): unknown {
-        const options = { asks: true, encodeCollection };
-
-        // Without an override the items are converted in one walk, where jsonSerialize() would start a second one.
-        if (serializesItems(this)) {
-            return walkJson(options, (walk, depth) =>
-                this.jsonItems(walk, depth),
-            );
-        }
-
-        const serialized: unknown = this.jsonSerialize();
-
-        // It may give this collection, whose toJSON() ends here again.
-        return walkJson(options, (walk, depth) =>
-            serialized === this
-                ? encodeJsonObject(this, walk, "", depth, true, this.toJSON)
-                : encodeJsonAnswer(serialized, walk, "", depth),
-        );
+        // Without an override the items are walked once, where jsonSerialize() would walk them too.
+        return serializesItems(this)
+            ? encodeJson(this.jsonItems(), isOwnCollection)
+            : encodeJsonAnswer(this.jsonSerialize(), this, "", isOwnCollection);
     }
 
     /**
-     * The items that all() shows, each converted to a JSON-serializable form.
+     * The items that all() shows, each asked for its JSON.
      *
-     * @param walk - The conversion that this one is part of
-     * @param depth - How many levels lie above this collection
      * @returns A list when the keys are 0..n-1 in order, else a record that lists them in this collection's order
      */
-    protected jsonItems(walk: JsonWalk, depth: number): object {
-        return encodeJsonEntries(
-            this,
-            (collection) => collection.visibleEntries(),
-            encodeJsonItem,
-            walk,
-            depth,
-        );
+    protected jsonItems(): object {
+        // Faster than the entries, which a list needs only for a key that code has added to it.
+        if (
+            isArray(this.items) &&
+            this.showsAllItems() &&
+            holdsOnlyIndexes(this.items)
+        ) {
+            return serializeList(this.items);
+        }
+
+        const entries = this.visibleEntries();
+        const items = jsonArray(entries) as Record<PropertyKey, unknown>;
+
+        for (const [key, item] of entries) {
+            const given = serializeItem(item, key);
+
+            if (given !== item) {
+                // The items hold every key themselves, so this runs no setter, not even that of __proto__.
+                items[key] = given;
+            }
+        }
+
+        return items;
     }
 
     /**
@@ -9681,99 +9669,84 @@ function serializesItems(collection: { jsonSerialize: unknown }): boolean {
 }
 
 /**
- * Convert a collection that is held by another one, without the walk that its jsonSerialize() would start.
+ * Whether a list has no key but its indexes, as code can add another one to what all() gives.
  *
- * @param value - The object to convert
- * @param walk - The conversion that this one is part of
- * @param depth - How many levels lie above it
- * @returns The converted items, or undefined for an object that is no such collection or has a method of its own
+ * @param list - The list
+ * @returns False for an empty list too, and for one that misses its last index
  */
-function encodeCollection(
-    value: object,
-    walk: JsonWalk,
-    depth: number,
-): object | undefined {
-    return isOwnCollection(value) &&
-        serializesItems(value) &&
-        value.toJSON === Collection.prototype.toJSON
-        ? value["jsonItems"](walk, depth)
-        : undefined;
+function holdsOnlyIndexes(list: readonly unknown[]): boolean {
+    // Object.keys() lists any other key after the indexes.
+    return Object.keys(list).at(-1) === String(list.length - 1);
 }
 
 /**
- * Convert one item, and what lies below it, to a JSON-serializable form.
+ * Ask each item of a list for its JSON.
  *
- * @param value - The item to convert
- * @param walk - The conversion that this one is part of
- * @param key - The key of the item
- * @param depth - How many levels lie above the item
- * @returns What the item serializes as, or the item itself when nothing in it needs a change
+ * @param list - The list
+ * @returns What the items serialize as, which misses the indexes that the list misses
  */
-function encodeJsonItem(
-    value: unknown,
-    walk: JsonWalk,
-    key: PropertyKey,
-    depth: number,
-): unknown {
-    if (!isTruthyObject(value)) {
-        return value;
-    }
+function serializeList(list: readonly unknown[]): unknown[] {
+    const given: unknown[] = [];
 
+    // map() would make a list of the same class, whose toJSON() would then write it.
+    list.forEach((item, index) => {
+        given[index] = serializeItem(item, index);
+    });
+
+    return given;
+}
+
+/**
+ * Ask one item for its JSON as `jsonSerialize()` does: JsonSerializable first, then Jsonable, then Arrayable.
+ *
+ * @param item - The item
+ * @param key - The key of the item
+ * @returns What the item serializes as, or the item itself when it converts through none of them
+ */
+function serializeItem(item: unknown, key: PropertyKey): unknown {
     // A plain object is data, as a PHP array is, whatever conversion members it holds.
-    if (isPlainObject(value)) {
-        return encodeJsonRecord(value, walk, key, depth);
+    if (!isTruthyObject(item) || isPlainObject(item)) {
+        return item;
     }
 
-    // encodeJsonObject() does this too, but a collection among the items is common enough to ask for it first.
-    return (
-        encodeCollection(value, walk, depth) ??
-        encodeItemObject(value, walk, key, depth)
-    );
-}
-
-/**
- * Convert an item as Laravel does: through its jsonSerialize(), else as Jsonable, else as Arrayable.
- *
- * @param value - The item, which is an object of a class
- * @param walk - The conversion that this one is part of
- * @param key - The key of the item
- * @param depth - How many levels lie above the item
- * @returns What the item serializes as, or the item itself when nothing in it needs a change
- */
-function encodeItemObject(
-    value: object & { toArray?: unknown; toJson?: unknown },
-    walk: JsonWalk,
-    key: PropertyKey,
-    depth: number,
-): unknown {
-    if (!isObject(value) || toJsonSerializable(value)) {
-        return encodeJsonObject(value, walk, key, depth, true);
+    if (
+        isOwnCollection(item) &&
+        serializesItems(item) &&
+        item.toJSON === Collection.prototype.toJSON
+    ) {
+        // Its jsonSerialize() would walk the items, which the collection around it does anyway.
+        return item["jsonItems"]();
     }
 
-    const isJsonable = isFunction(value.toJson);
-    // A toJSON() comes after both, even on a nearer class: only a jsonSerialize() gives way to a nearer one.
-    const method = isJsonable ? value.toJson : value.toArray;
-
-    if (!isFunction(method)) {
-        return encodeJsonObject(value, walk, key, depth, true);
+    if (usesJsonSerialize(item)) {
+        return item.jsonSerialize();
     }
 
-    if (asksLater(walk)) {
-        return encodeLater(value, walk, key, depth, encodeItemObject);
+    // A list is a PHP array, and JSON.stringify() asks one of a class for its toJSON().
+    if (!isObject(item)) {
+        return item;
     }
 
-    const given = callAtLevel(walk, depth, method, value);
+    const toJSON = item["toJSON"];
 
-    // Laravel's jsonSerialize() calls that of an item, and of nothing that an item converts to.
-    if (given === value) {
-        return encodeJsonObject(value, walk, key, depth, true);
+    // A toJSON() that is nearer than the jsonSerialize() writes the object.
+    if (toJsonSerializable(item) && isFunction(toJSON)) {
+        return toJSON.call(item, String(key));
     }
 
-    // PHP's toJson() must answer a string; any other answer is taken as already decoded.
-    const answer =
-        isJsonable && isString(given) ? decodeJsonItem(given) : given;
+    if (isFunction(item["toJson"])) {
+        const json = item["toJson"]();
 
-    return encodeJsonAnswer(answer, walk, key, depth);
+        // PHP's toJson() must answer a string; any other answer is taken as already decoded.
+        return isString(json) ? decodeJsonItem(json) : json;
+    }
+
+    if (toArrayable(item)) {
+        return item.toArray();
+    }
+
+    // JavaScript's own toJSON hook comes last, so it never overrides one of PHP's interfaces.
+    return isFunction(toJSON) ? decodeJsonItem(JSON.stringify(item)) : item;
 }
 
 /**

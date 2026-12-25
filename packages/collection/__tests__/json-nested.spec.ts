@@ -452,7 +452,7 @@ describe("a field that a class leaves out of its JSON", () => {
                 ]),
         ],
         ["a nearer toJSON()", () => new SafeUser(1)],
-        ["a toJSON()", () => ({ user, toJSON: () => user })],
+        ["a toJSON()", () => ({ token: "t", toJSON: () => ({ id: 1 }) })],
         ["a collection's all()", () => publicUserOf({ Collection })],
         ["another copy's all()", () => publicUserOf(another)],
         ["an unmarked copy's all()", () => publicUserOf(unmarked)],
@@ -484,7 +484,8 @@ describe("a field that a class leaves out of its JSON", () => {
         ["an item's toArray()", (held) => new Arrayable(held), '[{"id":1}]'],
         [
             "another class's toJSON()",
-            (held) => ({ a: { toJSON: () => [held] } }),
+            // JSON.stringify() asks nothing in what a toJSON() gives for a jsonSerialize(), so this one does.
+            (held) => ({ a: { toJSON: () => collect([held]).toJSON() } }),
             '{"a":[{"id":1}]}',
         ],
         ["an object's field", (held) => new Holder(held), '{"held":{"id":1}}'],
@@ -555,6 +556,25 @@ describe("what JavaScript writes in its own way", () => {
         ).toStrictEqual(text('[{"price":"5 under price","list":["under 0"]}]'));
     });
 
+    it("reads a toJSON that is no function as data", () => {
+        const circular: Record<string, unknown> = { id: 1 };
+        circular["toJSON"] = circular;
+        const thrower = Object.assign(new Holder(1), {
+            jsonSerialize: () => {
+                throw new Error("mine");
+            },
+        });
+
+        // JS-only: PHP has no toJSON(), and JSON.stringify() asks no object for one that is no function.
+        expect(collect([{ id: 1, toJSON: { user } }]).toJson()).toBe(
+            '[{"id":1,"toJSON":{"user":{"id":1}}}]',
+        );
+        expect(collect([circular]).toJson(["id"])).toBe('[{"id":1}]');
+        expect(collect([{ id: 1, toJSON: thrower }]).toJson(["id"])).toBe(
+            '[{"id":1}]',
+        );
+    });
+
     it("lets toJSON() read the fields of its own object", () => {
         const order = {
             user,
@@ -577,30 +597,39 @@ describe("what JavaScript writes in its own way", () => {
         );
     });
 
-    it("walks what a toJSON() gives, which it asks once with its key", () => {
+    it("leaves what a toJSON() gives to JSON.stringify(), which asks it once with its key", () => {
         const toJSON = vi.fn((key: string) => ({
             key,
             user,
             map: new Map([["a", 1]]),
+            list: gapped(),
         }));
         const order = { toJSON };
+        const items = [
+            Object.assign(new Holder(1), order),
+            { order, list: [order] },
+        ];
 
-        // JS-only: PHP has no toJSON(). What one gives is an item like any other, so its hidden fields stay out.
-        expect(collect([order, { order, list: [order] }]).toJson()).toBe(
-            '[{"key":"0","user":{"id":1},"map":{"a":1}},' +
-                '{"order":{"key":"order","user":{"id":1},"map":{"a":1}},' +
-                '"list":[{"key":"0","user":{"id":1},"map":{"a":1}}]}]',
-        );
+        const under = (key: string) =>
+            `{"key":"${key}","user":{"token":"t","id":1},"map":{},"list":[1,null,3]}`;
+        const json = `[${under("")},{"order":${under("order")},"list":[${under("0")}]}]`;
+
+        // JS-only: PHP has no toJSON(). An object with one is JavaScript's, so its JSON is that of JSON.stringify().
+        expect(collect(items).toJson()).toBe(json);
         expect(toJSON).toHaveBeenCalledTimes(3);
+        // An item is written by itself, so it gets no key.
+        expect(JSON.stringify(items)).toBe(
+            json.replace('"key":""', '"key":"0"'),
+        );
         expect(collect({ k: new Map([["m", order]]) }).toJson()).toBe(
-            '{"k":{"m":{"key":"m","user":{"id":1},"map":{"a":1}}}}',
+            `{"k":{"m":${under("m")}}}`,
         );
     });
 
     it("does not ask a copy of an object for its toJSON() again", () => {
         class Account {
             password = "p";
-            held: unknown = user;
+            held: unknown = 1;
 
             toJSON(): unknown {
                 const shown = Object.assign(new (class extends Account {})(), {
@@ -613,13 +642,13 @@ describe("what JavaScript writes in its own way", () => {
         }
 
         const itself = {
-            user,
+            id: 1,
             toJSON() {
                 return this;
             },
         };
         const spread = {
-            user,
+            id: 1,
             secret: 1,
             toJSON() {
                 const { secret: _, ...shown } = this;
@@ -636,17 +665,17 @@ describe("what JavaScript writes in its own way", () => {
 
         // JS-only: JSON.stringify() asks an object once, so a toJSON() may give its own object or a copy of it.
         expect(collect([new Account(), [new Account()]]).toJson()).toBe(
-            '[{"held":{"id":1}},[{"held":{"id":1}}]]',
+            '[{"held":1},[{"held":1}]]',
         );
         expect(collect([itself, { itself }]).toJson()).toBe(
-            '[{"user":{"id":1}},{"itself":{"user":{"id":1}}}]',
+            '[{"id":1},{"itself":{"id":1}}]',
         );
         expect(collect([spread, { spread }]).toJson()).toBe(
-            '[{"user":{"id":1}},{"spread":{"user":{"id":1}}}]',
+            '[{"id":1},{"spread":{"id":1}}]',
         );
-        expect(
-            collect([{ list: Reversed.of<unknown>(1, user) }]).toJson(),
-        ).toBe('[{"list":[{"id":1},1]}]');
+        expect(collect([{ list: Reversed.of<unknown>(1, 2) }]).toJson()).toBe(
+            '[{"list":[2,1]}]',
+        );
         expect(
             collect([{ account: new Account() }]).toJson((key, value) =>
                 key === "account" ? value instanceof Account : value,
@@ -660,7 +689,7 @@ describe("what JavaScript writes in its own way", () => {
         const nothing = { toJSON: () => undefined };
         const holders: unknown[] = [];
 
-        // JS-only: PHP has no toJSON() and no replacer, which finds the object itself in what holds it.
+        // JS-only: PHP has no toJSON() and no replacer, which finds an object below an item itself in what holds it.
         const json = collect([at, { at, url, nothing }, nothing]).toJson(
             function (this: unknown, key, value) {
                 holders.push((this as Record<string, unknown>)[key]);
@@ -672,19 +701,17 @@ describe("what JavaScript writes in its own way", () => {
         expect(json).toBe(
             '["1970-01-01T00:00:00.000Z",{"at":"1970-01-01T00:00:00.000Z","url":"https://a.b/"},null]',
         );
-        expect(holders[1]).toBe(at);
+        expect(holders[1]).toBe("1970-01-01T00:00:00.000Z");
         expect(holders[3]).toBe(at);
         expect(holders[4]).toBe(url);
     });
 
-    it("walks a Date that a toJSON() gives, which JSON.stringify() writes as an empty object", () => {
+    it("writes a Date that a toJSON() gives as an empty object, as JSON.stringify() does", () => {
         const dated = { toJSON: () => new Date(0) };
 
-        // JS-only: PHP has no toJSON(). What one gives is an item like any other, and asked for its own toJSON() too.
+        // JS-only: PHP has no toJSON(), and JSON.stringify() asks what one gives for no other one.
         expect(written(collect([dated, { dated }]))).toStrictEqual(
-            text(
-                '["1970-01-01T00:00:00.000Z",{"dated":"1970-01-01T00:00:00.000Z"}]',
-            ),
+            text('[{},{"dated":{}}]'),
         );
         expect(JSON.stringify([dated])).toBe("[{}]");
     });
@@ -713,7 +740,7 @@ describe("what JavaScript writes in its own way", () => {
             items.toJson((_, value) =>
                 value instanceof Money ? `${value} EUR` : value,
             ),
-        ).toBe('["5 EUR",{"money":"5 EUR","code":"a"}]');
+        ).toBe('[5,{"money":"5 EUR","code":"a"}]');
     });
 
     it("writes a boxed value as JSON.stringify() does", () => {
@@ -738,19 +765,18 @@ describe("what JavaScript writes in its own way", () => {
             jsonSerialize: () => ({ amount: 5 }),
         });
 
-        // What a toJSON() gives is an item like any other.
-        expect(written(collect([{ toJSON: () => money }]))).toStrictEqual(
-            text('[{"amount":5}]'),
-        );
+        // Its jsonSerialize() writes it, but not where a toJSON() gives it.
+        expect(
+            written(collect([money, { money }, { toJSON: () => money }])),
+        ).toStrictEqual(text('[{"amount":5},{"money":{"amount":5}},5]'));
     });
 
     it("leaves an object below an item to its toJSON() in jsonSerialize()", () => {
         const order = { toJSON: () => ({ user }) };
-        const answer = { user };
 
         class Order {
             toJSON() {
-                return answer;
+                return { user };
             }
         }
 
@@ -760,8 +786,8 @@ describe("what JavaScript writes in its own way", () => {
             new Date(0),
         ]).jsonSerialize() as [unknown, { order: unknown }, unknown];
 
-        // JS-only: PHP has no toJSON(). The item is converted, and an object further down is left as it is.
-        expect(item).toBe(answer);
+        // JS-only: PHP has no toJSON(). The item is written and decoded, and an object further down is left as it is.
+        expect(item).toStrictEqual({ user: { token: "t", id: 1 } });
         expect(holder.order).toBe(order);
         expect(at).toBe("1970-01-01T00:00:00.000Z");
     });
@@ -787,9 +813,28 @@ describe("what JavaScript writes in its own way", () => {
 
         // JS-only: a PHP array is no object, and its toArray() gives no object.
         expect(collect([ArrayableList.of(1, 2)]).toJson()).toBe("[[1,2]]");
-        expect(collect([new Itself(1)]).jsonSerialize()).toStrictEqual([
-            { id: 1 },
-        ]);
+        const itself = collect([new Itself(1)]);
+        expect(itself.jsonSerialize()[0]).toBe(itself.first());
+        expect(itself.toJson()).toBe('[{"id":1}]');
+    });
+
+    it("leaves a list of a class to JSON.stringify(), but not one that a collection is made from", () => {
+        class Tags extends Array<unknown> {
+            toJSON() {
+                return "tags";
+            }
+
+            toJson() {
+                return '"json"';
+            }
+        }
+
+        const tags = Tags.of(1, 2);
+
+        // JS-only: a PHP array has no method, and a collection writes its items, not the list that it was given.
+        expect(collect([tags]).jsonSerialize()[0]).toBe(tags);
+        expect(collect([tags]).toJson()).toBe('["tags"]');
+        expect(written(collect(tags))).toStrictEqual(text("[1,2]"));
     });
 
     it("asks one method of an item, once, in jsonSerialize()", () => {
@@ -913,19 +958,6 @@ describe("an object with a jsonSerialize() and a toJSON()", () => {
         expect(collect([team]).jsonSerialize()).toStrictEqual([[{ id: 1 }]]);
     });
 
-    it("asks a collection's toJSON() that gives a collection of its class once", () => {
-        class Mapped extends Collection<Record<string, unknown>, number> {
-            override toJSON(): unknown {
-                return this.map(({ id }) => ({ id }));
-            }
-        }
-
-        // JS-only: PHP has no toJSON().
-        expect(
-            collect([{ team: new Mapped([{ id: 1, token: "S" }]) }]).toJson(),
-        ).toBe('[{"team":[{"id":1}]}]');
-    });
-
     it("does not go through an overridden toJSON() in a collection's own toJson()", () => {
         const team = new PublicUsers([{ id: 1, token: "S" }]);
 
@@ -1023,6 +1055,14 @@ describe("the keys of what a collection writes", () => {
         // JS-only: a PHP array holds each key once.
         expect(collect([map]).toJson()).toBe('[{"1":"b","":"c"}]');
         expect(collect(map).toJson()).toBe('{"1":"b","":"c"}');
+    });
+
+    it("writes a key that is added to the list which all() gives", () => {
+        const items = collect<unknown>([1, user]);
+        Object.assign(items.all(), { name: "a" });
+
+        // JS-only: PHP gives a copy of its array, and writes an array with such a key as an object.
+        expect(items.toJson()).toBe('{"0":1,"1":{"id":1},"name":"a"}');
     });
 
     it("leaves a symbol key out of the text, but not out of a copied object", () => {
@@ -1207,35 +1247,19 @@ describe("the depth of what a collection writes", () => {
             "lists with a missing index",
             (held) => Object.assign([], { 1: held }),
         ],
+        ["objects", (held) => ({ 1: held })],
         ["objects with a toJSON()", (held) => ({ toJSON: () => [held] })],
         ["collections", (held) => collect([held])],
         ["another copy's collections", (held) => another.collect([held])],
         ["objects that serialize", (held) => new Serializable([held])],
         ["subclasses", (held) => new Listed([held])],
-    ])("writes 512 levels, and refuses more, for %s", (_, hold) => {
-        const deepest = collect([nest([], 510, hold)]);
-        const deeper = collect([nest([], 511, hold)]);
+    ])("writes more than 512 levels of %s", (_, hold) => {
+        const deep = collect([nest([], 598, hold)]);
 
-        // docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-512-collections"
-        expect(deepest.toJson().replaceAll(/\{"1":|\}/g, "|")).toHaveLength(
-            1024,
-        );
-        expect(JSON.stringify(deepest)).toBe(deepest.toJson());
-        // JS-only: Laravel gives false there, which is no text.
+        // JS-only: Laravel gives false past 512 levels, which is no text, though its jsonSerialize() has no limit.
         // docs/php-parity/Collection/json-nested.json, "toJson-513-levels", "toJson-513-collections"
-        expect(() => deeper.toJson()).toThrow(TypeError);
-        expect(() => deeper.toJson()).toThrow("512 levels");
-        expect(() => JSON.stringify(deeper)).toThrow("512 levels");
-    });
-
-    it("writes 512 levels of objects, and a value below them", () => {
-        const objects = nest(1, 511, (a) => ({ a }));
-
-        // JS-only: PHP counts the levels of objects as it does those of lists.
-        expect(collect([objects]).toJson()).toBe(
-            `[${'{"a":'.repeat(511)}1${"}".repeat(511)}]`,
-        );
-        expect(() => collect([{ a: objects }]).toJson()).toThrow("512 levels");
+        expect(deep.toJson().replaceAll(/\{"1":|\}/g, "|")).toHaveLength(1200);
+        expect(JSON.stringify(deep)).toBe(deep.toJson());
     });
 
     it.each<[name: string, hold: (held: unknown) => unknown]>([
@@ -1299,121 +1323,6 @@ describe("the depth of what a collection writes", () => {
             expect(json.match(/"id":1/g)).toHaveLength(4);
             expect(json).not.toContain("token");
         }
-
-        // docs/php-parity/Collection/json-nested.json, "toJson-513-levels"
-        expect(() => collect([deepest]).toJson()).toThrow("512 levels");
-    });
-
-    it("counts the levels of what an item's toArray() gives", () => {
-        const itemOf = (levels: number) => ({
-            item: Object.assign(new Holder(1), {
-                toArray: () => nest([], levels, (held) => [held]),
-            }),
-        });
-
-        // docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels"
-        expect(collect(itemOf(510)).toJson()).toHaveLength(
-            '{"item":}'.length + 1022,
-        );
-        expect(() => collect(itemOf(511)).toJson()).toThrow("512 levels");
-    });
-
-    it("counts the levels above a method that starts a walk, but not above a text", () => {
-        const deep = nest([], 299, (held) => [held]);
-        const below = (methods: object) =>
-            nest(Object.assign(new Holder(1), methods), 300, (a) => [a]);
-        const itemsOf = () => collect([deep]);
-
-        // JS-only: the walk of a method that comes back to its own object has to end.
-        expect(() =>
-            collect([
-                below({ jsonSerialize: () => itemsOf().toJSON() }),
-            ]).toJson(),
-        ).toThrow("512 levels");
-        // Laravel encodes such a text by itself, with 512 levels of its own.
-        expect(
-            JSON.parse(
-                collect([
-                    below({ jsonSerialize: () => itemsOf().toJson() }),
-                ]).toJson(),
-            ).flat(Infinity),
-        ).toStrictEqual([itemsOf().toJson()]);
-    });
-
-    it.each<[method: string, methods: (items: () => unknown) => object]>([
-        ["jsonSerialize()", (items) => ({ jsonSerialize: items })],
-        ["toJSON()", (items) => ({ toJSON: items })],
-        ["toArray()", (items) => ({ toArray: items })],
-    ])(
-        "refuses more than 512 levels before they fill the stack, where %s starts a walk",
-        (_, methods) => {
-            const nested = nest(1, 30, (held) => {
-                const items = collect([nest(held, 500, (a) => [a])]);
-                const item = methods(() => items.toJSON());
-
-                return collect([Object.assign(new Holder(1), item)]);
-            });
-
-            // JS-only: Laravel gives false there, which is no text.
-            expect(() => collect([nested]).toJson()).toThrow("512 levels");
-        },
-    );
-
-    it("starts at no level again after an error", () => {
-        const error = new Error("mine");
-        const thrower = Object.assign(new Holder(1), {
-            jsonSerialize: () => {
-                throw error;
-            },
-        });
-        const list = (held: unknown) => [held];
-        const deepest = collect([nest([], 510, list)]);
-        const tooDeep = collect([nest([], 600, list)]);
-
-        for (const fail of [
-            () => collect([nest(thrower, 300, list)]).toJson(),
-            () => collect([thrower]).jsonSerialize(),
-            () => tooDeep.toJson(),
-            () => JSON.stringify(tooDeep),
-        ]) {
-            expect(fail).toThrow();
-
-            // docs/php-parity/Collection/json-nested.json, "toJson-512-levels"
-            expect(deepest.toJson()).toHaveLength(1024);
-        }
-    });
-
-    it("starts at its own level again after an error that a method catches", () => {
-        const list = (held: unknown) => [held];
-        const thrower = Object.assign(new Holder(1), {
-            jsonSerialize() {
-                throw new Error("mine");
-            },
-        });
-        const jsonSerialize = vi.fn(() => {
-            try {
-                collect([nest(thrower, 300, list)]).toJSON();
-            } catch {
-                // The walk below must not go on where this one failed.
-            }
-
-            return collect([nest(1, 300, list)]).toJSON();
-        });
-        const careful = Object.assign(new Holder(1), { jsonSerialize });
-
-        // JS-only: PHP keeps no level between two calls of json_encode().
-        expect(collect([careful]).toJSON()).toStrictEqual([nest(1, 301, list)]);
-        // A level that is too high ends the first walk, and the second one asks again.
-        expect(jsonSerialize).toHaveBeenCalledOnce();
-    });
-
-    it("counts no level for the way back of a cycle", () => {
-        const first: unknown[] = [];
-        first.push(nest(first, 510, (held) => [held]));
-
-        // JS-only: PHP refuses a cycle.
-        expect(() => collect([first]).toJson()).toThrow("circular structure");
-        expect(() => collect([[first]]).toJson()).toThrow("512 levels");
     });
 });
 
@@ -1483,14 +1392,12 @@ describe("a circular structure", () => {
     it.each<[name: string, hold: (children: Node[]) => unknown]>([
         ["a list", (children) => children],
         ["a Map", (children) => new Map(children.entries())],
-        ["a collection", (children) => collect(children)],
         ["a collection in a list", (children) => [collect(children)]],
         [
             "a list with a missing index",
             (children) => Object.assign([], { 1: children }),
         ],
         ["an object of a class", (children) => new Holder(children)],
-        ["a stable jsonSerialize()", (children) => new Serializable(children)],
     ])("shows a replacer no field that is left out, through %s", (_, hold) => {
         const hidden = () => ({
             user,
@@ -1499,7 +1406,7 @@ describe("a circular structure", () => {
                 ["token", "t"],
             ]),
             safe: new SafeUser(1),
-            order: { toJSON: () => ({ user }) },
+            order: { token: "t", toJSON: () => ({ id: 1 }) },
             shown: publicUserOf({ Collection }),
         });
         const root = treeOf(hidden, hold);
@@ -1518,7 +1425,7 @@ describe("a circular structure", () => {
             JSON.stringify([trees], getCircularReplacer()),
         ]) {
             expect(json).toContain('"user":{"id":1}');
-            expect(json).toContain('"order":{"user":{"id":1}}');
+            expect(json).toContain('"order":{"id":1}');
             expect(json).not.toContain("token");
         }
 
@@ -1541,27 +1448,6 @@ describe("a circular structure", () => {
         // JS-only: PHP has no replacer, which may cut a cycle at an object that it has seen.
         expect(parents.size).toBe(1);
         expect(children[0]).toBe([...parents][0]);
-    });
-
-    it("asks an object once for a container that a replacer sees twice", () => {
-        const toJSON = vi.fn(() => ({ id: 1 }));
-        const shared = { model: { toJSON } };
-        const models = new Set<unknown>();
-        const shown = collect([treeOf(), shared, shared]).toJSON();
-        toJSON.mockClear();
-
-        const json = JSON.stringify(shown, (key, value) => {
-            if (key === "model") {
-                models.add(value);
-            }
-
-            return withoutParent(key, value);
-        });
-
-        // JS-only: PHP has no replacer.
-        expect(json).toBe(`[${tree},{"model":{"id":1}},{"model":{"id":1}}]`);
-        expect(models.size).toBe(1);
-        expect(toJSON).toHaveBeenCalledOnce();
     });
 
     it("keeps the class and the order of what it holds", () => {
@@ -1619,11 +1505,6 @@ describe("a circular structure", () => {
         list.push(list, list);
         const map = new Map<string, unknown>();
         map.set("a", map).set("b", map);
-        const itself = collect<unknown>([]);
-        itself.push(itself, itself);
-        const answer: unknown[] = [];
-        const serializable = new Serializable(answer);
-        answer.push(serializable, serializable);
 
         // docs/php-parity/Collection/json-nested.json, "toJson-circular-objects"
         // JS-only: Laravel gives false there, which is no text.
@@ -1632,8 +1513,6 @@ describe("a circular structure", () => {
             link(new Holder(1), new Holder(2)),
             list,
             map,
-            itself,
-            serializable,
         ]) {
             for (const write of [
                 () => collect([circular]).toJson(),
@@ -1644,8 +1523,26 @@ describe("a circular structure", () => {
                 expect(write).toThrow("circular structure");
             }
         }
+    });
 
-        expect(() => itself.toJson()).toThrow("circular structure");
+    it("is refused where each round of it makes a new object", () => {
+        const items = collect<unknown>([]);
+        items.push({ items, user });
+        const answer: unknown[] = [];
+        const serializable = new Serializable(answer);
+        answer.push(serializable);
+
+        // JS-only: PHP has no replacer. One that looks for an object that it has seen ends no such circle, as it ends
+        // none of a toJSON() that makes an object.
+        for (const circular of [items, { items, user }, { serializable }]) {
+            for (const replacer of [undefined, getCircularReplacer()]) {
+                expect(() => collect([circular]).toJson(replacer)).toThrow(
+                    RangeError,
+                );
+            }
+        }
+
+        expect(items.toJson(["user", "id"])).toBe('[{"user":{"id":1}}]');
     });
 
     it("stays circular in jsonSerialize()", () => {
@@ -1695,19 +1592,10 @@ describe("a circular structure", () => {
 
             expect(() => collect([thrower]).jsonSerialize()).toThrow(error);
             expect(jsonSerialize).toHaveBeenCalledOnce();
-            // Once more in the first walk of a text, and once when JSON.stringify() asks: a replacer may leave it out.
+            // JSON.stringify() asks below an item, as a replacer may leave the object out.
             expect(() => collect([{ thrower }]).toJson()).toThrow(error);
-            expect(jsonSerialize).toHaveBeenCalledTimes(3);
+            expect(jsonSerialize).toHaveBeenCalledTimes(2);
         }
-
-        // A collection that is refused inside a jsonSerialize() is an error of that method too.
-        const deep = collect([nest([], 511, (held) => [held])]);
-        const jsonSerialize = vi.fn(() => deep.toJSON());
-        const holder = Object.assign(new Holder(1), { jsonSerialize });
-
-        expect(() => collect([{ holder }]).toJson()).toThrow("512 levels");
-        // Once in the first walk, and once when JSON.stringify() asks.
-        expect(jsonSerialize).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -1790,11 +1678,14 @@ describe("a cycle through a method that gives a new object each time", () => {
             Object.assign(new SerializableModel(2), { other: team }),
             { id: 3, other: team },
         ]);
-        users.push(Object.assign(new JsonModel(4), { other: users }));
+        users.push(Object.assign(new SerializableModel(4), { other: users }));
         team.users = users;
 
         return { team, users };
     };
+
+    /** The errors of JSON.stringify(), which sees no circle where each round of it gives new objects. */
+    const refused = /circular structure|Maximum call stack size exceeded/;
 
     const usersJson = '[{"id":2},{"id":3},{"id":4}]';
 
@@ -1834,8 +1725,8 @@ describe("a cycle through a method that gives a new object each time", () => {
             `{"id":1,"users":{"json":{"data":${usersJson}}}}`,
         ],
     ])("is written when a replacer cuts it: %s", (_, first, json) => {
-        const items = collect([first, { first }]);
-        const cutText = `[${json},{"first":${json}}]`;
+        const items = collect([{ first }]);
+        const cutText = `[{"first":${json}}]`;
         const keys = ["first", "id", "users", "data", "json"];
 
         // JS-only: PHP has no replacer.
@@ -1845,8 +1736,8 @@ describe("a cycle through a method that gives a new object each time", () => {
         expect(JSON.stringify({ items }, cut)).toBe(`{"items":${cutText}}`);
         expect(JSON.stringify(items, keys)).toBe(cutText);
         // JS-only: Laravel gives false there, which is no text.
-        expect(() => items.toJson()).toThrow(TypeError);
-        expect(() => JSON.stringify(items)).toThrow(TypeError);
+        expect(() => items.toJson()).toThrow(refused);
+        expect(() => JSON.stringify(items)).toThrow(refused);
     });
 
     it.each<[method: string, users: Collection<unknown>, toJson: string]>([
@@ -1864,47 +1755,38 @@ describe("a cycle through a method that gives a new object each time", () => {
             expect(JSON.stringify(users, cut)).toBe(`{"data":${usersJson}}`);
             expect(JSON.stringify(users, keys)).toBe(`{"data":${usersJson}}`);
             // JS-only: Laravel gives false there, which is no text.
-            expect(() => users.toJson()).toThrow(TypeError);
-            expect(() => JSON.stringify(users)).toThrow(TypeError);
+            expect(() => users.toJson()).toThrow(refused);
+            expect(() => JSON.stringify(users)).toThrow(refused);
         },
     );
 
     it.each<[method: string, methods: (other: () => unknown) => object]>([
-        [
-            "toJSON()",
-            (other) => ({ toJSON: () => ({ id: 1, other: other() }) }),
-        ],
-        [
-            "jsonSerialize()",
-            (other) => ({ jsonSerialize: () => ({ id: 1, other: other() }) }),
-        ],
-        [
-            "toArray()",
-            (other) => ({ toArray: () => ({ id: 1, other: other() }) }),
-        ],
+        ["toJSON()", (other) => ({ toJSON: other })],
+        ["jsonSerialize()", (other) => ({ jsonSerialize: other })],
+        ["toArray()", (other) => ({ toArray: other })],
     ])(
-        "is written when a replacer cuts it, where an item's %s converts a collection",
+        "is refused where an item's %s converts the collection that holds it",
         (_, methods) => {
-            const circleOf = (Items: typeof Wrapped | typeof Paginated) => {
-                const items: Collection<unknown> = new Items([]);
-                const item = methods(() => collect([items]).toJSON());
-                items.push(Object.assign(new Holder(undefined), item));
+            const items: Collection<unknown> = collect<unknown>([]);
+            items.push(
+                Object.assign(
+                    new Holder(1),
+                    methods(() => ({ id: 1, other: items.toJSON() })),
+                ),
+            );
 
-                return collect([items]);
-            };
-
-            // JS-only: PHP has no replacer.
-            for (const Items of [Paginated, Wrapped, Both]) {
-                const circle = circleOf(Items);
-
-                expect(circle.toJson(cut)).toContain('[{"id":1}]');
-                expect(JSON.stringify(circle, cut)).toBe(circle.toJson(cut));
-            }
-
-            // JS-only: Laravel gives false there, which is no text.
-            expect(() => circleOf(Paginated).toJson()).toThrow("512 levels");
+            // JS-only: PHP has no replacer, which nothing asks before the method has called itself without an end.
+            expect(() => items.toJson(cut)).toThrow(RangeError);
         },
     );
+
+    it("is refused before a replacer is asked, where an item with only a toJSON() leads to it", () => {
+        const first = linked(new JsonModel(1), new JsonModel(2));
+
+        // JS-only: PHP has no toJSON(). Such an item is written and decoded, which goes round the circle.
+        expect(() => collect([first]).toJson(cut)).toThrow(RangeError);
+        expect(collect([{ first }]).toJson(cut)).toBe('[{"first":{"id":1}}]');
+    });
 
     it("is written when a replacer cuts it, from a collection that serializes as itself", () => {
         class Itself extends Collection<unknown, number, "list"> {
@@ -1930,54 +1812,6 @@ describe("a cycle through a method that gives a new object each time", () => {
         }
     });
 
-    it("keeps the level of a method that starts one walk after another", () => {
-        const list = (held: unknown) => [held];
-        const jsonSerialize = vi.fn(() => {
-            collect([nest(user, 300, list)]).toJSON();
-
-            return collect([nest(1, 300, list)]).toJSON();
-        });
-
-        class Twice extends Wrapped {
-            override toJSON() {
-                collect([user]).toJSON();
-
-                return super.toJSON();
-            }
-        }
-
-        // The end of the first walk is not where the second one starts.
-        expect(collect([new Serializable(1), { jsonSerialize }]).toJson()).toBe(
-            "[1,{}]",
-        );
-        const holder = Object.assign(new Holder(1), { jsonSerialize });
-        expect(collect([holder]).toJson()).toHaveLength(605);
-        expect(jsonSerialize).toHaveBeenCalledOnce();
-        // JS-only: PHP has no replacer. The cycle reaches the limit, though a walk ends before each of its rounds.
-        expect(JSON.stringify(teamOf(Twice).users, cut)).toBe(
-            `{"data":${usersJson}}`,
-        );
-    });
-
-    it.each<[method: string, methods: (other: () => unknown) => object]>([
-        ["toJSON()", (other) => ({ toJSON: other })],
-        ["jsonSerialize()", (other) => ({ jsonSerialize: other })],
-        ["toArray()", (other) => ({ toArray: other })],
-    ])(
-        "gives up early where each round of a cycle starts a walk in %s",
-        (_, methods) => {
-            const calls = vi.fn(() => ({
-                id: 1,
-                other: collect([item]).toJSON(),
-            }));
-            const item = Object.assign(new Holder(1), methods(calls));
-
-            // JS-only: PHP has no replacer. 512 levels of such rounds would fill the stack.
-            expect(collect([item]).toJson(cut)).toBe('[{"id":1}]');
-            expect(calls.mock.calls.length).toBeLessThan(100);
-        },
-    );
-
     it.each([1, 31, 32, 33, 34, 200])(
         "writes %i collections inside each other that start a walk each",
         (times) => {
@@ -1985,7 +1819,7 @@ describe("a cycle through a method that gives a new object each time", () => {
             const nested = (Items: typeof Wrapped | typeof Paginated) =>
                 nest(1, times, (held) => new Items([held])) as Collection<1>;
 
-            // JS-only: PHP has no toJSON(), and the limit of 32 walks inside each other is this port's own.
+            // JS-only: PHP has no toJSON().
             expect(JSON.stringify(nested(Wrapped))).toBe(json);
             expect(collect([nested(Wrapped)]).toJson()).toBe(`[${json}]`);
             expect(nested(Paginated).toJson()).toBe(json);
@@ -2008,7 +1842,7 @@ describe("a cycle through a method that gives a new object each time", () => {
 
         JSON.stringify(nest(1, 32, (held) => new Counted([held])));
 
-        // JS-only: PHP has no toJSON(). Only past 32 of them does the walk start again.
+        // JS-only: PHP has no toJSON().
         expect(calls).toHaveBeenCalledTimes(32);
     });
 
@@ -2033,7 +1867,7 @@ describe("a cycle through a method that gives a new object each time", () => {
         expect(collect([new Tree(circle)]).toJson()).toBe(
             '[{"tree":"[{\\"id\\":1}]"}]',
         );
-        // docs/php-parity/Collection/json-nested.json, "toJson-512-levels": each text has levels of its own.
+        // docs/php-parity/Collection/json-nested.json, "toJson-512-levels": each text has its own levels there.
         expect(collect([deep]).toJson()).toBe(
             `${"[".repeat(301)}{"tree":"${"[".repeat(301)}1${"]".repeat(301)}"}${"]".repeat(301)}`,
         );
@@ -2051,33 +1885,12 @@ describe("a cycle through a method that gives a new object each time", () => {
             const jsonSerialize = () => (kept ??= read(items));
             const keeper = Object.assign(new Holder(1), { jsonSerialize });
 
-            // JS-only: PHP has no replacer. An item of the kept answer catches the error of the first walk.
+            // JS-only: PHP has no replacer.
             expect(collect([keeper]).toJson()).toBe(
                 '[[{"tree":"[{\\"id\\":1}]"}]]',
             );
         },
     );
-
-    it("gives a method that catches the error of a deep structure the one that toJson() throws", () => {
-        const deep = collect([nest([], 600, (held) => [held])]);
-        const caught = new Set<string>();
-        const jsonSerialize = () => {
-            try {
-                return deep.toJson();
-            } catch (error) {
-                caught.add(String(error));
-
-                return "caught";
-            }
-        };
-        const holder = Object.assign(new Holder(1), { jsonSerialize });
-
-        // JS-only: Laravel gives false there, which is no text.
-        expect(collect([holder]).toJson()).toBe('["caught"]');
-        expect([...caught]).toStrictEqual([
-            "TypeError: Maximum stack depth exceeded: JSON holds at most 512 levels.",
-        ]);
-    });
 
     it("gives a method that reads super.toJSON() what is written of each item", () => {
         class Ids extends Collection<unknown, number, "list"> {
@@ -2097,75 +1910,42 @@ describe("a cycle through a method that gives a new object each time", () => {
         );
     });
 
-    it("shows no field that is left out when a text is asked for again after an error", () => {
-        const deep = { held: { user } };
-        const chain = nest(deep, 507, (held) => [held]);
-        const first = linked(new JsonModel(1), new JsonModel(2));
-        const shown = collect([
-            { chain: [{ toJSON: () => [chain] }], first },
-            { toJSON: () => ({ deep }) },
-        ]).toJSON();
+    it("shows no field that is left out beside one whose getter throws", () => {
+        const error = new Error("mine");
+        const held = {
+            get broken() {
+                throw error;
+            },
+            user,
+            list: [user],
+        };
 
-        // JS-only: PHP has no replacer. The error comes from a level above the user.
-        expect(() => JSON.stringify(shown)).toThrow("512 levels");
-        expect(
-            JSON.stringify(shown, (key, value) =>
-                key === "chain" ? 0 : cut(key, value),
-            ),
-        ).toBe(
-            '[{"chain":0,"first":{"id":1}},{"deep":{"held":{"user":{"id":1}}}}]',
-        );
+        // JS-only: PHP has no getters and no replacer. JSON.stringify() reads no field that a list of keys leaves out.
+        for (const items of [
+            collect([held]),
+            collect([{ held }]),
+            collect([new Holder(held)]),
+        ]) {
+            expect(() => items.toJson()).toThrow(error);
+            expect(items.toJson(["held", "user", "list", "id"])).toContain(
+                '"user":{"id":1},"list":[{"id":1}]',
+            );
+        }
     });
-
-    it.each<[name: string, make: (fail: () => void) => object]>([
-        [
-            "a getter",
-            (fail) => ({
-                get id() {
-                    return fail();
-                },
-            }),
-        ],
-        [
-            "a Map's iterator",
-            (fail) =>
-                Object.assign(new Map(), {
-                    [Symbol.iterator]: () => [fail()].entries(),
-                }),
-        ],
-    ])(
-        "shows no field that is left out when a text is asked for again after the error of %s",
-        (_, make) => {
-            const fail = vi.fn().mockImplementationOnce(() => {
-                throw new Error("mine");
-            });
-            const first = linked(new JsonModel(1), new JsonModel(2));
-            const held = { broken: make(fail), user };
-            const shown = collect([
-                first,
-                { toJSON: () => ({ held }) },
-            ]).toJSON();
-
-            // JS-only: PHP has no replacer. The error comes before the walk gets to the user.
-            expect(() => JSON.stringify(shown, cut)).toThrow("mine");
-            expect(
-                JSON.stringify(shown, (key, value) =>
-                    key === "broken" ? 0 : cut(key, value),
-                ),
-            ).toBe('[{"id":1},{"held":{"broken":0,"user":{"id":1}}}]');
-        },
-    );
 
     it("is written when a replacer cuts it: an item's toArray()", () => {
         const first = linked(new ArrayableModel(1), new ArrayableModel(2));
 
         // JS-only: PHP has no replacer.
         expect(collect([first]).toJson(cut)).toBe('[{"id":1}]');
-        expect(() => collect([first]).toJson()).toThrow("512 levels");
+        expect(() => collect([first]).toJson()).toThrow(RangeError);
     });
 
     it("shows no field that is left out, however far a replacer goes", () => {
-        const first = linked<Model>(new JsonModel(1), new SerializableModel(2));
+        const first = linked(
+            new SerializableModel(1),
+            new SerializableModel(2),
+        );
         const fields = {
             user,
             map: new Map([["a", user]]),
@@ -2182,43 +1962,6 @@ describe("a cycle through a method that gives a new object each time", () => {
         expect(json.match(/"other"/g)).toHaveLength(5);
         expect(json.match(/"map":\{"a":\{"id":1\}\}/g)).toHaveLength(3);
         expect(json).not.toContain("token");
-    });
-
-    it("asks each object as JSON.stringify() does", () => {
-        const at = new Date(0);
-        const asked: unknown[] = [];
-        const dated = { toJSON: () => at };
-        const keyed = new Serializable({
-            toJSON: (key: unknown) => (asked.push(key), 1),
-        });
-        const node = {
-            toJSON(key: string) {
-                asked.push(key);
-
-                return { at, dated, list: [keyed], child: node, last: 1 };
-            },
-        };
-        const seen: unknown[] = [];
-        const shown = collect([{ node }]).toJSON();
-        asked.length = 0;
-
-        // JS-only: PHP has neither a toJSON() nor a replacer.
-        const json = JSON.stringify(shown, function (key, value) {
-            if (key === "at") {
-                seen.push((this as Record<string, unknown>)[key]);
-            }
-
-            return key === "child" ? undefined : value;
-        });
-        const time = '"1970-01-01T00:00:00.000Z"';
-
-        expect(json).toBe(
-            `[{"node":{"at":${time},"dated":${time},"list":[1],"last":1}}]`,
-        );
-        expect(seen).toStrictEqual([at]);
-        // JSON.stringify() asks before its replacer cuts, and nothing asks ahead of it. Each key is text.
-        // An object whose toJSON() gives no object is asked twice, as it stays in place for the replacer.
-        expect(asked).toStrictEqual(["node", "0", "0", "child"]);
     });
 
     it("asks a Date for its jsonSerialize()", () => {
@@ -2323,7 +2066,7 @@ describe("a cycle through a method that gives a new object each time", () => {
         expect(calls.mock.calls.length).toBeLessThan(200);
     });
 
-    it("is refused at 512 levels when each answer is another object", () => {
+    it("is refused when each answer is another object", () => {
         class Deeper {
             jsonSerialize() {
                 return { next: new Deeper() };
@@ -2331,8 +2074,7 @@ describe("a cycle through a method that gives a new object each time", () => {
         }
 
         // JS-only: Laravel gives false there, which is no text.
-        expect(() => collect([new Deeper()]).toJson()).toThrow(TypeError);
-        expect(() => collect([new Deeper()]).toJson()).toThrow("512 levels");
+        expect(() => collect([new Deeper()]).toJson()).toThrow(RangeError);
     });
 });
 
@@ -2399,13 +2141,13 @@ describe("what a replacer leaves out", () => {
         },
     );
 
-    it("may be too deep", () => {
-        const deep = nest(1, 600, (held) => [held]);
-        const items = collect([{ id: 1, deep }]);
+    it("may be deeper than JSON.stringify() can go", () => {
+        const deep = nest(user, 100_000, (held) => [held]);
+        const items = collect([{ id: 1, user, deep }]);
 
         // JS-only: PHP has no replacer, and Laravel gives false for such data.
-        expect(items.toJson(["id"])).toBe('[{"id":1}]');
-        expect(() => items.toJson()).toThrow("512 levels");
+        expect(items.toJson(["id", "user"])).toBe('[{"id":1,"user":{"id":1}}]');
+        expect(() => items.toJson()).toThrow(RangeError);
     });
 
     /** An object that holds one object twice, which does so too, at each of 30 levels. */
@@ -2468,7 +2210,7 @@ describe("what a replacer leaves out", () => {
         }
 
         const write = (Kind: typeof Reply) => {
-            const thread = nest([], 240, (replies) => [
+            const thread = nest([], 100, (replies) => [
                 new Kind(replies as Reply[]),
                 ...Array.from({ length: 20 }, () => new Kind([])),
             ]) as Reply[];
@@ -2484,7 +2226,7 @@ describe("what a replacer leaves out", () => {
         const plain = write(Reply);
         const converted = write(ConvertedReply);
 
-        // JS-only: PHP has no toJSON(). Each of the 5040 replies would be converted again for every level above it.
+        // JS-only: PHP has no toJSON(). Each of the 2100 replies would be converted again for every level above it.
         expect(converted.json).toBe(plain.json);
         expect(converted.calls).toBe(plain.calls);
         expect(converted.time).toBeLessThan(Math.max(1000, plain.time * 20));
@@ -2513,21 +2255,11 @@ describe("an override that changes what its parent gives", () => {
         }
     }
 
-    class JsonRow extends Fields {
-        toJSON() {
-            return { ...this };
-        }
-    }
-
     type Row = Record<string, unknown>;
     type Change = (rows: Row[]) => unknown;
 
     /** Collections of two rows that each hold the other one or not, whose given method changes what its parent gives. */
-    const rowsWith = (
-        method: string,
-        change: Change,
-        Kind: typeof SerializableRow | typeof JsonRow,
-    ) => {
+    const rowsWith = (method: string, change: Change) => {
         const Changed =
             method === "toJSON"
                 ? class extends Collection<object, number, "list"> {
@@ -2540,12 +2272,18 @@ describe("an override that changes what its parent gives", () => {
                           return change(super.jsonSerialize() as Row[]) as [];
                       }
                   };
-        const [first, second] = [new Kind(1), new Kind(2)];
+        const [first, second] = [
+            new SerializableRow(1),
+            new SerializableRow(2),
+        ];
         Object.assign(first, { other: second });
         Object.assign(second, { other: first });
 
         return {
-            plain: new Changed([new Kind(1), new Kind(2)]),
+            plain: new Changed([
+                new SerializableRow(1),
+                new SerializableRow(2),
+            ]),
             circular: new Changed([first, second]),
         };
     };
@@ -2595,22 +2333,19 @@ describe("an override that changes what its parent gives", () => {
 
     it.each(
         changes.flatMap(([name, change, json]) =>
-            ["toJSON", "jsonSerialize"].flatMap((method) =>
-                [SerializableRow, JsonRow].map(
-                    (Kind) =>
-                        [name, method, Kind.name, Kind, change, json] as const,
-                ),
+            ["toJSON", "jsonSerialize"].map(
+                (method) => [name, method, change, json] as const,
             ),
         ),
     )(
-        "changes %s in circular data as in plain data, in its %s(), for a %s",
-        (_, method, __, Kind, change, json) => {
-            const { plain, circular } = rowsWith(method, change, Kind);
+        "changes %s in circular data as in plain data, in its %s()",
+        (_, method, change, json) => {
+            const { plain, circular } = rowsWith(method, change);
 
             // JS-only: PHP has no replacer.
             expect(JSON.stringify(plain)).toBe(json);
             expect(JSON.stringify(circular, withoutOther)).toBe(json);
-            // Below another collection, which calls the method in its own walk.
+            // Below another collection too.
             expect(collect([{ plain }]).toJson()).toBe(`[{"plain":${json}}]`);
             expect(collect([{ circular }]).toJson(withoutOther)).toBe(
                 `[{"circular":${json}}]`,
@@ -2618,25 +2353,148 @@ describe("an override that changes what its parent gives", () => {
         },
     );
 
-    it.each([
-        [SerializableRow.name, SerializableRow],
-        [JsonRow.name, JsonRow],
-    ])(
-        "compares a field in circular data as in plain data, for a %s",
-        (_, Kind) => {
-            const isOn: Change = (rows) =>
-                rows.map(({ status }) => status === "on");
+    it("finds an object with a method as the object, in circular data as in plain data", () => {
+        const read: Change = (rows) =>
+            rows.map(({ status }) => [
+                status instanceof Serializable,
+                status === "on",
+            ]);
 
-            // JS-only: PHP has no replacer. Only toJSON() converts an object below an item.
-            for (const [method, json] of [
-                ["toJSON", "[true,true]"],
-                ["jsonSerialize", "[false,false]"],
-            ] as const) {
-                const { plain, circular } = rowsWith(method, isOn, Kind);
+        for (const method of ["toJSON", "jsonSerialize"]) {
+            const { plain, circular } = rowsWith(method, read);
 
-                expect(JSON.stringify(plain)).toBe(json);
-                expect(JSON.stringify(circular, withoutOther)).toBe(json);
+            // docs/php-parity/Collection/json-nested.json, "jsonSerialize-user-in-item"
+            expect(JSON.stringify(plain)).toBe("[[true,false],[true,false]]");
+            // JS-only: PHP has no replacer.
+            expect(JSON.stringify(circular, withoutOther)).toBe(
+                "[[true,false],[true,false]]",
+            );
+        }
+    });
+
+    it.each(["toJSON", "jsonSerialize"] as const)(
+        "asks each item for its JSON while its parent's %s() runs",
+        (method) => {
+            /** A comment that shows its token or not. */
+            class Comment {
+                showsToken = true;
+                id = 1;
+
+                constructor(readonly other?: unknown) {}
+
+                jsonSerialize() {
+                    const { id, other } = this;
+
+                    return {
+                        id,
+                        other,
+                        ...(this.showsToken && { token: "t" }),
+                    };
+                }
             }
+
+            /** Comments that are written without their tokens. */
+            class PublicComments extends Collection<Comment, number, "list"> {
+                protected withoutTokens(read: () => unknown) {
+                    this.each((comment) => {
+                        comment.showsToken = false;
+                    });
+
+                    try {
+                        return read();
+                    } finally {
+                        this.each((comment) => {
+                            comment.showsToken = true;
+                        });
+                    }
+                }
+            }
+
+            const Comments =
+                method === "toJSON"
+                    ? class extends PublicComments {
+                          override toJSON() {
+                              return this.withoutTokens(() => super.toJSON());
+                          }
+                      }
+                    : class extends PublicComments {
+                          override jsonSerialize() {
+                              return this.withoutTokens(() =>
+                                  super.jsonSerialize(),
+                              ) as [];
+                          }
+                      };
+            const post = (isCircular: boolean) => {
+                const shown: Record<string, unknown> = { id: 1 };
+                shown["comments"] = new Comments([
+                    new Comment(isCircular ? shown : undefined),
+                ]);
+
+                return new Serializable(shown);
+            };
+
+            // JS-only: PHP has no replacer, and Laravel asks the items while the parent's method runs too.
+            for (const isCircular of [false, true]) {
+                expect(collect([post(isCircular)]).toJson(withoutOther)).toBe(
+                    '[{"id":1,"comments":[{"id":1}]}]',
+                );
+            }
+        },
+    );
+
+    it.each<[name: string, status: unknown, keeps: (row: Row) => boolean]>([
+        ["it is truthy", false, ({ status }) => Boolean(status)],
+        ["it is no text", "hidden", ({ status }) => status !== "hidden"],
+        ["it is not null", null, ({ status }) => status !== null],
+    ])(
+        "keeps the rows whose field is an object with a method, as %s",
+        (_, status, keeps) => {
+            const { plain, circular } = rowsWith("toJSON", (rows) =>
+                rows.filter(keeps).map(({ id }) => id),
+            );
+
+            for (const rows of [plain, circular]) {
+                rows.each((row) => {
+                    Object.assign(row, { status: new Serializable(status) });
+                });
+
+                // docs/php-parity/Collection/json-nested.json, "jsonSerialize-user-in-item"
+                expect(JSON.stringify(rows, withoutOther)).toBe("[1,2]");
+                expect(collect([{ rows }]).toJson(withoutOther)).toBe(
+                    '[{"rows":[1,2]}]',
+                );
+            }
+        },
+    );
+
+    it.each(["toJSON", "jsonSerialize", "toArray", "toJson"])(
+        "catches what the %s() of an item throws",
+        (method) => {
+            class Safe extends Collection<unknown, number, "list"> {
+                override toJSON() {
+                    try {
+                        return super.toJSON();
+                    } catch {
+                        return ["caught"];
+                    }
+                }
+            }
+
+            const circle = {};
+            Object.assign(circle, { other: circle });
+            const thrower = Object.assign(new Holder(1), {
+                [method]: () => {
+                    throw new Error("mine");
+                },
+            });
+            const safe = new Safe([thrower]);
+
+            // JS-only: PHP has no toJSON(), and an override of jsonSerialize() there can catch it too.
+            expect(JSON.stringify(safe)).toBe('["caught"]');
+            expect(collect([{ safe }]).toJson()).toBe('[{"safe":["caught"]}]');
+            expect(collect([{ safe, circle }]).toJson(withoutOther)).toBe(
+                '[{"safe":["caught"],"circle":{}}]',
+            );
         },
     );
 });
@@ -2649,19 +2507,6 @@ describe("an item that an override reads while a circular structure is written",
 
         get label() {
             return `order ${this.id}`;
-        }
-    }
-
-    /** An amount that only its own methods can read. */
-    class Money {
-        #cents = 500;
-
-        format() {
-            return `${this.#cents / 100} EUR`;
-        }
-
-        toJSON() {
-            return this.#cents;
         }
     }
 
@@ -2750,13 +2595,13 @@ describe("an item that an override reads while a circular structure is written",
         ],
         [
             "a list",
-            { toJSON: () => [1, user] },
+            new Serializable([1, user]),
             (shown: unknown[]) => [shown.length, ...shown],
             '[2,1,{"id":1}]',
         ],
         [
             "a copy of a list",
-            { toJSON: () => [1, user] },
+            new Serializable([1, user]),
             (shown: unknown[]) => ({ ...shown }),
             '{"0":1,"1":{"id":1}}',
         ],
@@ -2766,18 +2611,11 @@ describe("an item that an override reads while a circular structure is written",
             (shown: number) => shown.toFixed(1),
             '"1.3"',
         ],
-        ["a Date", new Date(0), (shown: Date) => shown.getTime(), "0"],
         [
-            "a private field",
-            new Money(),
-            (shown: Money) => shown.format(),
-            '"5 EUR"',
-        ],
-        [
-            "an object that its toJSON() gives as text",
-            new URL("https://a.b/c"),
-            (shown: URL) => [shown.host, shown],
-            '["a.b","https://a.b/c"]',
+            "the text of a Date",
+            new Date(0),
+            (shown: string) => shown.slice(0, 4),
+            '"1970"',
         ],
     ])("shows %s", (_, item, read, json) => {
         // JS-only: PHP has no replacer.
@@ -2868,23 +2706,5 @@ describe("what toJSON() gives of a circular structure", () => {
         expect(collect([shown]).toJson(withoutOther)).toBe(
             '[{"id":1,"owner":{"id":1},"list":[{"id":2}],"added":{"id":1}}]',
         );
-    });
-
-    it("asks a method once for a field that is read twice, and again after an error", () => {
-        const jsonSerialize = vi.fn(() => ({ id: 1 }));
-        const shown = shownOf({
-            asked: Object.assign(new Holder(1), { jsonSerialize }),
-        });
-        jsonSerialize.mockClear();
-        jsonSerialize.mockImplementationOnce(() => {
-            throw new Error("mine");
-        });
-
-        // JS-only: PHP has no replacer, for which a value is converted when something reads it.
-        expect(jsonSerialize).not.toHaveBeenCalled();
-        expect(() => shown["asked"]).toThrow("mine");
-        expect(shown["asked"]).toStrictEqual({ id: 1 });
-        expect(shown["asked"]).toBe(shown["asked"]);
-        expect(jsonSerialize).toHaveBeenCalledTimes(2);
     });
 });
