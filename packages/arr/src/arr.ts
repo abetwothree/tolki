@@ -3540,8 +3540,8 @@ export function shift<TValue>(
     }
 
     if (count === 1) {
-        const shifted = values[0] as TValue;
-        dropLeadingGaps(values, 1);
+        const shifted = values.shift() as TValue;
+        dropLeadingGaps(values);
 
         return shifted;
     }
@@ -3549,73 +3549,31 @@ export function shift<TValue>(
     const shiftedValues: TValue[] = [];
 
     for (let i = 0; i < actualCount && values.length > 0; i++) {
-        shiftedValues.push(values[0] as TValue);
-        dropLeadingGaps(values, 1);
+        shiftedValues.push(values.shift() as TValue);
+        dropLeadingGaps(values);
     }
 
     return shiftedValues;
 }
 
 /**
- * Cut off the start of a list, up to its first item at or after an index.
+ * Cut off the missing indexes before a list's first item.
  *
  * Only the start is looked at, so a loop that empties a list does not read all of it per call; a gap further in stays
  * until it comes to the front.
  *
  * @sideEffects mutates - Shortens the given list.
  * @param list - The list to shorten
- * @param from - The index to look from, which cuts off each item before it too
  * @returns Nothing
  */
-function dropLeadingGaps(list: unknown[], from: number = 0): void {
-    const limit = Math.min(from + 1000, list.length);
-    let start = from;
+function dropLeadingGaps(list: unknown[]): void {
+    const start = list.findIndex((item, index) => !isGap(item, index, list));
+    const gaps = start === -1 ? list.length : start;
 
-    while (start < limit && isGap(list[start], start, list)) {
-        start++;
+    // splice() writes the length even when it cuts nothing off, which throws for a frozen list.
+    if (gaps > 0) {
+        list.splice(0, gaps);
     }
-
-    // Nothing is written when nothing is cut off, as a frozen list throws even for the length it has.
-    if (start === 0) {
-        return;
-    }
-
-    if (start < limit || limit === list.length) {
-        // shift() cuts off one index without moving the others.
-        if (start === 1) {
-            list.shift();
-        } else {
-            list.splice(0, start);
-        }
-
-        return;
-    }
-
-    moveFarItems(list, from);
-}
-
-/**
- * Move the items of a list to its start, from an index on, over more missing indexes than a walk should visit.
- *
- * It stands apart from dropLeadingGaps(), which an engine inlines only while it is short.
- *
- * @sideEffects mutates - Shortens the given list.
- * @param list - The list to shorten
- * @param from - The index to look from, which cuts off each item before it too
- * @returns Nothing
- */
-function moveFarItems(list: unknown[], from: number): void {
-    // splice() would move each index up to the last item, millions perhaps, where this writes the items only.
-    const entries = listEntries(list).filter(([index]) => index >= from);
-    const first = entries[0]?.[0] ?? list.length;
-    const length = list.length - first;
-    list.length = 0;
-
-    for (const [index, item] of entries) {
-        list[index - first] = item;
-    }
-
-    list.length = length;
 }
 
 /**
