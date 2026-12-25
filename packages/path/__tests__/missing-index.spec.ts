@@ -141,6 +141,26 @@ describe.each<[name: string, flattenKeys: (data: unknown) => object]>([
     });
 });
 
+describe.each([
+    ["dotFlattenArray", (items: unknown[]) => Path.dotFlattenArray([items])],
+    [
+        "dotFlattenObject",
+        (items: unknown[]) => Path.dotFlattenObject({ 0: items }),
+    ],
+])("%s", (_, flatten) => {
+    it("reads each item of a nested list once", () => {
+        // JS-only: PHP has no getter on an index, which would run again for each read.
+        const get = vi.fn(() => "b");
+        const items: unknown[] = Object.defineProperty([], 0, {
+            get,
+            enumerable: true,
+        });
+
+        expect(flatten(items)).toStrictEqual({ "0.0": "b" });
+        expect(get).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("dotFlattenObject", () => {
     it("gives no key to a missing index", () => {
         // docs/php-parity/Arr/missing-index.json, "dot-nested"

@@ -979,8 +979,8 @@ export function dotFlatten<TValue, TKey extends PropertyKey = PropertyKey>(
  * @returns True when at least one index is there
  */
 function hasItem(list: readonly unknown[]): boolean {
-    // some() passes over a missing index, and stops at the first item.
-    return list.some(() => true);
+    // some() passes over a missing index and stops at the first item, but it reads that item.
+    return 0 in list || list.some(() => true);
 }
 
 /**
