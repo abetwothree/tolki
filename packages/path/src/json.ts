@@ -1191,7 +1191,8 @@ function silence(copy: object): void {
  * Copy the fields of an object one by one, where a getter throws.
  *
  * @param source - The object
- * @returns A plain object with the enumerable keys, as a spread gives them, symbols too, in which such a field throws too when something reads it, as a replacer may leave it out
+ * @returns A plain object with the enumerable keys, symbols too, as a spread gives it. Such a field throws in it too when
+ * something reads it, as a replacer may leave it out
  */
 function copyEachField(source: object): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
