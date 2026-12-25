@@ -532,9 +532,11 @@ export function dataCollapse(data: unknown): unknown {
 
 - Path helpers for working with paths in objects and arrays
 - Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)`; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
-- Read the items of a collection that is given to a function or held inside other data the way Laravel does, as a subclass may leave items out of its own `all()`. Both functions below keep the stored order, which `all()` loses for integer keys:
+- Read the items of a collection that is given to a function or held inside other data the way Laravel does, as a subclass may leave items out of its own `all()`. The functions below keep the stored order, which `all()` loses for integer keys:
   - `enumerableItems(value)` where Laravel calls `all()`: the items a subclass shows
   - `storedItems(value)` where Laravel loops (`foreach`, `...$chunk`): the items it holds, hidden ones too
+  - `walkedItems(value)` where Laravel loops over the data that the function itself is given: what `storedItems()` gives for a collection, and any other value as it is
+  - ask with `isKeyedCollection(value)` before a function reads the `all()` of the data it is given, as another class may have an `all()` that has nothing to do with Laravel's, such as one that fetches rows
 - `get` and `has` read a collection by its keys, as `Arr::exists()` asks its `has()`; ask with `isKeyedCollection(value)`, and never read the fields of its class
 - Convert a value for `JSON.stringify()` with `encodeJson(value, convertsItself?, keys?)`, which writes a `Map` and a list with a missing index as `json_encode()` writes the PHP array that each one stands for. It walks lists, `Map`s, plain objects and, with `convertsItself`, the fields of objects without a method. Data that needs no change is returned as it is, and only what is around a change is copied:
   - it calls no method: `JSON.stringify()` asks each nested object, in its own order, so a replacer can leave one out. Never ask a nested object ahead of it, and never keep what one answered, because the answer may differ at the next call
