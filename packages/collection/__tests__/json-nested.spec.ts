@@ -339,6 +339,30 @@ describe("the JSON of what a collection holds at any depth", () => {
         expect(written(collect(make()))).toStrictEqual(text(json));
     });
 
+    it("asks an item that gives itself twice, and one further down once", () => {
+        /** An object that serializes as itself, with the number of times it was asked. */
+        class Counting {
+            calls = 0;
+
+            jsonSerialize() {
+                this.calls++;
+
+                return this;
+            }
+        }
+
+        // docs/php-parity/Collection/json-nested.json, "toJson-counting-item", "toJson-counting-in-item"
+        expect(collect([new Counting()]).toJson()).toBe('[{"calls":2}]');
+        expect(collect([{ o: new Counting() }]).toJson()).toBe(
+            '[{"o":{"calls":1}}]',
+        );
+        // docs/php-parity/Collection/json-nested.json, "toPrettyJson-counting-item", "__toString-counting-item"
+        expect(collect([new Counting()]).toPrettyJson(null, 0)).toBe(
+            '[{"calls":2}]',
+        );
+        expect(String(collect([new Counting()]))).toBe('[{"calls":2}]');
+    });
+
     it("writes a Map in its own order", () => {
         const map = new Map([
             [2, "c"],

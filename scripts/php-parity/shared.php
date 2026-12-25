@@ -1362,6 +1362,20 @@ class Gh201SelfSerializable implements JsonSerializable
     }
 }
 
+/** A JsonSerializable that serializes as itself, with the number of times it was asked. */
+class Gh201CountingSerializable implements JsonSerializable
+{
+    public int $calls = 0;
+
+    /** Count the call, and give the object itself. */
+    public function jsonSerialize(): mixed
+    {
+        $this->calls++;
+
+        return $this;
+    }
+}
+
 /** A Collection with a jsonSerialize() of its own, which adds its owner to the items. */
 class Gh201Page extends Collection
 {

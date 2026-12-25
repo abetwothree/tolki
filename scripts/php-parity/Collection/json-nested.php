@@ -112,6 +112,15 @@ $cases = [
         "new Collection([['o' => new Gh201SelfSerializable(new Gh201User(1))]])",
         fn () => new Collection([['o' => new Gh201SelfSerializable(new Gh201User(1))]]),
     ],
+    // Collection::jsonSerialize() asks an item, and json_encode() then asks what the item gave.
+    'counting-item' => [
+        'new Collection([new Gh201CountingSerializable])',
+        fn () => new Collection([new Gh201CountingSerializable]),
+    ],
+    'counting-in-item' => [
+        "new Collection([['o' => new Gh201CountingSerializable]])",
+        fn () => new Collection([['o' => new Gh201CountingSerializable]]),
+    ],
     // Objects with other methods, as an item and one level down.
     'serializable-and-arrayable-item' => [
         'new Collection([new C32AArrayableAndJsonSerializable])',

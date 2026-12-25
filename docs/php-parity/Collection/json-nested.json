@@ -151,6 +151,16 @@
             "value": "[{\"o\":{\"held\":{\"id\":1}}}]"
         },
         {
+            "label": "toJson-counting-item",
+            "php": "new Collection([new Gh201CountingSerializable])->toJson()",
+            "value": "[{\"calls\":2}]"
+        },
+        {
+            "label": "toJson-counting-in-item",
+            "php": "new Collection([['o' => new Gh201CountingSerializable]])->toJson()",
+            "value": "[{\"o\":{\"calls\":1}}]"
+        },
+        {
             "label": "toJson-serializable-and-arrayable-item",
             "php": "new Collection([new C32AArrayableAndJsonSerializable])->toJson()",
             "value": "[{\"from\":\"jsonSerialize\"}]"
@@ -331,6 +341,16 @@
             "value": "[\n    {\n        \"o\": {\n            \"held\": {\n                \"id\": 1\n            }\n        }\n    }\n]"
         },
         {
+            "label": "toPrettyJson-counting-item",
+            "php": "new Collection([new Gh201CountingSerializable])->toPrettyJson()",
+            "value": "[\n    {\n        \"calls\": 2\n    }\n]"
+        },
+        {
+            "label": "toPrettyJson-counting-in-item",
+            "php": "new Collection([['o' => new Gh201CountingSerializable]])->toPrettyJson()",
+            "value": "[\n    {\n        \"o\": {\n            \"calls\": 1\n        }\n    }\n]"
+        },
+        {
             "label": "toPrettyJson-serializable-and-arrayable-item",
             "php": "new Collection([new C32AArrayableAndJsonSerializable])->toPrettyJson()",
             "value": "[\n    {\n        \"from\": \"jsonSerialize\"\n    }\n]"
@@ -509,6 +529,16 @@
             "label": "__toString-self-serializable-in-item",
             "php": "new Collection([['o' => new Gh201SelfSerializable(new Gh201User(1))]])->__toString()",
             "value": "[{\"o\":{\"held\":{\"id\":1}}}]"
+        },
+        {
+            "label": "__toString-counting-item",
+            "php": "new Collection([new Gh201CountingSerializable])->__toString()",
+            "value": "[{\"calls\":2}]"
+        },
+        {
+            "label": "__toString-counting-in-item",
+            "php": "new Collection([['o' => new Gh201CountingSerializable]])->__toString()",
+            "value": "[{\"o\":{\"calls\":1}}]"
         },
         {
             "label": "__toString-serializable-and-arrayable-item",
@@ -822,6 +852,22 @@
             "value": [
                 {
                     "o": "object(Gh201SelfSerializable)"
+                }
+            ]
+        },
+        {
+            "label": "jsonSerialize-counting-item",
+            "php": "new Collection([new Gh201CountingSerializable])->jsonSerialize()",
+            "value": [
+                "object(Gh201CountingSerializable)"
+            ]
+        },
+        {
+            "label": "jsonSerialize-counting-in-item",
+            "php": "new Collection([['o' => new Gh201CountingSerializable]])->jsonSerialize()",
+            "value": [
+                {
+                    "o": "object(Gh201CountingSerializable)"
                 }
             ]
         },
