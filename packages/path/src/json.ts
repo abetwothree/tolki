@@ -20,7 +20,7 @@ type JsonEntries = ReadonlyArray<readonly [key: PropertyKey, item: unknown]>;
 type ConvertsItself = (value: object) => boolean;
 
 /** The keys of a replacer that is a list, which are all that JSON.stringify() reads of an object then. */
-type ListedKeys = ReadonlySet<string>;
+type ListedKeys = readonly string[];
 
 /**
  * What the walks of one result share: the first one, and those that its stand-ins start when JSON.stringify() asks
@@ -1082,7 +1082,7 @@ function arrayEntriesOf(
 
     return [
         keys && !isList
-            ? entries.filter(([key]) => keys.has(String(key)))
+            ? entries.filter(([key]) => keys.includes(String(key)))
             : entries,
         isList,
     ];
@@ -1121,13 +1121,7 @@ function copyFields(
     keys?: ListedKeys,
 ): Record<string, unknown> {
     if (keys) {
-        const record = copyEachField(source, keys);
-
-        if (hasToJSON(record)) {
-            silence(record);
-        }
-
-        return record;
+        return pickFields(source, keys);
     }
 
     let copy: Record<string, unknown>;
@@ -1135,7 +1129,7 @@ function copyFields(
     try {
         copy = { ...source };
     } catch {
-        copy = copyEachField(source, Object.keys(source));
+        copy = copyEachField(source);
     }
 
     // A replacer may ask for the class. A getter of the class finds no private field here, which only the object has.
@@ -1163,36 +1157,65 @@ function silence(copy: object): void {
 }
 
 /**
- * Copy the fields of an object one by one, where a getter throws, or where not all of them are copied.
+ * Copy the fields of an object one by one, where a getter throws.
  *
  * @param source - The object
- * @param keys - The keys of the fields
- * @returns A plain object, in which a field whose getter throws does so too when something reads it, because
- * JSON.stringify() may come to another error first, and a replacer may leave the field out
+ * @returns A plain object, in which such a field throws too when something reads it, as a replacer may leave it out
  */
-function copyEachField(
-    source: object,
-    keys: Iterable<string>,
-): Record<string, unknown> {
+function copyEachField(source: object): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
 
-    for (const key of keys) {
-        const get = () => {
-            return (source as Record<string, unknown>)[key];
-        };
-
+    for (const key of Object.keys(source)) {
         try {
-            defineKey(copy, key, get());
+            defineKey(copy, key, (source as Record<string, unknown>)[key]);
         } catch {
-            Object.defineProperty(copy, key, {
-                configurable: true,
-                enumerable: true,
-                get,
-            });
+            throwLater(copy, key, source);
         }
     }
 
     return copy;
+}
+
+/**
+ * Copy the listed keys of an object, inherited ones too, as JSON.stringify() would read them of the object.
+ *
+ * @param source - The object
+ * @param keys - The keys
+ * @returns A record without a prototype, so that a key that the object has not is not found in the copy either
+ */
+function pickFields(source: object, keys: ListedKeys): Record<string, unknown> {
+    const copy = Object.create(null) as Record<string, unknown>;
+
+    for (const key of keys) {
+        try {
+            const item = (source as Record<string, unknown>)[key];
+
+            // A copy is not asked for its JSON, and undefined is not written.
+            if (item !== undefined && !(key === "toJSON" && isFunction(item))) {
+                copy[key] = item;
+            }
+        } catch {
+            throwLater(copy, key, source);
+        }
+    }
+
+    return copy;
+}
+
+/**
+ * Give a copy a field that throws what the getter of the object throws, as JSON.stringify() may come to another error
+ * first.
+ *
+ * @param copy - The copy, which is changed
+ * @param key - The key of the field
+ * @param source - The object
+ */
+function throwLater(copy: object, key: string, source: object): void {
+    Object.defineProperty(copy, key, {
+        configurable: true,
+        enumerable: true,
+        get: () => (source as Record<string, unknown>)[key],
+    });
 }
 
 /**

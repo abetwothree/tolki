@@ -412,12 +412,12 @@ describe("encodeJson", () => {
 describe("encodeJson() with the keys of a replacer's list", () => {
     /** What JSON.stringify() writes of a value that is converted for these keys. */
     const listed = (value: unknown, keys: string[]) =>
-        JSON.stringify(encodeJson(value, never, new Set(keys)), keys);
+        JSON.stringify(encodeJson(value, never, keys), keys);
 
     /** The same of a value in a circle, which the second pass converts and which is left out here. */
     const listedInCircle = (value: object, keys: string[]) =>
         JSON.stringify(
-            encodeJson(circleIn(value), never, new Set([...keys, "circle"])),
+            encodeJson(circleIn(value), never, [...keys, "circle"]),
             keys,
         );
 
@@ -531,9 +531,9 @@ describe("encodeJson() with the keys of a replacer's list", () => {
 
         // JS-only: PHP has no replacer.
         for (const value of [data, circleIn({ ...data }), order]) {
-            expect(
-                encodeJson(value, never, new Set(["id", "list", "circle"])),
-            ).toBe(value);
+            expect(encodeJson(value, never, ["id", "list", "circle"])).toBe(
+                value,
+            );
         }
     });
 
@@ -582,7 +582,7 @@ describe("encodeJson() with the keys of a replacer's list", () => {
 
         // JS-only: PHP has no toJSON(). JSON.stringify() asks the answer of a toJSON() for no other one.
         const keys = ["held", "id", "sum", "toJSON", "constructor"];
-        const given = withoutJsonMethods(itself, new Set(keys));
+        const given = withoutJsonMethods(itself, keys);
         expect(listed([itself], keys)).toBe('[{"held":{"id":1},"sum":5}]');
         expect(listed([given], keys)).toBe('[{"held":{"id":1},"sum":5}]');
         expect(listed([new Itself(1)], keys)).toBe('[{"held":1,"sum":5}]');
@@ -597,11 +597,11 @@ describe("encodeJson() with the keys of a replacer's list", () => {
             { length: 2 },
             () => new Serializable({ shared }),
         );
-        const [first, second] = encodeJson(
-            comments,
-            never,
-            new Set(["shared", "id", "user"]),
-        ) as Array<{ toJSON(key: string): { shared: unknown } }>;
+        const [first, second] = encodeJson(comments, never, [
+            "shared",
+            "id",
+            "user",
+        ]) as Array<{ toJSON(key: string): { shared: unknown } }>;
 
         // JS-only: PHP has no replacer.
         expect(second?.toJSON("1").shared).toBe(first?.toJSON("0").shared);

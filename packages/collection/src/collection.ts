@@ -7519,7 +7519,7 @@ export class Collection<
 
         return JSON.stringify(
             this.jsonEncodableItems(false, keys),
-            [...keys],
+            keys,
             space,
         );
     }
@@ -8276,7 +8276,7 @@ export class Collection<
      */
     protected jsonEncodableItems(
         isToJSON: boolean,
-        keys?: ReadonlySet<string>,
+        keys?: readonly string[],
     ): unknown {
         // Without an override the items are walked once, where jsonSerialize() would walk them too.
         return serializesItems(this)
@@ -8296,7 +8296,7 @@ export class Collection<
      * @param keys - The keys of a replacer that is a list, so that no other key of an object is read
      * @returns A list when the keys are 0..n-1 in order, else a record that lists them in this collection's order
      */
-    protected jsonItems(keys?: ReadonlySet<string>): object {
+    protected jsonItems(keys?: readonly string[]): object {
         // Faster than the entries, which a list needs only for a key that code has added to it.
         if (
             isArray(this.items) &&
@@ -9745,16 +9745,12 @@ function convertsItself(
  * @param list - The list
  * @returns Each text and each number in it as a text, boxed ones too; JSON.stringify() ignores all else
  */
-function replacerKeys(list: readonly unknown[]): Set<string> {
-    return new Set(
-        list
-            .filter((key) => {
-                return [String, Number].some((Box) => {
-                    return Object(key) instanceof Box;
-                });
-            })
-            .map(String),
-    );
+function replacerKeys(list: readonly unknown[]): string[] {
+    return list
+        .filter((key) => {
+            return [String, Number].some((Box) => Object(key) instanceof Box);
+        })
+        .map(String);
 }
 
 /**
@@ -9777,7 +9773,7 @@ function holdsOnlyIndexes(list: readonly unknown[]): boolean {
  */
 function serializeList(
     list: readonly unknown[],
-    keys: ReadonlySet<string> | undefined,
+    keys: readonly string[] | undefined,
 ): unknown[] {
     const given: unknown[] = [];
 
@@ -9800,7 +9796,7 @@ function serializeList(
 function serializeItem(
     item: unknown,
     key: PropertyKey,
-    keys: ReadonlySet<string> | undefined,
+    keys: readonly string[] | undefined,
 ): unknown {
     // A plain object is data, as a PHP array is, whatever conversion members it holds.
     if (!isTruthyObject(item) || isPlainObject(item)) {
