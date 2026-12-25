@@ -4955,7 +4955,7 @@ collect({ a: 1 }).toJson(null, 2);
 
 Give `JSON.stringify()` the items to encode.
 
-`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and also converts every collection and every object with a `jsonSerialize()` or `toJSON()` method inside the items. An object whose `toJSON()` gives no object, such as a `Date`, stays as it is. Call [toJson](#tojson) yourself when you want the string. `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order). See also [JavaScript-only additions](./differences.md#javascript-only-additions).
+`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and `JSON.stringify()` then writes an object with a `jsonSerialize()` inside an item through that method too. In the result such an object is not `===` your own: see [JSON](./differences.md#json). Call [toJson](#tojson) yourself when you want the string. `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order). See also [JavaScript-only additions](./differences.md#javascript-only-additions).
 
 ```js
 import { collect } from "@tolki/collection";
