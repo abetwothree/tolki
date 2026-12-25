@@ -6,6 +6,7 @@ import {
     isPlainObject,
     isSymbol,
     isTruthyObject,
+    isUndefined,
     listEntries,
     phpArrayKey,
 } from "@tolki/utils";
@@ -21,11 +22,8 @@ interface JsonMethods {
 
 /** What one conversion hands down to each value below the outermost one. */
 export interface JsonWalk {
-    /**
-     * When an object below an item is written through its methods, as json_encode() does: now, later when
-     * JSON.stringify() asks for it, or never, so that it stays as it is.
-     */
-    readonly asks: "now" | "later" | "never";
+    /** Whether an object below an item is written through its methods, as json_encode() does, or stays as it is. */
+    readonly asks: boolean;
 
     /** Converts an object that stands for a PHP array, such as a collection, and gives undefined for another one. */
     readonly encodeCollection?: (
@@ -34,8 +32,36 @@ export interface JsonWalk {
         depth: number,
     ) => object | undefined;
 
-    /** Each copy by its source, in the second walk that walkJson() may need. */
-    readonly copies?: Map<object, object>;
+    /** Each container's copy, in the second walk that walkJson() may need, which converts only what is read. */
+    readonly copies?: Map<object, LazyCopy>;
+}
+
+/** A second walk. */
+interface LazyWalk extends JsonWalk {
+    readonly copies: Map<object, LazyCopy>;
+}
+
+/** What a second walk has made of a container. */
+interface LazyCopy {
+    readonly copy: object;
+    readonly state: CopyState;
+}
+
+/** What a copy knows of the walk that made it when something reads one of its values. */
+interface CopyState {
+    /** Whether that walk writes an object below an item through its methods. */
+    readonly asks: boolean;
+
+    /** The fewest levels that were found above the copy. */
+    depth: number;
+}
+
+/** What stands for an object with a method, which is called when something reads this. */
+interface StandIn {
+    /** Gives what the object is written as, a scalar boxed. */
+    readonly open: () => object;
+
+    readonly toJSON: (key: string) => unknown;
 }
 
 /** The levels of arrays and objects that PHP's json_encode() writes, the outermost one included. */
@@ -50,11 +76,23 @@ const maxWalks = 32;
 /** How many first walks are running, each inside a method that the one before it has called. */
 let walks = 0;
 
+/** The containers that first walks go into: one that holds another twice at each level would keep them busy forever. */
+const maxVisits = 10_000_000;
+
+/** How many containers the running first walks have gone into. */
+let visits = 0;
+
 /** Whether the running first walks have given up, which a method that catches the error cannot undo. */
 let isRefused = false;
 
 /** How many levels lie above the object whose method is running, where a walk that the method starts goes on. */
 let level = 0;
+
+/** Whether a second walk has called the method that is running. */
+let isLazy = false;
+
+/** The getter of each value of a copy that nothing has read or set yet, with what its copy knows. */
+const unread = /* @__PURE__ */ new WeakMap<() => unknown, CopyState>();
 
 /**
  * Convert the parts of a value that JSON.stringify() writes in another way than PHP's json_encode().
@@ -65,10 +103,9 @@ let level = 0;
  * @param callsJsonSerialize - Whether each object is written through its jsonSerialize(), or a toJSON() that is nearer
  * on its prototype chain, or its fields without either; otherwise an object of a class stays as it is, and so does a
  * Map that it holds
- * @returns The value itself when nothing in it needs a change, otherwise a copy of what is around each change; for a
- * circular structure a circular copy, which JSON.stringify() refuses unless a replacer cuts it. In such a copy, an
- * object with a toJSON() stands for each object that has a method, and asks it
- * @throws TypeError past 512 levels
+ * @returns The value itself when nothing in it needs a change, otherwise a copy of what is around each change. For
+ * data that is circular or too deep, or in which a method throws, a copy that converts each value when it is read
+ * @throws TypeError when something reads past 512 levels of that copy
  *
  * @example
  * jsonEncodable({ a: new Map([[0, "x"]]) }, false); -> { a: ["x"] }
@@ -79,23 +116,22 @@ export function jsonEncodable(
     value: unknown,
     callsJsonSerialize: boolean,
 ): unknown {
-    return walkJson(
-        { asks: callsJsonSerialize ? "now" : "never" },
-        (walk, depth) => encodeJsonAnswer(value, walk, "", depth),
+    return walkJson({ asks: callsJsonSerialize }, (walk, depth) =>
+        encodeJsonAnswer(value, walk, "", depth),
     );
 }
 
 /**
- * Run a conversion, and past 512 levels or 32 walks inside each other a second one, which keeps a circular structure
- * and leaves each object with a method to JSON.stringify() to ask for.
+ * Run a conversion, and a second one when it cannot be finished, which converts each value only when it is read: a
+ * replacer may leave out what is circular, too deep or throws.
  *
  * @param options - What JsonWalk says of each
  * @param encode - Converts the outermost value with one of the functions below, at the depth that it is given
  * @returns What `encode` gives
- * @throws TypeError past 512 levels
+ * @throws TypeError past 512 levels in a walk that a method has started, so that the outermost one starts again
  *
  * @example
- * walkJson({ asks: "now" }, (walk, depth) => encodeJson(new Map([["a", 1]]), walk, "", depth)); -> { a: 1 }
+ * walkJson({ asks: true }, (walk, depth) => encodeJson(new Map([["a", 1]]), walk, "", depth)); -> { a: 1 }
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function walkJson(
@@ -103,40 +139,46 @@ export function walkJson(
     encode: (walk: JsonWalk, depth: number) => unknown,
 ): unknown {
     const outer = walks;
-    // A walk that a method starts inside a first one goes on at its level: 32 of 512 levels each would fill the stack.
-    const depth = outer ? level : 0;
-    walks++;
 
-    try {
-        // To copy every container at once would cost too much, and few structures are circular.
-        const encoded = encode(options, depth);
+    if (!isLazy) {
+        walks++;
 
-        if (!isRefused) {
-            return encoded;
+        try {
+            // To copy every container at once would cost too much, and few structures need it.
+            // A walk that a method starts goes on at its level: 32 of 512 levels each would fill the stack.
+            const encoded = encode(options, outer ? level : 0);
+
+            if (!isRefused) {
+                return encoded;
+            }
+        } catch (error) {
+            // Only JSON.stringify() finds out whether a replacer leaves out the object whose method has thrown.
+            if (!isRefused && (outer || !options.asks)) {
+                throw error;
+            }
+        } finally {
+            walks = outer;
+
+            if (!outer) {
+                visits = 0;
+                isRefused = false;
+            }
         }
-    } catch (error) {
-        if (!isRefused) {
-            throw error;
+
+        // Only the outermost walk goes on to a second one, as the work would double at every level otherwise.
+        // A method that keeps its answer would keep a wrong one, if a walk that has given up gave it a result.
+        if (outer) {
+            throw new TypeError(limitMessage);
         }
-    } finally {
-        walks = outer;
-        isRefused &&= walks > 0;
     }
 
-    // Only the outermost walk goes on to a second one, as the work would double at every level otherwise.
-    // A method that keeps its answer would keep a wrong one, if a walk that has given up gave it a result.
-    if (outer) {
-        throw new TypeError(limitMessage);
-    }
-
-    const asks = options.asks === "now" ? "later" : options.asks;
-
-    return encode({ ...options, asks, copies: new Map() }, depth);
+    return askNow(() => encode({ ...options, copies: new Map() }, 0));
 }
 
 /**
  * Call a method that converts an object, and that may start a walk of its own.
  *
+ * @param walk - The walk that walkJson() gave
  * @param depth - How many levels lie above the object
  * @param method - The method
  * @param value - The object
@@ -144,24 +186,70 @@ export function walkJson(
  * @returns What the method gives
  *
  * @example
- * callAtLevel(1, items.toArray, items); -> [1]
+ * callAtLevel(walk, 1, items.toArray, items); -> [1]
  *
  * @sideEffects callback
  */
 export function callAtLevel<TArgs extends unknown[]>(
+    walk: JsonWalk,
     depth: number,
     method: (...args: TArgs) => unknown,
     value: object,
     ...args: TArgs
 ): unknown {
-    const outer = level;
+    const outerLevel = level;
+    const wasLazy = isLazy;
     level = depth;
+    isLazy = isLazyWalk(walk);
 
     try {
         return method.apply(value, args);
     } finally {
-        level = outer;
+        level = outerLevel;
+        isLazy = wasLazy;
     }
+}
+
+/**
+ * Determine whether an object with a method has to wait until something reads it, as a method that is running may lead
+ * from one object to the next without an end.
+ *
+ * @param walk - The walk that converts the object
+ * @returns True in a second walk, while a method runs that a second walk has called
+ *
+ * @example
+ * asksLater(walk) ? encodeLater(value, walk, "", 1, encodeJsonObject) : callAtLevel(walk, 1, method, value);
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function asksLater(walk: JsonWalk): boolean {
+    return isLazy && isLazyWalk(walk);
+}
+
+/**
+ * Convert something without letting its own methods wait, although another method may be running.
+ *
+ * @param convert - Converts it
+ * @returns What it is converted to
+ */
+function askNow(convert: () => unknown): unknown {
+    const wasLazy = isLazy;
+    isLazy = false;
+
+    try {
+        return convert();
+    } finally {
+        isLazy = wasLazy;
+    }
+}
+
+/**
+ * Determine whether a walk is a second one, which converts only what is read.
+ *
+ * @param walk - The walk
+ * @returns True for a second walk
+ */
+function isLazyWalk(walk: JsonWalk): walk is LazyWalk {
+    return !isUndefined(walk.copies);
 }
 
 /**
@@ -175,7 +263,7 @@ export function callAtLevel<TArgs extends unknown[]>(
  * @throws TypeError past 512 levels
  *
  * @example
- * walkJson({ asks: "now" }, (walk, depth) => encodeJson({ a: collect([1]) }, walk, "", depth)); -> { a: [1] }
+ * walkJson({ asks: true }, (walk, depth) => encodeJson({ a: collect([1]) }, walk, "", depth)); -> { a: [1] }
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function encodeJson(
@@ -204,7 +292,7 @@ export function encodeJson(
  * @throws TypeError past 512 levels
  *
  * @example
- * walkJson({ asks: "now" }, (walk, depth) => encodeJsonRecord({ a: collect([1]) }, walk, "", depth)); -> { a: [1] }
+ * walkJson({ asks: true }, (walk, depth) => encodeJsonRecord({ a: collect([1]) }, walk, "", depth)); -> { a: [1] }
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function encodeJsonRecord(
@@ -226,13 +314,13 @@ export function encodeJsonRecord(
  * @param walk - The walk that walkJson() gave
  * @param key - The key that the object is written under
  * @param depth - How many levels lie above the object
- * @param asks - When this object is written through its methods, where the walk decides for those below it
+ * @param asks - Whether this object is written through its methods, where the walk decides for those below it
  * @param asked - The toJSON() that gave the object, which JSON.stringify() does not call again
  * @returns The object itself when nothing in it needs a change, otherwise what is written in its place
  * @throws TypeError past 512 levels
  *
  * @example
- * walkJson({ asks: "never" }, (walk, depth) => encodeJsonObject(collect([1]), walk, "", depth, "now")); -> [1]
+ * walkJson({ asks: false }, (walk, depth) => encodeJsonObject(collect([1]), walk, "", depth, true)); -> [1]
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function encodeJsonObject(
@@ -240,7 +328,7 @@ export function encodeJsonObject(
     walk: JsonWalk,
     key: PropertyKey,
     depth: number,
-    asks: JsonWalk["asks"] = walk.asks,
+    asks = walk.asks,
     asked?: unknown,
 ): unknown {
     const isPlain = isPlainObject(value);
@@ -249,24 +337,25 @@ export function encodeJsonObject(
         : (value as JsonMethods).jsonSerialize;
 
     if (isFunction(jsonSerialize)) {
-        const items =
-            asks !== "never" && walk.encodeCollection?.(value, walk, depth);
+        const items = asks && walk.encodeCollection?.(value, walk, depth);
 
         if (items) {
             return items;
         }
 
         if (!asksToJSONFirst(value, asked)) {
-            if (asks !== "now") {
-                return asks === "never"
-                    ? value
-                    : encodeLater(value, walk, depth, encodeJsonObject);
+            if (!asks) {
+                return value;
             }
 
-            const serialized = callAtLevel(depth, jsonSerialize, value);
+            if (asksLater(walk)) {
+                return encodeLater(value, walk, key, depth, encodeJsonObject);
+            }
+
+            const serialized = callAtLevel(walk, depth, jsonSerialize, value);
 
             // json_encode() writes an object that serializes as itself by its public properties.
-            if (serialized !== value || walk.asks === "never") {
+            if (serialized !== value || !walk.asks) {
                 return encodeJsonAnswer(serialized, walk, key, depth);
             }
         }
@@ -276,14 +365,16 @@ export function encodeJsonObject(
     const hasToJSON = isFunction(toJSON);
 
     if (hasToJSON && toJSON !== asked) {
-        if (asks !== "now") {
-            // A replacer looks for a Date in what holds it.
-            return asks === "never" || toJSON === Date.prototype.toJSON
-                ? value
-                : encodeLater(value, walk, depth, encodeJsonObject);
+        if (!asks) {
+            return value;
         }
 
-        const answer = callAtLevel(depth, toJSON, value, String(key));
+        // The methods of a Date refuse a stand-in, and its toJSON() leads to no other object.
+        if (asksLater(walk) && toJSON !== Date.prototype.toJSON) {
+            return encodeLater(value, walk, key, depth, encodeJsonObject);
+        }
+
+        const answer = callAtLevel(walk, depth, toJSON, value, String(key));
 
         // JSON.stringify() asks the object again, so that a replacer finds it in what holds it. So it does for a boxed
         // value that has the same toJSON(), of which a copy would hold the fields alone.
@@ -292,7 +383,7 @@ export function encodeJsonObject(
             ((answer as JsonMethods).toJSON === toJSON &&
                 [Boolean, Number, String].some((Box) => answer instanceof Box))
         ) {
-            return walk.asks === "now" ? value : answer;
+            return walk.asks ? value : answer;
         }
 
         return encodeJsonAnswer(answer, walk, key, depth, toJSON);
@@ -309,7 +400,7 @@ export function encodeJsonObject(
     }
 
     // Without a call of its methods, an object of a class is written by whoever reads the answer.
-    return isPlain || hasToJSON || walk.asks !== "never"
+    return isPlain || hasToJSON || walk.asks
         ? encodeFields(value, walk, depth, hasToJSON)
         : value;
 }
@@ -326,7 +417,7 @@ export function encodeJsonObject(
  * @throws TypeError past 512 levels
  *
  * @example
- * walkJson({ asks: "now" }, (walk, depth) => encodeJsonAnswer(new Map([[0, "a"]]), walk, "", depth)); -> ["a"]
+ * walkJson({ asks: true }, (walk, depth) => encodeJsonAnswer(new Map([[0, "a"]]), walk, "", depth)); -> ["a"]
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function encodeJsonAnswer(
@@ -336,10 +427,8 @@ export function encodeJsonAnswer(
     depth: number,
     asked?: unknown,
 ): unknown {
-    const asks = walk.asks === "never" ? "never" : "now";
-
     return isTruthyObject(answer)
-        ? encodeJsonObject(answer, walk, key, depth, asks, asked)
+        ? encodeJsonObject(answer, walk, key, depth, walk.asks, asked)
         : answer;
 }
 
@@ -355,7 +444,7 @@ export function encodeJsonAnswer(
  * @throws TypeError past 512 levels
  *
  * @example
- * walkJson({ asks: "now" }, (walk, depth) =>
+ * walkJson({ asks: true }, (walk, depth) =>
  *     encodeJsonEntries(new Map([["a", 1]]), (map) => [...map], encodeJson, walk, depth),
  * );
  */
@@ -367,14 +456,13 @@ export function encodeJsonEntries<TSource extends object>(
     walk: JsonWalk,
     depth: number,
 ): object {
-    const known = enter(source, walk, depth);
-
-    if (known) {
-        return known;
+    if (isLazyWalk(walk)) {
+        return copyEntriesLazily(source, readEntries, encodeItem, walk, depth);
     }
 
+    enter(depth);
     const entries = readEntries(source);
-    const array = keep(source, jsonArray(entries), walk);
+    const array = jsonArray(entries);
 
     for (const [key, item] of entries) {
         const encoded = encodeItem(item, walk, key, depth + 1);
@@ -389,41 +477,75 @@ export function encodeJsonEntries<TSource extends object>(
 }
 
 /**
- * Leave an object with a method to JSON.stringify(), which asks for it before the replacer sees it, and goes no
- * further when the replacer cuts it.
+ * Give a stand-in for an object with a method, which calls the method when something reads the stand-in.
  *
  * @param value - The object
  * @param walk - The walk, which is a second one
+ * @param key - The key that the object is written under
  * @param depth - How many levels lie above the object
  * @param encode - Converts the object through its method
- * @returns An object whose toJSON() converts the given one, and which shows nothing else of it
+ * @returns A stand-in that reads like what the object is written as, and that JSON.stringify() writes as such
  *
  * @example
- * JSON.stringify(encodeLater(collect([1]), walk, 1, encodeJsonObject)); -> "[1]"
+ * JSON.stringify(encodeLater(collect([1]), walk, "", 1, encodeJsonObject)); -> "[1]"
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function encodeLater(
     value: object,
     walk: JsonWalk,
+    key: PropertyKey,
     depth: number,
     encode: typeof encodeJsonObject,
 ): object {
-    let encoded: unknown;
+    let read = () => {
+        const encoded = askNow(() => encode(value, walk, key, depth, true));
+        read = () => encoded;
 
-    return {
-        toJSON: (key: string) => {
-            try {
-                // A replacer that looks for an object it has seen needs the same one when the text comes here again.
-                return (encoded ??= encode(value, walk, key, depth, "now"));
-            } catch (error) {
-                // The copies around the error still hold what they were made of, and may be asked for again.
-                walk.copies?.clear();
+        return encoded;
+    };
 
-                throw error;
-            }
+    const standIn: StandIn = {
+        open: () => Object(read()) as object,
+        toJSON: (name) => {
+            const encoded = read();
+            const { toJSON } = Object(encoded) as JsonMethods;
+
+            return isFunction(toJSON) ? toJSON.call(encoded, name) : encoded;
         },
     };
+
+    return new Proxy(standIn, standInHandler);
 }
+
+/** Reads and changes what the object of a stand-in is written as. */
+const standInHandler: ProxyHandler<StandIn> = {
+    get: ({ open, toJSON }, key) => {
+        if (key === "toJSON") {
+            return toJSON;
+        }
+
+        const object = open();
+        const value: unknown = Reflect.get(object, key);
+
+        // A method that needs its own object, such as one with a private field, refuses the stand-in.
+        return isFunction(value) && key !== "constructor"
+            ? value.bind(object)
+            : value;
+    },
+    getOwnPropertyDescriptor: ({ open }, key) => {
+        const descriptor = Reflect.getOwnPropertyDescriptor(open(), key);
+
+        // A Proxy may show no fixed property that its target does not have.
+        return descriptor && { ...descriptor, configurable: true };
+    },
+    defineProperty: ({ open }, key, descriptor) =>
+        Reflect.defineProperty(open(), key, descriptor),
+    deleteProperty: ({ open }, key) => Reflect.deleteProperty(open(), key),
+    getPrototypeOf: ({ open }) => Reflect.getPrototypeOf(open()),
+    has: ({ open }, key) => Reflect.has(open(), key),
+    ownKeys: ({ open }) => Reflect.ownKeys(open()),
+    set: ({ open }, key, value) => Reflect.set(open(), key, value),
+};
 
 /**
  * Make the list or the record that json_encode() writes for a PHP array.
@@ -464,13 +586,12 @@ function encodeList(
     depth: number,
     isAnswer: boolean,
 ): object {
-    const known = enter(list, walk, depth);
-
-    if (known) {
-        return known;
+    if (isLazyWalk(walk)) {
+        return copyKeysLazily(list, walk, depth, isAnswer);
     }
 
-    let copy = isAnswer ? keep(list, [...list], walk) : undefined;
+    enter(depth);
+    let copy = isAnswer ? [...list] : undefined;
 
     // Faster than a loop over entries(), which is felt in small lists.
     for (let index = 0; index < list.length; index++) {
@@ -478,10 +599,6 @@ function encodeList(
 
         if (!isTruthyObject(item)) {
             continue;
-        }
-
-        if (walk.copies) {
-            copy ??= keep(list, [...list], walk);
         }
 
         const encoded = encodeJson(item, walk, index, depth + 1);
@@ -510,13 +627,12 @@ function encodeFields(
     depth: number,
     isAnswer: boolean,
 ): object {
-    const known = enter(source, walk, depth);
-
-    if (known) {
-        return known;
+    if (isLazyWalk(walk)) {
+        return copyKeysLazily(source, walk, depth, isAnswer);
     }
 
-    let copy = isAnswer ? keep(source, copyFields(source), walk) : undefined;
+    enter(depth);
+    let copy = isAnswer ? copyFields(source) : undefined;
 
     // Faster than a loop over Object.keys(), but it lists an inherited key too, which JSON.stringify() does not write.
     for (const key in source) {
@@ -524,11 +640,6 @@ function encodeFields(
 
         if (!isTruthyObject(item) || !Object.hasOwn(source, key)) {
             continue;
-        }
-
-        // Only now, as a boxed number or a Set without a field of its own would be none in a copy.
-        if (walk.copies) {
-            copy ??= keep(source, copyFields(source), walk);
         }
 
         const encoded = encodeJson(item, walk, key, depth + 1);
@@ -556,59 +667,241 @@ function copyFields(source: object): Record<string, unknown> {
         Object.keys(source),
     );
 
+    hideToJSON(copy);
+
+    return copy;
+}
+
+/**
+ * Keep JSON.stringify() from calling the toJSON() of a copy, whose source has given its answer.
+ *
+ * @param copy - The copy
+ */
+function hideToJSON(copy: Record<string, unknown>): void {
     if (isFunction(copy["toJSON"])) {
         Object.defineProperty(copy, "toJSON", {
             value: undefined,
             enumerable: false,
         });
     }
-
-    return copy;
 }
 
 /**
- * Go into a container that is about to be converted.
+ * Go into a container that a first walk is about to convert.
  *
- * @param source - The container
- * @param walk - The walk
  * @param depth - How many levels lie above it
- * @returns The copy that a second walk made of it already, which needs no other one, or undefined
- * @throws TypeError past 512 levels, and in a first walk that has given up
+ * @throws TypeError when the first walks give up
  */
-function enter(
-    source: object,
-    walk: JsonWalk,
-    depth: number,
-): object | undefined {
-    const known = walk.copies?.get(source);
-
+function enter(depth: number): void {
     // Not returned unconverted: an object down there would show the fields that its jsonSerialize() leaves out.
     // Once a walk has given up, it would follow every path past a method that catches the error.
-    if (!known && (depth >= maxLevels || walks > maxWalks || isRefused)) {
+    if (
+        depth >= maxLevels ||
+        walks > maxWalks ||
+        ++visits > maxVisits ||
+        isRefused
+    ) {
         isRefused = walks > 0;
 
         throw new TypeError(limitMessage);
     }
-
-    return known;
 }
 
 /**
- * Keep the copy of a container before a second walk converts an object in it, which may lead back to the container.
+ * Get the copy that a second walk has made of a container, of which it makes one, as a circle has to stay a circle.
  *
  * @param source - The container
- * @param copy - Its copy, which still holds what the container holds
- * @param walk - The walk, which keeps nothing if it is a first one
- * @returns The copy
+ * @param walk - The walk
+ * @param depth - How many levels lie above the container
+ * @returns The copy, or undefined for a container that the walk comes to for the first time
+ * @throws TypeError past 512 levels, but not in a jsonSerialize(), which has no limit in Laravel
  */
-function keep<TCopy extends object>(
+function knownCopy(
     source: object,
-    copy: TCopy,
-    walk: JsonWalk,
-): TCopy {
-    walk.copies?.set(source, copy);
+    walk: LazyWalk,
+    depth: number,
+): object | undefined {
+    const known = walk.copies.get(source);
+
+    if (known) {
+        known.state.depth = Math.min(known.state.depth, depth);
+
+        return known.copy;
+    }
+
+    if (walk.asks && depth >= maxLevels) {
+        throw new TypeError(limitMessage);
+    }
+
+    return undefined;
+}
+
+/**
+ * Copy the entries of an object that stands for a PHP array for a second walk.
+ *
+ * @param source - The object
+ * @param readEntries - Gives the entries of the object
+ * @param encodeItem - Converts one item
+ * @param walk - The walk
+ * @param depth - How many levels lie above the object
+ * @returns The list or the record that json_encode() writes, which converts each item when it is read
+ * @throws TypeError past 512 levels
+ */
+function copyEntriesLazily<TSource extends object>(
+    source: TSource,
+    readEntries: (source: TSource) => JsonEntries,
+    encodeItem: typeof encodeJson,
+    walk: LazyWalk,
+    depth: number,
+): object {
+    const known = knownCopy(source, walk, depth);
+
+    if (known) {
+        return known;
+    }
+
+    const entries = readEntries(source);
+    const copy = jsonArray(entries);
+    const state = { asks: walk.asks, depth };
+
+    for (const [key, item] of entries) {
+        if (isTruthyObject(item)) {
+            convertOnRead(copy, key, state, (below) =>
+                encodeItem(item, walk, key, below),
+            );
+        }
+    }
+
+    walk.copies.set(source, { copy, state });
 
     return copy;
+}
+
+/**
+ * Copy a list or the fields of an object for a second walk.
+ *
+ * @param source - The list, without a missing index, or the object
+ * @param walk - The walk
+ * @param depth - How many levels lie above it
+ * @param isAnswer - Whether its own toJSON() gave it, which only a copy can leave out
+ * @returns The source itself when nothing in it can need a change, otherwise a copy that converts each value when it
+ * is read
+ * @throws TypeError past 512 levels
+ */
+function copyKeysLazily(
+    source: object,
+    walk: LazyWalk,
+    depth: number,
+    isAnswer: boolean,
+): object {
+    const known = knownCopy(source, walk, depth);
+
+    if (known) {
+        return known;
+    }
+
+    const keys = Object.keys(source);
+    const state = { asks: walk.asks, depth };
+    // A boxed number or a Set without a field of its own would be none in a copy.
+    const converted = isAnswer
+        ? undefined
+        : convertedState(source, keys, state);
+
+    if (converted) {
+        // The walk that made it could not know what a method would put around it.
+        converted.depth = depth;
+        walk.copies.set(source, { copy: source, state: converted });
+
+        return source;
+    }
+
+    const isList = isArray(source);
+    const target: Record<string, unknown> = isList
+        ? []
+        : Object.create(Object.getPrototypeOf(source));
+
+    for (const key of keys) {
+        convertOnRead(target, key, state, (below) =>
+            encodeJson(
+                (source as Record<string, unknown>)[key],
+                walk,
+                key,
+                below,
+            ),
+        );
+    }
+
+    hideToJSON(target);
+    const copy = isList ? target : listInOrder(target, keys);
+    walk.copies.set(source, { copy, state });
+
+    return copy;
+}
+
+/**
+ * Get the state of a container of which a second walk needs no copy: it holds scalars, and values that another such
+ * walk converts when they are read.
+ *
+ * @param source - The container
+ * @param keys - Its keys
+ * @param state - What a copy of it would know
+ * @returns What that other walk knows, or the given state for scalars alone; undefined when a value has to be converted
+ */
+function convertedState(
+    source: object,
+    keys: readonly string[],
+    state: CopyState,
+): CopyState | undefined {
+    let converted = state;
+
+    for (const key of keys) {
+        const { get, value } = Object.getOwnPropertyDescriptor(
+            source,
+            key,
+        ) as PropertyDescriptor;
+        const other = get && unread.get(get);
+
+        if (other ? state.asks && !other.asks : get || isTruthyObject(value)) {
+            return undefined;
+        }
+
+        converted = other ?? converted;
+    }
+
+    return converted;
+}
+
+/**
+ * Let a copy convert a value when it is read for the first time.
+ *
+ * @param copy - The copy
+ * @param key - The key of the value
+ * @param state - What the copy knows
+ * @param convert - Converts the value, which lies below the given number of levels
+ */
+function convertOnRead(
+    copy: object,
+    key: PropertyKey,
+    state: CopyState,
+    convert: (depth: number) => unknown,
+): void {
+    const settle = (value: unknown) => {
+        read = () => value;
+        unread.delete(get);
+
+        return value;
+    };
+    // After an error the next reader asks again.
+    let read = () => settle(convert(state.depth + 1));
+    const get = () => read();
+
+    unread.set(get, state);
+    Object.defineProperty(copy, key, {
+        configurable: true,
+        enumerable: true,
+        get,
+        set: settle,
+    });
 }
 
 /**

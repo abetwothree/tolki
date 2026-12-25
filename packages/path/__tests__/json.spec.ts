@@ -188,21 +188,21 @@ describe("jsonEncodable", () => {
         expect(copy).not.toBe(first);
         expect(copy.list[0]).toBeInstanceOf(Holder);
         expect(copy.list[0]?.held).toBe(copy);
-        // The user is asked only when its text is written.
-        expect(copy.map).toStrictEqual({
-            user: { toJSON: expect.any(Function) },
-        });
-        expect(JSON.stringify(copy.map)).toBe('{"user":{"id":1}}');
+        expect(copy.map).toStrictEqual({ user: { id: 1 } });
         expect(first["map"]).toBeInstanceOf(Map);
         // docs/php-parity/Collection/json-nested.json, "toJson-circular-objects"
         expect(() => JSON.stringify(copy)).toThrow(TypeError);
     });
 
-    it("leaves an answer to JSON.stringify() where a cycle runs through new objects", () => {
+    it("asks an object only when it is read, where a cycle runs through new objects", () => {
+        const calls = vi.fn();
+
         class Model extends User {
             other: unknown = this;
 
             override jsonSerialize() {
+                calls();
+
                 return { id: this.id, other: this.other };
             }
         }
@@ -223,7 +223,10 @@ describe("jsonEncodable", () => {
 
         const circle = new Model();
         const [list] = jsonEncodable([[circle]], true) as [[Model]];
-        expect(Object.keys(list[0])).toStrictEqual(["toJSON"]);
+        calls.mockClear();
+        expect(Object.keys(list[0])).toStrictEqual(["id", "other"]);
+        expect(calls).toHaveBeenCalledOnce();
+        expect(list[0]).toBe(list[0]);
         expect(
             JSON.stringify(list, (key, value) =>
                 key === "other" ? undefined : value,
@@ -296,7 +299,8 @@ describe("jsonEncodable", () => {
 
             // JS-only: Laravel gives false there, which is no text.
             // docs/php-parity/Collection/json-nested.json, "toJson-513-levels"
-            const encode = () => jsonEncodable(below(512, value), true);
+            const encode = () =>
+                JSON.stringify(jsonEncodable(below(512, value), true));
             expect(encode).toThrow(TypeError);
             expect(encode).toThrow("512 levels");
         }
@@ -375,33 +379,35 @@ describe("walkJson", () => {
 
     it("converts a collection in the same walk", () => {
         const items = new Items([new User(), new Items([new Map()])]);
-        const convert = (value: unknown, asks: "now" | "never") =>
+        const convert = (value: unknown, asks: boolean) =>
             walkJson({ asks, encodeCollection }, (walk, depth) =>
                 encodeJson(value, walk, "", depth),
             );
 
         // docs/php-parity/Collection/json-nested.json, "toJson-user-in-collection", "jsonSerialize-user-in-collection"
-        expect(convert({ items }, "now")).toStrictEqual({
+        expect(convert({ items }, true)).toStrictEqual({
             items: [{ id: 1 }, [[]]],
         });
-        expect(convert({ items }, "never")).toStrictEqual({ items });
+        expect(convert({ items }, false)).toStrictEqual({ items });
         expect(jsonEncodable(items, true)).toBe("its own");
     });
 
-    it("walks again only past 512 levels", () => {
+    it("walks again past 512 levels", () => {
         const encodeFrom = (depth: number) =>
             vi.fn((walk: Parameters<typeof encodeJson>[1]) =>
                 encodeJson([[]], walk, "", depth),
             );
         const deepest = encodeFrom(510);
         const deeper = encodeFrom(511);
-        const options = Object.freeze({ asks: "now" } as const);
+        const options = Object.freeze({ asks: true });
 
         // docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels"
         expect(walkJson(options, deepest)).toStrictEqual([[]]);
         expect(deepest).toHaveBeenCalledOnce();
-        expect(() => walkJson(options, deeper)).toThrow("512 levels");
+        // The second walk goes only where its answer is read, and refuses what lies too deep there.
+        const encoded = walkJson(options, deeper);
         expect(deeper).toHaveBeenCalledTimes(2);
+        expect(() => JSON.stringify(encoded)).toThrow("512 levels");
     });
 
     it.each<[name: string, onError: (error: unknown) => unknown]>([
@@ -441,14 +447,17 @@ describe("walkJson", () => {
         },
     );
 
-    it("lets any other error through", () => {
+    it("walks again after an error when a text is written, and lets it through otherwise", () => {
         const error = new TypeError("mine");
         const encode = vi.fn(() => {
             throw error;
         });
 
-        // JS-only: PHP gives the caller the exception of a jsonSerialize() too.
-        expect(() => walkJson({ asks: "now" }, encode)).toThrow(error);
+        // JS-only: PHP gives the caller the exception of a jsonSerialize() too, and has no replacer that may leave out
+        // the object that throws.
+        expect(() => walkJson({ asks: false }, encode)).toThrow(error);
         expect(encode).toHaveBeenCalledOnce();
+        expect(() => walkJson({ asks: true }, encode)).toThrow(error);
+        expect(encode).toHaveBeenCalledTimes(3);
     });
 });

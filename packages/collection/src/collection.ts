@@ -57,6 +57,7 @@ import {
 import type { SortDirection } from "@tolki/enum";
 import type { JsonWalk } from "@tolki/path";
 import {
+    asksLater,
     callAtLevel,
     encodeJsonAnswer,
     encodeJsonEntries,
@@ -7468,8 +7469,9 @@ export class Collection<
      *
      * @returns The items, each converted to a JSON-serializable form: a list when the keys are 0..n-1 in order or
      * there are none, else a record that lists its keys in this collection's order. A Map at any depth is converted
-     * the same way, an object below an item is left as it is, and a circular structure stays circular
-     * @throws TypeError past 512 levels, and RangeError when an item's jsonSerialize() comes back to this collection
+     * the same way, an object below an item is left as it is, and a circular structure stays circular. In data that is
+     * circular or deeper than 512 levels, each value is converted when it is read
+     * @throws What a method of an item throws
      *
      * @example
      *
@@ -7478,7 +7480,7 @@ export class Collection<
      */
     jsonSerialize(): unknown[] | CollectionItems<unknown, TKey, TShape>;
     jsonSerialize(): unknown {
-        return walkJson({ asks: "never", encodeCollection }, (walk, depth) =>
+        return walkJson({ asks: false, encodeCollection }, (walk, depth) =>
             this.jsonItems(walk, depth),
         );
     }
@@ -7490,9 +7492,9 @@ export class Collection<
      * @param space - The number of spaces or string to use for indentation in the JSON string
      * @returns A JSON string representing the collection's items, each object at any depth written through its
      * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain
-     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure that the replacer does
-     * not cut; RangeError when the methods of objects give each other without an end, as when the
-     * super.jsonSerialize() of a subclass comes to its own collection as an item
+     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure, and what a method of
+     * an object throws, unless the replacer leaves that part out; RangeError when a method calls toJson() on data that
+     * leads back to its own object
      */
     toJson(
         replacer?:
@@ -7514,10 +7516,9 @@ export class Collection<
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
      * @returns What jsonSerialize() returns, with each object at any depth replaced by what its own one returns, or a
-     * toJSON() that is nearer on its prototype chain; a circular structure stays circular, with an object in the place
-     * of each one that has a method, whose toJSON() asks that method only when the text is written
-     * @throws TypeError past 512 levels, and RangeError when the methods of objects give each other without an end, as
-     * when the super.jsonSerialize() of a subclass comes to its own collection as an item
+     * toJSON() that is nearer on its prototype chain. In data that is circular or too deep, or in which a method
+     * throws, each value is converted when it is read, so that a replacer can leave it out
+     * @throws TypeError when something reads past 512 levels of it
      *
      * @example
      *
@@ -7535,9 +7536,9 @@ export class Collection<
      * @param replacer - The replacer function or array for JSON.stringify
      * @param space - The number of spaces or string to use for indentation in the JSON string
      * @returns A pretty-printed JSON string representing the collection's items
-     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure that the replacer does
-     * not cut; RangeError when the methods of objects give each other without an end, as when the
-     * super.jsonSerialize() of a subclass comes to its own collection as an item
+     * @throws TypeError past 512 levels, where Laravel gives false, and for a circular structure, and what a method of
+     * an object throws, unless the replacer leaves that part out; RangeError when a method calls toJson() on data that
+     * leads back to its own object
      */
     toPrettyJson(
         replacer?:
@@ -8258,7 +8259,7 @@ export class Collection<
      * @returns What jsonSerialize() gives, with each object at any depth replaced by what its own methods give
      */
     protected jsonEncodableItems(): unknown {
-        const options = { asks: "now", encodeCollection } as const;
+        const options = { asks: true, encodeCollection };
 
         // Without an override the items are converted in one walk, where jsonSerialize() would start a second one.
         if (serializesItems(this)) {
@@ -8272,7 +8273,7 @@ export class Collection<
         // It may give this collection, whose toJSON() ends here again.
         return walkJson(options, (walk, depth) =>
             serialized === this
-                ? encodeJsonObject(this, walk, "", depth, "now", this.toJSON)
+                ? encodeJsonObject(this, walk, "", depth, true, this.toJSON)
                 : encodeJsonAnswer(serialized, walk, "", depth),
         );
     }
@@ -9735,7 +9736,6 @@ function encodeJsonItem(
  * @param walk - The conversion that this one is part of
  * @param key - The key of the item
  * @param depth - How many levels lie above the item
- * @param asks - When the item is written through its methods, which jsonSerialize() calls too
  * @returns What the item serializes as, or the item itself when nothing in it needs a change
  */
 function encodeItemObject(
@@ -9743,10 +9743,9 @@ function encodeItemObject(
     walk: JsonWalk,
     key: PropertyKey,
     depth: number,
-    asks: JsonWalk["asks"] = walk.asks === "later" ? "later" : "now",
 ): unknown {
     if (!isObject(value) || toJsonSerializable(value)) {
-        return encodeJsonObject(value, walk, key, depth, asks);
+        return encodeJsonObject(value, walk, key, depth, true);
     }
 
     const isJsonable = isFunction(value.toJson);
@@ -9754,18 +9753,18 @@ function encodeItemObject(
     const method = isJsonable ? value.toJson : value.toArray;
 
     if (!isFunction(method)) {
-        return encodeJsonObject(value, walk, key, depth, asks);
+        return encodeJsonObject(value, walk, key, depth, true);
     }
 
-    if (asks === "later") {
-        return encodeLater(value, walk, depth, encodeItemObject);
+    if (asksLater(walk)) {
+        return encodeLater(value, walk, key, depth, encodeItemObject);
     }
 
-    const given = callAtLevel(depth, method, value);
+    const given = callAtLevel(walk, depth, method, value);
 
     // Laravel's jsonSerialize() calls that of an item, and of nothing that an item converts to.
     if (given === value) {
-        return encodeJsonObject(value, walk, key, depth, asks);
+        return encodeJsonObject(value, walk, key, depth, true);
     }
 
     // PHP's toJson() must answer a string; any other answer is taken as already decoded.

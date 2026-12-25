@@ -1,0 +1,19 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "jsonSerialize-600-levels",
+            "php": "strlen() of the JSON, without a limit, of jsonSerialize() for a collection that is 600 levels deep",
+            "value": 1200
+        },
+        {
+            "label": "jsonSerialize-600-collections",
+            "php": "strlen() of the JSON, without a limit, of jsonSerialize() for a collection that is 600 collections deep",
+            "value": 1200
+        }
+    ]
+}

@@ -1241,22 +1241,25 @@ describe("the depth of what a collection writes", () => {
     it.each<[name: string, hold: (held: unknown) => unknown]>([
         ["lists", (held) => [held]],
         ["Maps", (held) => new Map([[0, held]])],
-    ])(
-        "refuses more than 512 levels of %s in jsonSerialize() too",
-        (_, hold) => {
-            const deepest = collect([nest([], 510, hold)]);
-            const deeper = collect([nest([], 511, hold)]);
+    ])("gives more than 512 levels of %s in jsonSerialize()", (_, hold) => {
+        const deep = nest([], 598, hold);
 
-            // JS-only: Laravel's jsonSerialize() has no limit, as it has no Map to look for.
-            expect(JSON.stringify(deepest.jsonSerialize())).toHaveLength(1024);
-            expect(() => deeper.jsonSerialize()).toThrow("512 levels");
-            expect(() =>
-                collect([
-                    new Serializable(nest([], 511, hold)),
-                ]).jsonSerialize(),
-            ).toThrow("512 levels");
-        },
-    );
+        // docs/php-parity/Collection/json-depth.json, "jsonSerialize-600-levels"
+        for (const item of [deep, new Serializable(deep)]) {
+            expect(
+                JSON.stringify(collect([item]).jsonSerialize()),
+            ).toHaveLength(1200);
+        }
+    });
+
+    it("gives more than 512 levels of collections in jsonSerialize()", () => {
+        const deep = nest([], 598, (held) => collect([held]));
+
+        // docs/php-parity/Collection/json-depth.json, "jsonSerialize-600-collections"
+        expect(JSON.stringify(collect([deep]).jsonSerialize())).toHaveLength(
+            1200,
+        );
+    });
 
     it("reads an item once, however many collections are around it", () => {
         const readsAt = (levels: number) => {
@@ -1371,7 +1374,7 @@ describe("the depth of what a collection writes", () => {
             () => collect([nest(thrower, 300, list)]).toJson(),
             () => collect([thrower]).jsonSerialize(),
             () => tooDeep.toJson(),
-            () => tooDeep.jsonSerialize(),
+            () => JSON.stringify(tooDeep),
         ]) {
             expect(fail).toThrow();
 
@@ -1380,13 +1383,37 @@ describe("the depth of what a collection writes", () => {
         }
     });
 
+    it("starts at its own level again after an error that a method catches", () => {
+        const list = (held: unknown) => [held];
+        const thrower = Object.assign(new Holder(1), {
+            jsonSerialize() {
+                throw new Error("mine");
+            },
+        });
+        const jsonSerialize = vi.fn(() => {
+            try {
+                collect([nest(thrower, 300, list)]).toJSON();
+            } catch {
+                // The walk below must not go on where this one failed.
+            }
+
+            return collect([nest(1, 300, list)]).toJSON();
+        });
+        const careful = Object.assign(new Holder(1), { jsonSerialize });
+
+        // JS-only: PHP keeps no level between two calls of json_encode().
+        expect(collect([careful]).toJSON()).toStrictEqual([nest(1, 301, list)]);
+        // A level that is too high ends the first walk, and the second one asks again.
+        expect(jsonSerialize).toHaveBeenCalledOnce();
+    });
+
     it("counts no level for the way back of a cycle", () => {
         const first: unknown[] = [];
         first.push(nest(first, 510, (held) => [held]));
 
         // JS-only: PHP refuses a cycle.
-        expect(() => collect([first]).toJSON()).not.toThrow();
-        expect(() => collect([[first]]).toJSON()).toThrow("512 levels");
+        expect(() => collect([first]).toJson()).toThrow("circular structure");
+        expect(() => collect([[first]]).toJson()).toThrow("512 levels");
     });
 });
 
@@ -1653,7 +1680,7 @@ describe("a circular structure", () => {
         expect(calls.mock.calls.length).toBeLessThan(20);
     });
 
-    it("lets the error of an object's own method through, which it calls once", () => {
+    it("lets the error of an object's own method through", () => {
         const errors = [
             new TypeError("mine"),
             new RangeError("Maximum call stack size exceeded"),
@@ -1666,8 +1693,11 @@ describe("a circular structure", () => {
             });
             const thrower = Object.assign(new Holder(1), { jsonSerialize });
 
-            expect(() => collect([{ thrower }]).toJson()).toThrow(error);
+            expect(() => collect([thrower]).jsonSerialize()).toThrow(error);
             expect(jsonSerialize).toHaveBeenCalledOnce();
+            // Once more in the first walk of a text, and once when JSON.stringify() asks: a replacer may leave it out.
+            expect(() => collect([{ thrower }]).toJson()).toThrow(error);
+            expect(jsonSerialize).toHaveBeenCalledTimes(3);
         }
 
         // A collection that is refused inside a jsonSerialize() is an error of that method too.
@@ -2187,7 +2217,8 @@ describe("a cycle through a method that gives a new object each time", () => {
         );
         expect(seen).toStrictEqual([at]);
         // JSON.stringify() asks before its replacer cuts, and nothing asks ahead of it. Each key is text.
-        expect(asked).toStrictEqual(["node", "0", "child"]);
+        // An object whose toJSON() gives no object is asked twice, as it stays in place for the replacer.
+        expect(asked).toStrictEqual(["node", "0", "0", "child"]);
     });
 
     it("asks a Date for its jsonSerialize()", () => {
@@ -2302,5 +2333,558 @@ describe("a cycle through a method that gives a new object each time", () => {
         // JS-only: Laravel gives false there, which is no text.
         expect(() => collect([new Deeper()]).toJson()).toThrow(TypeError);
         expect(() => collect([new Deeper()]).toJson()).toThrow("512 levels");
+    });
+});
+
+describe("what a replacer leaves out", () => {
+    const withoutLinks = (key: string, value: unknown) =>
+        key === "prev" || key === "next" ? undefined : value;
+
+    /** Rows that each hold the one before and the one after, as those of a linked list do. */
+    const linkedRows = (count: number) => {
+        const rows = Array.from({ length: count }, (_, id) => ({ id }));
+
+        for (const [index, row] of rows.entries()) {
+            Object.assign(row, {
+                prev: rows[index - 1],
+                next: rows[index + 1],
+            });
+        }
+
+        return rows;
+    };
+
+    const idsJson = (count: number) =>
+        JSON.stringify(Array.from({ length: count }, (_, id) => ({ id })));
+
+    it("may link more than 512 objects", () => {
+        const rows = linkedRows(600);
+        const users = Array.from({ length: 300 }, (_, id) => ({ id }));
+
+        for (const { id } of users) {
+            const friends = Array.from(
+                { length: 8 },
+                (_, friend) => users[(id * 7 + friend * 13 + 1) % 300],
+            );
+            Object.assign(users[id] as object, { friends });
+        }
+
+        // JS-only: PHP has no replacer.
+        expect(collect(rows).toJson(["id"])).toBe(idsJson(600));
+        expect(collect(rows).toJson(withoutLinks)).toBe(idsJson(600));
+        expect(JSON.stringify({ rows: collect(rows) }, ["rows", "id"])).toBe(
+            `{"rows":${idsJson(600)}}`,
+        );
+        expect(collect(users).toJson(["id"])).toBe(idsJson(300));
+        // docs/php-parity/Collection/json-nested.json, "toJson-circular-objects"
+        expect(() => collect(rows).toJson()).toThrow("circular structure");
+    });
+
+    it.each(["toJSON", "jsonSerialize", "toArray"])(
+        "may throw in its %s()",
+        (method) => {
+            const error = new Error("mine");
+            const bad = Object.assign(new Holder(1), {
+                [method]: () => {
+                    throw error;
+                },
+            });
+            const items = collect([{ id: 1, held: { list: collect([bad]) } }]);
+
+            // JS-only: PHP has no replacer, and gives the caller the exception of a jsonSerialize() too.
+            expect(items.toJson(["id"])).toBe('[{"id":1}]');
+            expect(JSON.stringify(items, ["id"])).toBe('[{"id":1}]');
+            expect(() => items.toJson()).toThrow(error);
+            expect(() => collect([bad]).jsonSerialize()).toThrow(error);
+        },
+    );
+
+    it("may be too deep", () => {
+        const deep = nest(1, 600, (held) => [held]);
+        const items = collect([{ id: 1, deep }]);
+
+        // JS-only: PHP has no replacer, and Laravel gives false for such data.
+        expect(items.toJson(["id"])).toBe('[{"id":1}]');
+        expect(() => items.toJson()).toThrow("512 levels");
+    });
+
+    /** An object that holds one object twice, which does so too, at each of 30 levels. */
+    const doubled = nest(1, 30, (held) => ({ left: held, right: held }));
+
+    // Half a second in a bundle, but some seconds with coverage. A walk over all 2 ** 30 paths takes minutes.
+    it("may hold one object twice at each level", { timeout: 30_000 }, () => {
+        // JS-only: PHP has no replacer.
+        expect(collect([doubled]).toJson(() => null as unknown)).toBe("null");
+    });
+
+    it("may be the second place of an object at each level", () => {
+        const circle = {};
+        Object.assign(circle, { right: circle });
+
+        // JS-only: PHP has no replacer. The circle ends the first walk early.
+        expect(
+            collect([circle, doubled]).toJson((key, value) =>
+                key === "right" ? undefined : value,
+            ),
+        ).toBe(`[{},${'{"left":'.repeat(30)}1${"}".repeat(30)}]`);
+    });
+
+    it("is not read from the prototype of an object", () => {
+        const prototype = {
+            get inherited() {
+                throw new Error("inherited");
+            },
+        };
+        const row = Object.assign(Object.create(prototype) as object, {
+            id: 1,
+        });
+
+        // JS-only: PHP objects have no prototype.
+        expect(written(collect([row, { row }]))).toStrictEqual(
+            text('[{"id":1},{"row":{"id":1}}]'),
+        );
+    });
+
+    it("costs a thread of replies the same at each level", () => {
+        const toJSON = vi.fn(() => 1);
+
+        /** A reply whose jsonSerialize() gives its replies as they are. */
+        class Reply {
+            constructor(readonly replies: Reply[]) {}
+
+            protected shown(): unknown {
+                return this.replies;
+            }
+
+            jsonSerialize() {
+                return { id: { toJSON }, replies: this.shown() };
+            }
+        }
+
+        class ConvertedReply extends Reply {
+            protected override shown() {
+                return collect(this.replies).toJSON();
+            }
+        }
+
+        const write = (Kind: typeof Reply) => {
+            const thread = nest([], 240, (replies) => [
+                new Kind(replies as Reply[]),
+                ...Array.from({ length: 20 }, () => new Kind([])),
+            ]) as Reply[];
+            const start = performance.now();
+            toJSON.mockClear();
+
+            return {
+                json: collect(thread).toJson(),
+                calls: toJSON.mock.calls.length,
+                time: performance.now() - start,
+            };
+        };
+        const plain = write(Reply);
+        const converted = write(ConvertedReply);
+
+        // JS-only: PHP has no toJSON(). Each of the 5040 replies would be converted again for every level above it.
+        expect(converted.json).toBe(plain.json);
+        expect(converted.calls).toBe(plain.calls);
+        expect(converted.time).toBeLessThan(Math.max(1000, plain.time * 20));
+    });
+});
+
+/** Leave out the field that closes each circle below. */
+const withoutOther = (key: string, value: unknown) =>
+    key === "other" ? undefined : value;
+
+describe("an override that changes what its parent gives", () => {
+    /** The fields of a row, one of which is an object with a method. */
+    class Fields {
+        token = "t";
+        id: number;
+        status = new Serializable("on");
+
+        constructor(id: number) {
+            this.id = id;
+        }
+    }
+
+    class SerializableRow extends Fields {
+        jsonSerialize() {
+            return { ...this };
+        }
+    }
+
+    class JsonRow extends Fields {
+        toJSON() {
+            return { ...this };
+        }
+    }
+
+    type Row = Record<string, unknown>;
+    type Change = (rows: Row[]) => unknown;
+
+    /** Collections of two rows that each hold the other one or not, whose given method changes what its parent gives. */
+    const rowsWith = (
+        method: string,
+        change: Change,
+        Kind: typeof SerializableRow | typeof JsonRow,
+    ) => {
+        const Changed =
+            method === "toJSON"
+                ? class extends Collection<object, number, "list"> {
+                      override toJSON() {
+                          return change(super.toJSON() as Row[]);
+                      }
+                  }
+                : class extends Collection<object, number, "list"> {
+                      override jsonSerialize() {
+                          return change(super.jsonSerialize() as Row[]) as [];
+                      }
+                  };
+        const [first, second] = [new Kind(1), new Kind(2)];
+        Object.assign(first, { other: second });
+        Object.assign(second, { other: first });
+
+        return {
+            plain: new Changed([new Kind(1), new Kind(2)]),
+            circular: new Changed([first, second]),
+        };
+    };
+
+    const [one, two] = [1, 2].map(
+        (id) => `{"token":"t","id":${id},"status":"on"}`,
+    );
+    const shown = '[{"id":1,"status":"on"},{"id":2,"status":"on"}]';
+
+    const changes: Array<[name: string, change: Change, json: string]> = [
+        ["nothing", (rows) => rows, `[${one},${two}]`],
+        [
+            "each row with rest",
+            (rows) =>
+                rows.map((row) => {
+                    const { token: _, ...rest } = row;
+
+                    return rest;
+                }),
+            shown,
+        ],
+        [
+            "each row with delete",
+            (rows) => {
+                for (const row of rows) {
+                    delete row["token"];
+                }
+
+                return rows;
+            },
+            shown,
+        ],
+        ["the rows into ids", (rows) => rows.map(({ id }) => id), "[1,2]"],
+        ["the list into a copy", (rows) => [...rows], `[${one},${two}]`],
+        [
+            "the list into an object",
+            (rows) => ({ ...rows }),
+            `{"0":${one},"1":${two}}`,
+        ],
+        ["the list with slice()", (rows) => rows.slice(0, 1), `[${one}]`],
+        [
+            "the list with filter()",
+            (rows) => rows.filter(({ id }) => id === 2),
+            `[${two}]`,
+        ],
+    ];
+
+    it.each(
+        changes.flatMap(([name, change, json]) =>
+            ["toJSON", "jsonSerialize"].flatMap((method) =>
+                [SerializableRow, JsonRow].map(
+                    (Kind) =>
+                        [name, method, Kind.name, Kind, change, json] as const,
+                ),
+            ),
+        ),
+    )(
+        "changes %s in circular data as in plain data, in its %s(), for a %s",
+        (_, method, __, Kind, change, json) => {
+            const { plain, circular } = rowsWith(method, change, Kind);
+
+            // JS-only: PHP has no replacer.
+            expect(JSON.stringify(plain)).toBe(json);
+            expect(JSON.stringify(circular, withoutOther)).toBe(json);
+            // Below another collection, which calls the method in its own walk.
+            expect(collect([{ plain }]).toJson()).toBe(`[{"plain":${json}}]`);
+            expect(collect([{ circular }]).toJson(withoutOther)).toBe(
+                `[{"circular":${json}}]`,
+            );
+        },
+    );
+
+    it.each([
+        [SerializableRow.name, SerializableRow],
+        [JsonRow.name, JsonRow],
+    ])(
+        "compares a field in circular data as in plain data, for a %s",
+        (_, Kind) => {
+            const isOn: Change = (rows) =>
+                rows.map(({ status }) => status === "on");
+
+            // JS-only: PHP has no replacer. Only toJSON() converts an object below an item.
+            for (const [method, json] of [
+                ["toJSON", "[true,true]"],
+                ["jsonSerialize", "[false,false]"],
+            ] as const) {
+                const { plain, circular } = rowsWith(method, isOn, Kind);
+
+                expect(JSON.stringify(plain)).toBe(json);
+                expect(JSON.stringify(circular, withoutOther)).toBe(json);
+            }
+        },
+    );
+});
+
+describe("an item that an override reads while a circular structure is written", () => {
+    type Row = Record<string, unknown>;
+
+    class Order {
+        id = 1;
+
+        get label() {
+            return `order ${this.id}`;
+        }
+    }
+
+    /** An amount that only its own methods can read. */
+    class Money {
+        #cents = 500;
+
+        format() {
+            return `${this.#cents / 100} EUR`;
+        }
+
+        toJSON() {
+            return this.#cents;
+        }
+    }
+
+    /** The JSON of what a toJSON() reads of the first item that its parent gives, beside a plain item and a circle. */
+    const readIn = (item: object, read: (shown: never) => unknown) => {
+        class First extends Collection<object, number, "list"> {
+            override toJSON() {
+                const [shown] = super.toJSON() as [never];
+
+                return read(shown);
+            }
+        }
+
+        const circle = {};
+        Object.assign(circle, { other: circle });
+
+        return [
+            collect([new First([item, {}])]).toJson(),
+            collect([new First([item, circle])]).toJson(withoutOther),
+        ];
+    };
+
+    const row = Object.assign(new Holder(1), {
+        toArray: () => ({ id: 1, name: "a", owner: new User(2) }),
+    });
+
+    it.each<
+        [
+            name: string,
+            item: object,
+            read: (shown: never) => unknown,
+            json: string,
+        ]
+    >([
+        ["a field", row, ({ name }: Row) => name, '"a"'],
+        ["a missing field", row, ({ none }: Row) => [none], "[null]"],
+        [
+            "a field of a field",
+            row,
+            ({ owner }: { owner: Row }) => owner["id"],
+            "2",
+        ],
+        [
+            "whether it has a field",
+            row,
+            (shown: Row) => ["id" in shown, "none" in shown],
+            "[true,false]",
+        ],
+        [
+            "whether a field is its own",
+            row,
+            (shown: Row) => [
+                Object.hasOwn(shown, "id"),
+                Object.hasOwn(shown, "none"),
+                Object.hasOwn(shown, "toJSON"),
+            ],
+            "[true,false,false]",
+        ],
+        [
+            "its keys",
+            row,
+            (shown: Row) => Object.keys(shown),
+            '["id","name","owner"]',
+        ],
+        [
+            "a copy of it",
+            row,
+            (shown: Row) => ({ ...shown, name: "b" }),
+            '{"id":1,"name":"b","owner":{"id":2}}',
+        ],
+        [
+            "its text",
+            row,
+            (shown: Row) => JSON.stringify(shown),
+            JSON.stringify('{"id":1,"name":"a","owner":{"id":2}}'),
+        ],
+        [
+            "its class",
+            new Serializable(new Order()),
+            (shown: Order) => [
+                shown instanceof Order,
+                shown.constructor === Order,
+                shown.label,
+            ],
+            '[true,true,"order 1"]',
+        ],
+        [
+            "a list",
+            { toJSON: () => [1, user] },
+            (shown: unknown[]) => [shown.length, ...shown],
+            '[2,1,{"id":1}]',
+        ],
+        [
+            "a copy of a list",
+            { toJSON: () => [1, user] },
+            (shown: unknown[]) => ({ ...shown }),
+            '{"0":1,"1":{"id":1}}',
+        ],
+        [
+            "a scalar",
+            new Serializable(1.25),
+            (shown: number) => shown.toFixed(1),
+            '"1.3"',
+        ],
+        ["a Date", new Date(0), (shown: Date) => shown.getTime(), "0"],
+        [
+            "a private field",
+            new Money(),
+            (shown: Money) => shown.format(),
+            '"5 EUR"',
+        ],
+        [
+            "an object that its toJSON() gives as text",
+            new URL("https://a.b/c"),
+            (shown: URL) => [shown.host, shown],
+            '["a.b","https://a.b/c"]',
+        ],
+    ])("shows %s", (_, item, read, json) => {
+        // JS-only: PHP has no replacer.
+        expect(readIn(item, read)).toStrictEqual([`[${json}]`, `[${json}]`]);
+    });
+
+    it.each<[name: string, change: (shown: Row) => void, json: string]>([
+        [
+            "a field that is set",
+            (shown) => {
+                shown["name"] = "b";
+            },
+            '{"id":1,"name":"b","owner":{"id":2}}',
+        ],
+        [
+            "an object that is set",
+            (shown) => {
+                shown["name"] = user;
+            },
+            '{"id":1,"name":{"id":1},"owner":{"id":2}}',
+        ],
+        [
+            "a field that is added",
+            (shown) => {
+                shown["added"] = [user];
+            },
+            '{"id":1,"name":"a","owner":{"id":2},"added":[{"id":1}]}',
+        ],
+        [
+            "a field that is defined",
+            (shown) => {
+                Object.defineProperty(shown, "id", {
+                    value: 3,
+                    enumerable: true,
+                });
+            },
+            '{"id":3,"name":"a","owner":{"id":2}}',
+        ],
+        [
+            "a field that is deleted",
+            (shown) => {
+                delete shown["owner"];
+            },
+            '{"id":1,"name":"a"}',
+        ],
+    ])("writes %s", (_, change, json) => {
+        const read = (shown: Row) => {
+            change(shown);
+
+            return shown;
+        };
+
+        // JS-only: PHP has no replacer.
+        expect(readIn(row, read)).toStrictEqual([`[${json}]`, `[${json}]`]);
+    });
+});
+
+describe("what toJSON() gives of a circular structure", () => {
+    /** Convert an item beside a circle, which a replacer cuts. */
+    const shownOf = (item: object) => {
+        const circle = {};
+        Object.assign(circle, { other: circle });
+
+        return (
+            collect([item, circle]).toJSON() as [Record<string, unknown>]
+        )[0];
+    };
+
+    it("writes what is set, added and deleted in it", () => {
+        const shown = shownOf({ id: 1, name: "a", token: "t", user });
+        shown["name"] = "b";
+        shown["added"] = 1;
+        delete shown["token"];
+
+        // JS-only: PHP has no replacer.
+        expect(JSON.stringify(shown)).toBe(
+            '{"id":1,"name":"b","user":{"id":1},"added":1}',
+        );
+    });
+
+    it("hides what an object leaves out that is set in it, in another collection", () => {
+        const shown = shownOf({ id: 1, owner: null, list: [user] });
+        shown["owner"] = user;
+        (shown["list"] as unknown[])[0] = new User(2);
+        shown["added"] = user;
+
+        // JS-only: PHP has no replacer.
+        expect(collect([shown]).toJson(withoutOther)).toBe(
+            '[{"id":1,"owner":{"id":1},"list":[{"id":2}],"added":{"id":1}}]',
+        );
+    });
+
+    it("asks a method once for a field that is read twice, and again after an error", () => {
+        const jsonSerialize = vi.fn(() => ({ id: 1 }));
+        const shown = shownOf({
+            asked: Object.assign(new Holder(1), { jsonSerialize }),
+        });
+        jsonSerialize.mockClear();
+        jsonSerialize.mockImplementationOnce(() => {
+            throw new Error("mine");
+        });
+
+        // JS-only: PHP has no replacer, for which a value is converted when something reads it.
+        expect(jsonSerialize).not.toHaveBeenCalled();
+        expect(() => shown["asked"]).toThrow("mine");
+        expect(shown["asked"]).toStrictEqual({ id: 1 });
+        expect(shown["asked"]).toBe(shown["asked"]);
+        expect(jsonSerialize).toHaveBeenCalledTimes(2);
     });
 });
