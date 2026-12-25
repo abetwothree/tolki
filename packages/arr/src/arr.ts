@@ -305,6 +305,10 @@ type WalkedKey<TItems> = 0 extends 1 & TItems
           : string | number
       : number;
 
+// OneList (from): the lists of a union as one list of any of their items, as a union of two lists refuses each push().
+type OneList<I> = [Extract<I, readonly unknown[]>] extends [never]
+    ? I
+    : Exclude<I, readonly unknown[]> | Extract<I, readonly unknown[]>[number][];
 // FromItems (from): what all() of a collection gives, or a walk of any other member of a union. EnumerableItems names
 // the record of an all() that gives a Map, and any other iterable that an all() gives is walked.
 type FromItems<T> = T extends KeyedCollection
@@ -1863,11 +1867,12 @@ export function from<TValue>(
     items: 0 extends 1 & TValue ? Iterable<unknown> & KeyedCollection : never,
 ): TValue[];
 // A collection's all() gives a record for keyed items, where a walk of the collection would type a list.
-export function from<TItems extends KeyedCollection>(
-    items: Iterable<unknown> & NotAny<TItems> & KeyedCollection,
-): FromItems<TItems>;
 export function from<TItems extends Iterable<unknown>>(
     items: TItems & WithCollection<TItems>,
+): OneList<FromItems<TItems>>;
+// A caller whose own type parameter is a collection: the row above does not take it, as its members are not known yet.
+export function from<TItems extends KeyedCollection>(
+    items: Iterable<unknown> & NotAny<TItems> & KeyedCollection,
 ): FromItems<TItems>;
 export function from<TValue, TKey extends PropertyKey = PropertyKey>(
     items: Map<PropertyKey, TValue>,

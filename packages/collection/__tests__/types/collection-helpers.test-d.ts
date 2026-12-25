@@ -107,12 +107,32 @@ describe("from", () => {
         expectTypeOf(Arr.from(keyedOrSet)).toEqualTypeOf<Either>();
         expectTypeOf(Data.dataFrom(keyedOrSet)).toEqualTypeOf<Either>();
         expectTypeOf(Arr.from(anyData)).toEqualTypeOf<
-            Record<string, number> | string[] | boolean[]
+            Record<string, number> | (string | boolean)[]
         >();
         // @ts-expect-error -- the record has no map().
         Arr.from(keyedOrList).map((item) => item);
         // @ts-expect-error -- nor has it one through data.
         Data.dataFrom(keyedOrSet).map((item) => item);
+    });
+
+    it("types one list when each member of a union gives a list", () => {
+        const listOrSet = (): typeof listCollection | Set<string> =>
+            listCollection;
+        const lists = ():
+            | typeof listCollection
+            | Collection<string, number, "list"> => listCollection;
+
+        // A list of either item takes both, where a union of two lists refuses each push().
+        expectTypeOf(Arr.from(listOrSet())).toEqualTypeOf<
+            (number | string)[]
+        >();
+        expectTypeOf(Data.dataFrom(listOrSet())).toEqualTypeOf<
+            (number | string)[]
+        >();
+        expectTypeOf(Arr.from(lists())).toEqualTypeOf<(number | string)[]>();
+        expectTypeOf(Arr.from(listOrSet()).push("a", 1)).toBeNumber();
+        // @ts-expect-error -- it holds no boolean.
+        Arr.from(listOrSet()).push(true);
     });
 
     it("types a Map in a union with a collection as a record", () => {
