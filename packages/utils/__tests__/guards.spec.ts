@@ -1260,10 +1260,37 @@ describe("Utils", () => {
             (key) => {
                 // JS-only: a list may hold a text key beside its indexes, as the match of a regular expression does.
                 const list = Object.assign([], { 0: 1, 2: 3, [key]: "text" });
+                const far = Object.assign([], {
+                    0: 1,
+                    5_000: 3,
+                    [key]: "text",
+                });
 
                 expect(Utils.listEntries(list)).toStrictEqual([
                     [0, 1],
                     [2, 3],
+                ]);
+                expect(Utils.listEntries(far)).toStrictEqual([
+                    [0, 1],
+                    [5_000, 3],
+                ]);
+            },
+        );
+
+        it.each([3, 5_000])(
+            "gives an index that is not enumerable, before an item at %i",
+            (last) => {
+                const list = Object.defineProperty(
+                    listOf({ 0: 1, [last]: 4 }),
+                    1,
+                    { value: 2 },
+                );
+
+                // JS-only: PHP has no such key. A list gives one like any other when it misses no index.
+                expect(Utils.listEntries(list)).toStrictEqual([
+                    [0, 1],
+                    [1, 2],
+                    [last, 4],
                 ]);
             },
         );

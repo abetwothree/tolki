@@ -1128,9 +1128,34 @@ export function listEntries<T>(list: readonly T[]): Array<[number, T]> {
         return entries;
     }
 
-    // Object.keys() names the indexes that are there, in order and before any text key. A loop over the length would
-    // visit each missing one too, which takes seconds for an item at index 50,000,000.
-    for (const key of Object.keys(list)) {
+    let missing = 0;
+
+    for (let index = 0; index < list.length; index++) {
+        const item = list[index] as T;
+
+        if (!isGap(item, index, list)) {
+            entries.push([index, item]);
+        } else if (++missing > entries.length + 1000) {
+            return namedEntries(list);
+        }
+    }
+
+    return entries;
+}
+
+/**
+ * Get the items of a list by the names of the indexes that are there.
+ *
+ * A walk to an item at index 50,000,000 takes seconds. For a list that misses few indexes, the names take longer.
+ *
+ * @param list - The list to read
+ * @returns Each item that is there, after its index
+ */
+function namedEntries<T>(list: readonly T[]): Array<[number, T]> {
+    const entries: Array<[number, T]> = [];
+
+    // The indexes come in order and before any text key. Object.keys() would leave out one that is not enumerable.
+    for (const key of Object.getOwnPropertyNames(list)) {
         const index = Number(key) >>> 0;
 
         // Only the name of an index is the same again after it is read as a 32-bit number, and below the length.
