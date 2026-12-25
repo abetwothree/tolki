@@ -1287,6 +1287,31 @@ describe("the keys of what a collection writes", () => {
         expect(collect(map).toJson()).toBe('{"1":"b","":"c"}');
     });
 
+    it("leaves out an index that is deleted from the list which all() gives", () => {
+        const items = collect<unknown>([1, 2, user]);
+        Reflect.deleteProperty(items.all(), 1);
+
+        // JS-only: PHP gives a copy of its array, and writes an array without the key 1 as an object.
+        expect(items.toJson()).toBe('{"0":1,"2":{"id":1}}');
+        expect(items.jsonSerialize()).toStrictEqual({ 0: 1, 2: { id: 1 } });
+    });
+
+    it("hands the key of an item to a toJSON() that is nearer than its jsonSerialize()", () => {
+        class Keyed extends Serializable {
+            toJSON(key: string): unknown {
+                return { key };
+            }
+        }
+
+        const item = new Keyed(1);
+        const given = new Serializable({ toJSON: (key: string) => ({ key }) });
+
+        // JS-only: PHP has no toJSON(), which JSON.stringify() gives the key as a text.
+        expect(collect({ k: item }).toJson()).toBe('{"k":{"key":"k"}}');
+        expect(collect([item]).toJson()).toBe('[{"key":"0"}]');
+        expect(collect([{ k: given }]).toJson()).toBe('[{"k":{"key":"k"}}]');
+    });
+
     it("writes a key that is added to the list which all() gives", () => {
         const items = collect<unknown>([1, user]);
         Object.assign(items.all(), { name: "a" });

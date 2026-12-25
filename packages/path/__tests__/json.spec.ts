@@ -69,7 +69,9 @@ describe("encodeJson", () => {
         ["a list", [[1], undefined, Number.NaN]],
         ["an instance", new Holder([1])],
         ["a Date", new Date(0)],
-        ["a boxed value", Object.assign(Object(5), { map: new Map() })],
+        ["a boxed number", Object.assign(Object(5), { map: new Map() })],
+        ["a boxed string", Object.assign(Object("a"), { map: new Map() })],
+        ["a boxed boolean", Object.assign(Object(true), { map: new Map() })],
         ["a frozen object", Object.freeze({ a: Object.freeze([1]) })],
         ["a circle", circleIn({ a: [new Holder(1)] })],
         ["more than 512 levels", below(600, new Holder(1))],
@@ -244,6 +246,36 @@ describe("encodeJson", () => {
         expect(last).toHaveBeenCalledOnce();
         expect(item).toHaveBeenCalledTimes(2);
         expect(new Set(rows.map((row) => row.shared)).size).toBe(1);
+    });
+
+    it.each<[name: string, hold: (held: unknown) => unknown]>([
+        [
+            "a Map",
+            (held) =>
+                new Map([
+                    ["left", held],
+                    ["right", held],
+                ]),
+        ],
+        [
+            "a list with a missing index",
+            (held) => Object.assign([], { 1: held, 2: held }),
+        ],
+    ])("goes once into %s that is held twice at each level", (_, hold) => {
+        const id = vi.fn(() => 1);
+        let held: unknown = Object.defineProperty({}, "id", {
+            get: id,
+            enumerable: true,
+        });
+
+        for (let level = 0; level < 12; level++) {
+            held = hold(held);
+        }
+
+        encodeJson(held, never);
+
+        // JS-only: PHP has no getters. A flat object is read at each of its two places, not on each of 2 ** 12 ways.
+        expect(id).toHaveBeenCalledTimes(2);
     });
 
     it("gives its first pass up at a circle, and past 1024 levels", () => {
@@ -1009,14 +1041,11 @@ describe("withoutJsonMethods", () => {
         expect(written([withoutJsonMethods({ a: 1, toJSON: () => 2 })])).toBe(
             '[{"a":1}]',
         );
-        expect(
-            written([
-                withoutJsonMethods(Object.assign([1], { toJSON: () => 2 })),
-                withoutJsonMethods(
-                    Object.assign(Object(1), { toJSON: () => 2 }),
-                ),
-            ]),
-        ).toBe("[[1],1]");
+        const asked = [[1], Object(1), Object("a"), Object(true)].map(
+            (value) => Object.assign(value, { toJSON: () => 2 }) as unknown,
+        );
+        expect(written(asked)).toBe("[2,2,2,2]");
+        expect(written(asked.map(withoutJsonMethods))).toBe('[[1],1,"a",true]');
     });
 
     it.each<[name: string, value: unknown]>([
