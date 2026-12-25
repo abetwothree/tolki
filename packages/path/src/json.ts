@@ -197,6 +197,22 @@ export function usesJsonSerialize(value: object): boolean {
 }
 
 /**
+ * Ask an object for its JSON, when usesJsonSerialize() has told that this method writes it.
+ *
+ * @param value - The object, which has a jsonSerialize()
+ * @returns What its jsonSerialize() gives
+ * @throws What the method throws
+ *
+ * @example
+ * jsonSerialized(collect([1])); -> [1]
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function jsonSerialized(value: object): unknown {
+    // usesJsonSerialize() is no type guard, as a false answer would leave no type of a class that has the method.
+    return (value as JsonSerializable).jsonSerialize();
+}
+
+/**
  * Make the list or the record that json_encode() writes for a PHP array.
  *
  * @param entries - The entries of the array
@@ -346,9 +362,7 @@ function answerOf(
     }
 
     if (!isPlainObject(answer) && usesJsonSerialize(answer)) {
-        const next = (answer as JsonSerializable).jsonSerialize();
-
-        return answerOf(next, answer, key, result);
+        return answerOf(jsonSerialized(answer), answer, key, result);
     }
 
     // JSON.stringify() asks the answer of a toJSON() for no other one, so a stand-in would show its raw fields.
@@ -377,9 +391,7 @@ function sourceOf(value: unknown): unknown {
  */
 function shownOf(source: object, key: string, result: JsonResult): unknown {
     if (usesJsonSerialize(source)) {
-        const given = (source as JsonSerializable).jsonSerialize();
-
-        return answerOf(given, source, key, result);
+        return answerOf(jsonSerialized(source), source, key, result);
     }
 
     return hasToJSON(source)

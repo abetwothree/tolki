@@ -65,6 +65,7 @@ import {
     itemPathReader,
     itemReader,
     jsonArray,
+    jsonSerialized,
     readItemKey,
     readItemPath,
     sortSpecsComparator,
@@ -9811,7 +9812,7 @@ function serializeItem(
     }
 
     if (usesJsonSerialize(item)) {
-        return (item as JsonSerializable).jsonSerialize();
+        return jsonSerialized(item);
     }
 
     // A list is a PHP array, and JSON.stringify() asks one of a class for its toJSON().

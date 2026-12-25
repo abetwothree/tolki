@@ -2,6 +2,7 @@ import {
     encodeJson,
     encodeJsonAnswer,
     jsonArray,
+    jsonSerialized,
     usesJsonSerialize,
     withoutJsonMethods,
 } from "@tolki/path";
@@ -1271,6 +1272,16 @@ describe("withoutJsonMethods", () => {
     ])("gives %s as it is", (_, value) => {
         // JS-only: nothing asks it.
         expect(withoutJsonMethods(value)).toBe(value);
+    });
+});
+
+describe("jsonSerialized", () => {
+    it("gives what the jsonSerialize() of an object gives, which runs on the object", () => {
+        const user = new User();
+
+        // docs/php-parity/Collection/json-nested.json, "jsonSerialize-user-item"
+        expect(jsonSerialized(user)).toStrictEqual(user.jsonSerialize());
+        expect(jsonSerialized(new Serializable(user))).toBe(user);
     });
 });
 
