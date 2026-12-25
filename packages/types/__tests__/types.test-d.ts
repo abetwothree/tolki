@@ -1349,7 +1349,7 @@ test("ItemPathValue collapses two wildcards in a row", () => {
 // A path through a collection reads its items, never a member of its class
 // -------------------------------------------------
 
-import type { EnumerableRecord } from "../src/objects.js";
+import type { EnumerableRecord, MappedItems } from "../src/objects.js";
 import type {
     KeyedCollection,
     ObjectPathValue,
@@ -1400,6 +1400,13 @@ test("EnumerableRecord is the record of the items that all() gives", () => {
     >();
     // @ts-expect-error -- it is no list.
     expectTypeOf<EnumerableRecord<{ all(): number[] }>>().toBeArray();
+});
+
+test("MappedItems is the record of a collection's items, or of the value that a caller names", () => {
+    expectTypeOf<MappedItems<Names>>().toEqualTypeOf<Record<string, string>>();
+    expectTypeOf<MappedItems<number>>().toEqualTypeOf<Record<string, number>>();
+    // @ts-expect-error -- it holds the items, and count() is a method of the collection.
+    expectTypeOf<MappedItems<Names>["count"]>().toBeFunction();
 });
 
 test("ResolveKey reads an item of a collection", () => {

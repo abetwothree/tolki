@@ -1,54 +1,13 @@
 import * as Obj from "@tolki/obj";
 import { describe, expectTypeOf, it } from "vitest";
 
-/** The shape that a class shows its items in, which has no index signature. */
-interface Shown {
-    x: number;
-    y?: string;
-}
-
-/** What makes a class a collection, beside its all(): an item for each key. */
-class Keyed {
-    offsetExists(key: string): boolean {
-        return key !== "";
-    }
-
-    offsetGet(key: string): unknown {
-        return key;
-    }
-}
-
-/** A collection with a field of its own that shows other items. */
-class Source extends Keyed {
-    x = "state";
-
-    all(): Shown {
-        return { x: 1 };
-    }
-}
-
-/** A collection that shows its items in a Map. */
-class MapSource extends Keyed {
-    all(): Map<"a" | "b", number> {
-        return new Map([["a", 1]]);
-    }
-}
-
-/** A collection that shows a list. */
-class ListSource extends Keyed {
-    all(): number[] {
-        return [1];
-    }
-}
-
-/** A collection whose items no type names. */
-class UnknownSource extends Keyed {
-    x = 1;
-
-    all(): unknown {
-        return {};
-    }
-}
+import {
+    ListSource,
+    MapSource,
+    type Shown,
+    Source,
+    UnknownSource,
+} from "./fixtures.js";
 
 /** A class with a method that has the name alone, and a field. */
 class Repository {

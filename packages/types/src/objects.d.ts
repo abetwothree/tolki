@@ -1,5 +1,5 @@
 import type { ArrayInnerValue } from "./arrays.js";
-import type { KnownObjectKeys } from "./path-resolve.js";
+import type { KeyedCollection, KnownObjectKeys } from "./path-resolve.js";
 
 /**
  * Helper type to add a key-value pair to an object type
@@ -645,6 +645,18 @@ export type EnumerableItems<T> = T extends {
  * EnumerableRecord<{ all(): unknown }>       // Record<string, unknown>
  */
 export type EnumerableRecord<T> = EnumerableEntries<EnumerableItems<T>>;
+
+/**
+ * What `mapWithKeys()` gives for a callback that returns the collection `T`. Another `T` is the type of a value that
+ * the caller names, for a callback that returns `any`.
+ *
+ * @example
+ * MappedItems<{ all(): { x: number }; … }> // { x: number }
+ * MappedItems<string>                      // Record<string, string>
+ */
+export type MappedItems<T> = T extends KeyedCollection
+    ? EnumerableRecord<T>
+    : Record<string, T>;
 
 /** What a copy of the items holds, or a record of any key when their type names none. */
 type EnumerableEntries<I> = I extends object

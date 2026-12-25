@@ -2,6 +2,11 @@ import * as Arr from "@tolki/arr";
 import { describe, expectTypeOf, it } from "vitest";
 
 import {
+    ListSource,
+    type Shown,
+    Source,
+} from "../../../obj/__tests__/types/fixtures.js";
+import {
     readonlyNumbers,
     readonlyStrings,
     unionElements,
@@ -103,6 +108,57 @@ describe("arr mapping type tests", () => {
                 [v]: i,
             }));
             expectTypeOf(result).toEqualTypeOf<Record<string, number>>();
+        });
+
+        it("returns the items of a collection whose class has no symbol member", () => {
+            const result = Arr.mapWithKeys(users, (user, index) => {
+                expectTypeOf(user.name).toEqualTypeOf<string>();
+                expectTypeOf(index).toEqualTypeOf<number>();
+
+                return new Source();
+            });
+
+            expectTypeOf(result).toEqualTypeOf<Shown>();
+            expectTypeOf(
+                Arr.mapWithKeys([1], () => new ListSource()),
+            ).toEqualTypeOf<Record<number, number>>();
+            expectTypeOf(
+                Arr.mapWithKeys(null, () => new Source()),
+            ).toEqualTypeOf<Shown>();
+            // @ts-expect-error -- the collection shows a number under its field's name.
+            result.x.toUpperCase();
+        });
+
+        it("returns the items of a collection or the record that a callback may return", () => {
+            const result = Arr.mapWithKeys([1, 2], (v) =>
+                v > 1 ? new Source() : { b: v },
+            );
+
+            expectTypeOf(result).toEqualTypeOf<Shown | { b: number }>();
+            // @ts-expect-error -- the callback may have returned the collection.
+            expectTypeOf(result.b).toBeNumber();
+            // @ts-expect-error -- null has no pairs, and the runtime throws for it.
+            Arr.mapWithKeys([1, 2], (v) => (v > 1 ? new Source() : null));
+        });
+
+        it("returns a record for a callback that throws, or returns any", () => {
+            const fail = (): never => {
+                throw new Error("no pairs");
+            };
+            const anything = (): any => JSON.parse("{}");
+            type Pairs = Record<string, unknown>;
+
+            expectTypeOf(Arr.mapWithKeys([1], fail)).toEqualTypeOf<Pairs>();
+            expectTypeOf(Arr.mapWithKeys([1], anything)).toEqualTypeOf<Pairs>();
+            // A caller that names the types gets a record of the value that it names.
+            expectTypeOf(
+                Arr.mapWithKeys<number, string>([1], fail),
+            ).toEqualTypeOf<Record<string, string>>();
+            expectTypeOf(
+                Arr.mapWithKeys<number, string>([1], anything),
+            ).toEqualTypeOf<Record<string, string>>();
+            // @ts-expect-error -- the named value is a string.
+            Arr.mapWithKeys<number, string>([1], anything).a?.toFixed(0);
         });
     });
 

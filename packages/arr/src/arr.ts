@@ -55,6 +55,7 @@ import type {
     ItemPathValue,
     KeyedCollection,
     MapArrayKey,
+    MappedItems,
     NonNullableArray,
     NonObjectItems,
     NotAny,
@@ -2917,6 +2918,12 @@ export function map<TValue, TMapReturn>(
  * mapWithKeys([{id: 1, name: 'John'}], (item) => ({[item.name]: item.id})); -> {John: 1}
  * mapWithKeys(['a', 'b'], (value, index) => ({[value]: index})); -> {a: 0, b: 1}
  */
+// Overload: a callback that returns a collection, whose items are the pairs. WithCollection stands on the data, so that
+// a callback that returns any, or only throws, keeps the record below, as does a caller that names the types.
+export function mapWithKeys<TValue, TMapped = KeyedCollection>(
+    data: (ArrayItems<TValue> | null | undefined) & WithCollection<TMapped>,
+    callback: (value: TValue, index: number) => TMapped & object,
+): EnumerableRecord<TMapped>;
 // Overload: array type with callback for proper type inference
 export function mapWithKeys<
     TValue,
@@ -2930,15 +2937,15 @@ export function mapWithKeys<
         index: TKey,
     ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
-// Overload: a callback that returns a collection, whose items are the pairs. It comes after the row above, which no
-// class fits, so that a callback typed any keeps the record that row gives.
+// Overload: a caller whose own type parameter is the collection, which the first row does not take, as its members are
+// not known yet. A class without a symbol member fits the record row, which gives the fields of the class for it.
 export function mapWithKeys<TValue, TMapped>(
     data: ArrayItems<TValue> | null | undefined,
     callback: (
         value: TValue,
         index: number,
     ) => NotAny<TMapped> & KeyedCollection,
-): EnumerableRecord<TMapped>;
+): MappedItems<TMapped>;
 // Overload: untyped array or nullish fallback
 export function mapWithKeys<
     TValue,
