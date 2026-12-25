@@ -2,6 +2,7 @@ import { collect, Collection } from "@tolki/collection";
 import { MultipleItemsFoundException } from "@tolki/utils";
 import { describe, expect, it, vi } from "vitest";
 
+import { farList } from "../../arr/__tests__/missing-index-rows.js";
 import { call } from "./helpers.js";
 
 /** A list with an item at each given index and none at the others, as PHP's `[0 => 1, 2 => 3]`. */
@@ -807,6 +808,32 @@ describe("a list with a missing index", () => {
         expect(collection.keys().all()).toStrictEqual([0, 1, 2]);
         expect(collection.all()).toStrictEqual([1, undefined, 3]);
         expect(collection.contains(isNull)).toBe(true);
+    });
+
+    it("visits no missing index", () => {
+        // JS-only: a list has a length, so a walk over it would visit each index below 50,000,000.
+        expect(collect(farList()).all()).toStrictEqual({
+            0: "a",
+            50_000_000: "x",
+        });
+        expect(collect(farList()).values().all()).toStrictEqual(["a", "x"]);
+        expect(collect({ tags: farList() }).toJson()).toBe(
+            '{"tags":{"0":"a","50000000":"x"}}',
+        );
+    });
+
+    it.each([9_999, 10_000, 10_001])("copies a list of %i items", (length) => {
+        // JS-only: a list this long is copied in another way, as slice() visits each index that a list misses.
+        const items = Array.from({ length }, (_, index) => index);
+        const copy = collect(items).all();
+
+        expect(copy).toStrictEqual(items);
+        expect(copy).not.toBe(items);
+
+        const last = Object.assign([], items, { [length + 1]: "last" });
+
+        expect(collect(last).values().all()).toStrictEqual([...items, "last"]);
+        expect(collect(last).keys().last()).toBe(length + 1);
     });
 
     it("reads a list of only gaps as empty", () => {

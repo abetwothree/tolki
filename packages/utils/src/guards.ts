@@ -1120,10 +1120,26 @@ export function hasGap(list: readonly unknown[]): boolean {
 export function listEntries<T>(list: readonly T[]): Array<[number, T]> {
     const entries: Array<[number, T]> = [];
 
-    // entries() gives a missing index as undefined, where forEach() passes over it.
-    list.forEach((item, index) => {
-        entries.push([index, item]);
-    });
+    if (!hasGap(list)) {
+        list.forEach((item, index) => {
+            entries.push([index, item]);
+        });
+
+        return entries;
+    }
+
+    // Object.keys() names the indexes that are there, in order and before any text key. A loop over the length would
+    // visit each missing one too, which takes seconds for an item at index 50,000,000.
+    for (const key of Object.keys(list)) {
+        const index = Number(key) >>> 0;
+
+        // Only the name of an index is the same again after it is read as a 32-bit number, and below the length.
+        if (index >= list.length || String(index) !== key) {
+            break;
+        }
+
+        entries.push([index, list[index] as T]);
+    }
 
     return entries;
 }
@@ -1143,8 +1159,7 @@ export function listItems<T>(list: T[]): T[];
 export function listItems<T>(list: readonly T[]): readonly T[];
 /* @__NO_SIDE_EFFECTS__ */
 export function listItems<T>(list: readonly T[]): readonly T[] {
-    // filter() passes over a missing index.
-    return hasGap(list) ? list.filter(() => true) : list;
+    return hasGap(list) ? listEntries(list).map(([, item]) => item) : list;
 }
 
 /**

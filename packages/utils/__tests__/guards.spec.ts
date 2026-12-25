@@ -3,6 +3,8 @@ import vm from "node:vm";
 import * as Utils from "@tolki/utils";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { farList } from "../../arr/__tests__/missing-index-rows.js";
+
 describe("Utils", () => {
     describe("isArray", () => {
         it("returns true for arrays", () => {
@@ -1245,6 +1247,27 @@ describe("Utils", () => {
             expect(Utils.listEntries(new Array(3))).toStrictEqual([]);
         });
 
+        it("visits no missing index", () => {
+            // JS-only: a list has a length, so a walk over it would visit each index below 50,000,000.
+            expect(Utils.listEntries(farList())).toStrictEqual([
+                [0, "a"],
+                [50_000_000, "x"],
+            ]);
+        });
+
+        it.each(["index", "", "01", "1.5", "-1", "4294967295"])(
+            "leaves out the text key %j",
+            (key) => {
+                // JS-only: a list may hold a text key beside its indexes, as the match of a regular expression does.
+                const list = Object.assign([], { 0: 1, 2: 3, [key]: "text" });
+
+                expect(Utils.listEntries(list)).toStrictEqual([
+                    [0, 1],
+                    [2, 3],
+                ]);
+            },
+        );
+
         it("types each entry as the index and the item", () => {
             expectTypeOf(Utils.listEntries(["a"])).toEqualTypeOf<
                 Array<[number, string]>
@@ -1274,6 +1297,11 @@ describe("Utils", () => {
 
             expect(Utils.listItems(list)).toStrictEqual([1, undefined, 3]);
             expect(Utils.listItems(new Array(3))).toStrictEqual([]);
+        });
+
+        it("visits no missing index", () => {
+            // JS-only: a list has a length, so a walk over it would visit each index below 50,000,000.
+            expect(Utils.listItems(farList())).toStrictEqual(["a", "x"]);
         });
 
         it("gives the list itself when it misses no index", () => {

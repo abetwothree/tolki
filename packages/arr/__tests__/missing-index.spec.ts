@@ -15,6 +15,7 @@ import {
     collectionCallbacks,
     collectionItemsAnswers,
     comparators,
+    farList,
     functionOf,
     listOf,
     mutators,
@@ -239,6 +240,18 @@ describe("except", () => {
         // JS-only: PHP keeps the keys 0 and 2, where a list is numbered again.
         expect(Arr.except(numbers(), 1)).toStrictEqual([1, 3]);
     });
+
+    it("gives what forget() gives for data that is no list", () => {
+        const user = { name: "Ana", password: "x" };
+
+        // JS-only: the types take a list only, but forget() answers plain JavaScript for a record and a Map.
+        expect(call("except", user, "password")).toStrictEqual({ name: "Ana" });
+        expect(
+            call("except", new Map(Object.entries(user)), "password"),
+        ).toStrictEqual(
+            call("forget", new Map(Object.entries(user)), "password"),
+        );
+    });
 });
 
 describe("skipWhile", () => {
@@ -447,7 +460,58 @@ describe.each(["pop", "shift"])("%s", (name) => {
     });
 });
 
+describe.each(["pop", "shift"])("%s", (name) => {
+    it("leaves the list as it is when it refuses the count", () => {
+        const items = Object.assign(new Array<number>(6), { 1: 1, 3: 3 });
+
+        // docs/php-parity/Collection/shift-and-pop-counts.json, "C32-B-pop-fractional-and-non-finite-counts",
+        // "C32-B-shift-fractional-and-non-finite-counts": range() throws before an item is taken.
+        expect(() => call(name, items, 1.5)).toThrow("range(): Argument #3");
+        expect(items).toStrictEqual(
+            Object.assign(new Array<number>(6), { 1: 1, 3: 3 }),
+        );
+    });
+
+    it("counts the items only where the count depends on them", () => {
+        // docs/php-parity/Collection/shift-and-pop-counts.json, "C32-B-pop-fractional-and-non-finite-counts",
+        // "C32-B-shift-fractional-and-non-finite-counts": a single item caps a count of 1.5.
+        expect(call(name, listOf({ 2: 9 }), 1.5)).toStrictEqual([9]);
+        expect(
+            call(name, Object.assign(new Array<number>(3), [9]), 1.5),
+        ).toStrictEqual([9]);
+        // JS-only: PHP has no array that holds only missing indexes.
+        expect(call(name, new Array(3), 1.5)).toStrictEqual([]);
+    });
+});
+
+describe("values", () => {
+    it("visits no missing index", () => {
+        // JS-only: a list has a length, so a walk over it would visit each index below 50,000,000.
+        expect(Arr.values(farList())).toStrictEqual(["a", "x"]);
+    });
+});
+
 describe("splice", () => {
+    it.each([
+        ["offset", [NaN, 1]],
+        ["length", [0, NaN]],
+    ])("leaves the list as it is when it refuses the %s", (_, args) => {
+        const items = numbers();
+
+        // docs/php-parity/Collection/splice.json, "C32-B-splice-fractional-and-non-finite-offsets",
+        // "C32-B-splice-fractional-and-non-finite-lengths"
+        expect(() => call("splice", items, ...args)).toThrow("array_splice()");
+        expect(items).toStrictEqual(numbers());
+    });
+
+    it("counts its offset over the items only", () => {
+        const items = listOf({ 0: 1, 2: 3, 5: 6 });
+
+        // JS-only: PHP keeps no missing index for array_splice() to count.
+        expect(Arr.splice(items, -2, 1)).toStrictEqual([3]);
+        expect(items).toStrictEqual([1, 6]);
+    });
+
     it("inserts the items of a list without its gap", () => {
         const items: Array<string | number> = ["x", "y", "z"];
 

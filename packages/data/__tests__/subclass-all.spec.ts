@@ -25,6 +25,43 @@ class IterableUserTarget extends PublicUserTarget {
     }
 }
 
+describe.each([
+    ["dataString", "secret", "x", "n", "none", "a string, integer"],
+    ["dataInteger", "n", 1, "f", 7, "an integer, double"],
+    ["dataFloat", "f", 1.5, "secret", 2.5, "a float, string"],
+    ["dataBoolean", "t", true, "n", false, "a boolean, integer"],
+    ["dataItem", "o", { a: 1 }, "n", { a: 0 }, "an object, integer"],
+] as const)("%s", (method, held, value, other, fallback, types) => {
+    /** Read a key of a collection that hides its secret, which the types reject. */
+    const read = (key: string): unknown =>
+        Reflect.apply(Data[method], undefined, [
+            new PublicUserTarget([
+                ["secret", "x"],
+                ["n", 1],
+                ["f", 1.5],
+                ["t", true],
+                ["o", { a: 1 }],
+            ]),
+            key,
+            fallback,
+        ]);
+
+    it("reads a collection by its own keys", () => {
+        // docs/php-parity/Arr/subclass-all.json, "string-found", "integer-found", "float-found", "boolean-found"
+        // JS-only: dataItem() reads a record where Arr::array() reads an array, as objectItem() of obj does.
+        expect(read(held)).toStrictEqual(value);
+        // docs/php-parity/Arr/subclass-all.json, "string-missing", "integer-missing", "float-missing",
+        // "boolean-missing"
+        expect(read("missing")).toStrictEqual(fallback);
+        // docs/php-parity/Arr/subclass-all.json, "string-wrong-type", "integer-wrong-type", "float-wrong-type",
+        // "boolean-wrong-type"
+        // JS-only: the message names an object, as obj's getters read what is no list.
+        expect(() => read(other)).toThrow(
+            `Object value for key [${other}] must be ${types} found.`,
+        );
+    });
+});
+
 describe("dataQuery", () => {
     it.each([
         ["collection", plain],

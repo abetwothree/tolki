@@ -192,6 +192,55 @@ describe.each(["has", "hasAll", "hasAny"] as const)("%s", (method) => {
     });
 });
 
+describe.each([
+    ["string", "secret", "x", "n", "none", "a string", "integer"],
+    ["integer", "n", 1, "f", 7, "an integer", "double"],
+    ["float", "f", 1.5, "secret", 2.5, "a float", "string"],
+    ["boolean", "t", true, "n", false, "a boolean", "integer"],
+    ["arrayItem", "l", [1, 2], "n", ["none"], "an array", "integer"],
+] as const)("%s", (method, held, value, other, fallback, expected, found) => {
+    /** A collection of one item of each type, which hides its secret. */
+    const typed = () =>
+        new PublicUserTarget([
+            ["secret", "x"],
+            ["n", 1],
+            ["f", 1.5],
+            ["t", true],
+            ["l", [1, 2]],
+        ]);
+
+    it("finds an item past what all() shows", () => {
+        // docs/php-parity/Arr/subclass-all.json, "string-found", "integer-found", "float-found",
+        // "boolean-found", "array-found"
+        expect(call(method, typed(), held)).toStrictEqual(value);
+        expect(call(method, typed(), held, fallback)).toStrictEqual(value);
+    });
+
+    it("gives the default for a missing key", () => {
+        // docs/php-parity/Arr/subclass-all.json, "string-missing", "integer-missing", "float-missing",
+        // "boolean-missing", "array-missing"
+        expect(call(method, typed(), "missing", fallback)).toStrictEqual(
+            fallback,
+        );
+    });
+
+    it("throws for a missing key without a default", () => {
+        // docs/php-parity/Arr/subclass-all.json, "string-missing-no-default", "integer-missing-no-default",
+        // "float-missing-no-default", "boolean-missing-no-default", "array-missing-no-default"
+        expect(() => call(method, typed(), "missing")).toThrow(
+            `Array value for key [missing] must be ${expected}, NULL found.`,
+        );
+    });
+
+    it("throws for an item of another type", () => {
+        // docs/php-parity/Arr/subclass-all.json, "string-wrong-type", "integer-wrong-type", "float-wrong-type",
+        // "boolean-wrong-type", "array-wrong-type"
+        expect(() => call(method, typed(), other, fallback)).toThrow(
+            `Array value for key [${other}] must be ${expected}, ${found} found.`,
+        );
+    });
+});
+
 describe("flatten", () => {
     it("loops over the stored items of the collection it is given", () => {
         // docs/php-parity/Arr/subclass-all.json, "flatten", "flatten-first-two"

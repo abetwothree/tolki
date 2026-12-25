@@ -965,6 +965,9 @@ export function collect(items?: unknown): unknown {
     return new (Collection as CollectionClass<unknown, PropertyKey>)(items);
 }
 
+/** How many indexes of a list a collection copies before it asks whether the list misses one. */
+const longList = 10_000;
+
 /** The key under which every copy of the package marks its collections, which another copy's instanceof misses. */
 const COLLECTION_MARK = /* @__PURE__ */ Symbol.for("@tolki/collection");
 
@@ -8831,10 +8834,13 @@ export class Collection<
         }
 
         if (isArray<TValue>(value)) {
-            const list = value.slice();
+            // slice() visits each index, which takes seconds when the last one is far away. So only a short list is
+            // copied at once, which reads it once, and a longer one is asked for a missing index first.
+            const start = value.slice(0, longList);
+            const list = start.length < longList ? start : value;
 
             if (!hasGap(list)) {
-                return list;
+                return list === start ? start : value.slice();
             }
 
             // A missing index is not an item, as in a PHP array. The keys left are a list's own unless one is skipped.

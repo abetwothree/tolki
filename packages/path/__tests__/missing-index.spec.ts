@@ -92,6 +92,25 @@ describe("forgetKeys", () => {
     });
 });
 
+describe("readItemPath", () => {
+    it("reads each row that a * starts with, though a getter shortens the list meanwhile", () => {
+        // JS-only: PHP walks a copy of the array, and has no getter in one.
+        const rows: Array<{ name: string }> = [
+            {
+                get name() {
+                    rows.pop();
+
+                    return "a";
+                },
+            },
+            { name: "b" },
+        ];
+
+        expect(Path.readItemPath(rows, "*.name")).toStrictEqual(["a", "b"]);
+        expect(rows).toHaveLength(1);
+    });
+});
+
 describe("pushWithPath", () => {
     it("writes a list where the index is missing, as it does past the end", () => {
         // docs/php-parity/Arr/missing-index.json, "get-no-default": a missing index holds nothing to add to.

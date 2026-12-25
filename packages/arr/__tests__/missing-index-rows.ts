@@ -13,6 +13,37 @@ export const numbers = () => listOf({ 0: 1, 2: 3 });
 /** The list `[1, 3, , ]`, which misses an index after its last item only. */
 export const trailing = () => Object.assign(new Array<number>(4), [1, 3]);
 
+/**
+ * The list `["a", …, "x"]`, whose last item is at index 50,000,000 and which misses each index between the two.
+ *
+ * @returns The list, which throws when a method looks at more than 100,000 of its indexes
+ */
+export const farList = (): string[] => {
+    let lookups = 0;
+
+    /** Count a lookup, as a walk over all the indexes would take seconds. */
+    const count = () => {
+        lookups++;
+
+        if (lookups > 100_000) {
+            throw new Error("The method visits the missing indexes.");
+        }
+    };
+
+    return new Proxy(listOf({ 0: "a", 50_000_000: "x" }), {
+        get: (target, key, receiver): unknown => {
+            count();
+
+            return Reflect.get(target, key, receiver);
+        },
+        has: (target, key) => {
+            count();
+
+            return Reflect.has(target, key);
+        },
+    });
+};
+
 /** Rows under the keys 0 and 2. */
 const rows = () => listOf({ 0: { v: 1 }, 2: { v: 3 } });
 

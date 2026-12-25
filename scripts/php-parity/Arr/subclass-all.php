@@ -163,6 +163,26 @@ probe('mapSpread', "Arr::mapSpread({$secretLast}, fn (...\$args) => count(\$args
     fn () => Arr::mapSpread($l(), fn (...$args) => count($args)),
 ));
 
+// The typed getters read through get(): each finds its item, falls back to its default, and refuses another type.
+$typedItems = "['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]";
+$typed = fn () => new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]);
+
+foreach ([
+    'string' => ['secret', 'n', 'none'],
+    'integer' => ['n', 'f', 7],
+    'float' => ['f', 'secret', 2.5],
+    'boolean' => ['t', 'n', false],
+    'array' => ['l', 'n', ['none']],
+] as $method => [$held, $other, $default]) {
+    $call = fn (string $rest) => "Arr::{$method}(new Gh201PublicUser({$typedItems}), {$rest})";
+    $written = str_replace('"', "'", json_encode($default));
+
+    probe("{$method}-found", $call("'{$held}'"), fn () => Arr::$method($typed(), $held));
+    probe("{$method}-missing", $call("'missing', {$written}"), fn () => Arr::$method($typed(), 'missing', $default));
+    probe("{$method}-missing-no-default", $call("'missing'"), fn () => Arr::$method($typed(), 'missing'));
+    probe("{$method}-wrong-type", $call("'{$other}', {$written}"), fn () => Arr::$method($typed(), $other, $default));
+}
+
 // from() gives what all() does, whatever it is, and asks a collection among it for nothing.
 probe('from-all-itself', "\$c = new Gh201Itself(['a' => 1]); Arr::from(\$c) === \$c", function () {
     $itself = new Gh201Itself(['a' => 1]);

@@ -567,6 +567,121 @@
             "message": "Illuminate\\Support\\Arr::mapSpread(): Argument #1 ($array) must be of type array, Gh201PublicUser given"
         },
         {
+            "label": "string-found",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'secret')",
+            "value": "x"
+        },
+        {
+            "label": "string-missing",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', 'none')",
+            "value": "none"
+        },
+        {
+            "label": "string-missing-no-default",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be a string, NULL found."
+        },
+        {
+            "label": "string-wrong-type",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [n] must be a string, integer found."
+        },
+        {
+            "label": "integer-found",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n')",
+            "value": 1
+        },
+        {
+            "label": "integer-missing",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', 7)",
+            "value": 7
+        },
+        {
+            "label": "integer-missing-no-default",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be an integer, NULL found."
+        },
+        {
+            "label": "integer-wrong-type",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'f', 7)",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [f] must be an integer, double found."
+        },
+        {
+            "label": "float-found",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'f')",
+            "value": 1.5
+        },
+        {
+            "label": "float-missing",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', 2.5)",
+            "value": 2.5
+        },
+        {
+            "label": "float-missing-no-default",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be a float, NULL found."
+        },
+        {
+            "label": "float-wrong-type",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'secret', 2.5)",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [secret] must be a float, string found."
+        },
+        {
+            "label": "boolean-found",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 't')",
+            "value": true
+        },
+        {
+            "label": "boolean-missing",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', false)",
+            "value": false
+        },
+        {
+            "label": "boolean-missing-no-default",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be a boolean, NULL found."
+        },
+        {
+            "label": "boolean-wrong-type",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n', false)",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [n] must be a boolean, integer found."
+        },
+        {
+            "label": "array-found",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'l')",
+            "value": [
+                1,
+                2
+            ]
+        },
+        {
+            "label": "array-missing",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', ['none'])",
+            "value": [
+                "none"
+            ]
+        },
+        {
+            "label": "array-missing-no-default",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be an array, NULL found."
+        },
+        {
+            "label": "array-wrong-type",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n', ['none'])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [n] must be an array, integer found."
+        },
+        {
             "label": "from-all-itself",
             "php": "$c = new Gh201Itself(['a' => 1]); Arr::from($c) === $c",
             "value": true

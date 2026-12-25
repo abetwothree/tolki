@@ -578,7 +578,7 @@ export function arrayItem<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): unknown[] {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isArray(value)) {
         throw new InvalidArgumentException(arrayValueMessage(value, key));
@@ -622,7 +622,7 @@ export function boolean<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): boolean {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isBoolean(value)) {
         throw new InvalidArgumentException(
@@ -1241,7 +1241,10 @@ export function except<TValue>(
     data: readonly TValue[],
     keys: PathKeys,
 ): TValue[] {
-    return listItems(forget(data, keys));
+    const kept = forget(data, keys);
+
+    // forget() answers plain JavaScript for a record or a Map too, which misses no index.
+    return isArray(kept) ? listItems(kept) : kept;
 }
 
 /**
@@ -1776,7 +1779,7 @@ export function float<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     // Accept both integers and floats as valid numbers
     if (!isNumber(value)) {
@@ -2305,7 +2308,7 @@ export function integer<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isInteger(value)) {
         throw new InvalidArgumentException(
@@ -2779,6 +2782,13 @@ export function pop<TValue>(
         return count === 1 ? null : [];
     }
 
+    if (count < 1) {
+        return [];
+    }
+
+    // A count that it refuses must leave the list as it is.
+    const actualCount = takeCount(data as TValue[], count);
+
     // Only the end is looked at, so a loop that empties a list does not read all of it per call; array_pop() keeps the
     // other keys, so the gaps before the last item stay.
     const values = dropTrailingGaps(data as TValue[]);
@@ -2794,12 +2804,7 @@ export function pop<TValue>(
         return popped;
     }
 
-    if (count < 1) {
-        return [];
-    }
-
     const poppedValues: TValue[] = [];
-    const actualCount = resolveTakeCount(count, values.length);
 
     for (let i = 0; i < actualCount && values.length > 0; i++) {
         poppedValues.push(values.pop() as TValue);
@@ -3452,6 +3457,8 @@ export function shift<TValue>(
     }
 
     const values = data as TValue[];
+    // A count that it refuses must leave the list as it is.
+    const actualCount = takeCount(values, count);
     dropLeadingGaps(values);
 
     if (values.length === 0) {
@@ -3466,7 +3473,6 @@ export function shift<TValue>(
     }
 
     const shiftedValues: TValue[] = [];
-    const actualCount = resolveTakeCount(count, values.length);
 
     for (let i = 0; i < actualCount && values.length > 0; i++) {
         shiftedValues.push(values.shift() as TValue);
@@ -4187,9 +4193,13 @@ export function splice<TValue, TReplacements>(
         }
     }
 
+    // An argument that it refuses must leave the list as it is.
+    const { start, count } = resolveSpliceRange(
+        listItems(data).length,
+        offset,
+        length,
+    );
     closeGaps(data);
-
-    const { start, count } = resolveSpliceRange(data.length, offset, length);
 
     return data.splice(start, count, ...flatReplacement);
 }
@@ -4303,7 +4313,7 @@ export function string<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): string {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isString(value)) {
         throw new InvalidArgumentException(
@@ -5661,6 +5671,39 @@ export function intersectByKeys<TValue>(
     return (getAccessibleValues(data) as TValue[]).filter((_, index) =>
         Object.hasOwn(otherItems, index),
     );
+}
+
+/**
+ * Read the value that a typed getter checks, as get() reads it.
+ *
+ * @param data - The data the getter was given
+ * @param key - The key or dot-notated path of the item to read
+ * @param defaultValue - The answer for a key that is missing or holds null, or a function that gives it
+ * @returns The value, which a collection gives by its own keys
+ */
+function readValue(
+    data: unknown,
+    key: PathKey,
+    defaultValue: unknown,
+): unknown {
+    return isKeyedCollection(data)
+        ? objGet(data, key, defaultValue)
+        : getMixedValue(data, key, defaultValue);
+}
+
+/**
+ * Resolve how many items pop() and shift() take, before either writes to the list.
+ *
+ * @param list - The list to take the items from
+ * @param count - How many items the caller asked for, above 0
+ * @returns The number of items to take, which may go past the items of a list with a missing index
+ * @throws Error for a fraction below 2 that the items do not cap, as PHP's range() throws its ValueError.
+ */
+function takeCount(list: readonly unknown[], count: number): number {
+    // Only a fraction depends on the number of items, which takes a read of the whole list per call.
+    const size = isInteger(count) ? list.length : listItems(list).length;
+
+    return resolveTakeCount(count, size);
 }
 
 /**

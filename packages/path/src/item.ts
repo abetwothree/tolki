@@ -344,7 +344,8 @@ function expandedValues(target: unknown): unknown[] | null {
     }
 
     if (isArray(target)) {
-        return listItems(target);
+        // A copy, as PHP walks one: a getter of an item may shorten the list while the wildcard reads it.
+        return listItems(target).slice();
     }
 
     return isIterable(target) ? Array.from(target) : null;
