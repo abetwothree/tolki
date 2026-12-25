@@ -1551,11 +1551,13 @@ export function dataMapWithKeys<
         key: MapEntryKey<TMap>,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
-export function dataMapWithKeys<TMap, TMapped>(
+// A collection's row has a type parameter for the key, so that two types that a caller names, the item's and the
+// value's, skip it. It would widen a literal in the callback, and the record row would then refuse it.
+export function dataMapWithKeys<TMap, TKey extends MapEntryKey<TMap>, TMapped>(
     data: MapData<TMap>,
     callback: (
         value: MapEntryValue<TMap>,
-        key: MapEntryKey<TMap>,
+        key: NoInfer<TKey>,
     ) => NotAny<TMapped> & KeyedCollection,
 ): MappedItems<TMapped>;
 export function dataMapWithKeys<
@@ -1581,8 +1583,6 @@ export function dataMapWithKeys<
         index: number,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
-// The key has a type parameter so that two types that a caller names, the item's and the value's, skip this row. It
-// would widen a literal in the callback, and the record row would then refuse it.
 export function dataMapWithKeys<TValue, TKey extends number, TMapped>(
     data: ArrayItems<TValue>,
     callback: (value: TValue, index: TKey) => NotAny<TMapped> & KeyedCollection,

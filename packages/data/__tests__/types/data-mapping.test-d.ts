@@ -299,6 +299,19 @@ describe("data mapping type tests", () => {
             Data.dataMapWithKeys<Row, Kind>(rowList, () => ({ x: "c" }));
         });
 
+        it("types data of type any as the types that the caller names", () => {
+            const json: any = rowList;
+            const names = Data.dataMapWithKeys<Row, string>(json, (row) => {
+                expectTypeOf(row).toEqualTypeOf<Row>();
+
+                return { [row.id]: row.name };
+            });
+
+            expectTypeOf(names).toEqualTypeOf<Record<string, string>>();
+            // @ts-expect-error -- the caller names text, not a number.
+            Data.dataMapWithKeys<Row, string>(json, (row) => ({ x: row.id }));
+        });
+
         it("files a [key, value] tuple from a list's callback under its key", () => {
             expectTypeOf(
                 Data.dataMapWithKeys(rowList, (row) => [row.name, row.id]),

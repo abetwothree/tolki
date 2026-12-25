@@ -944,6 +944,9 @@ describe("mapWithKeys", () => {
         Data.dataMapWithKeys({ id: 1 }, () => keyed).count();
         // @ts-expect-error -- nor for a Map.
         Data.dataMapWithKeys(new Map([["id", 1]]), () => keyed).count();
+        const ones = new Map([["1", 1]]);
+        // @ts-expect-error -- the key "1" of a Map arrives as the number 1.
+        Data.dataMapWithKeys(ones, (_, key: string) => collect([key]));
     });
 
     it("types the items of each collection that a callback may return", () => {
