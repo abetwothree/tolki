@@ -346,8 +346,10 @@ export function forgetKeysObject<
     const keyList =
         isNull(keys) || isUndefined(keys) ? [] : isArray(keys) ? keys : [keys];
     const result = { ...data };
-    // A list that lost an item keeps the gap until the last key, so each key names what it did before the call.
-    const opened = new Set<unknown[]>();
+    // Each list copied for several keys, with the places it lost an item at. They stay gaps until the last key, so that
+    // each key names what it did before the call.
+    const copies =
+        keyList.length > 1 ? new Map<unknown[], number[]>() : undefined;
 
     /**
      * Check whether a path segment is a valid array index for the given array.
@@ -375,18 +377,18 @@ export function forgetKeysObject<
      * a plain object that drops their contents.
      *
      * @param child - The value the path would descend into.
-     * @returns A shallow clone of the container, or null if it is not traversable.
+     * @returns A shallow clone of the container, a list's from an earlier key again, or null if it is not traversable.
      */
     const cloneTraversable = (
         child: unknown,
     ): Record<string, unknown> | unknown[] | Map<unknown, unknown> | null => {
         if (isArray(child)) {
-            const copy = dropTrailingGaps(child.slice());
-
-            // An earlier key may have made this list, and its copy takes its place.
-            if (opened.delete(child)) {
-                opened.add(copy);
+            if (copies?.has(child)) {
+                return child;
             }
+
+            const copy = dropTrailingGaps(child.slice());
+            copies?.set(copy, []);
 
             return copy;
         }
@@ -476,9 +478,18 @@ export function forgetKeysObject<
 
         if (isArray(current)) {
             const index = toArrayIndex(leaf, current);
-            if (!isNull(index)) {
+            if (isNull(index)) {
+                return;
+            }
+
+            const places = copies?.get(current);
+
+            if (isUndefined(places)) {
+                current.splice(index, 1);
+                closeGaps(current);
+            } else {
                 delete current[index];
-                opened.add(current);
+                places.push(index);
             }
 
             return;
@@ -500,7 +511,16 @@ export function forgetKeysObject<
         forgetOne(name, isFloat(key) ? String(phpArrayKey(key)) : name);
     }
 
-    opened.forEach(closeGaps);
+    copies?.forEach((places, list) => {
+        for (const index of places.sort((a, b) => b - a)) {
+            list.splice(index, 1);
+        }
+
+        // Only a list that loses an item is numbered again, so any other keeps its gaps.
+        if (places.length > 0) {
+            closeGaps(list);
+        }
+    });
 
     return result;
 }

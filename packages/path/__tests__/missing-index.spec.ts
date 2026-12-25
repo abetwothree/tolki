@@ -141,6 +141,16 @@ describe("forgetKeys", () => {
         ).toStrictEqual({ a: [numbers(), [3]] });
     });
 
+    it("takes a list that the data holds twice for two lists", () => {
+        const list = ["x", "b", "c"];
+
+        // JS-only: PHP copies an array for each key that holds it.
+        expect(
+            Path.forgetKeys({ a: list, b: list }, ["a.0", "b.1", "a.1"]),
+        ).toStrictEqual({ a: ["c"], b: ["x", "c"] });
+        expect(list).toStrictEqual(["x", "b", "c"]);
+    });
+
     it("gives no list that ends in missing indexes", () => {
         // JS-only: PHP has no missing index after the last item, so a new list leaves none.
         expect(Path.forgetKeys(open(), 1)).toStrictEqual(numbers());
