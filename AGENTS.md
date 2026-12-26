@@ -281,7 +281,10 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `resolvePadLength(size)` - returns the length `array_pad()` pads to, read as PHP reads its int parameter
   - `resolveSpliceRange(size, offset, length)` - returns the `SpliceRange` (`{ start, count }`) that `array_splice()` resolves an offset and a length to
   - `resolveRangeSize(start, end, step)` - returns how many items PHP's `range()` makes room for, and throws what `range()` throws for a range it refuses
-  - `phpSortComparator(compare)` - wraps a comparator for `Array.prototype.sort` so its answers are read as PHP's `usort()` reads them: a fraction below 1 ties, and a bool still sorts
+  - `phpSortBy(items, keys, descending)` - sorts items by the key of each one in the order PHP's `asort()` gives, or `arsort()` when descending, and returns a new list; `Array.prototype.sort` with `compareValues` compares other pairs, so it gives another order for keys that PHP finds uncomparable
+  - `phpSortUsing(items, compare)` - sorts items by a comparator that gets the pairs PHP's `uasort()` gives it, in the same order, and returns a new list; an answer is read as PHP reads it: a fraction below 1 ties, and a bool still sorts
+  - `phpUniqueIndexes(values)` - gives the indexes that PHP's `array_unique()` keeps with `SORT_REGULAR`
+  - `phpSortComparator(compare)` - deprecated, use `phpSortUsing`: it wraps a comparator for `Array.prototype.sort` so its answers are read as PHP's `usort()` reads them
   - `conditionableWhen(target, value, callback, defaultCallback)` and `conditionableUnless(…)` - apply `Conditionable::when` and `::unless` for a class that ports the trait
   - `InvalidArgumentException`, `UnexpectedValueException`, `ItemNotFoundException` and `MultipleItemsFoundException` - the exceptions Laravel's collections and `Arr` throw; throw each where Laravel throws it, so a caller can tell them apart with `instanceof`
 - For better code coverage results, use full return statements with curly braces, even for single statements, no implicit returns:
@@ -584,6 +587,7 @@ export function dataCollapse(data: unknown): unknown {
   - `src/equality.ts` - comparison and equality helpers
   - `src/keys.ts` - object key helpers
   - `src/locale.ts` - locale spelling helpers
+  - `src/php-sort.ts` - PHP's sort, and what `array_unique()` keeps by it
   - `src/range.ts` - numeric range helpers shared across packages
   - `src/string.ts` - string helpers shared across packages
   - `src/reflect.ts` - runtime type reflection helpers

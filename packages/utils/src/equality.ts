@@ -1,18 +1,24 @@
+import { toPhpKeyString } from "./cast.js";
 import {
     isArray,
     isBoolean,
     isBuiltInToString,
     isDate,
     isFunction,
+    isMap,
     isNull,
     isNumber,
     isObject,
+    isPhpAccessible,
     isPhpFalsy,
     isPhpNumeric,
     isPlainObject,
+    isSet,
     isString,
+    isSymbol,
     isUndefined,
 } from "./guards.js";
+import { isIllegalOffset, phpArrayKey } from "./keys.js";
 
 /**
  * PHP has no `undefined`; this port uses it for the missing value `data_get` answers with null.
@@ -25,14 +31,36 @@ function isNullish(value: unknown): value is null | undefined {
 }
 
 /**
- * Order two strings by UTF-16 code unit, which is PHP's non-numeric string comparison.
+ * Order two strings by their bytes, which is PHP's non-numeric string comparison and the order of their code points.
  *
  * @param a - First string
  * @param b - Second string
  * @returns -1 if a < b, 1 if a > b, 0 if equal
  */
 function compareStrings(a: string, b: string): number {
-    return a < b ? -1 : a > b ? 1 : 0;
+    const length = Math.min(a.length, b.length);
+
+    // Not `a < b`: JavaScript orders text by unit, which puts an emoji below U+FF01.
+    for (let index = 0; index < length; index++) {
+        const left = a.charCodeAt(index);
+        const right = b.charCodeAt(index);
+
+        if (left !== right) {
+            return unitRank(left) < unitRank(right) ? -1 : 1;
+        }
+    }
+
+    return compareNumbers(a.length, b.length);
+}
+
+/**
+ * The place of a UTF-16 unit in the order of code points.
+ *
+ * @param unit - The unit
+ * @returns The unit, or for half a surrogate pair a number above every unit, as a pair spells a code point above them
+ */
+function unitRank(unit: number): number {
+    return unit >= 0xd800 && unit <= 0xdfff ? unit + 0x10000 : unit;
 }
 
 /**
@@ -126,34 +154,32 @@ function toPhpBool(value: unknown): boolean {
     return !isPhpFalsy(value);
 }
 
-/**
- * The object pairs already being compared further up the stack, as
- * `left -> the right-hand operands it is open against`.
- */
-type VisitedPairs = Map<object, Set<object>>;
+/** Two objects being compared, linked to the pair that holds them, so that a pair inside itself can be found. */
+interface OpenPair {
+    readonly a: object;
+    readonly b: object;
+    readonly outer: OpenPair | undefined;
+}
 
 /**
  * Order two values the way PHP 8's `<=>` does.
  *
- * Numeric operands compare numerically (`"9"` sorts below `"10"`); null/boolean
- * compares both sides as booleans; two arrays or objects take PHP's array rule —
- * fewer entries first, then element-wise over the left operand's keys. Two `Date`s
- * compare by time value, as PHP compares two `DateTime` objects.
+ * Numeric operands compare numerically (`"9"` sorts below `"10"`), and any other text by its bytes. Null and a
+ * boolean compare both sides as booleans. An array ranks above every number and text, and any other object above
+ * every array. Two arrays take PHP's array rule: fewer entries first, then element-wise over the left operand's
+ * keys. Two `Date`s compare by time value, as PHP compares two `DateTime` objects.
+ *
+ * A plain object, a `Map` and a `Set`, as the list of its values, stand for PHP arrays. An object with a `toString`
+ * of its own, a `Date` too, compares with a text as its text, as one with `__toString` does in PHP.
  *
  * Faithful to PHP, this order is **not transitive** — `null` ties `0` and `""`,
  * yet `0 > ""`.
  *
- * Three recorded divergences from PHP:
+ * Three recorded differences from PHP:
  * - a cyclic pair ties, where PHP raises `Error: Nesting level too deep`;
- * - an array against a scalar keeps JS coercion, where PHP sorts every array above
- *   every scalar;
- * - a `Date` against an array or a plain object keeps the entry-count rule, where
- *   PHP sorts every object above every array: `new DateTime(...) <=> []` is 1 and
- *   `[] <=> new DateTime(...)` is -1. (Only two OBJECTS answer 1 from either side.)
- *
- * JS-only: a `Map`, a `Set` and a `RegExp` have no PHP analogue, so there is no
- * rule to port — each carries no own enumerable keys, and any two of them tie.
- * That is a decision, not a divergence; do not "fix" it by analogy with `Date`.
+ * - two objects that stand for no array compare by their fields, where PHP answers 1 for two of different classes;
+ * - an object against a number compares by its JavaScript number, such as a `Date`'s time, and as 1 without one. PHP
+ *   takes 1 for every object and raises a notice, which Laravel throws.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -162,6 +188,7 @@ type VisitedPairs = Map<object, Set<object>>;
  * @example
  * compareValues(0, ""); -> 1
  * compareValues([1], [1, 2]); -> -1
+ * compareValues([], "z"); -> 1
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function compareValues(a: unknown, b: unknown): number {
@@ -173,25 +200,57 @@ export function compareValues(a: unknown, b: unknown): number {
  *
  * @param a - First value to compare
  * @param b - Second value to compare
- * @param visited - The object pairs already open further up the stack
+ * @param outer - The pair whose items these are
  * @returns -1 if a < b, 1 if a > b, 0 if equal
  */
 function comparePhpValues(
     a: unknown,
     b: unknown,
-    visited: VisitedPairs | undefined,
+    outer: OpenPair | undefined,
 ): number {
-    // Two objects come first: no rule below takes such a pair, and sorting dates is slower with this one further down.
-    // Their rules have their own function: with them here, this one is over V8's 460 bytes of bytecode for inlining.
+    // The usual pairs come first, and every other rule has a function of its own: V8 inlines this one into a sort
+    // only while it is under 460 bytes of bytecode.
+    if (typeof a === "number" && typeof b === "number") {
+        return compareNumbers(a, b);
+    }
+
+    if (typeof a === "string" && typeof b === "string") {
+        return isPhpNumeric(a) && isPhpNumeric(b)
+            ? compareNumericStrings(a, b)
+            : compareStrings(a, b);
+    }
+
     if (
         typeof a === "object" &&
         typeof b === "object" &&
         a !== null &&
         b !== null
     ) {
-        return comparePhpObjects(a, b, visited);
+        return comparePhpObjects(a, b, outer);
     }
 
+    return compareTwoTypes(a, b);
+}
+
+/**
+ * Order two numbers as PHP does.
+ *
+ * @param a - First number
+ * @param b - Second number
+ * @returns -1 if a < b, 0 if equal, else 1, which is PHP's answer from either side when one of them is NAN
+ */
+function compareNumbers(a: number, b: number): number {
+    return a < b ? -1 : a === b ? 0 : 1;
+}
+
+/**
+ * Order two values that are neither two numbers nor two texts nor two objects.
+ *
+ * @param a - First value to compare
+ * @param b - Second value to compare
+ * @returns -1 if a < b, 1 if a > b, 0 if equal
+ */
+function compareTwoTypes(a: unknown, b: unknown): number {
     // PHP takes the null-against-string arm before the boolean one, so null
     // compares as "" there and ends up below "0" rather than tying it.
     if (isNullish(a) && isString(b)) {
@@ -203,34 +262,24 @@ function comparePhpValues(
     }
 
     if (isNullish(a) || isNullish(b) || isBoolean(a) || isBoolean(b)) {
-        const left = toPhpBool(a);
-        const right = toPhpBool(b);
-
-        return left === right ? 0 : left ? 1 : -1;
+        return Number(toPhpBool(a)) - Number(toPhpBool(b));
     }
 
-    const scalars =
-        (typeof a === "number" || isString(a)) &&
-        (typeof b === "number" || isString(b));
+    if (typeof a === "object" || typeof b === "object") {
+        return compareWithObject(a, b);
+    }
 
-    // PHP's <=> answers 1 from either side when NAN meets a number or a string.
-    if (scalars && (Number.isNaN(a) || Number.isNaN(b))) {
+    // PHP's <=> answers 1 from either side when NAN meets a string.
+    if (Number.isNaN(a) || Number.isNaN(b)) {
         return 1;
     }
 
     if (isPhpNumeric(a) && isPhpNumeric(b)) {
-        if (isString(a) && isString(b)) {
-            return compareNumericStrings(a, b);
-        }
-
-        const left = Number(a);
-        const right = Number(b);
-
-        return left < right ? -1 : left > right ? 1 : 0;
+        return compareNumbers(Number(a), Number(b));
     }
 
     if (isString(a) || isString(b)) {
-        return compareStrings(String(a), String(b));
+        return compareStrings(toPhpKeyString(a), toPhpKeyString(b));
     }
 
     if (a < b) return -1;
@@ -239,17 +288,66 @@ function comparePhpValues(
 }
 
 /**
- * Compare two objects: two dates by their time, any other pair as PHP arrays.
+ * Order an object and a value that is none, neither of them null.
+ *
+ * @param a - First value to compare
+ * @param b - Second value to compare
+ * @returns -1 if a < b, 1 if a > b, 0 if equal
+ */
+function compareWithObject(a: unknown, b: unknown): number {
+    const left = scalarOperand(a, b);
+
+    if (isUndefined(left)) {
+        return 1;
+    }
+
+    const right = scalarOperand(b, a);
+
+    if (isUndefined(right)) {
+        return -1;
+    }
+
+    return compareValues(left, right);
+}
+
+/**
+ * The text or the number an operand is compared as, where one of the two is an object.
+ *
+ * @param value - The operand
+ * @param other - The operand on the other side, never an object when `value` is one
+ * @returns The value itself when it is no object, and undefined for an object that ranks above every text and number
+ */
+function scalarOperand(value: unknown, other: unknown): unknown {
+    if (typeof value !== "object" || value === null) {
+        return value;
+    }
+
+    if (standsForArray(value)) {
+        return undefined;
+    }
+
+    if (isString(other)) {
+        return hasCustomToString(value) ? String(value) : undefined;
+    }
+
+    // PHP counts every object as 1 here.
+    const number = Number(value);
+
+    return Number.isNaN(number) ? 1 : number;
+}
+
+/**
+ * Compare two objects: two dates by their time, an array below any other object, and any other pair as PHP arrays.
  *
  * @param a - First operand
  * @param b - Second operand
- * @param visited - The object pairs already open further up the stack
+ * @param outer - The pair whose items these are
  * @returns -1 if a < b, 1 if a > b, 0 if equal
  */
 function comparePhpObjects(
     a: object,
     b: object,
-    visited: VisitedPairs | undefined,
+    outer: OpenPair | undefined,
 ): number {
     // PHP compares two DateTime objects chronologically rather than by their
     // property tables, so a Date pair must not fall into the array rule below.
@@ -261,70 +359,126 @@ function comparePhpObjects(
         return left < right ? -1 : left > right ? 1 : 0;
     }
 
-    return comparePhpArrays(a, b, visited ?? new Map());
+    const isLeftArray = standsForArray(a);
+
+    if (isLeftArray !== standsForArray(b)) {
+        return isLeftArray ? -1 : 1;
+    }
+
+    return comparePhpArrays({ a, b, outer });
 }
 
 /**
- * Compare two PHP arrays, tying any pair the walk has already reached.
+ * Determine whether a value is an array to PHP: an array, a plain object, a Map or a Set.
  *
- * @param a - First operand, modelling a PHP array
- * @param b - Second operand, modelling a PHP array
- * @param visited - The object pairs already open further up the stack
- * @returns -1 if a < b, 1 if a > b, 0 if equal
+ * @param value - The value
+ * @returns True if it is, and false for a Date, a class instance and every other built-in, which are objects to PHP
  */
-function comparePhpArrays(a: object, b: object, visited: VisitedPairs): number {
-    const open = visited.get(a);
+function standsForArray(value: unknown): value is object {
+    return isPhpAccessible(value) || isSet(value);
+}
 
-    if (open?.has(b)) {
-        return 0;
+/** The items of a PHP array: a list, an object of fields, or a Map under the keys PHP stores. */
+type PhpItems = Record<PropertyKey, unknown> | ReadonlyMap<unknown, unknown>;
+
+/**
+ * Get the items of what stands for a PHP array.
+ *
+ * @param value - The object
+ * @returns The object itself, a Set as the list of its values, or a Map under the keys PHP stores
+ */
+function phpItems(value: object): PhpItems {
+    if (isSet(value)) {
+        return [...value] as unknown as PhpItems;
     }
 
-    const rights = open ?? new Set<object>();
-
-    if (!open) {
-        visited.set(a, rights);
+    if (!isMap(value)) {
+        return value as PhpItems;
     }
 
-    // Only a pair still on the stack may tie itself, so the mark comes off
-    // again: the same pair reached down a later branch is compared afresh.
-    rights.add(b);
-    const result = comparePhpEntries(a, b, visited);
-    rights.delete(b);
+    const items = new Map<unknown, unknown>();
 
-    return result;
+    for (const [key, item] of value) {
+        // PHP has no array with a key that is an object or a symbol, so each stays its own.
+        items.set(
+            isIllegalOffset(key) || isSymbol(key)
+                ? key
+                : String(phpArrayKey(key)),
+            item,
+        );
+    }
+
+    return items;
+}
+
+/**
+ * List the keys of a PHP array in order.
+ *
+ * @param items - The items
+ * @returns The keys
+ */
+function itemKeys(items: PhpItems): readonly unknown[] {
+    return isMap(items) ? [...items.keys()] : Object.keys(items);
+}
+
+/**
+ * Determine whether a PHP array has a key.
+ *
+ * @param items - The items
+ * @param key - A key that itemKeys() gave
+ * @returns True if there is an item under the key
+ */
+function hasItem(items: PhpItems, key: unknown): boolean {
+    return isMap(items)
+        ? items.has(key)
+        : Object.hasOwn(items, key as PropertyKey);
+}
+
+/**
+ * Get the item of a PHP array under a key.
+ *
+ * @param items - The items
+ * @param key - A key that the array has
+ * @returns The item
+ */
+function itemAt(items: PhpItems, key: unknown): unknown {
+    return isMap(items)
+        ? items.get(key)
+        : (items as Record<PropertyKey, unknown>)[key as PropertyKey];
 }
 
 /**
  * PHP's `zend_hash_compare`: entry count first, then the left operand's keys in order.
  *
- * @param a - First operand, modelling a PHP array
- * @param b - Second operand, modelling a PHP array
- * @param visited - The object pairs already open further up the stack
- * @returns -1 if a < b, 1 if a > b, 0 if equal
+ * @param pair - The two operands, each modelling a PHP array
+ * @returns -1 if a < b, 1 if a > b, 0 if equal or if the pair is inside itself
  */
-function comparePhpEntries(
-    a: object,
-    b: object,
-    visited: VisitedPairs,
-): number {
-    const aKeys = Object.keys(a);
-    const bCount = Object.keys(b).length;
-
-    if (aKeys.length !== bCount) {
-        return aKeys.length < bCount ? -1 : 1;
+function comparePhpArrays(pair: OpenPair): number {
+    if (isOpen(pair)) {
+        return 0;
     }
 
-    const left = a as Record<string, unknown>;
-    const right = b as Record<string, unknown>;
+    const left = phpItems(pair.a);
+    const right = phpItems(pair.b);
+    const keys = itemKeys(left);
+    const count = itemKeys(right).length;
 
-    for (const key of aKeys) {
+    if (keys.length !== count) {
+        return keys.length < count ? -1 : 1;
+    }
+
+    for (const key of keys) {
         // PHP calls the pair uncomparable when the right side lacks a key, and
         // answers 1 for it whichever side the missing key is on.
-        if (!Object.hasOwn(b, key)) {
+        if (!hasItem(right, key)) {
             return 1;
         }
 
-        const result = comparePhpValues(left[key], right[key], visited);
+        const result = comparePhpValues(
+            itemAt(left, key),
+            itemAt(right, key),
+            pair,
+        );
 
         if (result !== 0) {
             return result;
@@ -335,12 +489,29 @@ function comparePhpEntries(
 }
 
 /**
+ * Determine whether a pair is inside itself.
+ *
+ * @param pair - The pair
+ * @returns True if a pair that holds it is of the same two objects
+ */
+function isOpen(pair: OpenPair): boolean {
+    for (let outer = pair.outer; outer; outer = outer.outer) {
+        if (outer.a === pair.a && outer.b === pair.b) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * PHP-like loose equality comparison, following PHP 8's `==` rules.
  *
  * A `null` against a string compares as `""`; a `null` or a boolean against
  * anything else compares both sides as booleans; two numeric operands compare
  * numerically; everything else scalar compares as strings. Arrays and objects
- * compare deeply.
+ * compare deeply: a `Map` by its entries, a `Set` by its values in order, and a
+ * `Date` by its time, which equals no other object.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -356,6 +527,7 @@ function comparePhpEntries(
  * looseEqual(1, '1'); -> true
  * looseEqual('1e1', '10'); -> true
  * looseEqual(['a'], ['a']); -> true
+ * looseEqual(new Map([['a', 1]]), { a: '1' }); -> true
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function looseEqual(a: unknown, b: unknown): boolean {
@@ -451,25 +623,56 @@ export function looseEqual(a: unknown, b: unknown): boolean {
         return true;
     }
 
-    if (isObject(a) && isObject(b)) {
-        const keysA = Object.keys(a as Record<string, unknown>);
-        const keysB = Object.keys(b as Record<string, unknown>);
+    return equalObjects(a, b);
+}
 
-        if (keysA.length !== keysB.length) {
-            return false;
-        }
-
-        return keysA.every(
-            (key) =>
-                keysB.includes(key) &&
-                looseEqual(
-                    (a as Record<string, unknown>)[key],
-                    (b as Record<string, unknown>)[key],
-                ),
-        );
+/**
+ * Determine whether two values that are neither two lists nor two scalars are loosely equal.
+ *
+ * @param a - First value
+ * @param b - Second value
+ * @returns True for two dates of one time, and for two other objects with the same items under the same keys
+ */
+function equalObjects(a: unknown, b: unknown): boolean {
+    if (isDate(a) || isDate(b)) {
+        return isDate(a) && isDate(b) && a.getTime() === b.getTime();
     }
 
-    return false;
+    if (isMap(a) || isSet(a) || isMap(b) || isSet(b)) {
+        return standsForArray(a) && standsForArray(b) && equalItems(a, b);
+    }
+
+    return isObject(a) && isObject(b) && equalItems(a, b);
+}
+
+/**
+ * Determine whether two objects hold loosely equal items under the same keys, in any order.
+ *
+ * @param a - First object
+ * @param b - Second object
+ * @returns True if they do
+ */
+function equalItems(a: object, b: object): boolean {
+    const left = phpItems(a);
+    const right = phpItems(b);
+    const keys = itemKeys(left);
+    const others = itemKeys(right);
+
+    if (keys.length !== others.length) {
+        return false;
+    }
+
+    for (const [index, key] of keys.entries()) {
+        // Two records mostly have one order of keys, which spares the lookup.
+        if (
+            (others[index] !== key && !hasItem(right, key)) ||
+            !looseEqual(itemAt(left, key), itemAt(right, key))
+        ) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**
