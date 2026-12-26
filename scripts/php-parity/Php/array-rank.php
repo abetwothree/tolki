@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Ground truth for how PHP's <=> ranks an array against every other type, an array without the index 0 against a list, a
- * float against text, and text by its bytes.
+ * Ground truth for how PHP's <=> ranks an array against every other type, an array without the index 0 against a list,
+ * a float against text, and text by its bytes.
  */
 
 declare(strict_types=1);

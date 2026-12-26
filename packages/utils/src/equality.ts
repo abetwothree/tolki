@@ -1,10 +1,12 @@
 import { toPhpKeyString } from "./cast.js";
 import {
+    hasGap,
     isArray,
     isBoolean,
     isBuiltInToString,
     isDate,
     isFunction,
+    isGap,
     isMap,
     isNull,
     isNumber,
@@ -17,6 +19,8 @@ import {
     isString,
     isSymbol,
     isUndefined,
+    listEntries,
+    listItems,
 } from "./guards.js";
 import { isIllegalOffset, phpArrayKey } from "./keys.js";
 
@@ -177,7 +181,8 @@ function compareNumericStrings(a: string, b: string): number {
  * @returns The value's PHP truthiness
  */
 function toPhpBool(value: unknown): boolean {
-    return !isPhpFalsy(value);
+    // A list can have a length and no item, which is an empty array to PHP.
+    return isArray(value) ? listItems(value).length > 0 : !isPhpFalsy(value);
 }
 
 /** Two objects being compared, linked to the pair that holds them, so that a pair inside itself can be found. */
@@ -195,7 +200,8 @@ interface OpenPair {
  * every array. Two arrays take PHP's array rule: fewer entries first, then element-wise over the left operand's
  * keys. Two `Date`s compare by time value, as PHP compares two `DateTime` objects.
  *
- * A plain object, a `Map` and a `Set`, as the list of its values, stand for PHP arrays. An object with a `toString`
+ * A plain object, a `Map` and a `Set`, as the list of its values, stand for PHP arrays. A missing index of a list is no
+ * item, as in a PHP array without that key, and an item that is `undefined` is one. An object with a `toString`
  * of its own, a `Date` too, compares with a text as its text, as one with `__toString` does in PHP. A function is an
  * object without text, as PHP's `Closure` is.
  *
@@ -438,20 +444,21 @@ function standsForArray(value: unknown): value is object {
     return isPhpAccessible(value) || isSet(value);
 }
 
-/** The items of a PHP array: a list, an object of fields, or a Map under the keys PHP stores. */
+/** The items of a PHP array: an object of fields, or a Map under the keys PHP stores. */
 type PhpItems = Record<PropertyKey, unknown> | ReadonlyMap<unknown, unknown>;
 
 /**
  * Get the items of what stands for a PHP array.
  *
  * @param value - The object
- * @returns The object itself, a list with undefined in its holes, a Set as the list of its values, or a Map under the
- *   keys PHP stores
+ * @returns The object itself, or the items of a list, a Set or a Map under the keys PHP stores
  */
 function phpItems(value: object): PhpItems {
-    // A copy of a list has its holes filled with undefined, where Object.keys() misses them.
-    if (isSet(value) || isArray(value)) {
-        return [...value] as unknown as PhpItems;
+    if (isArray(value) || isSet(value)) {
+        // The entries leave out a missing index, and any property of a list beside its items.
+        const entries = listEntries(isSet(value) ? [...value] : value);
+
+        return new Map(entries.map(([index, item]) => [String(index), item]));
     }
 
     if (!isMap(value)) {
@@ -510,30 +517,6 @@ function itemAt(items: PhpItems, key: unknown): unknown {
 }
 
 /**
- * Order what stands for two PHP arrays by the number of their items, when one of them is a list.
- *
- * @param a - First array
- * @param b - Second array
- * @returns -1 if a has fewer, 1 if it has more, 0 if both have as many or if neither is a list
- */
-function compareListSizes(a: object, b: object): number {
-    // Asked before phpItems() copies the list, whose length can be far above the number of its items.
-    return isArray(a) || isArray(b)
-        ? compareNumbers(countItems(a), countItems(b))
-        : 0;
-}
-
-/**
- * Count the items of what stands for a PHP array.
- *
- * @param value - The object
- * @returns The number of its keys, or the length of a list, whose holes count as items
- */
-function countItems(value: object): number {
-    return isArray(value) ? value.length : itemKeys(phpItems(value)).length;
-}
-
-/**
  * PHP's `zend_hash_compare`: entry count first, then the left operand's keys in order.
  *
  * @param pair - The two operands, each modelling a PHP array
@@ -546,14 +529,8 @@ function comparePhpArrays(pair: OpenPair): number {
 
     const { a, b } = pair;
 
-    if (isArray(a) && isArray(b)) {
+    if (isArray(a) && isArray(b) && !hasGap(a) && !hasGap(b)) {
         return compareLists(a, b, pair);
-    }
-
-    const sizes = compareListSizes(a, b);
-
-    if (sizes !== 0) {
-        return sizes;
     }
 
     const left = phpItems(a);
@@ -587,7 +564,7 @@ function comparePhpArrays(pair: OpenPair): number {
 }
 
 /**
- * Order two lists: the shorter one first, then item by item.
+ * Order two lists that miss no index: the shorter one first, then item by item.
  *
  * @param a - First list
  * @param b - Second list
@@ -603,7 +580,6 @@ function compareLists(
         return a.length < b.length ? -1 : 1;
     }
 
-    // By index, which reads a hole as undefined, as looseEqual() does.
     for (let index = 0; index < a.length; index++) {
         const result = comparePhpValues(a[index], b[index], pair);
 
@@ -639,8 +615,8 @@ function isOpen(pair: OpenPair): boolean {
  * numerically; everything else scalar compares as strings. Arrays and objects
  * compare deeply: a `Map` by its entries, a `Set` by its values in order, and a
  * `Date` by its time, which equals no other object. A list equals a keyed array
- * of its items, whatever the order of the keys, and an object with a `toString`
- * of its own compares with a string as that text.
+ * of its items, whatever the order of the keys, where a missing index is no item.
+ * An object with a `toString` of its own compares with a string as that text.
  *
  * Recorded difference from PHP: two class instances with equal fields are equal
  * even when their classes differ, and equal to a plain object with those fields,
@@ -742,22 +718,77 @@ export function looseEqual(a: unknown, b: unknown): boolean {
     }
 
     if (isArray(a) && isArray(b)) {
-        if (a.length !== b.length) {
-            return false;
-        }
-
-        // An index loop, not `every`: `every` skips a sparse array's holes, which would
-        // let a hole match whatever sits opposite it instead of comparing as undefined.
-        for (let index = 0; index < a.length; index++) {
-            if (!looseEqual(a[index], b[index])) {
-                return false;
-            }
-        }
-
-        return true;
+        return equalLists(a, b, looseEqual);
     }
 
     return equalObjects(a, b);
+}
+
+/**
+ * Determine whether two lists hold equal items under the same indexes, and miss the same ones.
+ *
+ * @param a - First list
+ * @param b - Second list
+ * @param isEqual - Whether two items are equal
+ * @returns True if they do, where a gap after the last item counts for nothing
+ */
+function equalLists(
+    a: readonly unknown[],
+    b: readonly unknown[],
+    isEqual: (a: unknown, b: unknown) => boolean,
+): boolean {
+    if (a.length !== b.length) {
+        const longer = a.length > b.length ? a : b;
+
+        return (
+            isGap(longer.at(-1), longer.length - 1, longer) &&
+            equalEntries(a, b, 0, isEqual)
+        );
+    }
+
+    for (let index = 0; index < a.length; index++) {
+        const left = a[index];
+        const right = b[index];
+
+        // The next item can be millions of indexes away, so the entries answer from here on.
+        if (isGap(left, index, a) || isGap(right, index, b)) {
+            return equalEntries(a, b, index, isEqual);
+        }
+
+        if (!isEqual(left, right)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Determine whether two lists, of which one at least misses an index, hold equal items under the same indexes.
+ *
+ * @param a - First list
+ * @param b - Second list
+ * @param start - The number of items at the start of both that are known to be equal
+ * @param isEqual - Whether two items are equal
+ * @returns True if they do
+ */
+function equalEntries(
+    a: readonly unknown[],
+    b: readonly unknown[],
+    start: number,
+    isEqual: (a: unknown, b: unknown) => boolean,
+): boolean {
+    const left = listEntries(a).slice(start);
+    const right = listEntries(b).slice(start);
+
+    return (
+        left.length === right.length &&
+        left.every(([index, item], place) => {
+            const [other, otherItem] = right[place] as [number, unknown];
+
+            return index === other && isEqual(item, otherItem);
+        })
+    );
 }
 
 /**
@@ -834,10 +865,6 @@ function equalFields(
  * @returns True if they do
  */
 function equalItems(a: object, b: object): boolean {
-    if (compareListSizes(a, b) !== 0) {
-        return false;
-    }
-
     const left = phpItems(a);
     const right = phpItems(b);
     const keys = itemKeys(left);
@@ -949,6 +976,8 @@ function phpScalarToString(value: unknown): string {
  * PHP-like strict equality comparison (=== operator).
  * Performs strict type checking for primitives but value-based comparison for arrays and objects:
  * like PHP's `===` on arrays, two plain objects need the same key/value pairs in the same order.
+ * Two lists need the same missing indexes too. PHP has one kind of array, but JavaScript's kinds count as types here:
+ * a list never equals a plain object, not even one with its pairs.
  * NOTE: an object that is not plain, such as a class instance or a Map, is equal only to itself.
  *
  * @param a - First value to compare
@@ -971,18 +1000,8 @@ export function strictEqual(a: unknown, b: unknown): boolean {
     }
 
     // Handle deep comparison for arrays with strict element comparison
-    if (Array.isArray(a) && Array.isArray(b)) {
-        if (a.length !== b.length) {
-            return false;
-        }
-
-        for (let i = 0; i < a.length; i++) {
-            if (!strictEqual(a[i], b[i])) {
-                return false;
-            }
-        }
-
-        return true;
+    if (isArray(a) && isArray(b)) {
+        return equalLists(a, b, strictEqual);
     }
 
     // A plain object stands for a PHP array, so two match by value; any other object matches only itself, as above.

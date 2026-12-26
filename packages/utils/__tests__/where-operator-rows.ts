@@ -3,6 +3,8 @@
  * neither Vitest include pattern, so it is never collected as a test.
  */
 
+import { listOf } from "../../arr/__tests__/missing-index-rows.js";
+
 /** An object without a text, as PHP's stdClass. */
 class Textless {}
 
@@ -19,6 +21,7 @@ const others = [NaN, 5, new Textless()];
 
 const items = [{ a: 1 }, [1, 2], [], ...scalars];
 const uncomparable = [{ a: 1 }, { b: 1 }, [], ...others];
+const missingIndex = [listOf({ 1: 1 }), [null, 1]];
 
 // JS-only: a Map and a Set stand for the same arrays as the plain objects and the lists.
 const itemMaps = [new Map([["a", 1]]), new Set([1, 2]), new Map(), ...scalars];
@@ -54,6 +57,9 @@ export const operatorRows: OperatorRow[] = [
         uncomparableMaps,
         new Map([["b", 1]]),
     ],
+    // Without Maps, as the row holds === too, which equates a Map with itself only.
+    ["where-operators-missing-index", "lists", missingIndex, listOf({ 1: 1 })],
+    ["where-operators-null", "lists", missingIndex, [null, 1]],
     ["where-operators-NAN", "objects", uncomparable, NaN],
     ["where-operators-NAN", "Maps", uncomparableMaps, NaN],
 ];

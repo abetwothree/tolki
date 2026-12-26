@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with text,
- * and a date against another type, and for each operator of where() on an array, on one without the index 0, and on NAN.
+ * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with
+ * text, and a date against another type, and for each operator of where() on an array, on one without the index 0, and
+ * on NAN.
  */
 
 declare(strict_types=1);

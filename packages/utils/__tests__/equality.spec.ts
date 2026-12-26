@@ -3,7 +3,11 @@ import vm from "node:vm";
 import * as Utils from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
-import { farList } from "../../arr/__tests__/missing-index-rows.js";
+import {
+    farList,
+    listOf,
+    trailing,
+} from "../../arr/__tests__/missing-index-rows.js";
 import { transcript } from "./transcript.js";
 import { operatorRows } from "./where-operator-rows.js";
 
@@ -165,41 +169,61 @@ describe("Utils", () => {
             expect(sorted[1]).toBe(later);
         });
 
-        it("reads a hole of a list as undefined", () => {
-            // JS-only: a PHP list has no holes.
-            const holeThenOne: unknown[] = new Array(2);
+        it("leaves a missing index of a list out, as PHP has no key for it", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-missing-index-and-null" and
+            // "rank-missing-index-and-one-number"
+            const list = listOf({ 1: 1 });
 
-            holeThenOne[1] = 1;
+            // JS-only: the same array as a list, a plain object and a Map.
+            for (const same of [list, { 1: 1 }, new Map([[1, 1]])]) {
+                expect(Utils.compareValues(same, listOf({ 1: 1 }))).toBe(0);
+                expect(Utils.compareValues(listOf({ 1: 1 }), same)).toBe(0);
+                expect(Utils.compareValues(same, [undefined, 1])).toBe(-1);
+                expect(Utils.compareValues([undefined, 1], same)).toBe(1);
+                expect(Utils.compareValues(same, [1])).toBe(1);
+                expect(Utils.compareValues([1], same)).toBe(1);
+            }
 
-            expect(Utils.compareValues(holeThenOne, [undefined, 1])).toBe(0);
-            expect(Utils.compareValues([undefined, 1], holeThenOne)).toBe(0);
-            expect(Utils.compareValues(holeThenOne, [0, 1])).toBe(0);
-            expect(Utils.compareValues(holeThenOne, [5, 1])).toBe(-1);
-            expect(Utils.compareValues(holeThenOne, [1])).toBe(1);
-            expect(Utils.compareValues(holeThenOne, { 0: null, 1: 1 })).toBe(0);
-            expect(Utils.compareValues(new Map([["1", 1]]), holeThenOne)).toBe(
-                -1,
-            );
+            expect(Utils.compareValues([list], [[undefined, 1]])).toBe(-1);
+            expect(Utils.compareValues(list, listOf({ 1: 2 }))).toBe(-1);
         });
 
-        it("measures a list against a keyed array before it looks at each index", () => {
-            // JS-only: farList() throws when a method looks at each index of its hole.
-            expect(Utils.compareValues(farList(), { a: 1 })).toBe(1);
-            expect(Utils.compareValues(new Map([["a", 1]]), farList())).toBe(
-                -1,
-            );
-            expect(Utils.looseEqual(farList(), { a: 1 })).toBe(false);
-            expect(Utils.looseEqual(new Set(["a"]), farList())).toBe(false);
+        it("counts the items of a list, and not its length", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-missing-index-and-two-numbers"
+            const longer = listOf({ 0: 9, 3: 9 });
+
+            expect(Utils.compareValues(longer, [1, 2, 3])).toBe(-1);
+            expect(Utils.compareValues([1, 2, 3], longer)).toBe(1);
+            // JS-only: a gap after the last item is no item, and an undefined one is.
+            expect(Utils.compareValues(trailing(), [1, 3])).toBe(0);
+            expect(Utils.compareValues([1, 3], trailing())).toBe(0);
+            expect(Utils.compareValues(new Array(3), {})).toBe(0);
+            expect(Utils.compareValues([1, undefined], [1])).toBe(1);
         });
 
-        it("orders two lists by their first unlike items without a look at each index", () => {
-            // JS-only: farList() throws when a method looks at each index of its hole.
+        it("compares a list with a far index without a look at each index", () => {
+            // JS-only: farList() throws when a method looks at each of its missing indexes.
             const other = farList();
 
             other[0] = "b";
 
+            expect(Utils.compareValues(farList(), farList())).toBe(0);
             expect(Utils.compareValues(farList(), other)).toBe(-1);
             expect(Utils.compareValues(other, farList())).toBe(1);
+            expect(Utils.compareValues(farList(), { a: 1 })).toBe(1);
+            expect(Utils.compareValues(["a", "x"], farList())).toBe(1);
+        });
+
+        it("takes no property of a list but its items", () => {
+            // JS-only: a match of a RegExp is a list with its groups and its input beside the items.
+            const [match, other] = ["ab", "cab"].map((text) =>
+                /a(b)/.exec(text),
+            );
+
+            expect(Utils.compareValues(match, other)).toBe(0);
+            expect(Utils.compareValues(match, { 0: "ab", 1: "b" })).toBe(0);
+            expect(Utils.compareValues({ length: 1 }, [1])).toBe(1);
+            expect(Utils.compareValues({ length: 1 }, new Set([1]))).toBe(1);
         });
 
         it("ties an object with itself before it looks inside, as PHP does", () => {
@@ -609,6 +633,9 @@ describe("Utils", () => {
             "rank-Closure-and-empty-array": [closure, []],
             "rank-Closure-and-itself": [closure, closure],
             "rank-list-and-NAN": [[1], NaN],
+            "rank-missing-index-and-null": [listOf({ 1: 1 }), [null, 1]],
+            "rank-missing-index-and-two-numbers": [listOf({ 1: 1 }), [5, 6]],
+            "rank-missing-index-and-one-number": [listOf({ 1: 1 }), [1]],
             "rank-1F600-and-E000": ["\u{1F600}", "\uE000"],
             "rank-1F600-and-FFFD": ["\u{1F600}", "\uFFFD"],
         };
@@ -653,7 +680,7 @@ describe("Utils", () => {
 
         // docs/php-parity/Php/array-rank.json, the row of each label in `pairs`
         it.each(Object.entries(pairs))("%s", (label, [left, right]) => {
-            // Only the row of a Carbon or a Closure holds the answer of == too.
+            // Only the row of a Carbon, a Closure or an array without the index 0 holds the answer of == too.
             const [forward, backward, equal] = ranks.get(label) as [
                 number,
                 number,
@@ -1090,16 +1117,54 @@ describe("Utils", () => {
             expect(Utils.looseEqual(false, "0")).toBe(true);
         });
 
-        // A hole reads as undefined; Array.prototype.every skips it outright, which would
-        // let the hole match whatever sits opposite it.
-        it("compares a sparse array's holes instead of skipping them", () => {
-            const holeThenOne: unknown[] = new Array(2);
+        // docs/php-parity/Collection/loose-equality.json, "arrays-missing-index-and-null" and
+        // "arrays-missing-index-and-unset"
+        it("leaves a missing index of a list out instead of reading it as undefined", () => {
+            const list = listOf({ 1: 1 });
 
-            holeThenOne[1] = 1;
-
-            expect(Utils.looseEqual(holeThenOne, [9, 1])).toBe(false);
+            expect(Utils.looseEqual(list, [9, 1])).toBe(false);
             expect(Utils.looseEqual(new Array(2), [1, 2])).toBe(false);
-            expect(Utils.looseEqual(holeThenOne, [undefined, 1])).toBe(true);
+            expect(Utils.looseEqual(list, [undefined, 1])).toBe(false);
+            expect(Utils.looseEqual([undefined, 1], list)).toBe(false);
+            expect(Utils.looseEqual(list, listOf({ 1: "1" }))).toBe(true);
+            expect(Utils.looseEqual(list, listOf({ 1: 2 }))).toBe(false);
+            expect(Utils.looseEqual([list], [[undefined, 1]])).toBe(false);
+            expect(
+                Utils.looseEqual(
+                    listOf({ 0: 1, 2: 1 }),
+                    listOf({ 1: 1, 2: 1 }),
+                ),
+            ).toBe(false);
+        });
+
+        it("compares each item of two lists with a missing index once", () => {
+            // JS-only: a second look would double the time with each level of lists in lists.
+            let casts = 0;
+            const text = new (class {
+                toString(): string {
+                    casts++;
+
+                    return "a";
+                }
+            })();
+
+            expect(
+                Utils.looseEqual(
+                    listOf<unknown>({ 0: text, 2: 1 }),
+                    listOf<unknown>({ 0: "a", 2: 1 }),
+                ),
+            ).toBe(true);
+            expect(casts).toBe(1);
+        });
+
+        it("reads a list that misses each of its indexes as an empty array", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-empty-array-and-true" and "rank-empty-array-and-null"
+            const empty = new Array(3);
+
+            expect(Utils.looseEqual(empty, true)).toBe(false);
+            expect(Utils.looseEqual(null, empty)).toBe(true);
+            expect(Utils.compareValues(empty, true)).toBe(-1);
+            expect(Utils.compareValues(null, empty)).toBe(0);
         });
 
         it("never equates an array or object with a non-null scalar", () => {
@@ -1145,6 +1210,11 @@ describe("Utils", () => {
 
         const operands: Record<string, [left: object, right: unknown]> = {
             "arrays-list-and-other-order": [[1, 2], { 1: 2, 0: 1 }],
+            "arrays-missing-index-and-null": [listOf({ 1: 1 }), [null, 1]],
+            "arrays-missing-index-and-unset": [
+                listOf({ 1: 1 }),
+                listOf({ 1: 1 }),
+            ],
             "text-object-and-10": [numericText, "10"],
             "text-object-and-1e1": [numericText, "1e1"],
             "dates-same-instant": [new Date(0), new Date(0)],
@@ -1287,20 +1357,48 @@ describe("Utils", () => {
             );
         });
 
-        it("reads a hole of a list as undefined against a keyed array too", () => {
-            // JS-only: a PHP list has no holes.
-            const holeThenOne: unknown[] = new Array(2);
+        it("gives a keyed array no key for the missing index of a list", () => {
+            // docs/php-parity/Collection/loose-equality.json, "arrays-missing-index-and-null" and
+            // "arrays-missing-index-and-unset", JS-only where a Map or a plain object is the keyed array
+            const list = listOf({ 1: 1 });
 
-            holeThenOne[1] = 1;
+            for (const same of [{ 1: 1 }, new Map([[1, 1]])]) {
+                expect(Utils.looseEqual(list, same)).toBe(true);
+                expect(Utils.looseEqual(same, list)).toBe(true);
+            }
 
-            expect(Utils.looseEqual(holeThenOne, { 0: null, 1: 1 })).toBe(true);
-            expect(Utils.looseEqual({ 0: undefined, 1: 1 }, holeThenOne)).toBe(
-                true,
+            expect(Utils.looseEqual(list, { 0: null, 1: 1 })).toBe(false);
+            expect(Utils.looseEqual(new Set([null, 1]), list)).toBe(false);
+        });
+
+        it("equates two lists of other lengths when the longer one ends in a missing index", () => {
+            // JS-only: a gap after the last item is no item of the PHP array, and an undefined one is.
+            expect(Utils.looseEqual(trailing(), [1, 3])).toBe(true);
+            expect(Utils.looseEqual([1, 3], trailing())).toBe(true);
+            expect(Utils.looseEqual(trailing(), [1, 4])).toBe(false);
+            expect(Utils.looseEqual(trailing(), [1])).toBe(false);
+            expect(Utils.looseEqual(new Array(3), [])).toBe(true);
+            expect(Utils.looseEqual([1, undefined], [1])).toBe(false);
+        });
+
+        it("equates two lists with a far index without a look at each index", () => {
+            // JS-only: farList() throws when a method looks at each of its missing indexes.
+            expect(Utils.looseEqual(farList(), farList())).toBe(true);
+            expect(Utils.looseEqual(farList(), ["a", "x"])).toBe(false);
+            expect(Utils.looseEqual(farList(), { a: 1 })).toBe(false);
+            expect(Utils.looseEqual(new Set(["a"]), farList())).toBe(false);
+        });
+
+        it("equates two lists by their items and no other property", () => {
+            // JS-only: a match of a RegExp is a list with its groups and its input beside the items.
+            const [match, other] = ["ab", "cab"].map((text) =>
+                /a(b)/.exec(text),
             );
-            expect(Utils.looseEqual(holeThenOne, { 1: 1 })).toBe(false);
-            expect(Utils.looseEqual(new Map([[1, 1]]), holeThenOne)).toBe(
-                false,
-            );
+
+            expect(Utils.looseEqual(match, other)).toBe(true);
+            expect(Utils.looseEqual(match, { 0: "ab", 1: "b" })).toBe(true);
+            expect(Utils.looseEqual({ length: 1 }, [1])).toBe(false);
+            expect(Utils.looseEqual({ length: 1 }, new Set([1]))).toBe(false);
         });
 
         it("compares the text of an object as PHP compares two texts", () => {
@@ -1351,6 +1449,30 @@ describe("Utils", () => {
             expect(Utils.strictEqual([1, 2], [1, 3])).toBe(false);
             // Type mismatches within arrays
             expect(Utils.strictEqual([1], ["1"])).toBe(false);
+        });
+
+        it("asks two lists for the same missing indexes", () => {
+            // docs/php-parity/Collection/loose-equality.json, "where-operators-missing-index" and
+            // "where-operators-null"
+            const list = listOf({ 1: 1 });
+
+            expect(Utils.strictEqual(list, listOf({ 1: 1 }))).toBe(true);
+            expect(Utils.strictEqual(list, listOf({ 1: "1" }))).toBe(false);
+            expect(Utils.strictEqual(list, [undefined, 1])).toBe(false);
+            expect(Utils.strictEqual([undefined, 1], list)).toBe(false);
+            expect(Utils.strictEqual([list], [[null, 1]])).toBe(false);
+            // JS-only: a gap after the last item is no item, and a list with a far index is not walked over.
+            expect(Utils.strictEqual(trailing(), [1, 3])).toBe(true);
+            expect(Utils.strictEqual([1], [1, undefined])).toBe(false);
+            expect(Utils.strictEqual(farList(), farList())).toBe(true);
+        });
+
+        it("takes a list for another type than the keyed array of its items", () => {
+            // JS-only: PHP has one kind of array, where the port counts JavaScript's kinds as types.
+            const list = listOf({ 1: 1 });
+
+            expect(Utils.strictEqual(list, { 1: 1 })).toBe(false);
+            expect(Utils.strictEqual(new Map([[1, 1]]), list)).toBe(false);
         });
 
         it("should perform deep comparison for plain objects", () => {

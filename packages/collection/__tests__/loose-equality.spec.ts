@@ -1,6 +1,7 @@
 import { collect } from "@tolki/collection";
 import { describe, expect, it } from "vitest";
 
+import { listOf } from "../../arr/__tests__/missing-index-rows.js";
 import { transcript } from "../../utils/__tests__/transcript.js";
 import { operatorRows } from "../../utils/__tests__/where-operator-rows.js";
 import { call } from "./helpers.js";
@@ -51,6 +52,8 @@ const pairs: Record<string, [left: unknown, right: unknown]> = {
     "date-and-empty-array": [new Date(0), []],
     "date-and-its-text": [new Date(0), "1970-01-01 00:00:00"],
     "arrays-list-and-other-order": [[1, 2], { 1: 2, 0: 1 }],
+    "arrays-missing-index-and-null": [listOf({ 1: 1 }), [null, 1]],
+    "arrays-missing-index-and-unset": [listOf({ 1: 1 }), listOf({ 1: 1 })],
     "text-object-and-10": [new Text(), "10"],
     "text-object-and-1e1": [new Text(), "1e1"],
 };
@@ -130,19 +133,4 @@ describe("loose equality of two values", () => {
             expect(Object.fromEntries(kept)).toEqual(laravelAnswers(label));
         },
     );
-
-    it("reads a hole of a list as undefined", () => {
-        // JS-only: a PHP list has no holes.
-        const holeThenOne: unknown[] = new Array(2);
-
-        holeThenOne[1] = 1;
-
-        const rows = collect([{ k: holeThenOne }]);
-
-        for (const operator of ["=", ">=", "<="]) {
-            expect(call(rows, "where", "k", operator, [null, 1])).toHaveLength(
-                1,
-            );
-        }
-    });
 });
