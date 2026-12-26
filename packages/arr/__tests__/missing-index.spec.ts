@@ -423,6 +423,25 @@ describe("forget", () => {
     });
 });
 
+describe("pull", () => {
+    it.each([9, 1, 3, "x"])(
+        "gives what forget() gives when a nested list has no key %s",
+        (key) => {
+            const items = [Object.assign(new Array<number>(4), { 0: 1, 2: 3 })];
+            const path = `0.${key}`;
+
+            // JS-only: PHP has no gap after the last item. For the gap between two items, see
+            // docs/php-parity/Arr/missing-index.json, "pull"
+            expect(Arr.pull(items, path, "none")).toStrictEqual({
+                value: "none",
+                data: [numbers()],
+            });
+            expect(Arr.forget(items, path)).toStrictEqual([numbers()]);
+            expect(items[0]).toHaveLength(4);
+        },
+    );
+});
+
 describe("pop", () => {
     it("keeps the keys of the items it leaves", () => {
         const items = listOf({ 0: 1, 2: 3, 4: 5 });

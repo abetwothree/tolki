@@ -317,3 +317,14 @@ describe("a list that holds undefined", () => {
         expect(Data.dataReplaceRecursive(items(), {})).toStrictEqual(items());
     });
 });
+
+describe("dataPull", () => {
+    it("gives what dataForget() gives when a nested list has no such key", () => {
+        const items = [Object.assign(new Array<number>(4), { 0: 1, 2: 3 })];
+
+        // JS-only: PHP has no gap after the last item. For the gap between two items, see
+        // docs/php-parity/Arr/missing-index.json, "pull"
+        expect(Data.dataPull(items, "0.9").data).toStrictEqual([numbers()]);
+        expect(Data.dataForget(items, "0.9")).toStrictEqual([numbers()]);
+    });
+});

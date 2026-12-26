@@ -3252,7 +3252,10 @@ export function pull<TValue, TDefault = null>(
     const { found, value } = getRaw(root, key as number | string);
 
     if (isFalsy(found)) {
-        const original = dropTrailingGaps(root.slice());
+        // A path can end in a nested list, which forget() too gives without the gaps after its last item.
+        const original = isString(key)
+            ? forget(root, key)
+            : dropTrailingGaps(root.slice());
 
         return {
             value: resolveDefault(defaultValue),
