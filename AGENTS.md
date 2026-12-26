@@ -203,9 +203,10 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `isClassConstructor(variable)` - checks if the variable is a class written with the `class` keyword (one from another realm too); a function, an arrow, a bound class and a built-in such as `Map` are not
   - `className(constructor)` - the name of a class; an anonymous class gets the name of the class it extends and `@anonymous`
   - `useAsCallable(variable)` - checks whether Laravel would call the value (`EnumeratesValues::useAsCallable`): a function that is not a class written with `class`; use it wherever Laravel calls `useAsCallable`
-  - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array, Map, Set or plain object); undefined otherwise
+  - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array without its missing indexes, a Map, a Set or a plain object); undefined otherwise
   - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `null` or the `Object.prototype` of any realm (an iframe's or a Node `vm`'s too); an array, a class instance and a built-in such as `Date` or `Map` are not
   - `isBuiltInToString(variable)` - checks if the variable is the `toString` every plain object inherits, of any realm; compare with it instead of `Object.prototype.toString`
+  - `hasCustomToString(variable)` - checks if the variable is an object whose `toString` is not the one every plain object inherits; a `Date` counts, as Laravel's Carbon has a `__toString()`, where `hasOwnToString` leaves it out as PHP's `DateTime`
   - `isDate(variable)` - checks if the variable is a `Date` of any realm, except another realm's subclass with its own `Symbol.toStringTag`; use it instead of `instanceof Date`
   - `hasGap(list)` - checks if a list misses an index below its length, as `[1, , 3]` does; an index that holds `undefined` is there. A missing index is not an item, as in a PHP array without that key
   - `listEntries(list)` - returns the items of a list with their own indexes, leaving out each missing one; use it where `hasGap` answers true, and the plain loop where it does not
@@ -214,6 +215,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `dropTrailingGaps(list)` - cuts the missing indexes after the last item off the given list, and keeps those before it; use it on the copy that a write by key goes into
   - `closeGaps(list)` - moves the items of the given list together over its missing indexes, as PHP numbers an array again
   - `isPhpAccessible(variable)` - checks if the variable carries array entries rather than object state, the question PHP's `Arr::accessible` asks: an array, a plain object and a `Map` do, a `Date`, a `Set` or a class instance does not
+  - `standsForArray(variable)` - checks if the variable is an array to PHP: an array, a plain object, a `Map` or a `Set`; use it where PHP's answer turns on `is_array()`
   - `isObjectAny(variable)` - checks if the variable is a object (including arrays, null)
   - `isTruthyObject(variable)` - checks if the variable is a non-null non-undefined object (including arrays)
   - `isPrototypeObject(variable)` - checks if the variable is a prototype object (`Object.prototype`, `Array.prototype`, a class's `prototype`), which no caller-supplied path may write into
@@ -276,12 +278,17 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `escapeHtml(value)` - escapes a string as Laravel's `e()` does by default (`htmlspecialchars` with `ENT_QUOTES | ENT_SUBSTITUTE`)
   - `value(value, ...args)` - returns a value, or calls it with the arguments when `useAsCallable` accepts it, as Laravel's `value()` resolves a default; the only place that decides whether a default is called; a class written with the `class` keyword is returned as is, while a built-in constructor such as `Date` or `Array` is still called and one that needs `new`, such as `Map`, throws
   - `resolveDefault(defaultValue)` - `value(defaultValue)`, except that an omitted (`undefined`) default gives `null`; use it where Laravel's default parameter is `null`
+  - `hasHighUnit(text)` - checks if a text holds a UTF-16 unit from U+D800 up, as an emoji does; JavaScript's order of two texts can differ from PHP's order by byte only when both hold one
   - `phpTrim(value)`, `phpLtrim(value)` and `phpRtrim(value)` - trim the characters PHP's `trim()`, `ltrim()` and `rtrim()` strip by default (PHP 8.6: space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f`); `String.prototype.trim*` also strips Unicode spaces PHP keeps
   - `resolveTakeCount(count, size)` - returns how many items Laravel's `shift()` and `pop()` take for a count
   - `resolvePadLength(size)` - returns the length `array_pad()` pads to, read as PHP reads its int parameter
   - `resolveSpliceRange(size, offset, length)` - returns the `SpliceRange` (`{ start, count }`) that `array_splice()` resolves an offset and a length to
   - `resolveRangeSize(start, end, step)` - returns how many items PHP's `range()` makes room for, and throws what `range()` throws for a range it refuses
-  - `phpSortComparator(compare)` - wraps a comparator for `Array.prototype.sort` so its answers are read as PHP's `usort()` reads them: a fraction below 1 ties, and a bool still sorts
+  - `phpSortBy(items, keys, descending)` - sorts items by the key of each one in the order PHP's `asort()` gives, or `arsort()` when descending, and returns a new list; `Array.prototype.sort` with `compareValues` compares other pairs, so it gives another order for keys that PHP finds uncomparable
+  - `phpSortUsing(items, compare)` - sorts items by a comparator that gets the pairs PHP's `uasort()` gives it, in the same order, and returns a new list; an answer is read as PHP reads it: a fraction below 1 ties, and a bool still sorts
+  - `phpUniqueIndexes(values)` - gives the indexes that PHP's `array_unique()` keeps with `SORT_REGULAR`
+  - `newValueTest(strict)` - makes a function to give values one by one: it answers true for a value that equals none it answered true for before, compared as PHP's `===` does, or `==` when not strict; use it where Laravel asks `in_array()` for the values it kept so far, as `unique()` with a key does. A `Map` or a `Set` finds most values, and only lists, records, other objects and integers past `2**53` that round to one number are compared one by one; an accepted date that changes later still equals itself, but another `Date` or a text may not be found equal to an accepted date that has changed since
+  - `phpSortComparator(compare)` - deprecated, use `phpSortUsing`: it wraps a comparator for `Array.prototype.sort` so its answers are read as PHP's `usort()` reads them
   - `conditionableWhen(target, value, callback, defaultCallback)` and `conditionableUnless(…)` - apply `Conditionable::when` and `::unless` for a class that ports the trait
   - `InvalidArgumentException`, `UnexpectedValueException`, `ItemNotFoundException` and `MultipleItemsFoundException` - the exceptions Laravel's collections and `Arr` throw; throw each where Laravel throws it, so a caller can tell them apart with `instanceof`
 - For better code coverage results, use full return statements with curly braces, even for single statements, no implicit returns:
@@ -531,7 +538,7 @@ export function dataCollapse(data: unknown): unknown {
 ### @tolki/path
 
 - Path helpers for working with paths in objects and arrays
-- Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)`; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
+- Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)` and pass it to `phpSortUsing()`, which reads the bool or fraction that it can answer; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
 - Read the items of a collection that is given to a function or held inside other data the way Laravel does, as a subclass may leave items out of its own `all()`. The functions below keep the stored order, which `all()` loses for integer keys:
   - `enumerableItems(value)` where Laravel calls `all()`: the items a subclass shows
   - `storedItems(value)` where Laravel loops (`foreach`, `...$chunk`): the items it holds, hidden ones too
@@ -584,6 +591,7 @@ export function dataCollapse(data: unknown): unknown {
   - `src/equality.ts` - comparison and equality helpers
   - `src/keys.ts` - object key helpers
   - `src/locale.ts` - locale spelling helpers
+  - `src/php-sort.ts` - PHP's sort, and what `array_unique()` keeps by it
   - `src/range.ts` - numeric range helpers shared across packages
   - `src/string.ts` - string helpers shared across packages
   - `src/reflect.ts` - runtime type reflection helpers

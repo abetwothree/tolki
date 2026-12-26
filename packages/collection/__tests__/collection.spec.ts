@@ -2953,16 +2953,30 @@ describe("Collection", () => {
             ]);
         });
 
-        it("walks mixed types once, keeping the first of each loosely equal run", () => {
+        it("counts the items that array_unique() drops from mixed types", () => {
             const duplicates = collect(["abc", "0", false, ""]).duplicates();
 
-            // JS-only: PHP's == is not transitive; array_unique's sorted walk keeps only 'abc' and '0', so PHP also
-            // counts false a duplicate
             // docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-non-transitive-loose"
             expect([
                 duplicates.keys().all(),
                 duplicates.values().all(),
-            ]).toEqual([[3], [""]]);
+            ]).toEqual([
+                [2, 3],
+                [false, ""],
+            ]);
+        });
+
+        it("never counts an object as a duplicate of a number", () => {
+            // JS-only: PHP counts the object as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Collection/item-keys.json, "unique-number-and-object" and "handleError-notice"
+            for (const object of [new (class Foo {})(), () => 1, new Date(1)]) {
+                const duplicates = collect([1, object, 1]).duplicates();
+
+                expect(duplicates.keys().all()).toEqual([2]);
+                expect(duplicates.values().all()).toEqual([1]);
+                expect(collect([object, 1]).duplicates().count()).toBe(0);
+                expect(collect([1, object]).duplicates().count()).toBe(0);
+            }
         });
 
         it("walks a Map-built collection in its insertion order", () => {
@@ -15729,6 +15743,18 @@ describe("Collection", () => {
             },
         );
 
+        it("never drops an object for a number, nor a number for an object", () => {
+            // JS-only: PHP counts the object as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Collection/item-keys.json, "unique-number-and-object" and "handleError-notice"
+            for (const object of [new (class Foo {})(), () => 1, new Date(1)]) {
+                const all = (items: unknown[]) => collect(items).unique().all();
+
+                expect(all([1, object, 1])).toEqual([1, object]);
+                expect(all([object, 1])).toEqual([object, 1]);
+                expect(all([1, object])).toEqual([1, object]);
+            }
+        });
+
         it("keeps a keyed collection's first key for each value", () => {
             const unique = collect({ a: 1, b: 1, c: 2 }).unique();
 
@@ -15755,13 +15781,11 @@ describe("Collection", () => {
             ).toEqual([{ a: { b: 1 } }, { a: { b: 2 } }]);
         });
 
-        it("walks mixed types once, keeping the first of each loosely equal run", () => {
-            // JS-only: PHP's == is not transitive, and array_unique's sort then drops '' as well
+        it("keeps the items that array_unique() keeps of mixed types", () => {
             // docs/php-parity/Collection/unique.json, "C32-D-unique-non-transitive-loose"
             expect(collect(["abc", "0", false, ""]).unique().all()).toEqual([
                 "abc",
                 "0",
-                "",
             ]);
         });
 

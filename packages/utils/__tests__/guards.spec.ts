@@ -1,9 +1,10 @@
 import vm from "node:vm";
 
 import * as Utils from "@tolki/utils";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { farList } from "../../arr/__tests__/missing-index-rows.js";
+import { mutes, Text, textRows } from "./text-rows.js";
 
 describe("Utils", () => {
     describe("isArray", () => {
@@ -519,6 +520,39 @@ describe("Utils", () => {
         });
     });
 
+    describe("hasCustomToString", () => {
+        it("is true for an object with a text of its own", () => {
+            // docs/php-parity/Collection/loose-equality.json, "text-object-and-1e1" and "diff-date-and-its-text"
+            expect(Utils.hasCustomToString(new Text("a"))).toBe(true);
+            expect(Utils.hasCustomToString(new Date(0))).toBe(true);
+            // JS-only: a RegExp and an object of another realm have no counterpart in PHP.
+            expect(Utils.hasCustomToString(/a/)).toBe(true);
+            expect(
+                Utils.hasCustomToString(vm.runInNewContext("new Date(0)")),
+            ).toBe(true);
+        });
+
+        it("is false for any other value", () => {
+            class Textless {}
+
+            for (const value of [
+                new Textless(),
+                { a: 1 },
+                { toString: "a" },
+                Object.create(null),
+                vm.runInNewContext("({})"),
+                new Map(),
+                [1],
+                () => "a",
+                "a",
+                null,
+                undefined,
+            ]) {
+                expect(Utils.hasCustomToString(value)).toBe(false);
+            }
+        });
+    });
+
     describe("isDate", () => {
         it("is true for a Date, an invalid one and one of a subclass", () => {
             // JS-only: PHP has a DateTime in place of a Date.
@@ -657,6 +691,13 @@ describe("Utils", () => {
             expect(Utils.isFalsy(() => {})).toBe(false);
             expect(Utils.isFalsy(Symbol("test"))).toBe(false);
         });
+
+        it("reads a list without an item as an empty one", () => {
+            // docs/php-parity/Collection/filter.json, "Collection::filter() falsy set": an empty array is falsy.
+            expect(Utils.isFalsy(new Array(3))).toBe(true);
+            expect(Utils.isFalsy(listOf({ 2: 0 }))).toBe(false);
+            expect(Utils.isFalsy([undefined])).toBe(false);
+        });
     });
 
     describe("isTruthy", () => {
@@ -750,6 +791,37 @@ describe("Utils", () => {
             expect(Utils.isPhpFalsy(new Set())).toBe(true);
             expect(Utils.isPhpFalsy(new Map([[1, 2]]))).toBe(false);
             expect(Utils.isPhpFalsy(new Set([1]))).toBe(false);
+        });
+
+        it("reads a list without an item as the empty array it stands for", () => {
+            // docs/php-parity/Collection/filter.json, "Collection::filter() falsy set": PHP drops an empty array.
+            expect(Utils.isPhpFalsy(new Array(3))).toBe(true);
+            expect(Utils.isPhpFalsy(listOf({ 2: 0 }))).toBe(false);
+            expect(Utils.isPhpFalsy([undefined])).toBe(false);
+        });
+
+        it("reads an empty list as empty when its class has an item of its own", () => {
+            // JS-only: a PHP array has no class, so none can inherit an item.
+            class Inheriting extends Array {
+                get 0(): string {
+                    return "x";
+                }
+            }
+
+            expect(Utils.isPhpFalsy(new Inheriting())).toBe(true);
+        });
+
+        it("reads no more than the first item of a list to find one", () => {
+            const list = new Proxy([0, 1, 2], {
+                get: (target, key, receiver): unknown => {
+                    // JS-only: a list may hold many items, and filter() asks this of each list that it holds.
+                    expect(["length", "0"]).toContain(key);
+
+                    return Reflect.get(target, key, receiver);
+                },
+            });
+
+            expect(Utils.isPhpFalsy(list)).toBe(false);
         });
 
         it("reads a zero bigint as falsy", () => {
@@ -905,6 +977,21 @@ describe("Utils", () => {
         expect(Utils.isAccessibleData(undefined)).toBe(false);
     });
 
+    it("standsForArray", () => {
+        // JS-only: PHP has one array type; these are the values that stand for it.
+        for (const value of [[], { a: 1 }, new Map(), new Set()]) {
+            expect(Utils.standsForArray(value)).toBe(true);
+        }
+
+        // docs/php-parity/Collection/contains.json, "r4-object-scalar-guard": an object is no array
+        for (const value of [new Date(0), /a/, () => 1, new WeakMap()]) {
+            expect(Utils.standsForArray(value)).toBe(false);
+        }
+
+        expect(Utils.standsForArray("a")).toBe(false);
+        expect(Utils.standsForArray(null)).toBe(false);
+    });
+
     it("isPhpAccessible", () => {
         // Shapes that carry array entries
         expect(Utils.isPhpAccessible([1, 2, 3])).toBe(true);
@@ -994,7 +1081,50 @@ describe("Utils", () => {
             expect(Utils.phpValueMatch(fn, fn)).toBe(true);
             expect(Utils.phpValueMatch(sym, sym)).toBe(true);
             expect(Utils.phpValueMatch(Symbol("x"), Symbol("x"))).toBe(false);
-            expect(Utils.phpValueMatch(new Date(0), new Date(0))).toBe(false);
+        });
+
+        it.each(textRows)(
+            "matches an object with a text of its own by that text: $label",
+            ({ left, right, kept }) => {
+                // docs/php-parity/Collection/loose-equality.json, the row of each label: diff() drops what matches.
+                expect(Utils.phpValueMatch(left, right)).toBe(kept[0] === 0);
+                expect(Utils.phpValueMatch(right, left)).toBe(kept[0] === 0);
+            },
+        );
+
+        it.each(mutes)("matches %s with itself only", (_kind, make) => {
+            // JS-only: Laravel passes on the exception, docs/php-parity/Collection/loose-equality.json,
+            // "diff-object-whose-text-throws".
+            const value = make();
+
+            expect(Utils.phpValueMatch(value, value)).toBe(true);
+            expect(Utils.phpValueMatch(value, make())).toBe(false);
+            expect(Utils.phpValueMatch(value, "")).toBe(false);
+            expect(Utils.phpValueMatch(5, value)).toBe(false);
+        });
+
+        it("matches an object without a text of its own by identity", () => {
+            class Textless {}
+            const withText = (value: object) =>
+                Object.assign(value, { toString: () => "a" });
+
+            const values = [
+                () => new Textless(),
+                () => ({ toString: () => "a" }),
+                () => ["a"],
+                () => () => "a",
+                // JS-only: a Map and a Set stand for a PHP array, which has no text of its own.
+                () => withText(new Map()),
+                () => withText(new Set()),
+            ];
+
+            for (const make of values) {
+                const value = make();
+
+                expect(Utils.phpValueMatch(value, value)).toBe(true);
+                expect(Utils.phpValueMatch(value, make())).toBe(false);
+                expect(Utils.phpValueMatch(value, "a")).toBe(false);
+            }
         });
     });
 
@@ -1040,6 +1170,65 @@ describe("Utils", () => {
             expect(matcher("5")).toBe(true);
             expect(matcher("6")).toBe(false);
         });
+
+        it.each(textRows)(
+            "matches an object with a text of its own by that text: $label",
+            ({ left, right, kept }) => {
+                // docs/php-parity/Collection/loose-equality.json, the row of each label: diff() drops what matches.
+                expect(Utils.phpValueMatcher([right])(left)).toBe(
+                    kept[0] === 0,
+                );
+            },
+        );
+
+        it.each(mutes)("matches %s with itself only", (_kind, make) => {
+            // JS-only: Laravel passes on the exception, docs/php-parity/Collection/loose-equality.json,
+            // "diff-object-whose-text-throws".
+            const value = make();
+            const matches = Utils.phpValueMatcher([value, "", 5]);
+
+            expect(matches(value)).toBe(true);
+            expect(matches(make())).toBe(false);
+            expect(matches("5")).toBe(true);
+            expect(Utils.phpValueMatcher(["", 5])(value)).toBe(false);
+        });
+
+        it("matches what throws when its toString is read with itself only", () => {
+            // JS-only: PHP has no getter.
+            class Unreadable {
+                get toString(): never {
+                    throw new Error("read");
+                }
+            }
+
+            const record = {
+                get toString(): never {
+                    throw new Error("read");
+                },
+            };
+
+            for (const value of [record, new Unreadable()]) {
+                const matches = Utils.phpValueMatcher([value, "a"]);
+
+                expect(matches(value)).toBe(true);
+                expect(matches({})).toBe(false);
+                expect(matches("a")).toBe(true);
+            }
+        });
+
+        it("asks no value for its text again when it tests another", () => {
+            // JS-only: PHP sorts the texts, where each pair of objects without one was compared here.
+            const asked = vi.fn();
+            const others = [1, 2, 3].map(() => {
+                return Object.defineProperty(new Text("a"), "toString", {
+                    get: asked,
+                });
+            });
+            const matches = Utils.phpValueMatcher(others);
+
+            expect(others.map(matches)).toEqual([true, true, true]);
+            expect(asked).toHaveBeenCalledTimes(6);
+        });
     });
 
     describe("phpArrayCount", () => {
@@ -1050,6 +1239,15 @@ describe("Utils", () => {
             expect(Utils.phpArrayCount({ a: 1, b: 2 })).toBe(2);
             expect(Utils.phpArrayCount([])).toBe(0);
             expect(Utils.phpArrayCount({})).toBe(0);
+        });
+
+        it("counts the items of a list, not its missing indexes", () => {
+            // docs/php-parity/Collection/missing-index.json, "count"
+            expect(Utils.phpArrayCount(listOf({ 0: 1, 2: 3 }))).toBe(2);
+            // docs/php-parity/Php/array-rank.json, "rank-missing-index-and-one-number": [1 => 1] holds one item too.
+            expect(Utils.phpArrayCount(listOf({ 1: 1 }))).toBe(1);
+            expect(Utils.phpArrayCount([undefined, 1])).toBe(2);
+            expect(Utils.phpArrayCount(new Array(3))).toBe(0);
         });
 
         it("returns undefined for anything else", () => {

@@ -21,9 +21,9 @@ import {
     isFunction,
     isObject,
     isPhpFalsy,
-    phpArrayCount,
     phpStringCast,
     phpTrim,
+    standsForArray,
     value as resolveValue,
 } from "@tolki/utils";
 
@@ -71,17 +71,23 @@ export function blank<T>(value: T): value is T & BlankNarrow<T> {
         return false;
     }
 
-    const counted = phpArrayCount(value) ?? countableCount(value);
+    return standsForArray(value) ? isPhpFalsy(value) : isBlankObject(value);
+}
+
+/**
+ * Determine if a value that is neither a scalar nor what stands for an array is "blank".
+ *
+ * @param value - The value to test
+ * @returns True for a Countable of nothing, and for a Stringable that trims to nothing
+ */
+function isBlankObject(value: unknown): boolean {
+    const counted = countableCount(value);
 
     if (counted !== undefined) {
         return counted === 0;
     }
 
-    if (hasOwnToString(value)) {
-        return phpTrim(String(value.toString())) === "";
-    }
-
-    return false;
+    return hasOwnToString(value) && phpTrim(String(value.toString())) === "";
 }
 
 /**

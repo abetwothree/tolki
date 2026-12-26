@@ -139,6 +139,7 @@ import {
     listEntries,
     looseEqual,
     MultipleItemsFoundException,
+    newValueTest,
     operatorMatch,
     phpArrayKey,
     phpComputedKey,
@@ -146,9 +147,11 @@ import {
     phpIntArgument,
     phpIntCast,
     phpItemKey,
-    phpSortComparator,
+    phpSortBy,
+    phpSortUsing,
     phpStringCast,
     phpTypeName,
+    phpUniqueIndexes,
     renumberPhpIntegerKeys,
     resolveDefault,
     resolvePadLength,
@@ -4928,13 +4931,12 @@ export class Collection<
             return this.sameInstance(handOver(dataSort(items)));
         }
 
-        const entries = this.entriesInOrder().sort(
-            isFunction(callback)
-                ? phpSortComparator(([, a], [, b]) => callback(a, b))
-                : ([, a], [, b]) => compareValues(a, b),
-        );
+        const entries = this.entriesInOrder();
+        const sorted = isFunction(callback)
+            ? phpSortUsing(entries, ([, a], [, b]) => callback(a, b))
+            : phpSortBy(entries, valuesOf(entries));
 
-        return this.sameInstance(this.sortedItems(entries, items));
+        return this.sameInstance(this.sortedItems(sorted, items));
     }
 
     /**
@@ -4956,12 +4958,10 @@ export class Collection<
             return this.sameInstance(handOver(dataSortDesc(items)));
         }
 
-        // The operands swap, as arsort() swaps them: PHP answers 1 both ways round for two arrays it cannot compare.
-        const entries = this.entriesInOrder().sort(([, a], [, b]) =>
-            compareValues(b, a),
-        );
+        const entries = this.entriesInOrder();
+        const sorted = phpSortBy(entries, valuesOf(entries), true);
 
-        return this.sameInstance(this.sortedItems(entries, items));
+        return this.sameInstance(this.sortedItems(sorted, items));
     }
 
     /**
@@ -4995,24 +4995,15 @@ export class Collection<
             callback as PathKey | ((...args: (TValue | TKey)[]) => unknown),
         );
 
-        // Read in the order PHP holds the items, so a tie keeps it: the sort below is stable.
-        const entries = this.entriesInOrder().map(
-            ([key, value]) => [key, value, callbackFn(value, key)] as const,
+        const entries = this.entriesInOrder();
+        const sortKeys = entries.map(([key, value]) => callbackFn(value, key));
+
+        // Laravel reads each item again after the callbacks, which may have written over it or removed it.
+        const sorted = phpSortBy(entries, sortKeys, isDesc).map(
+            ([key]): [TKey, TValue] => [key, itemOrNull(this.items, key)],
         );
 
-        // Sort by the sort values
-        entries.sort(([, , a], [, , b]) => {
-            const comparison = compareValues(a, b);
-
-            return isDesc ? -comparison : comparison;
-        });
-
-        return this.sameInstance(
-            this.sortedItems(
-                entries.map(([key, value]) => [key, value]),
-                items,
-            ),
-        );
+        return this.sameInstance(this.sortedItems(sorted, items));
     }
 
     /**
@@ -5070,11 +5061,12 @@ export class Collection<
             );
         }
 
-        const entries = this.entriesInOrder().sort(([a], [b]) => {
-            return isDesc ? compareKeys(b, a) : compareKeys(a, b);
-        });
+        const entries = this.entriesInOrder();
+        const keys = entries.map(([key]) => key);
 
-        return this.sameInstance(this.sortedItems(entries, items));
+        return this.sameInstance(
+            this.sortedItems(phpSortBy(entries, keys, isDesc), items),
+        );
     }
 
     /**
@@ -5108,11 +5100,11 @@ export class Collection<
      */
     sortKeysUsing(callback: (a: TKey, b: TKey) => number | boolean): this {
         const { items } = this;
-        const entries = this.entriesInOrder().sort(
-            phpSortComparator(([a], [b]) => callback(a, b)),
-        );
+        const sorted = phpSortUsing(this.entriesInOrder(), ([a], [b]) => {
+            return callback(a, b);
+        });
 
-        return this.sameInstance(this.sortedItems(entries, items));
+        return this.sameInstance(this.sortedItems(sorted, items));
     }
 
     /**
@@ -5387,81 +5379,27 @@ export class Collection<
         key: ((value: TValue, key: TKey) => unknown) | PathKey = null,
         strict: boolean = false,
     ): unknown {
-        const held = this.orderedItems();
+        const { items } = this;
+        const entries = this.entriesInOrder();
 
         if (isNull(key) && strict === false) {
-            // For non-strict mode without a key, we need to do loose comparison
-            // We can't use Set because it uses SameValueZero (strict comparison)
-            const seen: unknown[] = [];
-
-            return this.sameInstance(
-                this.inKeyOrder(
-                    dataFilter(held, (value) => {
-                        // Check if we've seen this value using loose comparison
-                        for (const seenValue of seen) {
-                            if (looseEqual(value, seenValue)) {
-                                return false;
-                            }
-                        }
-
-                        seen.push(value);
-                        return true;
-                    }),
-                    held,
-                ),
+            const unique = phpUniqueIndexes(valuesOf(entries)).map(
+                (index) => entries[index] as [TKey, TValue],
             );
+
+            return this.sameInstance(this.sortedItems(unique, items));
         }
 
-        const callback = this.valueRetriever(
+        const retrieve = this.valueRetriever(
             key as PathKey | ((...args: (TValue | TKey)[]) => unknown),
         );
+        const isNew = newValueTest(strict);
+        // Laravel compares each answer before it asks for the next one, as the callback may change an earlier item.
+        const unique = entries.filter(([itemKey, value]) => {
+            return isNew(retrieve(value, itemKey));
+        });
 
-        if (strict) {
-            // For strict mode, use strictEqual for PHP-like strict comparison
-            // This does deep comparison for arrays/objects but strict type checking for primitives
-            const seen: unknown[] = [];
-
-            return this.sameInstance(
-                this.inKeyOrder(
-                    dataFilter(held, (value, key) => {
-                        const result = callback(value as TValue, key as TKey);
-
-                        // Check if we've seen this result using strict comparison
-                        for (const seenValue of seen) {
-                            if (strictEqual(result, seenValue)) {
-                                return false;
-                            }
-                        }
-
-                        seen.push(result);
-                        return true;
-                    }),
-                    held,
-                ),
-            );
-        } else {
-            // For non-strict mode with a key/callback, use loose comparison
-            const seen: unknown[] = [];
-
-            return this.sameInstance(
-                this.inKeyOrder(
-                    dataFilter(held, (value, key) => {
-                        const result = callback(value as TValue, key as TKey);
-
-                        // Check if we've seen this result using loose comparison
-                        for (const seenValue of seen) {
-                            if (looseEqual(result, seenValue)) {
-                                return false;
-                            }
-                        }
-
-                        seen.push(result);
-                        return true;
-                    }),
-                    held,
-                ),
-            );
-        }
+        return this.sameInstance(this.sortedItems(unique, items));
     }
 
     /**
@@ -7093,9 +7031,10 @@ export class Collection<
         return this.filter((item: TValue) => {
             const retrieved = read(item);
 
+            // PHP evaluates `$retrieved > $last` as `$last < $retrieved`, which differs for two it cannot compare.
             return (
                 compareValues(retrieved, valuesArray[0]) < 0 ||
-                compareValues(retrieved, valuesArray[valuesArray.length - 1]) >
+                compareValues(valuesArray[valuesArray.length - 1], retrieved) <
                     0
             );
         });
@@ -8014,11 +7953,11 @@ export class Collection<
             descending === true || descending === "Descending",
         );
         const { items } = this;
-        const entries = this.entriesInOrder().sort(([, a], [, b]) =>
-            compare(a, b),
-        );
+        const sorted = phpSortUsing(this.entriesInOrder(), ([, a], [, b]) => {
+            return compare(a, b);
+        });
 
-        return this.sameInstance(this.sortedItems(entries, items));
+        return this.sameInstance(this.sortedItems(sorted, items));
     }
 
     /**
@@ -9011,24 +8950,6 @@ function handOver<TItems extends object>(items: TItems): TItems {
 }
 
 /**
- * Order two keys as compareValues() does, and so as ksort() does, with a shortcut for each of the usual pairs.
- *
- * @param a - The first key, as PHP stores it
- * @param b - The second key, as PHP stores it
- * @returns A negative, zero or positive number
- */
-function compareKeys(a: PropertyKey, b: PropertyKey): number {
-    // compareValues() reads two strings as text unless both are numeric, and no numeric string starts past "9", which
-    // ":" comes right after.
-    if (isString(a) && isString(b) && (a >= ":" || b >= ":")) {
-        return a < b ? -1 : Number(a > b);
-    }
-
-    // It compares two integers by value, and the sign of their difference says the same, even when that is rounded.
-    return isNumber(a) && isNumber(b) ? a - b : compareValues(a, b);
-}
-
-/**
  * Add the items under a symbol key to entries read in the stored order, which leaves them out.
  *
  * @param entries - The entries, which this writes
@@ -9070,17 +8991,46 @@ function valuesInOrder(
 }
 
 /**
+ * Get the values of entries.
+ *
+ * @param entries - The entries
+ * @returns The value of each
+ */
+function valuesOf<TValue>(entries: Array<[PropertyKey, TValue]>): TValue[] {
+    return entries.map(([, value]) => value);
+}
+
+/**
  * Whether a backing holds an entry of its own under a key, as `phpArrayKey()` casts it.
  *
  * @param items - The backing to look in
  * @param phpKey - The cast key to look up
  * @returns True if the backing holds an entry under the key
  */
-function holdsKey(items: object, phpKey: string | number): boolean {
+function holdsKey(items: object, phpKey: PropertyKey): boolean {
     // A list's entries are its indexes alone; its `length` and its methods are no items.
     return (
         (isNumber(phpKey) || !isArray(items)) && Object.hasOwn(items, phpKey)
     );
+}
+
+/**
+ * Read the item a backing holds under a key, as PHP's `$items[$key]` does.
+ *
+ * @param items - The backing
+ * @param key - The key, as PHP stores it
+ * @returns The item, or null when the backing holds none
+ */
+function itemOrNull<TValue>(
+    items: DataItems<TValue>,
+    key: PropertyKey,
+): TValue {
+    // PHP raises a warning for a key that is gone and reads null, whatever type the items have.
+    return (
+        holdsKey(items, key)
+            ? (items as Record<PropertyKey, TValue>)[key]
+            : null
+    ) as TValue;
 }
 
 /**

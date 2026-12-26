@@ -1,0 +1,1563 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "dates-same-instant",
+            "php": "$a = new DateTime('@0'); $b = new DateTime('@0'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "dates-other-instant",
+            "php": "$a = new DateTime('@0'); $b = new DateTime('@1'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "arrays-other-item",
+            "php": "$a = ['a' => 1, 'b' => 2]; $b = ['a' => 1, 'b' => 3]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "arrays-other-key",
+            "php": "$a = ['a' => 1]; $b = ['b' => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "arrays-other-order",
+            "php": "$a = ['a' => 1, 'b' => 2]; $b = ['b' => 2, 'a' => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "arrays-one-key-more",
+            "php": "$a = ['a' => 1]; $b = ['a' => 1, 'b' => 2]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "date-and-array",
+            "php": "$a = new DateTime('@0'); $b = ['a' => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-empty-array",
+            "php": "$a = new DateTime('@0'); $b = []; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-5",
+            "php": "$a = new DateTime('@0'); $b = 5; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": {
+                    "result": [
+                        0,
+                        1
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "unique('v')": {
+                    "result": [
+                        0,
+                        1
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "duplicates()": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "contains($b)": {
+                    "result": false,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "search($b)": {
+                    "result": false,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-1",
+            "php": "$a = new DateTime('@0'); $b = 1; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": {
+                    "result": [
+                        0
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "unique('v')": {
+                    "result": [
+                        0
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "duplicates()": {
+                    "result": [
+                        1
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "contains($b)": {
+                    "result": true,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "search($b)": {
+                    "result": 0,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": {
+                    "result": [
+                        0
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-its-text",
+            "php": "$a = new DateTime('@0'); $b = '1970-01-01 00:00:00'; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "arrays-list-and-other-order",
+            "php": "$a = [1, 2]; $b = [1 => 2, 0 => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "arrays-missing-index-and-null",
+            "php": "$a = [1 => 1]; $b = [null, 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "arrays-missing-index-and-unset",
+            "php": "$a = [1 => 1]; $b = [5, 1] after unset() of its index 0; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "text-object-and-10",
+            "php": "$a = new SupportTestToString('1e1'); $b = '10'; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "text-object-and-1e1",
+            "php": "$a = new SupportTestToString('1e1'); $b = '1e1'; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "private-field-equal-values",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('1e1'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "private-field-other-values",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('1e2'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "collections-equal-items",
+            "php": "$a = collect([1]); $b = collect(['1']); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "collections-other-order",
+            "php": "$a = collect(['a' => 1, 'b' => 2]); $b = collect(['b' => 2, 'a' => 1]); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "collections-other-order-of-integer-keys",
+            "php": "$a = collect([['id' => 5], ['id' => 2]])->keyBy('id'); $b = collect([['id' => 5], ['id' => 2]])->keyBy('id')->sortKeys(); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "object-and-its-fields",
+            "php": "$a = (object) ['a' => 1, 'b' => 2]; $b = ['a' => 1, 'b' => 2]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class stdClass could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "objects-of-two-classes",
+            "php": "$a = new D4Point(1); $b = (object) ['x' => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class D4Point could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "where-operators-array",
+            "php": "the keys that where('k', $operator, ['a' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
+            "value": {
+                "=": [
+                    0
+                ],
+                "!=": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6
+                ],
+                "<": [
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                ">": [
+                    1
+                ],
+                "<=": [
+                    0,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                ">=": [
+                    0,
+                    1
+                ],
+                "<=>": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "where-operators-5",
+            "php": "the keys that where('k', $operator, 5) leaves of a row ['k' => $item] for each of ['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
+            "value": {
+                "=": [
+                    3
+                ],
+                "!=": [
+                    0,
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                ],
+                "<": [
+                    5
+                ],
+                ">": [
+                    0,
+                    1,
+                    2,
+                    4
+                ],
+                "<=": [
+                    3,
+                    5
+                ],
+                ">=": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2,
+                    4,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "where-operators-uncomparable-array",
+            "php": "the keys that where('k', $operator, ['a' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()",
+            "value": {
+                "=": [
+                    0
+                ],
+                "!=": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                "<": [
+                    2,
+                    3,
+                    4
+                ],
+                ">": [],
+                "<=": [
+                    0,
+                    2,
+                    3,
+                    4
+                ],
+                ">=": [
+                    0
+                ],
+                "<=>": [
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "where-operators-uncomparable-array-swapped",
+            "php": "the keys that where('k', $operator, ['b' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()",
+            "value": {
+                "=": [
+                    1
+                ],
+                "!=": [
+                    0,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                "<": [
+                    2,
+                    3,
+                    4
+                ],
+                ">": [],
+                "<=": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                ">=": [
+                    1
+                ],
+                "<=>": [
+                    0,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "where-operators-NAN",
+            "php": "the keys that where('k', $operator, NAN) leaves of a row ['k' => $item] for each of ['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()",
+            "value": {
+                "=": [],
+                "!=": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                "<": [],
+                ">": [
+                    0,
+                    1,
+                    2
+                ],
+                "<=": [],
+                ">=": [
+                    0,
+                    1,
+                    2
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "where-operators-missing-index",
+            "php": "the keys that where('k', $operator, [1 => 1]) leaves of a row ['k' => $item] for each of [1 => 1], [null, 1]",
+            "value": {
+                "=": [
+                    0
+                ],
+                "!=": [
+                    1
+                ],
+                "<": [],
+                ">": [
+                    1
+                ],
+                "<=": [
+                    0
+                ],
+                ">=": [
+                    0,
+                    1
+                ],
+                "<=>": [
+                    1
+                ],
+                "===": [
+                    0
+                ],
+                "!==": [
+                    1
+                ]
+            }
+        },
+        {
+            "label": "where-operators-null",
+            "php": "the keys that where('k', $operator, [null, 1]) leaves of a row ['k' => $item] for each of [1 => 1], [null, 1]",
+            "value": {
+                "=": [
+                    1
+                ],
+                "!=": [
+                    0
+                ],
+                "<": [
+                    0
+                ],
+                ">": [],
+                "<=": [
+                    0,
+                    1
+                ],
+                ">=": [
+                    1
+                ],
+                "<=>": [
+                    0
+                ],
+                "===": [
+                    1
+                ],
+                "!==": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "where-component",
+            "php": "for the rows ['id' => 1, 'component' => Gh196Panel::class], ['id' => 2, 'component' => null], ['id' => 3, 'component' => fn () => 1], ['id' => 4, 'component' => new Gh196Panel()]: the ids that where('component') and where('component', $operator, $value) keep for true, null, false, 5, 'z' and Gh196Panel::class, every() and contains() of each row alone, firstWhere('component', true) and partition('component', true)",
+            "value": {
+                "where(component)": [
+                    1
+                ],
+                "= true": [
+                    1
+                ],
+                "= null": [
+                    2
+                ],
+                "= false": [
+                    2
+                ],
+                "= 5": [],
+                "= 'z'": [],
+                "= class": [
+                    1
+                ],
+                "== true": [
+                    1
+                ],
+                "== null": [
+                    2
+                ],
+                "== false": [
+                    2
+                ],
+                "== 5": [],
+                "== 'z'": [],
+                "== class": [
+                    1
+                ],
+                "!= true": [
+                    2,
+                    3,
+                    4
+                ],
+                "!= null": [
+                    1,
+                    3,
+                    4
+                ],
+                "!= false": [
+                    1,
+                    3,
+                    4
+                ],
+                "!= 5": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "!= 'z'": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "!= class": [
+                    2,
+                    3,
+                    4
+                ],
+                "<> true": [
+                    2,
+                    3,
+                    4
+                ],
+                "<> null": [
+                    1,
+                    3,
+                    4
+                ],
+                "<> false": [
+                    1,
+                    3,
+                    4
+                ],
+                "<> 5": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "<> 'z'": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "<> class": [
+                    2,
+                    3,
+                    4
+                ],
+                "=== true": [],
+                "=== null": [
+                    2
+                ],
+                "=== false": [],
+                "=== 5": [],
+                "=== 'z'": [],
+                "=== class": [
+                    1
+                ],
+                "!== true": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "!== null": [
+                    1,
+                    3,
+                    4
+                ],
+                "!== false": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "!== 5": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "!== 'z'": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "!== class": [
+                    2,
+                    3,
+                    4
+                ],
+                "< true": [
+                    2
+                ],
+                "< null": [],
+                "< false": [],
+                "< 5": [
+                    2
+                ],
+                "< 'z'": [
+                    1,
+                    2
+                ],
+                "< class": [
+                    2
+                ],
+                "<= true": [
+                    1,
+                    2
+                ],
+                "<= null": [
+                    2
+                ],
+                "<= false": [
+                    2
+                ],
+                "<= 5": [
+                    2
+                ],
+                "<= 'z'": [
+                    1,
+                    2
+                ],
+                "<= class": [
+                    1,
+                    2
+                ],
+                "> true": [],
+                "> null": [
+                    1
+                ],
+                "> false": [
+                    1
+                ],
+                "> 5": [
+                    1
+                ],
+                "> 'z'": [],
+                "> class": [],
+                ">= true": [
+                    1
+                ],
+                ">= null": [
+                    1,
+                    2
+                ],
+                ">= false": [
+                    1,
+                    2
+                ],
+                ">= 5": [
+                    1
+                ],
+                ">= 'z'": [],
+                ">= class": [
+                    1
+                ],
+                "every()": [
+                    true,
+                    false,
+                    false,
+                    false
+                ],
+                "contains()": [
+                    true,
+                    false,
+                    false,
+                    false
+                ],
+                "firstWhere()": 1,
+                "partition()": [
+                    [
+                        1
+                    ],
+                    [
+                        2,
+                        3,
+                        4
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "where-class-name-and-text-object",
+            "php": "the keys that where('k', $operator, new SupportTestToString('z')) leaves of a row ['k' => Gh196Panel::class]",
+            "value": {
+                "=": [],
+                "!=": [
+                    0
+                ],
+                "<": [
+                    0
+                ],
+                ">": [],
+                "<=": [
+                    0
+                ],
+                ">=": [],
+                "<=>": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-dates-same-second",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = Carbon::createFromTimestamp(0); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-dates-other-milliseconds",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = Carbon::createFromTimestampMs(500); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-dates-later-second",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = Carbon::createFromTimestamp(5); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    0
+                ],
+                "diffAssoc([$b])": [
+                    0
+                ],
+                "intersect([$b])": [],
+                "intersectAssoc([$b])": []
+            }
+        },
+        {
+            "label": "diff-date-and-its-text",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = (string) $a; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-two-text-objects",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('1e1'); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-text-objects-of-equal-numbers",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('10'); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    0
+                ],
+                "diffAssoc([$b])": [
+                    0
+                ],
+                "intersect([$b])": [],
+                "intersectAssoc([$b])": []
+            }
+        },
+        {
+            "label": "diff-collection-of-a-ring-and-5",
+            "php": "$a = collect([$row]) after $row = ['id' => 1]; $row['self'] = &$row; $b = 5; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    0
+                ],
+                "diffAssoc([$b])": [
+                    0
+                ],
+                "intersect([$b])": [],
+                "intersectAssoc([$b])": []
+            }
+        },
+        {
+            "label": "diff-collection-of-a-ring-and-empty-text",
+            "php": "$a = collect([$row]) after $row = ['id' => 1]; $row['self'] = &$row; $b = ''; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-object-whose-text-throws",
+            "php": "$a = new Gh201Mute(); $b = 5; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ],
+                "diffAssoc([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ],
+                "intersect([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ],
+                "intersectAssoc([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ]
+            }
+        },
+        {
+            "label": "diff-INF-and-its-text",
+            "php": "$a = INF; $b = 'INF'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-1.5e25-and-its-text",
+            "php": "$a = 1.5e25; $b = '1.5E+25'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-sum-and-0.3",
+            "php": "$a = 0.1 + 0.2; $b = '0.3'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-NAN-and-its-text",
+            "php": "$a = NAN; $b = 'NAN'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "where-date-text-rows-and-date",
+            "php": "the keys that where('k', $operator, Carbon::parse('2026-01-01', 'UTC')) leaves of a row ['k' => $item] for each of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z'",
+            "value": {
+                "=": [],
+                "!=": [
+                    0,
+                    1,
+                    2
+                ],
+                "<": [
+                    1
+                ],
+                ">": [
+                    0,
+                    2
+                ],
+                "<=": [
+                    1
+                ],
+                ">=": [
+                    0,
+                    2
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "whereBetween-date-text-rows-and-dates",
+            "php": "the keys that whereBetween() and whereNotBetween('k', [$from, $to]) leave of a row ['k' => $item] for each of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z', with the Carbon dates 2025-06-01 and 2026-06-01 in UTC",
+            "value": {
+                "whereBetween": [
+                    0
+                ],
+                "whereNotBetween": [
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "where-date-rows-and-date-text",
+            "php": "the keys that where('k', $operator, '2026-01-01') leaves of a row ['k' => $item] for each Carbon::parse($time, 'UTC') of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z', '2026-01-01'",
+            "value": {
+                "=": [],
+                "!=": [
+                    0,
+                    1,
+                    2,
+                    3
+                ],
+                "<": [
+                    1
+                ],
+                ">": [
+                    0,
+                    2,
+                    3
+                ],
+                "<=": [
+                    1
+                ],
+                ">=": [
+                    0,
+                    2,
+                    3
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2,
+                    3
+                ]
+            }
+        },
+        {
+            "label": "where-date-rows-and-laravel-date-text",
+            "php": "the keys that where('k', $operator, '2026-01-01 00:00:00') leaves of a row ['k' => $item] for each Carbon::parse($time, 'UTC') of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z', '2026-01-01'",
+            "value": {
+                "=": [
+                    3
+                ],
+                "!=": [
+                    0,
+                    1,
+                    2
+                ],
+                "<": [
+                    1
+                ],
+                ">": [
+                    0,
+                    2
+                ],
+                "<=": [
+                    1,
+                    3
+                ],
+                ">=": [
+                    0,
+                    2,
+                    3
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        }
+    ]
+}

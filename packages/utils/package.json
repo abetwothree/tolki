@@ -35,6 +35,10 @@
                 "types": "./dist/index.d.ts",
                 "default": "./dist/index.js"
             },
+            "./php-sort": {
+                "types": "./dist/php-sort.d.ts",
+                "default": "./dist/php-sort.js"
+            },
             "./utils": {
                 "types": "./dist/utils.d.ts",
                 "default": "./dist/utils.js"

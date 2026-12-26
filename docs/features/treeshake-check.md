@@ -85,6 +85,7 @@ Per-module sizes cannot replace the control. webpack and Rspack concatenate modu
 ## Failures
 
 - A failed combined `drop` re-runs one fixture per name in the failing bundler, so the finding names each kept function (`drop:<spec>:<name>`).
+- A passing combined `drop` can hide a name that leaves code when it is called alone, as other calls in the same fixture change what the minifier inlines. To test one name, bundle its unused call on its own.
 - A build error is a finding, never a crash of the whole run.
 - **D5 tripwire:** a fixture expected `kept` that comes out `dropped` (esbuild's `drop`, the curried shapes) fails with "expectation changed: update docs/features/treeshake-check.md and docs/vitepress/tree-shaking.md". A bundler upgrade that starts dropping such a call must update the expected outcome, here and in the user docs.
 

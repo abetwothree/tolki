@@ -75,7 +75,8 @@ function phpNumberToString(value: number): string {
 
     // PHP has no integer -0, so -0 can only be the float -0.0.
     if (isPhpArrayKey(value) && !Object.is(value, -0)) {
-        return BigInt(value).toString();
+        // String() alone rounds an integer above 2^53, as 2 ** 60, and is quicker for the rest.
+        return String(Number.isSafeInteger(value) ? value : BigInt(value));
     }
 
     const [digits, point] = phpFloatDigits(Math.abs(value));

@@ -244,8 +244,9 @@ describe("a list that holds undefined", () => {
         expect(Obj.set(items, "a.0", 2)).toStrictEqual({
             a: [2, undefined, 3],
         });
+        // docs/php-parity/Arr/uncomparable-sort.json, "nested-list-with-null"
         expect(Obj.sortRecursive(items)).toStrictEqual({
-            a: [1, 3, undefined],
+            a: [undefined, 1, 3],
         });
     });
 });

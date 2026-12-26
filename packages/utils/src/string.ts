@@ -50,6 +50,26 @@ export function upperFirst(value: string): string {
     return chars.join("");
 }
 
+/** The units of a surrogate pair and those above them. */
+const HIGH_UNIT = /[\uD800-\uFFFF]/;
+
+/**
+ * Check if a text holds a UTF-16 unit from U+D800 up, as an emoji and a full-width letter do.
+ *
+ * JavaScript orders text by unit and PHP by byte. The two orders can differ only for two texts that both hold one.
+ *
+ * @param text - The text to check
+ * @returns True when it holds one
+ *
+ * @example
+ * hasHighUnit("abc"); -> false
+ * hasHighUnit("\u{1F600}"); -> true
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function hasHighUnit(text: string): boolean {
+    return HIGH_UNIT.test(text);
+}
+
 /**
  * Build Arr::array()'s exact "must be an array" message, shared by every
  * push/array guard so arr, obj, and the path leaf-check agree on one string.

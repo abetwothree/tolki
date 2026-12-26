@@ -3,6 +3,60 @@ import vm from "node:vm";
 import * as Utils from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
+import {
+    farList,
+    listOf,
+    trailing,
+} from "../../arr/__tests__/missing-index-rows.js";
+import { Hidden, textRows } from "./text-rows.js";
+import { transcript } from "./transcript.js";
+import { operatorRows } from "./where-operator-rows.js";
+
+/** An object without a toString() of its own, as PHP's stdClass and DateTime have no __toString(). */
+class Textless {}
+
+const textless = new Textless();
+
+/** A Date stands for a Carbon, which has a __toString(). */
+const carbon = new Date(0);
+
+/** A function stands for a Closure. */
+const closure = () => 1;
+
+/** An object with a __toString(), which a plain object never is, as it stands for an array. */
+class Text {
+    constructor(readonly text: string) {}
+
+    toString(): string {
+        return this.text;
+    }
+}
+
+const numericText = new Text("1e1");
+
+/** An object that shows nothing of what it holds. */
+class Sealed {
+    readonly #value: number;
+
+    constructor(value: number) {
+        this.#value = value;
+    }
+
+    holds(value: number): boolean {
+        return this.#value === value;
+    }
+}
+
+/** Shows its text only, and the mark that packages/collection/src/collection.ts puts on a collection. */
+class Marked extends Hidden {
+    get [Symbol.for("@tolki/collection")](): true {
+        return true;
+    }
+}
+
+const symbol = Symbol("a");
+const invalidDate = new Date(NaN);
+
 describe("Utils", () => {
     it("compareValues", () => {
         // Basic comparisons
@@ -139,28 +193,180 @@ describe("Utils", () => {
             expect(sorted[1]).toBe(later);
         });
 
-        // JS-only: a Map, a Set and a RegExp have no PHP analogue at all, so
-        // there is no rule to port - each keeps its state off its own
-        // enumerable keys, and any two of them tie on the entry count.
-        it("ties two Maps, two Sets or two RegExps", () => {
-            expect(Utils.compareValues(new Map([["a", 1]]), new Map())).toBe(0);
-            expect(Utils.compareValues(new Set([1, 2]), new Set())).toBe(0);
-            expect(Utils.compareValues(/a/, /b/)).toBe(0);
+        it("leaves a missing index of a list out, as PHP has no key for it", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-missing-index-and-null" and
+            // "rank-missing-index-and-one-number"
+            const list = listOf({ 1: 1 });
+
+            // JS-only: the same array as a list, a plain object and a Map.
+            for (const same of [list, { 1: 1 }, new Map([[1, 1]])]) {
+                expect(Utils.compareValues(same, listOf({ 1: 1 }))).toBe(0);
+                expect(Utils.compareValues(listOf({ 1: 1 }), same)).toBe(0);
+                expect(Utils.compareValues(same, [undefined, 1])).toBe(-1);
+                expect(Utils.compareValues([undefined, 1], same)).toBe(1);
+                expect(Utils.compareValues(same, [1])).toBe(1);
+                expect(Utils.compareValues([1], same)).toBe(1);
+            }
+
+            expect(Utils.compareValues([list], [[undefined, 1]])).toBe(-1);
+            expect(Utils.compareValues(list, listOf({ 1: 2 }))).toBe(-1);
         });
 
-        // Recorded divergence, not parity: docs/php-parity/Php/spaceship.json, "spaceship on a
-        // DateTime and a stdClass", its reverse and "... and an empty array" are 1, while
-        // "spaceship on an empty array and a DateTime" is -1. This port ties on entry count.
-        it("leaves a date against a plain object or an array to the entry count", () => {
-            expect(Utils.compareValues(new Date(0), {})).toBe(0);
-            expect(Utils.compareValues({}, new Date(0))).toBe(0);
-            expect(Utils.compareValues(new Date(0), [])).toBe(0);
-            expect(Utils.compareValues(new Date(0), { x: 1 })).toBe(-1);
+        it("counts the items of a list, and not its length", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-missing-index-and-two-numbers"
+            const longer = listOf({ 0: 9, 3: 9 });
+
+            expect(Utils.compareValues(longer, [1, 2, 3])).toBe(-1);
+            expect(Utils.compareValues([1, 2, 3], longer)).toBe(1);
+            // JS-only: a gap after the last item is no item, and an undefined one is.
+            expect(Utils.compareValues(trailing(), [1, 3])).toBe(0);
+            expect(Utils.compareValues([1, 3], trailing())).toBe(0);
+            expect(Utils.compareValues(new Array(3), {})).toBe(0);
+            expect(Utils.compareValues([1, undefined], [1])).toBe(1);
+        });
+
+        it("compares a list with a far index without a look at each index", () => {
+            // JS-only: farList() throws when a method looks at each of its missing indexes.
+            const other = farList();
+
+            other[0] = "b";
+
+            expect(Utils.compareValues(farList(), farList())).toBe(0);
+            expect(Utils.compareValues(farList(), other)).toBe(-1);
+            expect(Utils.compareValues(other, farList())).toBe(1);
+            expect(Utils.compareValues(farList(), { a: 1 })).toBe(1);
+            expect(Utils.compareValues(["a", "x"], farList())).toBe(1);
+        });
+
+        it("takes no property of a list but its items", () => {
+            // JS-only: a match of a RegExp is a list with its groups and its input beside the items.
+            const [match, other] = ["ab", "cab"].map((text) =>
+                /a(b)/.exec(text),
+            );
+
+            expect(Utils.compareValues(match, other)).toBe(0);
+            expect(Utils.compareValues(match, { 0: "ab", 1: "b" })).toBe(0);
+            expect(Utils.compareValues({ length: 1 }, [1])).toBe(1);
+            expect(Utils.compareValues({ length: 1 }, new Set([1]))).toBe(1);
+        });
+
+        it("ties an object with itself before it looks inside, as PHP does", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-Closure-and-itself"; PHP has the same rule for one array
+            const list = [NaN];
+
+            expect(Utils.compareValues(list, list)).toBe(0);
+            expect(Utils.compareValues([list], [list])).toBe(0);
+            expect(Utils.compareValues(list, [NaN])).toBe(1);
+            expect(Utils.compareValues([NaN], list)).toBe(1);
+        });
+
+        // JS-only: a Map and a Set stand for a PHP array, so they follow the rows of the arrays they stand for:
+        // docs/php-parity/Php/spaceship.json, "spaceship on arrays of different length, longer on the left",
+        // "spaceship on keyed arrays sharing their keys" and "spaceship on keyed arrays with disjoint keys"
+        it("compares a Map by its entries and a Set as the list of its values", () => {
+            const map = new Map([["a", 1]]);
+
+            expect(Utils.compareValues(map, new Map())).toBe(1);
+            expect(Utils.compareValues(map, new Map([["a", 2]]))).toBe(-1);
+            expect(Utils.compareValues(map, new Map([["b", 1]]))).toBe(1);
+            expect(Utils.compareValues(map, { a: 1 })).toBe(0);
+            expect(Utils.compareValues({ a: 2 }, map)).toBe(1);
+            expect(Utils.compareValues(new Set([1, 2]), new Set())).toBe(1);
+            expect(Utils.compareValues(new Set([1, 2]), [1, 3])).toBe(-1);
+            expect(Utils.compareValues([2, 1], new Set([2, 1]))).toBe(0);
+        });
+
+        it("reads a Map in its own order, under the keys PHP stores", () => {
+            // JS-only: a plain object lists its integer keys in ascending order, and a Map does not.
+            const reversed = new Map<unknown, unknown>([
+                [1, "a"],
+                ["0", "z"],
+            ]);
+
+            expect(Utils.compareValues(reversed, ["y", "b"])).toBe(-1);
+            expect(Utils.compareValues(["y", "b"], reversed)).toBe(-1);
+            expect(Utils.compareValues(reversed, ["z", "a"])).toBe(0);
+            expect(Utils.compareValues(["z", "a"], reversed)).toBe(0);
+        });
+
+        it("matches a Map key that PHP cannot store with itself only", () => {
+            // JS-only: PHP throws for an object as an array key, and has no symbols.
+            for (const [key, other] of [
+                [{}, {}],
+                [Symbol("a"), Symbol("a")],
+            ]) {
+                const map = new Map([[key, 1]]);
+
+                expect(Utils.compareValues(map, new Map([[key, 1]]))).toBe(0);
+                expect(Utils.compareValues(map, new Map([[key, 2]]))).toBe(-1);
+                expect(Utils.compareValues(map, new Map([[other, 1]]))).toBe(1);
+            }
+        });
+
+        it("ties two objects without fields and without text", () => {
+            // JS-only: nothing tells two promises apart, nor two objects whose fields are private.
+            expect(Utils.compareValues(textless, new Textless())).toBe(0);
+            expect(
+                Utils.compareValues(Promise.resolve(1), Promise.resolve(2)),
+            ).toBe(0);
+            expect(Utils.compareValues(new Sealed(1), new Sealed(2))).toBe(0);
+        });
+
+        it("orders two objects whose fields tie by the text of each", () => {
+            // docs/php-parity/Collection/loose-equality.json, "private-field-equal-values" and
+            // "private-field-other-values": PHP compares a private property too, which JavaScript hides.
+            expect(
+                Utils.compareValues(new Hidden("1e1"), new Hidden("1e1")),
+            ).toBe(0);
+            expect(
+                Utils.compareValues(new Hidden("1e1"), new Hidden("1e2")),
+            ).toBe(-1);
+            expect(
+                Utils.compareValues(new Hidden("1e2"), new Hidden("1e1")),
+            ).toBe(1);
+            expect(
+                Utils.compareValues(new Hidden("10"), new Hidden("1e1")),
+            ).toBe(0);
+            expect(Utils.compareValues(/a/, /b/)).toBe(-1);
+            expect(Utils.compareValues(/b/, /a/)).toBe(1);
+            expect(Utils.compareValues(/a/, /a/)).toBe(0);
+        });
+
+        // docs/php-parity/Php/spaceship.json, "spaceship on a DateTime and an empty array", "spaceship on an empty
+        // array and a DateTime" and "spaceship on a keyed array and a DateTime"
+        it("ranks an object above an array, whatever each of them holds", () => {
+            const arrays = [
+                [],
+                [1],
+                {},
+                { a: 1 },
+                new Map(),
+                new Map([["a", 1]]),
+                new Set([1]),
+            ];
+
+            for (const object of [carbon, textless, /a/]) {
+                for (const array of arrays) {
+                    expect(Utils.compareValues(object, array)).toBe(1);
+                    expect(Utils.compareValues(array, object)).toBe(-1);
+                }
+            }
         });
 
         // docs/php-parity/Php/spaceship.json, "spaceship on two self-referencing arrays"
         // and "... stdClass objects": PHP throws a catchable Error for both, where
         // this port ties the repeated pair so a sort over cyclic rows finishes.
+        it("compares an object inside itself with each other object it meets", () => {
+            // JS-only: PHP raises its Error "Nesting level too deep" here as well, though the other array ends.
+            const ring: Record<string, unknown> = { n: 1 };
+            ring["next"] = ring;
+
+            const deep = { n: 1, next: { n: 1, next: 5 } };
+
+            expect(Utils.compareValues(ring, deep)).toBe(1);
+            expect(Utils.compareValues(deep, ring)).toBe(-1);
+        });
+
         it("ties a cyclic pair instead of throwing", () => {
             const left: unknown[] = [1];
             left.push(left);
@@ -175,6 +381,19 @@ describe("Utils", () => {
             rightObject["self"] = rightObject;
 
             expect(Utils.compareValues(leftObject, rightObject)).toBe(0);
+        });
+
+        it("ties two instances that hold each other through a second one", () => {
+            // JS-only: PHP raises its Error "Nesting level too deep".
+            const [first, second] = [1, 2].map(() => {
+                const parent = Object.assign(new Textless(), { child: {} });
+
+                parent.child = Object.assign(new Textless(), { parent });
+
+                return parent;
+            });
+
+            expect(Utils.compareValues(first, second)).toBe(0);
         });
 
         it("compares dates of another realm by their time", () => {
@@ -334,22 +553,107 @@ describe("Utils", () => {
             expect(Utils.compareValues(new Set([1]), null)).toBe(1);
         });
 
-        // Recorded divergence, not parity: PHP orders every array above every
-        // scalar (docs/php-parity/Php/spaceship.json, "spaceship on an int and a
-        // one-element array" is -1), where this port keeps JS coercion.
-        it("leaves an array against a number to JS coercion", () => {
-            expect(Utils.compareValues([1], 5)).toBe(-1);
-            expect(Utils.compareValues([1], 0)).toBe(1);
-            expect(Utils.compareValues([5], 5)).toBe(0);
+        // docs/php-parity/Php/array-rank.json, "rank-array-and-number", "rank-empty-array-and-number" and
+        // "rank-list-and-NAN"; docs/php-parity/Php/spaceship.json, "spaceship on an empty array and zero"
+        it("ranks an array above a number", () => {
+            expect(Utils.compareValues([1], 5)).toBe(1);
+            expect(Utils.compareValues(5, [1])).toBe(-1);
+            expect(Utils.compareValues([], 0)).toBe(1);
+            expect(Utils.compareValues([5], 5)).toBe(1);
+            expect(Utils.compareValues([1], NaN)).toBe(1);
+            expect(Utils.compareValues(NaN, [1])).toBe(-1);
         });
 
-        // The same recorded divergence, against the rows that probed for it:
-        // docs/php-parity/Php/spaceship.json, "spaceship on an empty array and zero",
-        // "... and its only element as a string", "... and a numeric string" are all 1.
-        it("leaves an array against a string to JS coercion too", () => {
-            expect(Utils.compareValues([], 0)).toBe(0);
-            expect(Utils.compareValues(["a"], "a")).toBe(0);
-            expect(Utils.compareValues([1], "1")).toBe(0);
+        // docs/php-parity/Php/array-rank.json, "rank-array-and-text" and "rank-empty-array-and-text";
+        // docs/php-parity/Php/spaceship.json, "spaceship on a one-element array and its only element as a string" and
+        // "spaceship on a one-element array and a numeric string"
+        it("ranks an array above a text", () => {
+            expect(Utils.compareValues([], "z")).toBe(1);
+            expect(Utils.compareValues("z", [])).toBe(-1);
+            expect(Utils.compareValues(["a"], "a")).toBe(1);
+            expect(Utils.compareValues([1], "1")).toBe(1);
+        });
+
+        it("ranks a Map and a Set above a number and a text", () => {
+            // JS-only: each stands for an array, as in docs/php-parity/Php/array-rank.json, "rank-array-and-text"
+            for (const value of [
+                new Map([["a", 1]]),
+                new Set([1]),
+                new Map(),
+            ]) {
+                expect(Utils.compareValues(value, 5)).toBe(1);
+                expect(Utils.compareValues("z", value)).toBe(-1);
+            }
+        });
+
+        // docs/php-parity/Php/array-rank.json, "rank-Carbon-and-text", "rank-Carbon-and-smaller-text" and
+        // "rank-Carbon-and-own-text"
+        it("compares an object with a toString() of its own as its text", () => {
+            expect(Utils.compareValues(new Text("b"), "c")).toBe(-1);
+            expect(Utils.compareValues("c", new Text("b"))).toBe(1);
+            expect(Utils.compareValues(new Text("b"), "b")).toBe(0);
+            // docs/php-parity/Php/spaceship.json, "spaceship on two numeric strings, wider on the left"
+            expect(Utils.compareValues(new Text("10"), "9")).toBe(1);
+        });
+
+        it("compares a date with a number by its time, and puts it above its own time", () => {
+            // JS-only: PHP counts a date as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Php/array-rank.json, "rank-DateTime-and-number", "rank-Carbon-and-5" and
+            // "rank-Carbon-and-1"
+            expect(Utils.compareValues(new Date(7), 5)).toBe(1);
+            expect(Utils.compareValues(5, new Date(7))).toBe(-1);
+            expect(Utils.compareValues(new Date(3), 5)).toBe(-1);
+            expect(Utils.compareValues(5, new Date(3))).toBe(1);
+            expect(Utils.compareValues(new Date(5), 5)).toBe(1);
+            expect(Utils.compareValues(5, new Date(5))).toBe(-1);
+            expect(Utils.compareValues(new Date(5), 5n)).toBe(1);
+            expect(Utils.compareValues(5n, new Date(5))).toBe(-1);
+        });
+
+        it("ranks an object that is no number above every number", () => {
+            // JS-only: PHP counts it as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Php/array-rank.json, "rank-object-and-0-1-2" and "rank-stdClass-and-number"
+            for (const object of [textless, /a/, new Date(NaN)]) {
+                for (const number of [0, 1, 2, 5, Infinity, NaN]) {
+                    expect(Utils.compareValues(object, number)).toBe(1);
+                    expect(Utils.compareValues(number, object)).toBe(-1);
+                }
+            }
+        });
+
+        it("ranks an object that refuses to be a number above every number", () => {
+            // JS-only: a Temporal date throws as this one does. PHP asks no object for its number, but counts it as 1.
+            class Refusing {
+                valueOf(): never {
+                    throw new TypeError("no number");
+                }
+            }
+
+            for (const number of [0, 5, Infinity, NaN, 5n]) {
+                expect(Utils.compareValues(new Refusing(), number)).toBe(1);
+                expect(Utils.compareValues(number, new Refusing())).toBe(-1);
+            }
+        });
+
+        it("compares a bigint by its value", () => {
+            // JS-only: PHP has no bigint.
+            expect(Utils.compareValues(2n, 1)).toBe(1);
+            expect(Utils.compareValues(1, 2n)).toBe(-1);
+            expect(Utils.compareValues(2n, 2)).toBe(0);
+            expect(Utils.compareValues([], 2n)).toBe(1);
+            expect(Utils.compareValues(2n, "2.0")).toBe(0);
+            expect(Utils.compareValues("10", 9n)).toBe(1);
+            expect(Utils.compareValues(9n, "a")).toBe(-1);
+        });
+
+        it("tells a number from text that rounds to it", () => {
+            // docs/php-parity/Php/loose-equal.json, "large integer and the string one below it" and "large integer and
+            // the string one above it": PHP compares two integers exactly, whatever their types
+            expect(Utils.compareValues(2 ** 53, "9007199254740993")).toBe(-1);
+            expect(Utils.compareValues("9007199254740993", 2 ** 53)).toBe(1);
+            expect(Utils.compareValues(2 ** 53, "9007199254740992")).toBe(0);
+            expect(Utils.compareValues(2 ** 53, 2n ** 53n + 1n)).toBe(-1);
+            expect(Utils.compareValues(2 ** 63, "9223372036854775809")).toBe(0);
         });
 
         // docs/php-parity/Php/spaceship.json, "spaceship on NAN and an int", "spaceship on an int and NAN",
@@ -376,6 +680,224 @@ describe("Utils", () => {
         it("still compares NaN with null or a boolean as booleans", () => {
             expect(Utils.compareValues(NaN, null)).toBe(1);
             expect(Utils.compareValues(NaN, true)).toBe(0);
+        });
+    });
+
+    describe("compareValues follows PHP's order of types", () => {
+        const ranks = transcript("Php/array-rank");
+
+        const pairs: Record<string, [left: unknown, right: unknown]> = {
+            "rank-array-and-empty-array": [{ a: 1 }, []],
+            "rank-array-and-stdClass": [{ a: 1 }, textless],
+            "rank-array-and-DateTime": [{ a: 1 }, carbon],
+            "rank-array-and-number": [{ a: 1 }, 5],
+            "rank-array-and-text": [{ a: 1 }, "z"],
+            "rank-array-and-null": [{ a: 1 }, null],
+            "rank-array-and-true": [{ a: 1 }, true],
+            "rank-empty-array-and-stdClass": [[], textless],
+            "rank-empty-array-and-number": [[], 5],
+            "rank-empty-array-and-text": [[], "z"],
+            "rank-empty-array-and-null": [[], null],
+            "rank-empty-array-and-true": [[], true],
+            "rank-stdClass-and-text": [textless, "z"],
+            "rank-stdClass-and-null": [textless, null],
+            "rank-stdClass-and-true": [textless, true],
+            // A Date has a text, as a Carbon has and a DateTime has not.
+            "rank-DateTime-and-text": [textless, "z"],
+            "rank-DateTime-and-null": [carbon, null],
+            "rank-DateTime-and-true": [carbon, true],
+            "rank-number-and-text": [5, "z"],
+            "rank-number-and-null": [5, null],
+            "rank-number-and-true": [5, true],
+            "rank-text-and-null": ["z", null],
+            "rank-text-and-true": ["z", true],
+            "rank-null-and-true": [null, true],
+            "rank-Carbon-and-text": [carbon, "z"],
+            "rank-Carbon-and-smaller-text": [carbon, "0"],
+            "rank-Carbon-and-own-text": [carbon, String(carbon)],
+            "rank-Carbon-and-list": [carbon, [1]],
+            "rank-Carbon-and-array": [carbon, { a: 1 }],
+            "rank-Carbon-and-stdClass": [
+                carbon,
+                Object.assign(new Textless(), { a: 1 }),
+            ],
+            "rank-Carbon-and-later-Carbon": [carbon, new Date(5000)],
+            "rank-Closure-and-text": [closure, "z"],
+            "rank-Closure-and-array": [closure, { a: 1 }],
+            "rank-Closure-and-empty-array": [closure, []],
+            "rank-Closure-and-itself": [closure, closure],
+            "rank-two-Closures": [closure, () => 1],
+            "rank-list-and-NAN": [[1], NaN],
+            "rank-missing-index-and-null": [listOf({ 1: 1 }), [null, 1]],
+            "rank-missing-index-and-two-numbers": [listOf({ 1: 1 }), [5, 6]],
+            "rank-missing-index-and-one-number": [listOf({ 1: 1 }), [1]],
+            "rank-1F600-and-E000": ["\u{1F600}", "\uE000"],
+            "rank-1F600-and-FFFD": ["\u{1F600}", "\uFFFD"],
+        };
+
+        const floats: Record<string, number> = {
+            "rank-INF-and-text": Infinity,
+            "rank-minus-INF-and-text": -Infinity,
+            "rank-NAN-and-text": NaN,
+            "rank-1.5e25-and-text": 1.5e25,
+        };
+
+        // PHP raises a notice in each of these, which Laravel throws, so there is no answer to follow.
+        const raised = [
+            "rank-stdClass-and-number",
+            "rank-DateTime-and-number",
+            "rank-object-and-0-1-2",
+            "rank-Carbon-and-5",
+            "rank-Carbon-and-1",
+            "rank-Closure-and-5",
+            "rank-Closure-and-1",
+        ];
+
+        it("knows each recorded row", () => {
+            expect(
+                [
+                    ...Object.keys(pairs),
+                    ...Object.keys(floats),
+                    ...raised,
+                ].toSorted(),
+            ).toEqual([...ranks.keys()].toSorted());
+
+            for (const [label, answer] of ranks) {
+                expect(JSON.stringify(answer).includes("E_NOTICE")).toBe(
+                    raised.includes(label),
+                );
+            }
+        });
+
+        // docs/php-parity/Php/array-rank.json, the row of each label in `pairs`
+        it.each(Object.entries(pairs))("%s", (label, [left, right]) => {
+            // Only the row of a Carbon, a Closure or an array without the index 0 holds the answer of == too.
+            const [forward, backward, equal] = ranks.get(label) as [
+                number,
+                number,
+                boolean?,
+            ];
+
+            expect(Utils.compareValues(left, right)).toBe(forward);
+            expect(Utils.compareValues(right, left)).toBe(backward);
+
+            if (equal !== undefined) {
+                expect(Utils.looseEqual(left, right)).toBe(equal);
+                expect(Utils.looseEqual(right, left)).toBe(equal);
+            }
+        });
+
+        it("ranks a function above every number", () => {
+            // JS-only: PHP counts it as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Php/array-rank.json, "rank-Closure-and-5" and "rank-Closure-and-1"
+            for (const number of [0, 1, 5]) {
+                expect(Utils.compareValues(closure, number)).toBe(1);
+                expect(Utils.compareValues(number, closure)).toBe(-1);
+            }
+
+            expect(Utils.compareValues(closure, "0")).toBe(1);
+        });
+
+        it("answers 1 from either side for a function or a date and an object of another kind", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-two-Closures" and "rank-Carbon-and-stdClass": PHP finds two
+            // objects of other classes uncomparable. JS-only for a RegExp and an invalid date.
+            const pairs: [unknown, unknown][] = [
+                [closure, () => 2],
+                [closure, textless],
+                [closure, carbon],
+                [closure, /a/],
+                [carbon, textless],
+                [carbon, /a/],
+                [carbon, invalidDate],
+                [invalidDate, new Date(NaN)],
+            ];
+
+            for (const [left, right] of pairs) {
+                expect(Utils.compareValues(left, right)).toBe(1);
+                expect(Utils.compareValues(right, left)).toBe(1);
+                expect(Utils.looseEqual(left, right)).toBe(false);
+            }
+
+            expect(Utils.compareValues(invalidDate, invalidDate)).toBe(0);
+        });
+
+        it("counts a symbol as an object without text", () => {
+            // JS-only: PHP has no symbols.
+            for (const lower of ["z", "", 5, Infinity, NaN, 5n, [1], {}]) {
+                expect(Utils.compareValues(symbol, lower)).toBe(1);
+                expect(Utils.compareValues(lower, symbol)).toBe(-1);
+            }
+
+            for (const other of [Symbol("a"), textless, carbon, closure]) {
+                expect(Utils.compareValues(symbol, other)).toBe(1);
+                expect(Utils.compareValues(other, symbol)).toBe(1);
+            }
+
+            expect(Utils.compareValues(symbol, symbol)).toBe(0);
+            expect(Utils.compareValues(symbol, null)).toBe(1);
+            expect(Utils.compareValues(symbol, true)).toBe(0);
+        });
+
+        it("ends for a function and an object that hold each other", () => {
+            // JS-only: a Closure of PHP has no fields.
+            const ring = Object.assign(() => 1, { next: {} });
+            const other = Object.assign(new Textless(), { next: ring });
+
+            ring.next = other;
+
+            expect(Utils.compareValues(ring, other)).toBe(1);
+            expect(Utils.compareValues(other, ring)).toBe(1);
+        });
+
+        // docs/php-parity/Php/array-rank.json, "rank-INF-and-text", "rank-minus-INF-and-text", "rank-NAN-and-text" and
+        // "rank-1.5e25-and-text"
+        it.each(Object.entries(floats))("%s", (label, float) => {
+            const rows = ranks.get(label) as [string, number, number][];
+
+            expect(rows).toHaveLength(13);
+            expect(
+                rows.map(([text]) => [
+                    text,
+                    Utils.compareValues(float, text),
+                    Utils.compareValues(text, float),
+                ]),
+            ).toEqual(rows);
+        });
+
+        // docs/php-parity/Php/array-rank.json, "rank-1F600-and-E000" and "rank-1F600-and-FFFD"; the second list is
+        // JS-only: PHP's text holds no half of a surrogate pair, and one place in the order keeps a sort from losing it
+        it.each([
+            [
+                "text by its bytes",
+                [
+                    "",
+                    "a",
+                    "\u00E9",
+                    "\uD7FF",
+                    "\uE000",
+                    "\uFFFD",
+                    "\uFFFDa",
+                    "\u{10000}",
+                    "\u{1F600}",
+                    "\u{1F600}\uFFFD",
+                    "\u{1F600}\u{1F600}",
+                    "\u{1F601}",
+                    "\u{1F7FE}",
+                    "\u{1F7FF}",
+                ],
+            ],
+            [
+                "half a surrogate pair above every character before it",
+                ["\uFFFD", "\uD83D", "\uD83Da", "\u{1F600}", "\uDE00"],
+            ],
+        ])("orders %s", (_name, ascending) => {
+            for (const [place, left] of ascending.entries()) {
+                for (const [other, right] of ascending.entries()) {
+                    expect(Utils.compareValues(left, right)).toBe(
+                        Math.sign(place - other),
+                    );
+                }
+            }
         });
     });
 
@@ -722,16 +1244,54 @@ describe("Utils", () => {
             expect(Utils.looseEqual(false, "0")).toBe(true);
         });
 
-        // A hole reads as undefined; Array.prototype.every skips it outright, which would
-        // let the hole match whatever sits opposite it.
-        it("compares a sparse array's holes instead of skipping them", () => {
-            const holeThenOne: unknown[] = new Array(2);
+        // docs/php-parity/Collection/loose-equality.json, "arrays-missing-index-and-null" and
+        // "arrays-missing-index-and-unset"
+        it("leaves a missing index of a list out instead of reading it as undefined", () => {
+            const list = listOf({ 1: 1 });
 
-            holeThenOne[1] = 1;
-
-            expect(Utils.looseEqual(holeThenOne, [9, 1])).toBe(false);
+            expect(Utils.looseEqual(list, [9, 1])).toBe(false);
             expect(Utils.looseEqual(new Array(2), [1, 2])).toBe(false);
-            expect(Utils.looseEqual(holeThenOne, [undefined, 1])).toBe(true);
+            expect(Utils.looseEqual(list, [undefined, 1])).toBe(false);
+            expect(Utils.looseEqual([undefined, 1], list)).toBe(false);
+            expect(Utils.looseEqual(list, listOf({ 1: "1" }))).toBe(true);
+            expect(Utils.looseEqual(list, listOf({ 1: 2 }))).toBe(false);
+            expect(Utils.looseEqual([list], [[undefined, 1]])).toBe(false);
+            expect(
+                Utils.looseEqual(
+                    listOf({ 0: 1, 2: 1 }),
+                    listOf({ 1: 1, 2: 1 }),
+                ),
+            ).toBe(false);
+        });
+
+        it("compares each item of two lists with a missing index once", () => {
+            // JS-only: a second look would double the time with each level of lists in lists.
+            let casts = 0;
+            const text = new (class {
+                toString(): string {
+                    casts++;
+
+                    return "a";
+                }
+            })();
+
+            expect(
+                Utils.looseEqual(
+                    listOf<unknown>({ 0: text, 2: 1 }),
+                    listOf<unknown>({ 0: "a", 2: 1 }),
+                ),
+            ).toBe(true);
+            expect(casts).toBe(1);
+        });
+
+        it("reads a list that misses each of its indexes as an empty array", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-empty-array-and-true" and "rank-empty-array-and-null"
+            const empty = new Array(3);
+
+            expect(Utils.looseEqual(empty, true)).toBe(false);
+            expect(Utils.looseEqual(null, empty)).toBe(true);
+            expect(Utils.compareValues(empty, true)).toBe(-1);
+            expect(Utils.compareValues(null, empty)).toBe(0);
         });
 
         it("never equates an array or object with a non-null scalar", () => {
@@ -772,6 +1332,822 @@ describe("Utils", () => {
             expect(Utils.looseEqual(1, 2)).toBe(false);
             expect(Utils.looseEqual({ a: 1 }, [1])).toBe(false);
         });
+
+        const recorded = transcript("Collection/loose-equality");
+
+        const operands: Record<string, [left: object, right: unknown]> = {
+            "arrays-list-and-other-order": [[1, 2], { 1: 2, 0: 1 }],
+            "arrays-missing-index-and-null": [listOf({ 1: 1 }), [null, 1]],
+            "arrays-missing-index-and-unset": [
+                listOf({ 1: 1 }),
+                listOf({ 1: 1 }),
+            ],
+            "text-object-and-10": [numericText, "10"],
+            "text-object-and-1e1": [numericText, "1e1"],
+            "private-field-equal-values": [
+                new Hidden("1e1"),
+                new Hidden("1e1"),
+            ],
+            "private-field-other-values": [
+                new Hidden("1e1"),
+                new Hidden("1e2"),
+            ],
+            "collections-equal-items": [
+                Object.assign(new Hidden("[1]"), { items: [1] }),
+                Object.assign(new Hidden('["1"]'), { items: ["1"] }),
+            ],
+            "collections-other-order": [
+                Object.assign(new Hidden('{"a":1,"b":2}'), {
+                    items: { a: 1, b: 2 },
+                }),
+                Object.assign(new Hidden('{"b":2,"a":1}'), {
+                    items: { b: 2, a: 1 },
+                }),
+            ],
+            "collections-other-order-of-integer-keys": [
+                Object.assign(new Marked('{"5":"a","2":"b"}'), {
+                    items: { 2: "b", 5: "a" },
+                }),
+                Object.assign(new Marked('{"2":"b","5":"a"}'), {
+                    items: { 2: "b", 5: "a" },
+                }),
+            ],
+            "object-and-its-fields": [
+                Object.assign(new Textless(), { a: 1, b: 2 }),
+                { a: 1, b: 2 },
+            ],
+            "dates-same-instant": [new Date(0), new Date(0)],
+            "dates-other-instant": [new Date(0), new Date(1000)],
+            "arrays-other-item": [
+                { a: 1, b: 2 },
+                { a: 1, b: 3 },
+            ],
+            "arrays-other-key": [{ a: 1 }, { b: 1 }],
+            "arrays-other-order": [
+                { a: 1, b: 2 },
+                { b: 2, a: 1 },
+            ],
+            "arrays-one-key-more": [{ a: 1 }, { a: 1, b: 2 }],
+            "date-and-array": [new Date(0), { a: 1 }],
+            "date-and-empty-array": [new Date(0), []],
+            "date-and-its-text": [new Date(0), "1970-01-01 00:00:00"],
+        };
+
+        // PHP raises a notice in both, which Laravel throws, so there is no answer to follow.
+        const raised = ["date-and-5", "date-and-1"];
+
+        // operatorMatch() repeats the first below, and phpValueMatch() answers the others in guards.spec.ts.
+        const elsewhere = new Set([
+            ...operatorRows.map(([label]) => label),
+            ...textRows.map(({ label }) => label),
+            "diff-collection-of-a-ring-and-5",
+            "diff-collection-of-a-ring-and-empty-text",
+            "diff-object-whose-text-throws",
+            "diff-INF-and-its-text",
+            "diff-1.5e25-and-its-text",
+            "diff-sum-and-0.3",
+            "diff-NAN-and-its-text",
+            "where-date-text-rows-and-date",
+            "whereBetween-date-text-rows-and-dates",
+            "where-date-rows-and-date-text",
+            "where-date-rows-and-laravel-date-text",
+            "where-component",
+            "where-class-name-and-text-object",
+        ]);
+
+        it("knows each recorded row", () => {
+            expect(
+                [
+                    ...Object.keys(operands),
+                    ...raised,
+                    "objects-of-two-classes",
+                    ...elsewhere,
+                ].toSorted(),
+            ).toEqual([...recorded.keys()].toSorted());
+        });
+
+        // docs/php-parity/Collection/loose-equality.json, the row of each label in `operands`
+        it.each(Object.entries(operands))(
+            "compares %s as PHP does",
+            (label, [left, right]) => {
+                const { "contains($b)": equal } = recorded.get(label) as {
+                    "contains($b)": boolean;
+                };
+
+                expect(Utils.looseEqual(left, right)).toBe(equal);
+                expect(Utils.looseEqual(right, left)).toBe(equal);
+
+                if (label.startsWith("arrays-")) {
+                    // JS-only: a Map stands for the same array as a plain object with its pairs.
+                    const map = new Map(Object.entries(left));
+                    const other = new Map(Object.entries(right as object));
+
+                    expect(Utils.looseEqual(map, other)).toBe(equal);
+                    expect(Utils.looseEqual(map, right)).toBe(equal);
+                    expect(Utils.looseEqual(left, other)).toBe(equal);
+                }
+            },
+        );
+
+        it("never equates a date with a number", () => {
+            // Recorded difference: PHP counts a date as 1 and raises a notice, which Laravel throws.
+            // docs/php-parity/Collection/loose-equality.json, "date-and-5" and "date-and-1"
+            expect(Utils.looseEqual(new Date(0), 5)).toBe(false);
+            expect(Utils.looseEqual(new Date(0), 1)).toBe(false);
+            expect(Utils.looseEqual(1, new Date(1))).toBe(false);
+            expect(Utils.looseEqual(new Date(0), 0)).toBe(false);
+        });
+
+        it("equates a date with no other object, even one without fields", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-Carbon-and-stdClass"
+            expect(Utils.looseEqual(new Date(0), textless)).toBe(false);
+            expect(Utils.looseEqual(textless, new Date(0))).toBe(false);
+            expect(Utils.looseEqual(new Date(0), {})).toBe(false);
+            expect(Utils.looseEqual(new Map(), new Date(0))).toBe(false);
+        });
+
+        it("compares dates of another realm by their time", () => {
+            // JS-only: PHP has no realms, so the dates come from Node's vm.
+            const [first, second] = vm.runInNewContext(
+                "[new Date(0), new Date(1)]",
+            ) as [Date, Date];
+
+            expect(Utils.looseEqual(first, new Date(0))).toBe(true);
+            expect(Utils.looseEqual(new Date(0), second)).toBe(false);
+            expect(Utils.looseEqual(first, second)).toBe(false);
+        });
+
+        it("compares the items of a Map loosely, under the keys PHP stores", () => {
+            // JS-only: a Map stands for a PHP array, where 1 and "1" are one key.
+            const map = new Map<unknown, unknown>([
+                [1, "1"],
+                ["a", [new Map([["x", null]])]],
+            ]);
+
+            expect(Utils.looseEqual(map, { a: [{ x: false }], 1: 1 })).toBe(
+                true,
+            );
+            expect(Utils.looseEqual(map, { a: [{ x: true }], 1: 1 })).toBe(
+                false,
+            );
+            expect(Utils.looseEqual(new Map([[0, "a"]]), ["a"])).toBe(true);
+            expect(Utils.looseEqual(["a"], new Map([[0, "a"]]))).toBe(true);
+        });
+
+        it.each<[unknown, string]>([
+            [null, ""],
+            [true, "1"],
+            [false, "0"],
+            [1.5, "1"],
+        ])("reads the Map key %s as the key PHP stores", (key, stored) => {
+            // JS-only: a Map stands for a PHP array, which casts its keys.
+            const map = new Map([[key, "a"]]);
+
+            expect(Utils.compareValues(map, { [stored]: "a" })).toBe(0);
+            expect(Utils.looseEqual({ [stored]: "a" }, map)).toBe(true);
+        });
+
+        it("holds the last value of two Map keys PHP stores as one, in the first one's place", () => {
+            // docs/php-parity/Arr/first.json, "first-true-key-collision"
+            const map = new Map<unknown, unknown>([
+                [1, "a"],
+                [0, "z"],
+                ["1", "b"],
+            ]);
+
+            expect(Utils.looseEqual(map, { 0: "z", 1: "b" })).toBe(true);
+            expect(Utils.looseEqual(map, { 0: "z", 1: "a" })).toBe(false);
+            expect(Utils.compareValues(map, ["y", "c"])).toBe(-1);
+        });
+
+        it("finds the key of a Map that is an object or a symbol in no plain object", () => {
+            // JS-only: PHP has no array with such a key.
+            const bare = new Map([[Object.create(null), 1]]);
+
+            expect(Utils.looseEqual(bare, { a: 1 })).toBe(false);
+            expect(Utils.compareValues(bare, { a: 1 })).toBe(1);
+            expect(Utils.compareValues({ a: 1 }, bare)).toBe(1);
+
+            // The table below only compares the two functions with each other, so these need an answer of their own.
+            const pairs: [unknown, object][] = [
+                [{}, { "[object Object]": 1 }],
+                [symbol, { [symbol]: 1, a: 1 }],
+            ];
+
+            for (const [key, record] of pairs) {
+                const map = new Map([[key, 1]]);
+
+                expect(Utils.looseEqual(map, record)).toBe(false);
+                expect(Utils.compareValues(map, record)).toBe(1);
+            }
+        });
+
+        it("compares a Set by its values in order", () => {
+            // JS-only: a Set stands for the list of its values, so it follows docs/php-parity/Php/loose-equal.json,
+            // "lists with equal loose values" and "lists in a different order"
+            const set = new Set([1, 2]);
+
+            expect(Utils.looseEqual(set, new Set(["1", 2]))).toBe(true);
+            expect(Utils.looseEqual(set, new Set([2, 1]))).toBe(false);
+            expect(Utils.looseEqual(set, new Set([1]))).toBe(false);
+            expect(Utils.looseEqual([1, 2], set)).toBe(true);
+            expect(Utils.looseEqual(new Set(), {})).toBe(true);
+        });
+
+        it("equates a list with the keyed array of its items, in any order of the keys", () => {
+            // docs/php-parity/Collection/loose-equality.json, "arrays-list-and-other-order"
+            const reversed = new Map([
+                [1, 2],
+                [0, 1],
+            ]);
+
+            expect(Utils.looseEqual([1, 2], reversed)).toBe(true);
+            expect(Utils.looseEqual(reversed, [1, 2])).toBe(true);
+            expect(Utils.looseEqual([[1, 2]], [{ 0: "1", 1: 2 }])).toBe(true);
+            expect(Utils.looseEqual([1, 2], { 0: 2, 1: 1 })).toBe(false);
+            expect(Utils.looseEqual([1, 2], { 0: 1, 2: 2 })).toBe(false);
+            expect(Utils.looseEqual([1, 2], { 0: 1 })).toBe(false);
+            // JS-only: PHP has one empty array, which is a list and a keyed array.
+            expect(Utils.looseEqual([], {})).toBe(true);
+            expect(Utils.looseEqual({}, [])).toBe(true);
+            expect(Utils.looseEqual([], { a: 1 })).toBe(false);
+            expect(Utils.looseEqual([], textless)).toBe(false);
+        });
+
+        it("tells a missing key from one that holds null", () => {
+            // docs/php-parity/Collection/loose-equality.json, "arrays-other-key"
+            expect(Utils.looseEqual({ a: null }, { b: null })).toBe(false);
+            expect(Utils.looseEqual(new Map([["a", null]]), { b: null })).toBe(
+                false,
+            );
+
+            // JS-only: every object inherits these two, and true equals the function that is found there.
+            for (const key of ["toString", "constructor"]) {
+                const record = { [key]: true };
+                const map = new Map([[key, true]]);
+
+                expect(Utils.looseEqual(record, { a: true })).toBe(false);
+                expect(Utils.looseEqual(map, { a: true })).toBe(false);
+                expect(Utils.compareValues(record, { a: true })).toBe(1);
+            }
+        });
+
+        it.each<[string, string, string]>([
+            ["before unit 64", "a".repeat(10) + "b", "a".repeat(10) + "c"],
+            ["after unit 64", "a".repeat(70) + "b", "a".repeat(70) + "c"],
+            [
+                "at a pair that unit 64 cuts",
+                "a".repeat(63) + "\uFF21",
+                "a".repeat(63) + "\u{1F600}",
+            ],
+            [
+                "at two pairs that share a half",
+                "a".repeat(63) + "\u{1F600}",
+                "a".repeat(63) + "\u{1F601}",
+            ],
+            [
+                "after unit 64, at an emoji",
+                "a".repeat(70) + "\uFF21",
+                "a".repeat(70) + "\u{1F600}",
+            ],
+            ["after unit 128", "a".repeat(132) + "b", "a".repeat(132) + "c"],
+            [
+                "at a pair that unit 128 cuts",
+                "a".repeat(127) + "\uFF21",
+                "a".repeat(127) + "\u{1F600}",
+            ],
+            [
+                "at two pairs that share a half at unit 128",
+                "a".repeat(127) + "\u{1F600}",
+                "a".repeat(127) + "\u{1F601}",
+            ],
+            ["after unit 640", "a".repeat(644) + "b", "a".repeat(644) + "c"],
+            [
+                "at a pair that unit 640 cuts",
+                "a".repeat(639) + "\uFF21",
+                "a".repeat(639) + "\u{1F600}",
+            ],
+            [
+                "at two pairs that share a half at unit 640",
+                "a".repeat(639) + "\u{1F600}",
+                "a".repeat(639) + "\u{1F601}",
+            ],
+        ])("orders two long texts that differ %s", (_kind, lower, higher) => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
+            const [first, second] = [
+                lower + "x".repeat(1100),
+                higher + "x".repeat(1100),
+            ];
+
+            expect(Utils.compareValues(first, second)).toBe(-1);
+            expect(Utils.compareValues(second, first)).toBe(1);
+        });
+
+        it("puts a long text before one that goes on where it ends", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
+            const first = "\u{1F600}".repeat(400);
+            const second = `${first}b`;
+
+            expect(Utils.compareValues(first, second)).toBe(-1);
+            expect(Utils.compareValues(second, first)).toBe(1);
+        });
+
+        it.each<[string, string, string]>([
+            [
+                "a short and a long text",
+                `${"a".repeat(20)}\uFF21`,
+                `${"a".repeat(20)}\u{1F600}${"a".repeat(1000)}`,
+            ],
+            [
+                "a long and a short text",
+                `${"a".repeat(20)}\uFF21${"a".repeat(1000)}`,
+                `${"a".repeat(20)}\u{1F600}`,
+            ],
+            [
+                "a short text that starts a long one",
+                `${"a".repeat(20)}\u{1F600}`,
+                `${"a".repeat(20)}\u{1F600}${"a".repeat(1000)}`,
+            ],
+            [
+                "a text of 128 units that starts a long one",
+                "\u{1F600}".repeat(64),
+                "\u{1F600}".repeat(640),
+            ],
+        ])("orders %s", (_kind, lower, higher) => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
+            expect(Utils.compareValues(lower, higher)).toBe(-1);
+            expect(Utils.compareValues(higher, lower)).toBe(1);
+        });
+
+        it("searches no long text past the short one that it is compared with", () => {
+            const short = `${"a".repeat(20)}b${"a".repeat(79)}\u{1F600}`;
+            const long = `${"a".repeat(20)}c${"a".repeat(1_000_000)}\u{1F600}`;
+            const started = performance.now();
+
+            for (let round = 0; round < 5000; round++) {
+                Utils.compareValues(short, long);
+            }
+
+            // JS-only: a bound on the work, as a search through all of the long text takes several seconds.
+            expect(performance.now() - started).toBeLessThan(1500);
+        });
+
+        it.each<[string, string, string]>([
+            [
+                "that differ past their last whole part",
+                `${"a".repeat(500_000)}b${"a".repeat(100_000)}\u{1F600}`,
+                `${"a".repeat(500_000)}c${"a".repeat(100_000)}\u{1F600}`,
+            ],
+            [
+                "of which one goes on where the other ends",
+                `${"a".repeat(500_000)}\u{1F600}`,
+                `${"a".repeat(500_000)}\u{1F600}${"a".repeat(100_000)}`,
+            ],
+        ])("walks no start that is shared by two texts %s", (_kind, a, b) => {
+            const started = performance.now();
+
+            for (let round = 0; round < 1000; round++) {
+                Utils.compareValues(a, b);
+            }
+
+            // JS-only: a bound on the work, as a walk in JavaScript from the first unit takes several seconds.
+            expect(performance.now() - started).toBeLessThan(1500);
+        });
+
+        it.each([20, 100, 300])(
+            "reads little more than the %i units that two texts share",
+            (shared) => {
+                const [first, second] = ["b", "c"].map((unit) => {
+                    return `${"a".repeat(shared)}${unit}${"a".repeat(1_000_000)}\u{1F600}`;
+                });
+                const started = performance.now();
+
+                for (let round = 0; round < 5000; round++) {
+                    Utils.compareValues(first, second);
+                }
+
+                // JS-only: a bound on the work, as a search through all of both takes several seconds.
+                expect(performance.now() - started).toBeLessThan(1500);
+            },
+        );
+
+        it.each<[string, string, string]>([
+            ["before unit 8", "abc1defghijk", "abc2defghijk"],
+            ["at unit 8", "abcdefg1hijk", "abcdefg2hijk"],
+            ["after unit 8", "abcdefgh1ijk", "abcdefgh2ijk"],
+            ["where one ends within 8 units", "abc", "abcd"],
+            ["where one ends before an emoji", "abc", "abc\u{1F600}"],
+            ["at a pair that unit 8 cuts", "abcdefg\uFF21", "abcdefg\u{1F600}"],
+            [
+                "at two pairs that unit 8 cuts",
+                "abcdefg\u{1F600}",
+                "abcdefg\u{1F601}",
+            ],
+            ["at half a pair within 8 units", "abc\uFF21", "abc\uD83D"],
+        ])("orders two short texts that differ %s", (_kind, lower, higher) => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"; JS-only for half a pair
+            expect(Utils.compareValues(lower, higher)).toBe(-1);
+            expect(Utils.compareValues(higher, lower)).toBe(1);
+        });
+
+        it("orders no two objects by a toString() that throws as it is read", () => {
+            // JS-only: PHP has no getter, and asks no text of two objects.
+            class Mute {
+                get toString(): never {
+                    throw new Error("read");
+                }
+            }
+
+            expect(Utils.looseEqual(new Mute(), new Mute())).toBe(true);
+            expect(Utils.compareValues(new Mute(), new Mute())).toBe(0);
+        });
+
+        it("reads no toString of what stands for an array", () => {
+            // JS-only: PHP has no getter, and an array is never asked for a text.
+            const record = {
+                get toString(): never {
+                    throw new Error("read");
+                },
+            };
+
+            expect(Utils.looseEqual(record, "x")).toBe(false);
+            expect(Utils.looseEqual("x", record)).toBe(false);
+        });
+
+        it("gives a keyed array no key for the missing index of a list", () => {
+            // docs/php-parity/Collection/loose-equality.json, "arrays-missing-index-and-null" and
+            // "arrays-missing-index-and-unset", JS-only where a Map or a plain object is the keyed array
+            const list = listOf({ 1: 1 });
+
+            for (const same of [{ 1: 1 }, new Map([[1, 1]])]) {
+                expect(Utils.looseEqual(list, same)).toBe(true);
+                expect(Utils.looseEqual(same, list)).toBe(true);
+            }
+
+            expect(Utils.looseEqual(list, { 0: null, 1: 1 })).toBe(false);
+            expect(Utils.looseEqual(new Set([null, 1]), list)).toBe(false);
+        });
+
+        it("equates two lists of other lengths when the longer one ends in a missing index", () => {
+            // JS-only: a gap after the last item is no item of the PHP array, and an undefined one is.
+            expect(Utils.looseEqual(trailing(), [1, 3])).toBe(true);
+            expect(Utils.looseEqual([1, 3], trailing())).toBe(true);
+            expect(Utils.looseEqual(trailing(), [1, 4])).toBe(false);
+            expect(Utils.looseEqual(trailing(), [1])).toBe(false);
+            expect(Utils.looseEqual(new Array(3), [])).toBe(true);
+            expect(Utils.looseEqual([1, undefined], [1])).toBe(false);
+        });
+
+        it("equates two lists with a far index without a look at each index", () => {
+            // JS-only: farList() throws when a method looks at each of its missing indexes.
+            expect(Utils.looseEqual(farList(), farList())).toBe(true);
+            expect(Utils.looseEqual(farList(), ["a", "x"])).toBe(false);
+            expect(Utils.looseEqual(farList(), { a: 1 })).toBe(false);
+            expect(Utils.looseEqual(new Set(["a"]), farList())).toBe(false);
+        });
+
+        it("equates two lists by their items and no other property", () => {
+            // JS-only: a match of a RegExp is a list with its groups and its input beside the items.
+            const [match, other] = ["ab", "cab"].map((text) =>
+                /a(b)/.exec(text),
+            );
+
+            expect(Utils.looseEqual(match, other)).toBe(true);
+            expect(Utils.looseEqual(match, { 0: "ab", 1: "b" })).toBe(true);
+            expect(Utils.looseEqual({ length: 1 }, [1])).toBe(false);
+            expect(Utils.looseEqual({ length: 1 }, new Set([1]))).toBe(false);
+        });
+
+        it("compares the text of an object as PHP compares two texts", () => {
+            // docs/php-parity/Collection/loose-equality.json, "text-object-and-10"
+            expect(Utils.looseEqual("10", numericText)).toBe(true);
+            expect(Utils.looseEqual(numericText, "1e2")).toBe(false);
+            expect(Utils.looseEqual(numericText, "ten")).toBe(false);
+        });
+
+        it("equates two objects of other classes with the same fields", () => {
+            // Recorded difference: PHP equates an object with one of its own class only.
+            // docs/php-parity/Collection/loose-equality.json and docs/php-parity/Collection/uncomparable-sort.json,
+            // "objects-of-two-classes"
+            const first = Object.assign(new Textless(), { a: 1 });
+            const second = Object.assign(new (class Other {})(), { a: 1 });
+
+            expect(Utils.looseEqual(first, second)).toBe(true);
+            expect(Utils.compareValues(first, second)).toBe(0);
+        });
+
+        it("equates an object with no array, not even one of its fields", () => {
+            // docs/php-parity/Collection/loose-equality.json, "object-and-its-fields" and "date-and-empty-array"
+            const object = Object.assign(new Textless(), { a: 1 });
+
+            expect(Utils.looseEqual(object, { a: 1 })).toBe(false);
+            expect(Utils.looseEqual({ a: 1 }, object)).toBe(false);
+            expect(Utils.looseEqual(textless, {})).toBe(false);
+        });
+
+        it("asks an object and an array for no field, as each can hold itself", () => {
+            // JS-only: PHP raises its Error "Nesting level too deep" only for two of one kind.
+            const ring: Record<string, unknown> = {};
+            const object = Object.assign(new Textless(), { self: {} });
+
+            ring["self"] = ring;
+            object.self = object;
+
+            expect(Utils.looseEqual(ring, object)).toBe(false);
+            expect(Utils.looseEqual(object, ring)).toBe(false);
+        });
+
+        it("tells two objects whose fields tie apart by the text of each", () => {
+            // JS-only: the text shows what these hide, as docs/php-parity/Collection/loose-equality.json,
+            // "private-field-equal-values" and "private-field-other-values", compares a private property.
+            expect(Utils.looseEqual(new Hidden("10"), new Hidden("1e1"))).toBe(
+                true,
+            );
+            expect(Utils.looseEqual(/a/, /b/)).toBe(false);
+            expect(Utils.looseEqual(/a/, /a/)).toBe(true);
+            expect(
+                Utils.looseEqual(
+                    new URL("https://a.b"),
+                    new URL("https://a.c"),
+                ),
+            ).toBe(false);
+            expect(Utils.looseEqual(new Error("a"), new Error("b"))).toBe(
+                false,
+            );
+            expect(
+                Utils.looseEqual(
+                    Object.assign(new Error("a"), { status: 404 }),
+                    Object.assign(new Error("b"), { status: 404 }),
+                ),
+            ).toBe(false);
+        });
+
+        it("equates two objects that nothing tells apart", () => {
+            // JS-only: a field can be private here, where PHP compares every property.
+            expect(Utils.looseEqual(new Sealed(1), new Sealed(2))).toBe(true);
+            expect(
+                Utils.looseEqual(Promise.resolve(1), Promise.resolve(2)),
+            ).toBe(true);
+            expect(Utils.looseEqual(new Hidden("a"), textless)).toBe(true);
+            expect(Utils.looseEqual(textless, new Hidden("a"))).toBe(true);
+            expect(Utils.compareValues(textless, new Hidden("a"))).toBe(0);
+        });
+
+        it("asks no text of two objects whose fields are only loosely equal", () => {
+            // docs/php-parity/Collection/loose-equality.json, "collections-equal-items": PHP compares the properties
+            // alone, so it equates two such objects whatever text they give.
+            const one = Object.assign(new Hidden("a1"), { n: 1 });
+            const text = Object.assign(new Hidden("a1.0"), { n: "1.0" });
+
+            expect(Utils.looseEqual(one, text)).toBe(true);
+            expect(Utils.compareValues(one, text)).toBe(0);
+        });
+
+        it("asks no text of two objects that each hold an object of their own", () => {
+            // Recorded difference: PHP compares the private text too, "private-field-other-values" in
+            // docs/php-parity/Collection/loose-equality.json. Two that share the Date do differ.
+            const [first, second] = ["a", "b"].map((text) => {
+                return Object.assign(new Hidden(text), { at: new Date(0) });
+            });
+
+            expect(Utils.looseEqual(first, second)).toBe(true);
+            expect(Utils.compareValues(first, second)).toBe(0);
+            expect(
+                Utils.looseEqual(
+                    Object.assign(new Hidden("a"), { at: carbon }),
+                    Object.assign(new Hidden("b"), { at: carbon }),
+                ),
+            ).toBe(false);
+        });
+
+        it("asks no text of two collections, which is their JSON", () => {
+            // docs/php-parity/Collection/loose-equality.json, "collections-other-order-of-integer-keys": the JSON has
+            // the order of the keys, which PHP's == ignores.
+            class Extending extends Marked {}
+
+            for (const Kind of [Marked, Extending]) {
+                const first = new Kind("[5, 2]");
+                const second = new Kind("[2, 5]");
+
+                expect(Utils.looseEqual(first, second)).toBe(true);
+                expect(Utils.compareValues(first, second)).toBe(0);
+            }
+        });
+
+        it("gives one answer for a collection and another object in both orders", () => {
+            // Recorded difference: PHP equates no two objects of different classes.
+            // docs/php-parity/Collection/loose-equality.json, "objects-of-two-classes"
+            const collection = new Marked("[5, 2]");
+            const other = new Hidden("[2, 5]");
+
+            expect(Utils.looseEqual(collection, other)).toBe(true);
+            expect(Utils.looseEqual(other, collection)).toBe(true);
+            expect(Utils.compareValues(collection, other)).toBe(0);
+            expect(Utils.compareValues(other, collection)).toBe(0);
+        });
+
+        it("ties two objects that cannot give their text", () => {
+            // JS-only: PHP never asks two objects for a text, so an error of theirs may not reach the caller.
+            class Mute {
+                toString(): string {
+                    throw new Error("no text");
+                }
+            }
+
+            expect(Utils.looseEqual(new Mute(), new Mute())).toBe(true);
+            expect(Utils.compareValues(new Mute(), new Mute())).toBe(0);
+        });
+
+        it("ends for two objects with a text that hold a ring", () => {
+            // JS-only: PHP raises its Error "Nesting level too deep".
+            const [first, second] = ["a", "b"].map((text) => {
+                const ring: Record<string, unknown> = {};
+
+                ring["next"] = ring;
+
+                return Object.assign(new Hidden(text), { ring });
+            });
+
+            expect(Utils.compareValues(first, second)).toBe(0);
+        });
+
+        it("equates a function, a symbol and an invalid date with themselves only", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-two-Closures"; JS-only for a symbol and an invalid date
+            const pairs: [unknown, unknown][] = [
+                [closure, () => 1],
+                [symbol, Symbol("a")],
+                [invalidDate, new Date(NaN)],
+            ];
+
+            for (const [value, other] of pairs) {
+                expect(Utils.looseEqual(value, value)).toBe(true);
+                expect(Utils.looseEqual(value, other)).toBe(false);
+                expect(Utils.looseEqual(value, "a")).toBe(false);
+            }
+        });
+
+        it("equates a Map or a Set with nothing that stands for no array", () => {
+            // JS-only: as in docs/php-parity/Php/array-rank.json, "rank-Carbon-and-array"
+            expect(Utils.looseEqual(new Map(), textless)).toBe(false);
+            expect(Utils.looseEqual(textless, new Set())).toBe(false);
+            expect(Utils.looseEqual(new Map([["a", 1]]), "a")).toBe(false);
+        });
+    });
+
+    describe("compareValues and looseEqual", () => {
+        // Two names of one kind hold two values, of which some are equal.
+        const values: Record<string, unknown> = {
+            null: null,
+            undefined: undefined,
+            true: true,
+            false: false,
+            "0": 0,
+            "-0": -0,
+            "1": 1,
+            "1.5": 1.5,
+            "5": 5,
+            "2**53": 2 ** 53,
+            "2**63": 2 ** 63,
+            "1.5e25": 1.5e25,
+            NAN: NaN,
+            INF: Infinity,
+            "-INF": -Infinity,
+            "text ''": "",
+            "text ' '": " ",
+            "text '0'": "0",
+            "text '1'": "1",
+            "text '1.0'": "1.0",
+            "text ' 5'": " 5",
+            "text '1e1'": "1e1",
+            "text '10'": "10",
+            "text 2**53": "9007199254740992",
+            "text 2**53 + 1": "9007199254740993",
+            "text 2**63": "9223372036854775808",
+            "text +2**63": "+9223372036854775808",
+            "text '1e999'": "1e999",
+            "text '1e1000'": "1e1000",
+            "text 'INF'": "INF",
+            "text '-INF'": "-INF",
+            "text 'NAN'": "NAN",
+            "text '1.5E+25'": "1.5E+25",
+            "text 'a'": "a",
+            "text 'A'": "A",
+            "text '/a/'": "/a/",
+            "text of a date": String(carbon),
+            "text of a URL": "https://a.test/",
+            emoji: "\u{1F600}",
+            "text U+FFFD": "\uFFFD",
+            "half an emoji": "\uD83D",
+            "0n": 0n,
+            "5n": 5n,
+            "10n": 10n,
+            "2n ** 53n + 1n": 2n ** 53n + 1n,
+            "2n ** 63n": 2n ** 63n,
+            symbol,
+            "symbol of the same name": Symbol("a"),
+            function: closure,
+            "function of the same source": () => 1,
+            class: Textless,
+            "[]": [],
+            "[null]": [null],
+            "[1]": [1],
+            "['1']": ["1"],
+            "[1, 2]": [1, 2],
+            "[null, 1]": [null, 1],
+            "[[1]]": [[1]],
+            "[NAN]": [NaN],
+            "a list with no item": new Array(1),
+            "a list without index 0": listOf({ 1: 1 }),
+            "a list that ends in a gap": trailing(),
+            "[1, 3]": [1, 3],
+            "{}": {},
+            "{ a: 1 }": { a: 1 },
+            "{ a: '1' }": { a: "1" },
+            "{ a: null }": { a: null },
+            "{ b: null }": { b: null },
+            "{ a: 1, b: 2 }": { a: 1, b: 2 },
+            "{ b: 2, a: 1 }": { b: 2, a: 1 },
+            "{ 0: 1 }": { 0: 1 },
+            "{ 1: 1 }": { 1: 1 },
+            "{ '[object Object]': 1 }": { "[object Object]": 1 },
+            "{ [symbol]: 1, a: 1 }": { [symbol]: 1, a: 1 },
+            "a record with a toString": { toString: () => "a" },
+            "Map {}": new Map(),
+            "Map { a: 1 }": new Map([["a", 1]]),
+            "Map { 1: 2, 0: 1 }": new Map([
+                [1, 2],
+                [0, 1],
+            ]),
+            "Map with an object as its key": new Map([[{}, 1]]),
+            "Map with a symbol as its key": new Map([[symbol, 1]]),
+            "Map with a key without a text": new Map([
+                [Object.create(null), 1],
+            ]),
+            "Map with a toString": Object.assign(new Map(), {
+                toString: () => "a",
+            }),
+            "Set {}": new Set(),
+            "Set { 1 }": new Set([1]),
+            "Set { null, 1 }": new Set([null, 1]),
+            "Set with a toString": Object.assign(new Set(), {
+                toString: () => "a",
+            }),
+            date: carbon,
+            "same date": new Date(0),
+            "later date": new Date(1),
+            "invalid date": invalidDate,
+            "other invalid date": new Date(NaN),
+            "/a/": /a/,
+            "same RegExp": /a/,
+            "/b/": /b/,
+            URL: new URL("https://a.test"),
+            "same URL": new URL("https://a.test"),
+            "other URL": new URL("https://b.test"),
+            error: new Error("a"),
+            "other error": new Error("b"),
+            promise: Promise.resolve(1),
+            "other promise": Promise.resolve(2),
+            "typed array": new Uint8Array([1]),
+            "other typed array": new Uint8Array([2]),
+            "number object": Object(1),
+            "text object": Object("a"),
+            "instance without fields": textless,
+            "other instance without fields": new Textless(),
+            "instance with a field": Object.assign(new Textless(), { a: 1 }),
+            "instance with a loosely equal field": Object.assign(
+                new Textless(),
+                { a: "1" },
+            ),
+            "instance with another field": Object.assign(new Textless(), {
+                a: 2,
+            }),
+            "instance with a private field": new Sealed(1),
+            "instance with another private field": new Sealed(2),
+            "instance with a text": numericText,
+            "instance with an equal text": new Text("10"),
+            "instance with another text": new Text("a"),
+            "instance with a private text": new Hidden("1e1"),
+            "instance with an equal private text": new Hidden("10"),
+            "instance with another private text": new Hidden("a"),
+        };
+
+        // JS-only as a whole, as PHP's <=> and == share one rule. unique() asks the one, and contains() the other.
+        it.each(Object.entries(values))(
+            "tie and equate the same values: %s",
+            (_name, value) => {
+                const others = Object.entries(values);
+                const tied = others.filter(([, other]) => {
+                    return Utils.compareValues(value, other) === 0;
+                });
+                const equal = others.filter(([, other]) => {
+                    return Utils.looseEqual(value, other);
+                });
+
+                expect(tied.map(([name]) => name)).toEqual(
+                    equal.map(([name]) => name),
+                );
+            },
+        );
     });
 
     describe("strictEqual", () => {
@@ -798,6 +2174,30 @@ describe("Utils", () => {
             expect(Utils.strictEqual([1, 2], [1, 3])).toBe(false);
             // Type mismatches within arrays
             expect(Utils.strictEqual([1], ["1"])).toBe(false);
+        });
+
+        it("asks two lists for the same missing indexes", () => {
+            // docs/php-parity/Collection/loose-equality.json, "where-operators-missing-index" and
+            // "where-operators-null"
+            const list = listOf({ 1: 1 });
+
+            expect(Utils.strictEqual(list, listOf({ 1: 1 }))).toBe(true);
+            expect(Utils.strictEqual(list, listOf({ 1: "1" }))).toBe(false);
+            expect(Utils.strictEqual(list, [undefined, 1])).toBe(false);
+            expect(Utils.strictEqual([undefined, 1], list)).toBe(false);
+            expect(Utils.strictEqual([list], [[null, 1]])).toBe(false);
+            // JS-only: a gap after the last item is no item, and a list with a far index is not walked over.
+            expect(Utils.strictEqual(trailing(), [1, 3])).toBe(true);
+            expect(Utils.strictEqual([1], [1, undefined])).toBe(false);
+            expect(Utils.strictEqual(farList(), farList())).toBe(true);
+        });
+
+        it("takes a list for another type than the keyed array of its items", () => {
+            // JS-only: PHP has one kind of array, where the port counts JavaScript's kinds as types.
+            const list = listOf({ 1: 1 });
+
+            expect(Utils.strictEqual(list, { 1: 1 })).toBe(false);
+            expect(Utils.strictEqual(new Map([[1, 1]]), list)).toBe(false);
         });
 
         it("should perform deep comparison for plain objects", () => {
@@ -1162,13 +2562,105 @@ describe("Utils", () => {
             expect(Utils.operatorMatch({}, "<=>", null)).toBe(false);
         });
 
-        it("keeps compareValues' array-vs-scalar divergence on a plain object too", () => {
-            // Same row, "assoc array vs \"abc\"" and "\"abc\" vs assoc array": PHP sorts every
-            // array above every scalar; compareValues keeps JS coercion, a documented divergence.
-            expect(Utils.operatorMatch({ x: 1 }, ">", "abc")).toBe(false);
-            expect(Utils.operatorMatch({ x: 1 }, "<", "abc")).toBe(true);
-            expect(Utils.operatorMatch("abc", "<", { x: 1 })).toBe(false);
-            expect(Utils.operatorMatch("abc", ">", { x: 1 })).toBe(true);
+        // docs/php-parity/Collection/loose-equality.json, the row of each label in `operatorRows`
+        it.each(operatorRows)("%s, with %s", (label, _, items, value) => {
+            const row = transcript("Collection/loose-equality").get(label);
+            const answers = Object.keys(row as object).map((operator) => [
+                operator,
+                [...items.keys()].filter((index) => {
+                    return Utils.operatorMatch(items[index], operator, value);
+                }),
+            ]);
+
+            expect(Object.fromEntries(answers)).toEqual(row);
+        });
+
+        it("takes a Map for an array but keeps === by identity for it", () => {
+            // JS-only: strictEqual() knows a Map only as itself.
+            const map = new Map([["a", 1]]);
+
+            expect(Utils.operatorMatch(map, "=", true)).toBe(true);
+            expect(Utils.operatorMatch(new Set(), "=", null)).toBe(true);
+            expect(Utils.operatorMatch(map, "=", "a")).toBe(false);
+            expect(Utils.operatorMatch(map, "===", { a: 1 })).toBe(false);
+            expect(Utils.operatorMatch(map, "===", map)).toBe(true);
+
+            // An array has no text, so Laravel's guard finds one object and one text only.
+            const text = Object.assign(new Map(), { toString: () => "a" });
+
+            for (const operator of ["<", "<=", ">", ">=", "<=>"]) {
+                expect(Utils.operatorMatch(text, operator, new Text("b"))).toBe(
+                    false,
+                );
+            }
+        });
+
+        it("counts a function as an object without text", () => {
+            // docs/php-parity/Collection/loose-equality.json, "where-operators-array": only "!=" keeps the Closure
+            expect(Utils.operatorMatch(closure, "!=", "z")).toBe(true);
+            expect(Utils.operatorMatch(closure, ">", "a")).toBe(false);
+            expect(Utils.operatorMatch(closure, "=", String(closure))).toBe(
+                false,
+            );
+            expect(Utils.operatorMatch(null, "<", closure)).toBe(false);
+            expect(Utils.operatorMatch(closure, "=", closure)).toBe(true);
+        });
+
+        it.each<[string, unknown, boolean]>([
+            ["=", true, true],
+            ["!=", true, false],
+            [">", null, true],
+            [">=", false, true],
+            ["<", true, false],
+            ["=", null, false],
+        ])("compares a class as a text: %s %s", (operator, value, holds) => {
+            // docs/php-parity/Collection/loose-equality.json, "where-component"
+            class Panel {}
+
+            expect(Utils.operatorMatch(Panel, operator, value)).toBe(holds);
+        });
+
+        it("tells a class from an object with a text", () => {
+            // docs/php-parity/Collection/loose-equality.json, "where-class-name-and-text-object"
+            class Panel {}
+            // An instance, as a plain object is an array here.
+            const text = new (class {
+                toString(): string {
+                    return "z";
+                }
+            })();
+
+            expect(Utils.operatorMatch(Panel, "<=>", text)).toBe(true);
+            expect(Utils.operatorMatch(text, "<=>", Panel)).toBe(true);
+            expect(Utils.operatorMatch(Panel, "=", text)).toBe(false);
+            expect(Utils.operatorMatch(text, "=", Panel)).toBe(false);
+        });
+
+        it.each(["<", "<=", ">", ">="])(
+            "orders no class beside an object with a text: %s",
+            (operator) => {
+                class Panel {}
+                // An instance, as a plain object is an array here.
+                const text = new (class {
+                    toString(): string {
+                        return "z";
+                    }
+                })();
+
+                // Recorded difference: PHP compares the class name with the text, and a class has no name here.
+                // docs/php-parity/Collection/loose-equality.json, "where-class-name-and-text-object"
+                expect(Utils.operatorMatch(Panel, operator, text)).toBe(false);
+                expect(Utils.operatorMatch(text, operator, Panel)).toBe(false);
+            },
+        );
+
+        it("orders a plain object above a string, as PHP orders an array", () => {
+            // Same row, "assoc array vs \"abc\"" and "\"abc\" vs assoc array";
+            // docs/php-parity/Php/array-rank.json, "rank-array-and-text"
+            expect(Utils.operatorMatch({ x: 1 }, ">", "abc")).toBe(true);
+            expect(Utils.operatorMatch({ x: 1 }, "<", "abc")).toBe(false);
+            expect(Utils.operatorMatch("abc", "<", { x: 1 })).toBe(true);
+            expect(Utils.operatorMatch("abc", ">", { x: 1 })).toBe(false);
         });
     });
 });

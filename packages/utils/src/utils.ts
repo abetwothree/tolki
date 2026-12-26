@@ -5,6 +5,7 @@ export * from "./exceptions.js";
 export * from "./guards.js";
 export * from "./keys.js";
 export * from "./locale.js";
+export * from "./php-sort.js";
 export * from "./range.js";
 export * from "./reflect.js";
 export * from "./sorting.js";

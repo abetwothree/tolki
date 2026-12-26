@@ -857,6 +857,43 @@ class SupportTestToString
     }
 }
 
+/** An object with a Closure of its own before its number, as a class field of JavaScript makes one. */
+class Gh201ClosureFirst
+{
+    public Closure $toggle;
+
+    public int $n;
+
+    public function __construct(int $n)
+    {
+        $this->toggle = function (): void {};
+        $this->n = $n;
+    }
+}
+
+/** The same object with its Closure after its number. */
+class Gh201ClosureLast
+{
+    public int $n;
+
+    public Closure $toggle;
+
+    public function __construct(int $n)
+    {
+        $this->n = $n;
+        $this->toggle = function (): void {};
+    }
+}
+
+/** A class whose `__toString()` throws. */
+class Gh201Mute
+{
+    public function __toString(): string
+    {
+        throw new RuntimeException('no text');
+    }
+}
+
 enum SupportTestEnum: string
 {
     case A = 'a';
@@ -1470,4 +1507,111 @@ function gh201Objects(mixed $value): mixed
         is_array($value) => array_map(gh201Objects(...), $value),
         default => $value,
     };
+}
+
+/** Draw $size whole numbers, each JavaScript's Math.floor(next() * $below), where next is mulberry32($seed). */
+function gh201Drawn(int $seed, int $size, int $below): array
+{
+    // Math.imul() in two halves, since a whole product of two 32-bit numbers can turn into a float.
+    $multiply = fn (int $a, int $b): int =>
+        (($a & 0xFFFF) * $b + (((($a >> 16) * $b) & 0xFFFF) << 16)) & 0xFFFFFFFF;
+    $drawn = [];
+
+    while (count($drawn) < $size) {
+        $seed = ($seed + 0x6D2B79F5) & 0xFFFFFFFF;
+        $mixed = $multiply($seed ^ ($seed >> 15), $seed | 1);
+        $mixed ^= ($mixed + $multiply($mixed ^ ($mixed >> 7), $mixed | 61)) & 0xFFFFFFFF;
+        $drawn[] = (($mixed ^ ($mixed >> 14)) * $below) >> 32;
+    }
+
+    return $drawn;
+}
+
+/** The order uasort() puts the places 0 to $size - 1 in, as `1,0`, and each pair $compare got, as `0,1;1,2`. */
+function gh201Uasorted(int $size, Closure $compare): array
+{
+    $places = range(0, $size - 1);
+    $pairs = [];
+
+    uasort($places, function (int $a, int $b) use ($compare, &$pairs): int|bool {
+        $pairs[] = "{$a},{$b}";
+
+        return $compare($a, $b);
+    });
+
+    return ['order' => implode(',', $places), 'pairs' => implode(';', $pairs)];
+}
+
+/** What $run answers, or its `result` and its `notices` when PHP raises any: Laravel throws a notice and a warning. */
+function gh201Noted(Closure $run): mixed
+{
+    $noted = gh203WithNotices($run);
+
+    return $noted['notices'] === [] ? $noted['result'] : $noted;
+}
+
+/** What $a <=> $b, $b <=> $a and $a == $b answer. */
+function gh201Ranked(mixed $a, mixed $b): array
+{
+    return [gh201Noted(fn () => $a <=> $b), gh201Noted(fn () => $b <=> $a), gh201Noted(fn () => $a == $b)];
+}
+
+/** What each method that compares with == answers for a collection of $a and the value $b; diff() compares text. */
+function gh201LooselyEqual(mixed $a, mixed $b): array
+{
+    $items = new Collection([$a]);
+    $rows = new Collection([['v' => $a]]);
+
+    return array_map(gh201Noted(...), [
+        'unique()' => fn () => (new Collection([$a, $b]))->unique()->keys()->all(),
+        "unique('v')" => fn () => (new Collection([['v' => $a], ['v' => $b]]))->unique('v')->keys()->all(),
+        'duplicates()' => fn () => (new Collection([$a, $b]))->duplicates()->keys()->all(),
+        'contains($b)' => fn () => $items->contains($b),
+        'search($b)' => fn () => $items->search($b),
+        "where('v', \$b)" => fn () => $rows->where('v', $b)->keys()->all(),
+        "whereIn('v', [\$b])" => fn () => $rows->whereIn('v', [$b])->keys()->all(),
+        'diff([$b])' => fn () => attempt(fn () => $items->diff([$b])->keys()->all()),
+    ]);
+}
+
+/** Lists that PHP sorts in its own way: arrays with other keys, arrays among scalars, and text above U+D800. */
+function gh201ListsToSort(): array
+{
+    $arrays = [['a' => 1], ['b' => 1], ['c' => 1]];
+    $mixed = [['a' => 1], 10, '1a', [1], '9', ['b' => 1], 5, 'z'];
+    $drawn = fn (array $pool): array => array_map(
+        fn (int $place) => $pool[$place],
+        gh201Drawn(count($pool), 20, count($pool)),
+    );
+
+    return [
+        'two-arrays' => [['a' => 1], ['b' => 1]],
+        'three-arrays' => $arrays,
+        'seven-arrays' => [[2], [1], [2], [1], [1], [2], ['c' => 1]],
+        'twenty-arrays' => $drawn($arrays),
+        'array-and-number' => [[1], 5],
+        'array-and-two-numbers' => [[1], 5, 3],
+        'mixed-items' => $mixed,
+        'twenty-mixed-items' => $drawn($mixed),
+        'emoji-and-FFFD' => ["\u{1F600}", "\u{FFFD}"],
+    ];
+}
+
+/** Rows that hold each of $items under `k`. */
+function gh201RowsOf(array $items): array
+{
+    return array_map(fn (mixed $item) => ['k' => $item], $items);
+}
+
+/** The keys that where('k', $operator, $value) leaves of $rows, for each operator, === and !== only when $strict. */
+function gh201WhereKeys(array $rows, mixed $value, bool $strict = false): array
+{
+    $operators = ['=', '!=', '<', '>', '<=', '>=', '<=>', ...($strict ? ['===', '!=='] : [])];
+
+    return array_combine($operators, array_map(
+        fn (string $operator) => gh201Noted(
+            fn () => (new Collection($rows))->where('k', $operator, $value)->keys()->all(),
+        ),
+        $operators,
+    ));
 }

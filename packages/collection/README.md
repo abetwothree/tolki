@@ -614,7 +614,7 @@ Get the values in the collection that are not present in the given array or coll
 
 Laravel: [`diff()`](https://laravel.com/docs/collections#method-diff)
 
-A keyed collection keeps its keys. Values are compared as strings, so `2` matches `"2"`. Array and object items are matched by identity: see [Differences from Laravel](https://tolki.abe.dev/collections/differences.html#values). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#diff).
+A keyed collection keeps its keys. Values are compared as strings, so `2` matches `"2"`. An object of a class with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](https://tolki.abe.dev/collections/differences.html#values). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#diff).
 
 <!-- docs/php-parity/Collection/diff.json, "diff on array-backed collection" -->
 
@@ -660,7 +660,7 @@ Get the key and value pairs that are not present in the given items, comparing k
 
 Laravel: [`diffAssocUsing()`](https://laravel.com/docs/collections#method-diffassocusing)
 
-The callback receives two keys and answers `0`, or `true`, when they match. Values are still compared strictly. The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#diffassocusing).
+The callback receives two keys and answers `0`, or `true`, when they match. Values are compared as strings, so `1` matches `"1"`. The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#diffassocusing).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -839,7 +839,9 @@ Laravel: [`duplicates()`](https://laravel.com/docs/collections#method-duplicates
 
 <!-- docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-list-first-key" -->
 
-The keys are the positions of the repeated values, as in [chunk](#chunk), because the keys are the answer. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order). Pass a key, or a callback, to check the values it reads from each item; the result holds those values. Values are compared loosely, so `1` and `"1"` are duplicates (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Use [duplicatesStrict](#duplicatesstrict) to compare strictly.
+The keys are the positions of the repeated values, as in [chunk](#chunk), because the keys are the answer. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order). Pass a key, or a callback, to check the values it reads from each item; the result holds those values. Values are compared loosely, so `1` and `"1"` are duplicates (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Use [duplicatesStrict](#duplicatesstrict) to compare strictly. With or without a key, it can miss a repeat when the values it compares mix types, or are functions, or objects of one size with other keys.
+
+<!-- docs/php-parity/Collection/uncomparable-sort.json, "duplicates-true-among-text" -->
 
 ```js
 import { collect } from "@tolki/collection";
@@ -866,7 +868,7 @@ Get the values that appear more than once, comparing strictly.
 
 Laravel: [`duplicatesStrict()`](https://laravel.com/docs/collections#method-duplicatesstrict)
 
-It takes the same arguments as [duplicates](#duplicates), but `"1"` does not match `1`.
+It takes the same arguments as [duplicates](#duplicates), but `"1"` does not match `1`. It compares lists and objects pair by pair, so for a long list of records, pass a key such as an id.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -1155,7 +1157,7 @@ Get the first item with the given key and value.
 
 Laravel: [`firstWhere()`](https://laravel.com/docs/collections#method-first-where)
 
-It takes the arguments of [where](#where): a key and a value, or a key, an operator and a value. With a key alone, it returns the first item where that key is truthy. When nothing matches, it returns `null`.
+It takes the arguments of [where](#where): a key and a value, or a key, an operator and a value. With a key alone, it returns the first item where that key is truthy, but skips a function, a symbol or an object of a class there, as [where](#where) does. When nothing matches, it returns `null`.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -1616,7 +1618,7 @@ Remove the values that are not in the given array or collection.
 
 Laravel: [`intersect()`](https://laravel.com/docs/collections#method-intersect)
 
-Only the values are compared, as strings, so `2` matches `"2"`. Array and object items are matched by identity: see [Differences from Laravel](https://tolki.abe.dev/collections/differences.html#values). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#intersect).
+Only the values are compared, as strings, so `2` matches `"2"`. An object of a class with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](https://tolki.abe.dev/collections/differences.html#values). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#intersect).
 
 <!-- docs/php-parity/Collection/intersect.json, "X12 intersect compares values only" -->
 
@@ -2091,7 +2093,7 @@ Get the largest value, or the largest value at a key.
 
 Laravel: [`max()`](https://laravel.com/docs/collections#method-max)
 
-Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`.
+Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -2115,7 +2117,7 @@ Get the median of the values, or of the values at a key.
 
 Laravel: [`median()`](https://laravel.com/docs/collections#method-median)
 
-An odd count gives the middle value, and an even count the average of the two in the middle. `null` items are skipped, and a collection with nothing left gives `null`.
+An odd count gives the middle value, and an even count the average of the two in the middle. `null` items are skipped, and a collection with nothing left gives `null`. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -2186,7 +2188,7 @@ Get the smallest value, or the smallest value at a key.
 
 Laravel: [`min()`](https://laravel.com/docs/collections#method-min)
 
-Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`.
+Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3466,7 +3468,7 @@ Sort the collection, smallest first.
 
 Laravel: [`sort()`](https://laravel.com/docs/collections#method-sort)
 
-It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#sort).
+It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. Give zero for two equal items: without it, a long list with many equal items sorts slowly. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#sort).
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys" -->
 
@@ -3496,7 +3498,7 @@ Sort the collection by a key, by the result of a callback, or by several keys.
 
 Laravel: [`sortBy()`](https://laravel.com/docs/collections#method-sortby)
 
-A key may be a [dot-notation](https://tolki.abe.dev/arrays-objects/dot-notation.html) path. Pass `true` as the second argument to sort in descending order. To sort by several fields, pass a list of `[key, direction]` pairs, where the direction is `"asc"` or `"desc"`, or a list of callbacks that compare two items. PHP's sort flags are not supported (see [Not portable](https://tolki.abe.dev/collections/differences.html#not-portable)).
+A key may be a [dot-notation](https://tolki.abe.dev/arrays-objects/dot-notation.html) path. Pass `true` as the second argument to sort in descending order. To sort by several fields, pass a list of `[key, direction]` pairs, where the direction is `"asc"` or `"desc"`, or a list of callbacks that compare two items. PHP's sort flags are not supported (see [Not portable](https://tolki.abe.dev/collections/differences.html#not-portable)). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types).
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortBy-integer-keys" -->
 
@@ -4248,6 +4250,10 @@ Get the items that are not repeated, keeping the first of each.
 
 Laravel: [`unique()`](https://laravel.com/docs/collections#method-unique)
 
+Without a key, two equal items can both stay in a list that mixes types, or holds functions, or objects of one size with other keys. To keep the first of each there, pass a callback that returns the item: `unique((item) => item)`. A callback or a key that gives a list or an object compares each pair, as Laravel does. For a long list of records, give a number or a text, such as an id.
+
+<!-- docs/php-parity/Collection/uncomparable-sort.json, "unique-true-among-text" -->
+
 Pass a key or a path to compare items by that value, or a callback that returns the value to compare. Values are compared loosely, so `1` and `"1"` count as the same: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison), and [Values](https://tolki.abe.dev/collections/differences.html#values) for the edge cases. To compare strictly, use [uniqueStrict](#uniquestrict).
 
 <!-- docs/php-parity/Collection/unique.json, "C32-D-unique-loose-bool-mix" -->
@@ -4290,7 +4296,7 @@ Get the items that are not repeated, comparing values strictly.
 
 Laravel: [`uniqueStrict()`](https://laravel.com/docs/collections#method-uniquestrict)
 
-It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison).
+It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). It compares lists and objects pair by pair, as [duplicatesStrict](#duplicatesstrict) does, so for a long list of records, pass a key such as an id.
 
 <!-- docs/php-parity/Collection/uniqueStrict.json, "uniqueStrict-list-gap-keys" -->
 
@@ -4653,7 +4659,7 @@ Filter the collection by a key and value.
 
 Laravel: [`where()`](https://laravel.com/docs/collections#method-where)
 
-Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
+Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy, but not where it holds a function, a symbol or an object of a class such as a date. A class written with `class` does match, and so does a `Map` or a `Set` with items. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). The operators `<`, `>`, `<=` and `>=` use PHP's order of types, so `where("tags", ">", 5)` keeps a row whose `tags` is a list: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). A `Date` beside a date text does not compare as in Laravel: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
 
 <!-- docs/php-parity/Collection/where.json, "C32-D-where-null-key-items" -->
 
@@ -4695,7 +4701,7 @@ Filter the collection to the items whose value at a key lies within a range.
 
 Laravel: [`whereBetween()`](https://laravel.com/docs/collections#method-wherebetween)
 
-Pass the key and a list of the lowest and highest values. Both ends are included. The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The bounds may also be a collection: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
+Pass the key and a list of the lowest and highest values. Both ends are included. `Date` bounds do not work on rows that hold date texts: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The bounds may also be a collection: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
 
 <!-- docs/php-parity/Collection/whereBetween.json, "C32-D-whereBetween-null-item" -->
 
@@ -4810,7 +4816,7 @@ Filter the collection to the items whose value at a key lies outside a range.
 
 Laravel: [`whereNotBetween()`](https://laravel.com/docs/collections#method-wherenotbetween)
 
-Pass the key and a list of the lowest and highest values. Values equal to either end are not kept. The inverse is [whereBetween](#wherebetween), and the bounds may be a collection there too: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
+Pass the key and a list of the lowest and highest values. Values equal to either end are not kept. `Date` bounds do not work on rows that hold date texts: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The inverse is [whereBetween](#wherebetween), and the bounds may be a collection there too: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
 
 <!-- docs/php-parity/Collection/whereNotBetween.json, "whereNotBetween-list-gap-keys" -->
 
@@ -5161,17 +5167,8 @@ c.all().a;
 
 - `all()` hands back the collection's own items, not a copy, so writing to them writes to the collection, where PHP's `all()` returns a copy of its array. `toArray()` and `collect()` return copies. A method that changes the collection, such as `shift()`, `unshift()` or `splice()`, can give it a new array or object for its items, so call `all()` again after it. A new key that you add through `all()` can end up after a key that `put()` adds later, so add keys with `put()`. <!-- docs/php-parity/Collection/all.json, "C32-A-all-returns-a-copy" -->
 - Truthiness is PHP's, not JavaScript's: see [Truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). So `reject(false)` rejects `null` and `{}` too but keeps `'0.0'`, a callback answering `NaN` counts as true, and an ArrayAccess-style item whose `offsetExists()` answers `'0'` or `[]` reads as absent. <!-- docs/php-parity/Collection/callback-truthiness.json, "C32-C-collection-callback-php-truthiness"; docs/php-parity/Collection/reject.json, "C32-D-reject-none-php-falsy", "C32-D-reject-none-empty-objects"; docs/php-parity/Php/truthiness.json, "truthiness-NAN"; docs/php-parity/Collection/where.json, "where-arrayaccess-item-offsetexists-answers" -->
-- `unique()` and `duplicates()` keep the first of each loosely equal run in one walk (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Where `==` is not transitive across mixed types, PHP's answer can differ: `collect(['abc', '0', false, '']).unique()` keeps `''`, which PHP drops. <!-- docs/php-parity/Collection/unique.json, "C32-D-unique-non-transitive-loose"; docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-non-transitive-loose" -->
-
-  ```js
-  import { collect } from "@tolki/collection";
-
-  collect(["abc", "0", false, ""]).unique().all();
-  // => ["abc", "0", ""]
-  ```
-
 - `contains()` with only a value, `whereIn()`, `unique()` and `chunkBy()` never match a number with an object. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. `where()` does not match the two in Laravel either. <!-- docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "whereIn-number-object", "chunkBy-number-and-object", "unique-number-and-object", "where-number-object", "handleError-notice" -->
-- `diff()`, `diffAssoc()`, `intersect()` and `intersectAssoc()` match an array or object item by identity, where PHP compares string casts: every array casts to `"Array"`, so `collect([[1], [2]]).diff([[1]])` keeps both items where PHP's keeps none, and an object casts through its `__toString()`, or throws without one. <!-- docs/php-parity/Collection/diff.json, "diff-over-array-items-collapses-to-Array", "diff-object-items-cast-through-tostring", "diff-object-items-without-tostring-throw"; docs/php-parity/Collection/intersect.json, "intersect-over-array-items-collapses-to-Array"; docs/php-parity/Collection/diffAssoc.json, "diffAssoc-over-array-items-collapses-to-Array"; docs/php-parity/Collection/intersectAssoc.json, "intersectAssoc-over-array-items-collapses-to-Array" -->
+- `diff()`, `intersect()`, `diffAssoc()`, `intersectAssoc()`, `diffAssocUsing()` and `intersectAssocUsing()` compare the text of each value, as PHP does. An object of a class with its own `toString()`, such as a date, is compared by that text, so two dates of the same second match. The text of a date is the one that JavaScript gives it, not the `1970-01-01 00:00:00` that Laravel gives. An array, a plain object, a `Map`, a `Set` or an object without such a `toString()` matches only itself. In PHP the text of every array is `"Array"`, so `collect([[1], [2]]).diff([[1]])` keeps both items where PHP's keeps none, and an object without a `__toString()` throws an error. An object whose text cannot be had, such as a collection that holds a `bigint`, matches only itself, where Laravel passes on the error of a `__toString()`. <!-- docs/php-parity/Collection/diff.json, "diff-over-array-items-collapses-to-Array", "diff-object-items-cast-through-tostring", "diff-object-items-without-tostring-throw"; docs/php-parity/Collection/intersect.json, "intersect-over-array-items-collapses-to-Array"; docs/php-parity/Collection/diffAssoc.json, "diffAssoc-over-array-items-collapses-to-Array"; docs/php-parity/Collection/intersectAssoc.json, "intersectAssoc-over-array-items-collapses-to-Array"; docs/php-parity/Collection/loose-equality.json, "diff-dates-same-second", "diff-dates-other-milliseconds", "diff-dates-later-second", "diff-date-and-its-text", "diff-two-text-objects"; docs/php-parity/Collection/loose-equality.json, "diff-object-whose-text-throws" -->
 
   ```js
   import { collect } from "@tolki/collection";
@@ -5181,6 +5178,8 @@ c.all().a;
     .all();
   // => [[1], [2]]
   ```
+
+- `diff()`, `intersect()`, `diffAssoc()`, `intersectAssoc()`, `diffAssocUsing()` and `intersectAssocUsing()` take the text of a number from JavaScript, not from PHP. So `Infinity` does not match `"INF"`, `1.5e25` does not match `"1.5E+25"`, and `0.1 + 0.2` does not match `"0.3"`. PHP matches all three. <!-- docs/php-parity/Collection/loose-equality.json, "diff-INF-and-its-text", "diff-1.5e25-and-its-text", "diff-sum-and-0.3" -->
 
 - Your own subclass can leave items out in its `all()` method, and Laravel's rule for it holds here too. `toJson()`, `dot()`, `undot()` and `combine()` show only what `all()` gives, and so does a method that takes the collection as its argument, such as `merge()` or `diff()`. A `for...of` loop, `each()`, `map()` and `count()` read every item that the collection holds. `concat()` loops over its argument, so it adds the items that `all()` leaves out. Pass it `user.all()` to keep them out. `get()` and `has()` find every item by its key, and so does a path in `@tolki/obj`, such as `get({ user }, "user.password")`. Do not pass them a key or a path from outside, such as from a URL. <!-- docs/php-parity/Collection/subclass-all.json, "toJson", "dot-subclass", "undot", "combine", "merge", "diff", "each", "map-subclass", "count", "concat"; docs/php-parity/Arr/subclass-all.json, "get", "has", "get-item", "has-item" -->
 
@@ -5434,7 +5433,7 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
 - `eachSpread()` and `mapSpread()` hand the callback a scalar row whole, and only the key for a `null` row. Laravel throws for both. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-scalar-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-scalar-row"; docs/php-parity/Collection/spread-null-row.json, "eachSpread-null-row", "mapSpread-null-row" -->
 - `eachSpread()` and `mapSpread()` spread a string-keyed row (a plain object, a `Map` or a collection) by its values, where PHP throws `Cannot use positional argument after named argument during unpacking`. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-string-keyed-row", "C32-E-eachSpread-string-keyed-collection-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-string-keyed-row", "C32-E-mapSpread-string-keyed-collection-row" -->
 - `ensure()` also takes JavaScript's `typeof` names (`'number'`, `'object'`, …) beside PHP's `get_debug_type()` names and classes.
-- A `Map` is accepted wherever PHP takes an array. `undefined` reads as `null` through a path, in the loose comparisons of `contains()`, `search()` and `where()`, and in truthiness (`whereNull('a')` matches `{ a: undefined }`), but an `undefined` item compared strictly, or by the string cast of `diff()` and `intersect()`, is not `null`: keyless `whereNull()` and `containsStrict(null)` skip it, and `diff([null])` keeps it.
+- A `Map` is accepted wherever PHP takes an array. `undefined` reads as `null` through a path, in the loose comparisons of `contains()`, `search()` and `where()`, in the order of a sort, and in truthiness (`whereNull('a')` matches `{ a: undefined }`), but an `undefined` item compared strictly, or by the string cast of `diff()` and `intersect()`, is not `null`: keyless `whereNull()` and `containsStrict(null)` skip it, and `diff([null])` keeps it.
 
 ### Not portable
 

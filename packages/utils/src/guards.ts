@@ -54,10 +54,12 @@ export function isPlainObject(
 
     const prototype: unknown = Object.getPrototypeOf(value);
 
+    // An instance's prototype inherits Object.prototype, which instanceof tells faster than Object.getPrototypeOf().
     return (
         prototype === Object.prototype ||
         prototype === null ||
-        isObjectPrototype(prototype as object)
+        (!(prototype instanceof Object) &&
+            isObjectPrototype(prototype as object))
     );
 }
 
@@ -112,6 +114,30 @@ export function isBuiltInToString(value: unknown): boolean {
     const root = realmRoot(value);
 
     return isObject(root) && root["toString"] === value;
+}
+
+/**
+ * Check if a value is an object with a text of its own, as one with PHP's `__toString()` has.
+ *
+ * @param value - The value to check
+ * @returns True for an object whose `toString()` is not the one that every plain object inherits. A `Date` has one, as
+ * Laravel's Carbon does; a function has none, as a Closure
+ *
+ * @example
+ *
+ * hasCustomToString(new Date()); -> true
+ * hasCustomToString({ a: 1 }); -> false
+ * hasCustomToString([1]); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function hasCustomToString(
+    value: unknown,
+): value is { toString(): unknown } {
+    return (
+        isObject(value) &&
+        isFunction(value["toString"]) &&
+        !isBuiltInToString(value["toString"])
+    );
 }
 
 /**
@@ -655,7 +681,8 @@ export function isFalsy<TValue = unknown>(value: TValue): boolean {
     }
 
     if (isArray(value)) {
-        return value.length === 0;
+        // No item, whatever the length says, and found without a walk to an item far past a missing index.
+        return isPhpFalsy(value);
     }
 
     if (isObject(value)) {
@@ -691,18 +718,20 @@ export function isTruthy(value: unknown): boolean {
  * Count a value that stands for a PHP array: an array, a Map, a Set or a plain object.
  *
  * @param value - The value to count
- * @returns The number of entries, or undefined when the value does not stand for a PHP array
+ * @returns The number of entries, without the missing indexes of a list, or undefined when the value does not stand
+ *   for a PHP array
  *
  * @example
  *
  * phpArrayCount([1, 2]); -> 2
+ * phpArrayCount(new Array(3)); -> 0
  * phpArrayCount(new Map()); -> 0
  * phpArrayCount(new Date()); -> undefined
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function phpArrayCount(value: unknown): number | undefined {
     if (isArray(value)) {
-        return value.length;
+        return listItems(value).length;
     }
 
     // A Map or a Set stands in for a PHP array here, so only its entries decide.
@@ -742,6 +771,11 @@ export function isPhpFalsy(value: unknown): boolean {
         value === "0"
     ) {
         return true;
+    }
+
+    // A list with a first item holds one, and a count would read all of them. An empty one can still inherit an item.
+    if (isArray(value) && value.length > 0 && !isGap(value[0], 0, value)) {
+        return false;
     }
 
     // Every PHP object is truthy; only an empty value that stands for a PHP array is falsy.
@@ -892,13 +926,31 @@ export function isPhpAccessible(value: unknown): value is object {
 }
 
 /**
+ * Determine whether a value is an array to PHP: an array, a plain object, a Map or a Set.
+ *
+ * @param value - The value
+ * @returns True if it is, and false for a Date, a class instance, a function and every other built-in, which are
+ *   objects to PHP
+ *
+ * @example
+ *
+ * standsForArray(new Set()); -> true
+ * standsForArray(new Date()); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function standsForArray(value: unknown): value is object {
+    return isPhpAccessible(value) || isSet(value);
+}
+
+/**
  * Cast a value the way PHP's `(string)` operator does, but only for types that
- * have a real PHP scalar analogue. Returns `null` (the "no cast" sentinel) for
- * anything else, including NaN/Infinity and floats `String()` would render in
- * exponential notation — PHP's `precision=14` formatting is not ported.
+ * have a text in PHP: a scalar, or an object with a `toString()` of its own.
+ * Returns `null` (the "no cast" sentinel) for anything else, including an
+ * object whose `toString()` throws, NaN/Infinity and floats `String()` would
+ * render in exponential notation — PHP's `precision=14` formatting is not ported.
  *
  * @param value - The value to cast.
- * @returns The PHP-style string cast, or null if there is no scalar analogue.
+ * @returns The PHP-style string cast, or null if the value has no text.
  */
 function toPhpScalarString(value: unknown): string | null {
     if (isString(value)) {
@@ -920,15 +972,28 @@ function toPhpScalarString(value: unknown): string | null {
         return cast.includes("e") ? null : cast;
     }
 
-    return null;
+    // What stands for an array has no text to compare, whatever it has under "toString".
+    if (standsForArray(value)) {
+        return null;
+    }
+
+    try {
+        // A getter under "toString" can throw, so it is read inside the try.
+        return hasCustomToString(value) ? String(value.toString()) : null;
+    } catch {
+        // A collection that JSON cannot write, or a proxy of an object with a private text, matches itself only.
+        return null;
+    }
 }
 
 /**
  * Determine whether two values match the way PHP's `array_diff`/`array_intersect`
- * do: `(string) $a === (string) $b`. Only `string`, `boolean`, `null`, and plain
- * finite numbers cast this way; everything else falls back to SameValueZero
- * identity. A high-precision float still casts (JS keeps every digit; PHP's
- * `precision=14` rounds) — a real divergence, not a fallback.
+ * do: `(string) $a === (string) $b`. Only `string`, `boolean`, `null`, plain
+ * finite numbers and an object with a text of its own cast this way; everything
+ * else falls back to SameValueZero identity, and so does an object whose
+ * `toString()` throws, where PHP throws too. A high-precision float still casts
+ * (JS keeps every digit; PHP's `precision=14` rounds) — a real divergence, not a
+ * fallback.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -937,6 +1002,7 @@ function toPhpScalarString(value: unknown): string | null {
  * @example
  *
  * phpValueMatch(0, "0"); -> true
+ * phpValueMatch(new Date(0), new Date(500)); -> true
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function phpValueMatch(a: unknown, b: unknown): boolean {
@@ -960,6 +1026,7 @@ export function phpValueMatch(a: unknown, b: unknown): boolean {
  * Build a reusable membership test with the same semantics as `phpValueMatch`,
  * without its O(n) rescan per call: cast operands go into a `Set`, so `diff`/
  * `intersect` can test each item in O(1) instead of scanning `others` per item.
+ * It keeps the text that each object of `others` has now, whatever changes later.
  *
  * @param others - The values to test membership against.
  * @returns A predicate that is true when a value matches any of them.
@@ -969,13 +1036,13 @@ export function phpValueMatcher(
     others: readonly unknown[],
 ): (value: unknown) => boolean {
     const cast = new Set<string>();
-    const residual: unknown[] = [];
+    const residual = new Set<unknown>();
 
     for (const other of others) {
         const key = toPhpScalarString(other);
 
         if (isNull(key)) {
-            residual.push(other);
+            residual.add(other);
         } else {
             cast.add(key);
         }
@@ -984,11 +1051,8 @@ export function phpValueMatcher(
     return (value) => {
         const key = toPhpScalarString(value);
 
-        if (!isNull(key)) {
-            return cast.has(key);
-        }
-
-        return residual.some((other) => phpValueMatch(value, other));
+        // Without a text only identity is left, and a Set finds NAN too.
+        return isNull(key) ? residual.has(value) : cast.has(key);
     };
 }
 

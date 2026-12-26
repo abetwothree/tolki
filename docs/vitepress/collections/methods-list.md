@@ -753,7 +753,7 @@ Get the values in the collection that are not present in the given array or coll
 
 Laravel: [`diff()`](https://laravel.com/docs/collections#method-diff)
 
-A keyed collection keeps its keys. Values are compared as strings, so `2` matches `"2"`. Array and object items are matched by identity: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#diff).
+A keyed collection keeps its keys. Values are compared as strings, so `2` matches `"2"`. An object of a class with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#diff).
 
 <!-- docs/php-parity/Collection/diff.json, "diff on array-backed collection" -->
 
@@ -813,7 +813,7 @@ Get the key and value pairs that are not present in the given items, comparing k
 
 Laravel: [`diffAssocUsing()`](https://laravel.com/docs/collections#method-diffassocusing)
 
-The callback receives two keys and answers `0`, or `true`, when they match. Values are still compared strictly. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#diffassocusing).
+The callback receives two keys and answers `0`, or `true`, when they match. Values are compared as strings, so `1` matches `"1"`. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#diffassocusing).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -1029,7 +1029,9 @@ Laravel: [`duplicates()`](https://laravel.com/docs/collections#method-duplicates
 
 <!-- docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-list-first-key" -->
 
-The keys are the positions of the repeated values, as in [chunk](#chunk), because the keys are the answer. See [Keys and order](./differences.md#keys-and-order). Pass a key, or a callback, to check the values it reads from each item; the result holds those values. Values are compared loosely, so `1` and `"1"` are duplicates (see [Loose and strict comparison](../arrays-objects/php-semantics.md#loose-and-strict-comparison)). Use [duplicatesStrict](#duplicatesstrict) to compare strictly.
+The keys are the positions of the repeated values, as in [chunk](#chunk), because the keys are the answer. See [Keys and order](./differences.md#keys-and-order). Pass a key, or a callback, to check the values it reads from each item; the result holds those values. Values are compared loosely, so `1` and `"1"` are duplicates (see [Loose and strict comparison](../arrays-objects/php-semantics.md#loose-and-strict-comparison)). Use [duplicatesStrict](#duplicatesstrict) to compare strictly. With or without a key, it can miss a repeat when the values it compares mix types, or are functions, or objects of one size with other keys.
+
+<!-- docs/php-parity/Collection/uncomparable-sort.json, "duplicates-true-among-text" -->
 
 ```js
 import { collect } from "@tolki/collection";
@@ -1061,7 +1063,7 @@ Get the values that appear more than once, comparing strictly.
 
 Laravel: [`duplicatesStrict()`](https://laravel.com/docs/collections#method-duplicatesstrict)
 
-It takes the same arguments as [duplicates](#duplicates), but `"1"` does not match `1`.
+It takes the same arguments as [duplicates](#duplicates), but `"1"` does not match `1`. It compares lists and objects pair by pair, so for a long list of records, pass a key such as an id.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -1414,7 +1416,7 @@ Get the first item with the given key and value.
 
 Laravel: [`firstWhere()`](https://laravel.com/docs/collections#method-first-where)
 
-It takes the arguments of [where](#where): a key and a value, or a key, an operator and a value. With a key alone, it returns the first item where that key is truthy. When nothing matches, it returns `null`.
+It takes the arguments of [where](#where): a key and a value, or a key, an operator and a value. With a key alone, it returns the first item where that key is truthy, but skips a function, a symbol or an object of a class there, as [where](#where) does. When nothing matches, it returns `null`.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -1964,7 +1966,7 @@ Remove the values that are not in the given array or collection.
 
 Laravel: [`intersect()`](https://laravel.com/docs/collections#method-intersect)
 
-Only the values are compared, as strings, so `2` matches `"2"`. Array and object items are matched by identity: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#intersect).
+Only the values are compared, as strings, so `2` matches `"2"`. An object of a class with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#intersect).
 
 <!-- docs/php-parity/Collection/intersect.json, "X12 intersect compares values only" -->
 
@@ -2543,7 +2545,7 @@ Get the largest value, or the largest value at a key.
 
 Laravel: [`max()`](https://laravel.com/docs/collections#method-max)
 
-Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`.
+Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -2572,7 +2574,7 @@ Get the median of the values, or of the values at a key.
 
 Laravel: [`median()`](https://laravel.com/docs/collections#method-median)
 
-An odd count gives the middle value, and an even count the average of the two in the middle. `null` items are skipped, and a collection with nothing left gives `null`.
+An odd count gives the middle value, and an even count the average of the two in the middle. `null` items are skipped, and a collection with nothing left gives `null`. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -2658,7 +2660,7 @@ Get the smallest value, or the smallest value at a key.
 
 Laravel: [`min()`](https://laravel.com/docs/collections#method-min)
 
-Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`.
+Pass a key or path, or a callback that gives the value to compare. `null` items are skipped, and an empty collection gives `null`. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -4184,7 +4186,7 @@ Sort the collection, smallest first.
 
 Laravel: [`sort()`](https://laravel.com/docs/collections#method-sort)
 
-It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#sort).
+It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. Give zero for two equal items: without it, a long list with many equal items sorts slowly. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#sort).
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys" -->
 
@@ -4221,7 +4223,7 @@ Sort the collection by a key, by the result of a callback, or by several keys.
 
 Laravel: [`sortBy()`](https://laravel.com/docs/collections#method-sortby)
 
-A key may be a [dot-notation](../arrays-objects/dot-notation.md) path. Pass `true` as the second argument to sort in descending order. To sort by several fields, pass a list of `[key, direction]` pairs, where the direction is `"asc"` or `"desc"`, or a list of callbacks that compare two items. PHP's sort flags are not supported (see [Not portable](./differences.md#not-portable)).
+A key may be a [dot-notation](../arrays-objects/dot-notation.md) path. Pass `true` as the second argument to sort in descending order. To sort by several fields, pass a list of `[key, direction]` pairs, where the direction is `"asc"` or `"desc"`, or a list of callbacks that compare two items. PHP's sort flags are not supported (see [Not portable](./differences.md#not-portable)). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types).
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sortBy-integer-keys" -->
 
@@ -5121,6 +5123,10 @@ Get the items that are not repeated, keeping the first of each.
 
 Laravel: [`unique()`](https://laravel.com/docs/collections#method-unique)
 
+Without a key, two equal items can both stay in a list that mixes types, or holds functions, or objects of one size with other keys. To keep the first of each there, pass a callback that returns the item: `unique((item) => item)`. A callback or a key that gives a list or an object compares each pair, as Laravel does. For a long list of records, give a number or a text, such as an id.
+
+<!-- docs/php-parity/Collection/uncomparable-sort.json, "unique-true-among-text" -->
+
 Pass a key or a path to compare items by that value, or a callback that returns the value to compare. Values are compared loosely, so `1` and `"1"` count as the same: see [Loose and strict comparison](../arrays-objects/php-semantics.md#loose-and-strict-comparison), and [Values](./differences.md#values) for the edge cases. To compare strictly, use [uniqueStrict](#uniquestrict).
 
 <!-- docs/php-parity/Collection/unique.json, "C32-D-unique-loose-bool-mix" -->
@@ -5179,7 +5185,7 @@ Get the items that are not repeated, comparing values strictly.
 
 Laravel: [`uniqueStrict()`](https://laravel.com/docs/collections#method-uniquestrict)
 
-It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](../arrays-objects/php-semantics.md#loose-and-strict-comparison).
+It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](../arrays-objects/php-semantics.md#loose-and-strict-comparison). It compares lists and objects pair by pair, as [duplicatesStrict](#duplicatesstrict) does, so for a long list of records, pass a key such as an id.
 
 <!-- docs/php-parity/Collection/uniqueStrict.json, "uniqueStrict-list-gap-keys" -->
 
@@ -5597,7 +5603,7 @@ Filter the collection by a key and value.
 
 Laravel: [`where()`](https://laravel.com/docs/collections#method-where)
 
-Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](../arrays-objects/php-semantics.md#loose-and-strict-comparison). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
+Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy, but not where it holds a function, a symbol or an object of a class such as a date. A class written with `class` does match, and so does a `Map` or a `Set` with items. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](../arrays-objects/php-semantics.md#loose-and-strict-comparison). The operators `<`, `>`, `<=` and `>=` use PHP's order of types, so `where("tags", ">", 5)` keeps a row whose `tags` is a list: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types). A `Date` beside a date text does not compare as in Laravel: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
 
 <!-- docs/php-parity/Collection/where.json, "C32-D-where-null-key-items" -->
 
@@ -5648,7 +5654,7 @@ Filter the collection to the items whose value at a key lies within a range.
 
 Laravel: [`whereBetween()`](https://laravel.com/docs/collections#method-wherebetween)
 
-Pass the key and a list of the lowest and highest values. Both ends are included. The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). The bounds may also be a collection: see [JavaScript-only additions](./differences.md#javascript-only-additions).
+Pass the key and a list of the lowest and highest values. Both ends are included. `Date` bounds do not work on rows that hold date texts: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types). The key may be a path: see [Dot Notation](../arrays-objects/dot-notation.md). The bounds may also be a collection: see [JavaScript-only additions](./differences.md#javascript-only-additions).
 
 <!-- docs/php-parity/Collection/whereBetween.json, "C32-D-whereBetween-null-item" -->
 
@@ -5789,7 +5795,7 @@ Filter the collection to the items whose value at a key lies outside a range.
 
 Laravel: [`whereNotBetween()`](https://laravel.com/docs/collections#method-wherenotbetween)
 
-Pass the key and a list of the lowest and highest values. Values equal to either end are not kept. The inverse is [whereBetween](#wherebetween), and the bounds may be a collection there too: see [JavaScript-only additions](./differences.md#javascript-only-additions).
+Pass the key and a list of the lowest and highest values. Values equal to either end are not kept. `Date` bounds do not work on rows that hold date texts: see [The order of different types](../arrays-objects/php-semantics.md#the-order-of-different-types). The inverse is [whereBetween](#wherebetween), and the bounds may be a collection there too: see [JavaScript-only additions](./differences.md#javascript-only-additions).
 
 <!-- docs/php-parity/Collection/whereNotBetween.json, "whereNotBetween-list-gap-keys" -->
 

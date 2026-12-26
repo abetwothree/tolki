@@ -629,6 +629,13 @@ describe("Translator", () => {
             ).toBe("3 apples");
         });
 
+        // docs/php-parity/Translator/choice.json, "choice-counts-list": a list here is PHP's [2 => "a"], with one item
+        it("counts the items of a list, not its missing indexes", () => {
+            const list = Object.assign(new Array<string>(2), { 2: "a" });
+
+            expect(new Translator(T3, "en").choice("apples", list)).toBe("one");
+        });
+
         // docs/php-parity/Translator/choice.json, "choice-counts-assoc-array"
         it("counts an object's keys", () => {
             expect(

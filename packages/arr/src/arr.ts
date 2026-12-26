@@ -80,7 +80,6 @@ import {
     castableToArray,
     className,
     closeGaps,
-    compareValues,
     cssListItemToString,
     defineKey,
     dropTrailingGaps,
@@ -119,6 +118,8 @@ import {
     phpArrayKey,
     phpComputedKey,
     phpItemKey,
+    phpSortBy,
+    phpSortUsing,
     phpStringCast,
     phpTypeName,
     phpValueMatch,
@@ -3936,29 +3937,32 @@ export function sole<TValue>(
 }
 
 /**
- * Sort values by the key read once from each.
+ * Sort values as Laravel's `sortBy()` does, or `sortByDesc()`.
  *
  * @param values - The values to sort.
- * @param keyOf - Gets the key of a value from it and its index.
- * @param compare - Compares two keys.
+ * @param callback - Gets the sort key of a value from it and its index, a path to that key, sort descriptors, or
+ * nullish for the values themselves.
+ * @param descending - Whether to sort in descending order, which each path of the descriptors then follows.
  * @returns A new sorted array.
- * @throws InvalidArgumentException when `compare` reads `{first}` or `{last}` from a scalar or a null that is not an
- * instance's field, as a sort list's comparator does.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  */
-function sortByKey<TValue, TSortKey>(
-    values: readonly TValue[],
-    keyOf: (value: TValue, index: number) => TSortKey,
-    compare: (a: TSortKey, b: TSortKey) => number,
+function sortValues<TValue>(
+    values: TValue[],
+    callback: unknown,
+    descending: boolean,
 ): TValue[] {
-    // Wrapped, because sort() moves a bare undefined to the end without asking the comparator.
-    const wrapped = values.map((value, index) => ({
-        value,
-        sortKey: keyOf(value, index),
-    }));
+    if (isArray<SortSpec<TValue>>(callback)) {
+        return phpSortUsing(
+            listItems(values),
+            sortSpecsComparator(callback, descending),
+        );
+    }
 
-    return listItems(wrapped)
-        .sort((a, b) => compare(a.sortKey, b.sortKey))
-        .map((item) => item.value);
+    // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
+    const read = itemReader(callback);
+    const keys = values.map((value, index) => read(value, index));
+
+    return phpSortBy(listItems(values), listItems(keys), descending);
 }
 
 /**
@@ -4013,20 +4017,7 @@ export function sort<TValue>(
         | readonly SortSpec<TValue>[]
         | null = null,
 ): TValue[] {
-    const values = getAccessibleValues(data) as TValue[];
-
-    if (isArray(callback)) {
-        return sortByKey(
-            values,
-            (value) => value,
-            sortSpecsComparator(callback as readonly SortSpec<TValue>[]),
-        );
-    }
-
-    // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
-    const read = itemReader(callback);
-
-    return sortByKey(values, read, compareValues);
+    return sortValues(getAccessibleValues<TValue>(data), callback, false);
 }
 
 /**
@@ -4081,21 +4072,7 @@ export function sortDesc<TValue>(
         | readonly SortSpec<TValue>[]
         | null,
 ): TValue[] {
-    const values = getAccessibleValues(data) as TValue[];
-
-    if (isArray(callback)) {
-        // Every path sorts descending, whatever its direction says; a comparator stays as it is.
-        return sortByKey(
-            values,
-            (value) => value,
-            sortSpecsComparator(callback as readonly SortSpec<TValue>[], true),
-        );
-    }
-
-    // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
-    const read = itemReader(callback);
-
-    return sortByKey(values, read, (a, b) => compareValues(b, a));
+    return sortValues(getAccessibleValues<TValue>(data), callback, true);
 }
 
 /**
@@ -4170,10 +4147,7 @@ function sortRecursiveValue(
         }
 
         // Then sort the array values
-        result = sorted.sort((a, b) => {
-            const comparison = compareValues(a, b);
-            return isDesc ? -comparison : comparison;
-        });
+        result = phpSortBy(sorted, sorted, isDesc);
     } else {
         result = { ...data } as Record<string, unknown>;
 
@@ -4192,27 +4166,19 @@ function sortRecursiveValue(
         // array_is_list: keys exactly 0..n-1 spell a PHP LIST, which Arr::sortRecursive
         // sorts by VALUE and reindexes rather than by key.
         if (entries.every(([key], index) => key === String(index))) {
-            entries
-                .map(([key]) => result[key])
-                .sort((a, b) => {
-                    const comparison = compareValues(a, b);
-                    return isDesc ? -comparison : comparison;
-                })
-                .forEach((value, index) => {
-                    defineKey(sortedResult, String(index), value);
-                });
+            const list = Object.values(result);
+
+            phpSortBy(list, list, isDesc).forEach((value, index) => {
+                defineKey(sortedResult, String(index), value);
+            });
 
             return sortedResult;
         }
 
-        // Sort object keys
-        const sortedEntries = entries.sort(([keyA], [keyB]) => {
-            const comparison = compareValues(keyA, keyB);
-            return isDesc ? -comparison : comparison;
-        });
-
         // Rebuild object with sorted keys
-        for (const [key] of sortedEntries) {
+        const keys = Object.keys(result);
+
+        for (const key of phpSortBy(keys, keys, isDesc)) {
             defineKey(sortedResult, key, result[key]);
         }
         result = sortedResult;
@@ -5229,8 +5195,9 @@ export function values<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
 /**
  * Get the items that are not present in the given array.
  *
- * Compares scalars the way PHP's `(string) $a === (string) $b` does (see
- * `phpValueMatch`); `other` is normalized by `arrayableValues`.
+ * Compares scalars, and objects of a class with its own `toString()`, the way PHP's
+ * `(string) $a === (string) $b` does (see `phpValueMatch`); `other` is
+ * normalized by `arrayableValues`.
  *
  * @see Collection::diff — `packages/collection/stubs/Collection.php::diff`. Wraps `array_diff`.
  *
@@ -5513,9 +5480,10 @@ function diffKeyedUsing<TValue>(
 /**
  * Intersect the data array with the given other array.
  *
- * Compares scalars the way PHP's `(string) $a === (string) $b` does (see
- * `phpValueMatch`); `other` is normalized by `arrayableValues`. `callable`, when
- * given, replaces the default comparator.
+ * Compares scalars, and objects of a class with its own `toString()`, the way PHP's
+ * `(string) $a === (string) $b` does (see `phpValueMatch`); `other` is
+ * normalized by `arrayableValues`. `callable`, when given, replaces the
+ * default comparator.
  *
  * @see Collection::intersect — `packages/collection/stubs/Collection.php::intersect`. Wraps `array_intersect`.
  *

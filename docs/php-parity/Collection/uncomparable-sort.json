@@ -1,0 +1,1876 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "two-arrays",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    {
+                        "a": 1
+                    },
+                    {
+                        "b": 1
+                    }
+                ],
+                "sort()": [
+                    1,
+                    0
+                ],
+                "sortDesc()": [
+                    0,
+                    1
+                ],
+                "sortBy('k')": [
+                    1,
+                    0
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    1
+                ],
+                "sortBy(['k'])": [
+                    1,
+                    0
+                ],
+                "sortBy([['k', 'desc']])": [
+                    1,
+                    0
+                ],
+                "sortByDesc(['k'])": [
+                    1,
+                    0
+                ],
+                "unique()": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "min()": {
+                    "a": 1
+                },
+                "max()": {
+                    "a": 1
+                },
+                "median()": [
+                    "TypeError",
+                    "Unsupported operand types: int + array"
+                ]
+            }
+        },
+        {
+            "label": "three-arrays",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    {
+                        "a": 1
+                    },
+                    {
+                        "b": 1
+                    },
+                    {
+                        "c": 1
+                    }
+                ],
+                "sort()": [
+                    1,
+                    2,
+                    0
+                ],
+                "sortDesc()": [
+                    0,
+                    1,
+                    2
+                ],
+                "sortBy('k')": [
+                    1,
+                    2,
+                    0
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    1,
+                    2
+                ],
+                "sortBy(['k'])": [
+                    1,
+                    2,
+                    0
+                ],
+                "sortBy([['k', 'desc']])": [
+                    1,
+                    2,
+                    0
+                ],
+                "sortByDesc(['k'])": [
+                    1,
+                    2,
+                    0
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2
+                ],
+                "duplicates()": [],
+                "min()": {
+                    "a": 1
+                },
+                "max()": {
+                    "a": 1
+                },
+                "median()": {
+                    "c": 1
+                }
+            }
+        },
+        {
+            "label": "seven-arrays",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    [
+                        2
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        2
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        1
+                    ],
+                    [
+                        2
+                    ],
+                    {
+                        "c": 1
+                    }
+                ],
+                "sort()": [
+                    1,
+                    6,
+                    3,
+                    4,
+                    0,
+                    2,
+                    5
+                ],
+                "sortDesc()": [
+                    0,
+                    2,
+                    5,
+                    1,
+                    3,
+                    4,
+                    6
+                ],
+                "sortBy('k')": [
+                    1,
+                    6,
+                    3,
+                    4,
+                    0,
+                    2,
+                    5
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    2,
+                    5,
+                    1,
+                    3,
+                    4,
+                    6
+                ],
+                "sortBy(['k'])": [
+                    1,
+                    6,
+                    3,
+                    4,
+                    0,
+                    2,
+                    5
+                ],
+                "sortBy([['k', 'desc']])": [
+                    0,
+                    6,
+                    2,
+                    5,
+                    1,
+                    3,
+                    4
+                ],
+                "sortByDesc(['k'])": [
+                    0,
+                    6,
+                    2,
+                    5,
+                    1,
+                    3,
+                    4
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    3,
+                    6
+                ],
+                "duplicates()": [
+                    2,
+                    4,
+                    5
+                ],
+                "min()": [
+                    1
+                ],
+                "max()": [
+                    2
+                ],
+                "median()": [
+                    1
+                ]
+            }
+        },
+        {
+            "label": "twenty-arrays",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    {
+                        "c": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "b": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "c": 1
+                    },
+                    {
+                        "b": 1
+                    },
+                    {
+                        "b": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "b": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "c": 1
+                    },
+                    {
+                        "b": 1
+                    },
+                    {
+                        "c": 1
+                    },
+                    {
+                        "c": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "c": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "c": 1
+                    }
+                ],
+                "sort()": [
+                    3,
+                    2,
+                    10,
+                    0,
+                    1,
+                    7,
+                    8,
+                    11,
+                    16,
+                    18,
+                    5,
+                    6,
+                    9,
+                    13,
+                    4,
+                    12,
+                    14,
+                    15,
+                    17,
+                    19
+                ],
+                "sortDesc()": [
+                    0,
+                    1,
+                    17,
+                    3,
+                    14,
+                    15,
+                    13,
+                    7,
+                    8,
+                    12,
+                    10,
+                    11,
+                    5,
+                    6,
+                    9,
+                    4,
+                    16,
+                    2,
+                    18,
+                    19
+                ],
+                "sortBy('k')": [
+                    3,
+                    2,
+                    10,
+                    0,
+                    1,
+                    7,
+                    8,
+                    11,
+                    16,
+                    18,
+                    5,
+                    6,
+                    9,
+                    13,
+                    4,
+                    12,
+                    14,
+                    15,
+                    17,
+                    19
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    1,
+                    17,
+                    3,
+                    14,
+                    15,
+                    13,
+                    7,
+                    8,
+                    12,
+                    10,
+                    11,
+                    5,
+                    6,
+                    9,
+                    4,
+                    16,
+                    2,
+                    18,
+                    19
+                ],
+                "sortBy(['k'])": [
+                    3,
+                    2,
+                    10,
+                    0,
+                    1,
+                    7,
+                    8,
+                    11,
+                    16,
+                    18,
+                    5,
+                    6,
+                    9,
+                    13,
+                    4,
+                    12,
+                    14,
+                    15,
+                    17,
+                    19
+                ],
+                "sortBy([['k', 'desc']])": [
+                    3,
+                    2,
+                    10,
+                    0,
+                    1,
+                    7,
+                    8,
+                    11,
+                    16,
+                    18,
+                    5,
+                    6,
+                    9,
+                    13,
+                    4,
+                    12,
+                    14,
+                    15,
+                    17,
+                    19
+                ],
+                "sortByDesc(['k'])": [
+                    3,
+                    2,
+                    10,
+                    0,
+                    1,
+                    7,
+                    8,
+                    11,
+                    16,
+                    18,
+                    5,
+                    6,
+                    9,
+                    13,
+                    4,
+                    12,
+                    14,
+                    15,
+                    17,
+                    19
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2,
+                    4,
+                    15,
+                    16
+                ],
+                "duplicates()": [
+                    3,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    13,
+                    14,
+                    15,
+                    17,
+                    18,
+                    19
+                ],
+                "min()": {
+                    "c": 1
+                },
+                "max()": {
+                    "c": 1
+                },
+                "median()": [
+                    "TypeError",
+                    "Unsupported operand types: int + array"
+                ]
+            }
+        },
+        {
+            "label": "array-and-number",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    [
+                        1
+                    ],
+                    5
+                ],
+                "sort()": [
+                    1,
+                    0
+                ],
+                "sortDesc()": [
+                    0,
+                    1
+                ],
+                "sortBy('k')": [
+                    1,
+                    0
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    1
+                ],
+                "sortBy(['k'])": [
+                    1,
+                    0
+                ],
+                "sortBy([['k', 'desc']])": [
+                    0,
+                    1
+                ],
+                "sortByDesc(['k'])": [
+                    0,
+                    1
+                ],
+                "unique()": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "min()": 5,
+                "max()": [
+                    1
+                ],
+                "median()": [
+                    "TypeError",
+                    "Unsupported operand types: int + array"
+                ]
+            }
+        },
+        {
+            "label": "array-and-two-numbers",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    [
+                        1
+                    ],
+                    5,
+                    3
+                ],
+                "sort()": [
+                    2,
+                    1,
+                    0
+                ],
+                "sortDesc()": [
+                    0,
+                    1,
+                    2
+                ],
+                "sortBy('k')": [
+                    2,
+                    1,
+                    0
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    1,
+                    2
+                ],
+                "sortBy(['k'])": [
+                    2,
+                    1,
+                    0
+                ],
+                "sortBy([['k', 'desc']])": [
+                    0,
+                    1,
+                    2
+                ],
+                "sortByDesc(['k'])": [
+                    0,
+                    1,
+                    2
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2
+                ],
+                "duplicates()": [],
+                "min()": 3,
+                "max()": [
+                    1
+                ],
+                "median()": 5
+            }
+        },
+        {
+            "label": "mixed-items",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    {
+                        "a": 1
+                    },
+                    10,
+                    "1a",
+                    [
+                        1
+                    ],
+                    "9",
+                    {
+                        "b": 1
+                    },
+                    5,
+                    "z"
+                ],
+                "sort()": [
+                    1,
+                    2,
+                    6,
+                    4,
+                    7,
+                    5,
+                    3,
+                    0
+                ],
+                "sortDesc()": [
+                    0,
+                    3,
+                    5,
+                    7,
+                    2,
+                    1,
+                    4,
+                    6
+                ],
+                "sortBy('k')": [
+                    1,
+                    2,
+                    6,
+                    4,
+                    7,
+                    5,
+                    3,
+                    0
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    3,
+                    5,
+                    7,
+                    2,
+                    1,
+                    4,
+                    6
+                ],
+                "sortBy(['k'])": [
+                    1,
+                    2,
+                    6,
+                    4,
+                    7,
+                    5,
+                    3,
+                    0
+                ],
+                "sortBy([['k', 'desc']])": [
+                    5,
+                    3,
+                    0,
+                    7,
+                    2,
+                    1,
+                    4,
+                    6
+                ],
+                "sortByDesc(['k'])": [
+                    5,
+                    3,
+                    0,
+                    7,
+                    2,
+                    1,
+                    4,
+                    6
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7
+                ],
+                "duplicates()": [],
+                "min()": 5,
+                "max()": {
+                    "a": 1
+                },
+                "median()": [
+                    "TypeError",
+                    "Unsupported operand types: int + string"
+                ]
+            }
+        },
+        {
+            "label": "twenty-mixed-items",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    10,
+                    {
+                        "b": 1
+                    },
+                    "1a",
+                    {
+                        "b": 1
+                    },
+                    "9",
+                    [
+                        1
+                    ],
+                    5,
+                    10,
+                    "9",
+                    {
+                        "a": 1
+                    },
+                    "9",
+                    {
+                        "a": 1
+                    },
+                    "9",
+                    10,
+                    10,
+                    "z",
+                    {
+                        "b": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    10,
+                    {
+                        "a": 1
+                    }
+                ],
+                "sort()": [
+                    6,
+                    4,
+                    8,
+                    10,
+                    12,
+                    0,
+                    7,
+                    13,
+                    14,
+                    18,
+                    2,
+                    15,
+                    1,
+                    16,
+                    9,
+                    11,
+                    17,
+                    19,
+                    3,
+                    5
+                ],
+                "sortDesc()": [
+                    19,
+                    1,
+                    3,
+                    17,
+                    5,
+                    16,
+                    9,
+                    11,
+                    15,
+                    2,
+                    0,
+                    7,
+                    13,
+                    14,
+                    18,
+                    4,
+                    8,
+                    10,
+                    12,
+                    6
+                ],
+                "sortBy('k')": [
+                    6,
+                    4,
+                    8,
+                    10,
+                    12,
+                    0,
+                    7,
+                    13,
+                    14,
+                    18,
+                    2,
+                    15,
+                    1,
+                    16,
+                    9,
+                    11,
+                    17,
+                    19,
+                    3,
+                    5
+                ],
+                "sortByDesc('k')": [
+                    19,
+                    1,
+                    3,
+                    17,
+                    5,
+                    16,
+                    9,
+                    11,
+                    15,
+                    2,
+                    0,
+                    7,
+                    13,
+                    14,
+                    18,
+                    4,
+                    8,
+                    10,
+                    12,
+                    6
+                ],
+                "sortBy(['k'])": [
+                    6,
+                    4,
+                    8,
+                    10,
+                    12,
+                    0,
+                    7,
+                    13,
+                    14,
+                    18,
+                    2,
+                    15,
+                    1,
+                    16,
+                    9,
+                    11,
+                    17,
+                    19,
+                    3,
+                    5
+                ],
+                "sortBy([['k', 'desc']])": [
+                    9,
+                    5,
+                    11,
+                    17,
+                    1,
+                    3,
+                    16,
+                    19,
+                    15,
+                    2,
+                    0,
+                    7,
+                    13,
+                    14,
+                    18,
+                    4,
+                    8,
+                    10,
+                    12,
+                    6
+                ],
+                "sortByDesc(['k'])": [
+                    9,
+                    5,
+                    11,
+                    17,
+                    1,
+                    3,
+                    16,
+                    19,
+                    15,
+                    2,
+                    0,
+                    7,
+                    13,
+                    14,
+                    18,
+                    4,
+                    8,
+                    10,
+                    12,
+                    6
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2,
+                    4,
+                    5,
+                    6,
+                    9,
+                    15
+                ],
+                "duplicates()": [
+                    3,
+                    7,
+                    8,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    16,
+                    17,
+                    18,
+                    19
+                ],
+                "min()": 5,
+                "max()": {
+                    "b": 1
+                },
+                "median()": {
+                    "result": 5.5,
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "A non-numeric value encountered"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "emoji-and-FFFD",
+            "php": "the keys collect($items) has after each sort, unique() and duplicates(), and its min(), max() and median(); sortBy() and sortByDesc() sort a row ['k' => $item] for each item",
+            "value": {
+                "items": [
+                    "\ud83d\ude00",
+                    "\ufffd"
+                ],
+                "sort()": [
+                    1,
+                    0
+                ],
+                "sortDesc()": [
+                    0,
+                    1
+                ],
+                "sortBy('k')": [
+                    1,
+                    0
+                ],
+                "sortByDesc('k')": [
+                    0,
+                    1
+                ],
+                "sortBy(['k'])": [
+                    1,
+                    0
+                ],
+                "sortBy([['k', 'desc']])": [
+                    0,
+                    1
+                ],
+                "sortByDesc(['k'])": [
+                    0,
+                    1
+                ],
+                "unique()": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "min()": "\ufffd",
+                "max()": "\ud83d\ude00",
+                "median()": [
+                    "TypeError",
+                    "Unsupported operand types: int + string"
+                ]
+            }
+        },
+        {
+            "label": "objects-of-two-classes",
+            "php": "the keys of collect($items)->sort() by the code of $items",
+            "value": {
+                "[new D4Point(1), (object) ['x' => 2]]": [
+                    1,
+                    0
+                ],
+                "[(object) ['x' => 2], new D4Point(1)]": [
+                    1,
+                    0
+                ],
+                "[new D4Point(1), (object) ['x' => 1]]": [
+                    1,
+                    0
+                ],
+                "[(object) ['x' => 1], new D4Point(1)]": [
+                    1,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "sortKeys-cycle",
+            "php": "the keys of collect(array_flip($keys))->sortKeys() and ->sortKeysDesc() for each $keys",
+            "value": [
+                {
+                    "keys": [
+                        9,
+                        10,
+                        "1a"
+                    ],
+                    "sortKeys()": [
+                        9,
+                        10,
+                        "1a"
+                    ],
+                    "sortKeysDesc()": [
+                        "1a",
+                        10,
+                        9
+                    ]
+                },
+                {
+                    "keys": [
+                        9,
+                        "1a",
+                        10
+                    ],
+                    "sortKeys()": [
+                        10,
+                        "1a",
+                        9
+                    ],
+                    "sortKeysDesc()": [
+                        9,
+                        "1a",
+                        10
+                    ]
+                },
+                {
+                    "keys": [
+                        10,
+                        9,
+                        "1a"
+                    ],
+                    "sortKeys()": [
+                        "1a",
+                        9,
+                        10
+                    ],
+                    "sortKeysDesc()": [
+                        10,
+                        9,
+                        "1a"
+                    ]
+                },
+                {
+                    "keys": [
+                        10,
+                        "1a",
+                        9
+                    ],
+                    "sortKeys()": [
+                        10,
+                        "1a",
+                        9
+                    ],
+                    "sortKeysDesc()": [
+                        9,
+                        "1a",
+                        10
+                    ]
+                },
+                {
+                    "keys": [
+                        "1a",
+                        9,
+                        10
+                    ],
+                    "sortKeys()": [
+                        "1a",
+                        9,
+                        10
+                    ],
+                    "sortKeysDesc()": [
+                        10,
+                        9,
+                        "1a"
+                    ]
+                },
+                {
+                    "keys": [
+                        "1a",
+                        10,
+                        9
+                    ],
+                    "sortKeys()": [
+                        9,
+                        10,
+                        "1a"
+                    ],
+                    "sortKeysDesc()": [
+                        "1a",
+                        10,
+                        9
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "sortKeys-emoji-and-FFFD",
+            "php": "the keys of collect(array_flip($keys))->sortKeys() and ->sortKeysDesc() for each $keys",
+            "value": [
+                {
+                    "keys": [
+                        "\ud83d\ude00",
+                        "\ufffd"
+                    ],
+                    "sortKeys()": [
+                        "\ufffd",
+                        "\ud83d\ude00"
+                    ],
+                    "sortKeysDesc()": [
+                        "\ud83d\ude00",
+                        "\ufffd"
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "sortBy-callback-writes",
+            "php": "$c = collect(['b' => 2, 'a' => 1]); $c->sortBy(function ($value) use ($c) { $c->put('a', 9); return $value; })",
+            "value": {
+                "all": {
+                    "a": 9,
+                    "b": 2
+                },
+                "values": [
+                    9,
+                    2
+                ],
+                "keys": [
+                    "a",
+                    "b"
+                ]
+            }
+        },
+        {
+            "label": "sortBy-callback-writes-forget",
+            "php": "$c = collect(['b' => 2, 'a' => 1]); $c->sortBy(function ($value) use ($c) { $c->forget('b'); return $value; })",
+            "value": {
+                "result": {
+                    "all": {
+                        "a": 1,
+                        "b": null
+                    },
+                    "values": [
+                        1,
+                        null
+                    ],
+                    "keys": [
+                        "a",
+                        "b"
+                    ]
+                },
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Undefined array key \"b\""
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "sortBy-callback-writes-put-index",
+            "php": "$c = collect([3, 1]); $c->sortBy(function ($value) use ($c) { $c->put(0, 'new'); return $value; })",
+            "value": {
+                "all": {
+                    "1": 1,
+                    "0": "new"
+                },
+                "values": [
+                    1,
+                    "new"
+                ],
+                "keys": [
+                    1,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "sortBy-callback-writes-push",
+            "php": "$c = collect([3, 1]); $c->sortBy(function ($value) use ($c) { $c->push(7); return $value; })",
+            "value": {
+                "all": {
+                    "1": 1,
+                    "0": 3
+                },
+                "values": [
+                    1,
+                    3
+                ],
+                "keys": [
+                    1,
+                    0
+                ]
+            }
+        },
+        {
+            "label": "sortBy-callback-writes-shift",
+            "php": "$c = collect([3, 1, 2]); $c->sortBy(function ($value) use ($c) { if ($c->count() === 3) { $c->shift(); } return $value; })",
+            "value": {
+                "result": {
+                    "all": {
+                        "1": 2,
+                        "2": null,
+                        "0": 1
+                    },
+                    "values": [
+                        2,
+                        null,
+                        1
+                    ],
+                    "keys": [
+                        1,
+                        2,
+                        0
+                    ]
+                },
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Undefined array key 2"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "sortKeys-text-cycle",
+            "php": "the keys of $items = array_flip($keys) after collect($items)->sortKeys() and ->sortKeysDesc(), and after Arr::sortRecursive($items) and Arr::sortRecursiveDesc($items), for each $keys",
+            "value": [
+                {
+                    "keys": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortKeys()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortKeysDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ],
+                    "sortRecursive()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ]
+                },
+                {
+                    "keys": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ],
+                    "sortKeys()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ],
+                    "sortRecursive()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ]
+                },
+                {
+                    "keys": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ],
+                    "sortKeys()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ],
+                    "sortRecursive()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ]
+                },
+                {
+                    "keys": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortKeys()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ],
+                    "sortRecursive()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ]
+                },
+                {
+                    "keys": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortKeys()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ],
+                    "sortRecursive()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ]
+                },
+                {
+                    "keys": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ],
+                    "sortKeys()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortKeysDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ],
+                    "sortRecursive()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "sort-and-unique-callback-writes",
+            "php": "$c = collect([3, 1, 3]) for each call, whose callback runs $c->put(2, 9) and then answers $a <=> $b or $value",
+            "value": {
+                "sort($compare)": {
+                    "all": {
+                        "1": 1,
+                        "0": 3,
+                        "2": 3
+                    },
+                    "values": [
+                        1,
+                        3,
+                        3
+                    ],
+                    "keys": [
+                        1,
+                        0,
+                        2
+                    ]
+                },
+                "sortBy([$compare])": {
+                    "all": {
+                        "1": 1,
+                        "0": 3,
+                        "2": 3
+                    },
+                    "values": [
+                        1,
+                        3,
+                        3
+                    ],
+                    "keys": [
+                        1,
+                        0,
+                        2
+                    ]
+                },
+                "unique($identify)": {
+                    "all": [
+                        3,
+                        1
+                    ],
+                    "values": [
+                        3,
+                        1
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                },
+                "uniqueStrict($identify)": {
+                    "all": [
+                        3,
+                        1
+                    ],
+                    "values": [
+                        3,
+                        1
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "label": "sort-comparator-circle",
+            "php": "$circle = fn (int $a, int $b): int => [0, 1, -1][($a - $b + 6) % 3]; the values of collect($items)->sort($circle) and the keys of collect(array_flip($keys))->sortKeysUsing($circle)",
+            "value": {
+                "items": [
+                    0,
+                    1,
+                    2,
+                    0,
+                    2,
+                    1,
+                    1
+                ],
+                "sort($circle)": [
+                    0,
+                    1,
+                    2,
+                    2,
+                    0,
+                    1,
+                    1
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1,
+                    5,
+                    4
+                ],
+                "sortKeysUsing($circle)": [
+                    2,
+                    0,
+                    1,
+                    4,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "whereBetween-arrays",
+            "php": "the keys whereBetween('k', $values) and whereNotBetween('k', $values) leave of a row ['k' => $item] for each of [['a' => 1], ['b' => 1], ['a' => 3], ['a' => 1, 'b' => 1], []], by the code of $values",
+            "value": [
+                {
+                    "values": "[['a' => 1], ['a' => 2]]",
+                    "whereBetween()": [
+                        0
+                    ],
+                    "whereNotBetween()": [
+                        2,
+                        3,
+                        4
+                    ]
+                },
+                {
+                    "values": "[['a' => 1], ['b' => 1]]",
+                    "whereBetween()": [],
+                    "whereNotBetween()": [
+                        3,
+                        4
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "whereBetween-mixed",
+            "php": "the keys whereBetween('k', $values) and whereNotBetween('k', $values) leave of a row ['k' => $item] for each of [5, 10, '9', '1a', 'z', [1], ['a' => 1]], by the code of $values",
+            "value": [
+                {
+                    "values": "[6, [1]]",
+                    "whereBetween()": [
+                        1,
+                        2,
+                        4,
+                        5
+                    ],
+                    "whereNotBetween()": [
+                        0,
+                        3
+                    ]
+                },
+                {
+                    "values": "['9', 'a']",
+                    "whereBetween()": [
+                        1,
+                        2
+                    ],
+                    "whereNotBetween()": [
+                        0,
+                        3,
+                        4,
+                        5,
+                        6
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "whereBetween-NAN",
+            "php": "the keys whereBetween('k', $values) and whereNotBetween('k', $values) leave of a row ['k' => $item] for each of [1, NAN, 5, [1]], by the code of $values",
+            "value": [
+                {
+                    "values": "[0, 3]",
+                    "whereBetween()": [
+                        0
+                    ],
+                    "whereNotBetween()": [
+                        2,
+                        3
+                    ]
+                },
+                {
+                    "values": "[NAN, NAN]",
+                    "whereBetween()": [],
+                    "whereNotBetween()": [
+                        3
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "unique-class-names",
+            "php": "$pool = [D4Point::class, Gh196Panel::class, StringableProbe::class, SupportTestToString::class]; the keys of unique() and duplicates() of the collection of $pool[$place] for each of $places",
+            "value": {
+                "places": [
+                    3,
+                    0,
+                    2,
+                    1,
+                    3,
+                    1,
+                    2,
+                    3
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2,
+                    3
+                ],
+                "duplicates()": [
+                    4,
+                    5,
+                    6,
+                    7
+                ]
+            }
+        },
+        {
+            "label": "unique-closures",
+            "php": "$pool = [fn () => 0, fn () => 1, fn () => 2, fn () => 3]; the keys of unique() and duplicates() of the collection of $pool[$place] for each of $places",
+            "value": {
+                "places": [
+                    3,
+                    0,
+                    2,
+                    1,
+                    3,
+                    1,
+                    2,
+                    3
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                ],
+                "duplicates()": [
+                    4,
+                    7
+                ]
+            }
+        },
+        {
+            "label": "unique-callback-changes-kept-item",
+            "php": "the keys unique($callback) leaves of a new D4Point($n) and of a new DateTime(\"@{$n}\") for each of $numbers, where the last $callback gives the first object the number $new, and each one answers its item",
+            "value": [
+                {
+                    "numbers": [
+                        1,
+                        1,
+                        3
+                    ],
+                    "new": 2,
+                    "points": [
+                        0,
+                        2
+                    ],
+                    "dates": [
+                        0,
+                        2
+                    ]
+                },
+                {
+                    "numbers": [
+                        1,
+                        3,
+                        1
+                    ],
+                    "new": 2,
+                    "points": [
+                        0,
+                        1,
+                        2
+                    ],
+                    "dates": [
+                        0,
+                        1,
+                        2
+                    ]
+                },
+                {
+                    "numbers": [
+                        1,
+                        2
+                    ],
+                    "new": 2,
+                    "points": [
+                        0
+                    ],
+                    "dates": [
+                        0
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "unique-callback-gives-one-date",
+            "php": "$date = new DateTime(); the values of collect([1, 2, 1])->unique(fn (int $n) => $date->setTimestamp($n))",
+            "value": [
+                1
+            ]
+        },
+        {
+            "label": "unique-callback-changes-kept-date",
+            "php": "$a = new DateTime(\"@0\"); $b = new DateTime(\"@1000000\"); the keys of collect([$a, $b, $a])->unique($callback), whose $callback answers $date->modify(\"+1 day\"), and of collect([1, 2, 3, 4, 5, 6])->unique($callback), whose $callback answers $a->setTimestamp($n) for an odd $n and $b->setTimestamp($n) for an even one",
+            "value": {
+                "shared": [
+                    0,
+                    1
+                ],
+                "in turn": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "unique-true-among-text",
+            "php": "the keys of unique(), duplicates() and unique(fn ($item) => $item) of collect(['a', 'b', true, 'a'])",
+            "value": {
+                "unique()": [
+                    0,
+                    1,
+                    3
+                ],
+                "duplicates()": [
+                    3
+                ],
+                "unique($callback)": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "duplicates-true-among-text",
+            "php": "duplicates(fn ($item) => $item) of collect(['a', 'b', true, 'a']), and duplicates('k') of the rows ['k' => $item] with the same values",
+            "value": {
+                "duplicates($callback)": {
+                    "3": "a"
+                },
+                "duplicates('k')": {
+                    "3": "a"
+                }
+            }
+        },
+        {
+            "label": "objects-with-own-closure",
+            "php": "the keys sort() and sortBy('n') give collect($items), the n of its max() and min(), and the keys where('o', '<', $third) leaves of a row ['o' => $item] where $third is the object with 3, for five objects with n 3, 1, 2, 5, 4",
+            "value": {
+                "closure before n": {
+                    "sort()": [
+                        4,
+                        3,
+                        1,
+                        2,
+                        0
+                    ],
+                    "max()": 3,
+                    "min()": 3,
+                    "where('o', '<', $third)": [],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                },
+                "closure after n": {
+                    "sort()": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ],
+                    "max()": 5,
+                    "min()": 1,
+                    "where('o', '<', $third)": [
+                        1,
+                        2
+                    ],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                }
+            }
+        },
+        {
+            "label": "arrays-with-own-closure",
+            "php": "the answers of \"objects-with-own-closure\" for five arrays with a Closure of its own under 'toggle' and the number under 'n'",
+            "value": {
+                "closure before n": {
+                    "sort()": [
+                        4,
+                        3,
+                        1,
+                        2,
+                        0
+                    ],
+                    "max()": 3,
+                    "min()": 3,
+                    "where('o', '<', $third)": [],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                },
+                "closure after n": {
+                    "sort()": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ],
+                    "max()": 5,
+                    "min()": 1,
+                    "where('o', '<', $third)": [
+                        1,
+                        2
+                    ],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                }
+            }
+        }
+    ]
+}
