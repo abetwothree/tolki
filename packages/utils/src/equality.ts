@@ -1237,10 +1237,13 @@ export function operatorMatch(
     const isPhpObject = (item: unknown): item is object | symbol =>
         isNoScalar(item) && !standsForArray(item) && !isClassConstructor(item);
     // PHP counts a string or a `\Stringable`: an own `toString` here, so a Date counts too, as in `looseEqual()`.
-    // A class is not counted, as it has no name here to compare: beside such an object, `<` and `>` answer false.
+    // A class counts as the text it stands for, but has no name here to compare: beside such an object, `<` and `>`
+    // answer false.
     const stringish = operands.filter(
         (item) =>
-            isString(item) || (isPhpObject(item) && hasCustomToString(item)),
+            isString(item) ||
+            isClassConstructor(item) ||
+            (isPhpObject(item) && hasCustomToString(item)),
     );
 
     if (stringish.length < 2 && operands.filter(isPhpObject).length === 1) {

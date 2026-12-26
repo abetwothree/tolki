@@ -2528,6 +2528,22 @@ describe("Utils", () => {
             expect(Utils.operatorMatch(Panel, operator, value)).toBe(holds);
         });
 
+        it("tells a class from an object with a text", () => {
+            // docs/php-parity/Collection/loose-equality.json, "where-class-name-and-text-object"
+            class Panel {}
+            // An instance, as a plain object is an array here.
+            const text = new (class {
+                toString(): string {
+                    return "z";
+                }
+            })();
+
+            expect(Utils.operatorMatch(Panel, "<=>", text)).toBe(true);
+            expect(Utils.operatorMatch(text, "<=>", Panel)).toBe(true);
+            expect(Utils.operatorMatch(Panel, "=", text)).toBe(false);
+            expect(Utils.operatorMatch(text, "=", Panel)).toBe(false);
+        });
+
         it.each(["<", "<=", ">", ">="])(
             "orders no class beside an object with a text: %s",
             (operator) => {

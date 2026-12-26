@@ -272,6 +272,37 @@ describe("where() of a class, a closure and an object", () => {
             ">= 'z'": [1],
         });
     });
+
+    it("tells a class from an object with a text", () => {
+        // docs/php-parity/Collection/loose-equality.json, "where-class-name-and-text-object"
+        const laravel = recorded.get(
+            "where-class-name-and-text-object",
+        ) as Record<string, number[]>;
+        // An instance, as a plain object is an array here.
+        const text = new (class {
+            toString(): string {
+                return "z";
+            }
+        })();
+        const answered = Object.keys(laravel).map((operator) => {
+            const kept = call(
+                collect([{ k: Gh196Panel }]),
+                "where",
+                "k",
+                operator,
+                text,
+            );
+
+            return [operator, keysOf(kept as ReturnType<typeof collect>)];
+        });
+
+        // Recorded difference: PHP orders the class name below "z", and a class has no name here to order.
+        expect(Object.fromEntries(answered)).toEqual({
+            ...laravel,
+            "<": [],
+            "<=": [],
+        });
+    });
 });
 
 describe("two values that no field tells apart", () => {
