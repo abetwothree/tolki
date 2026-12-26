@@ -208,8 +208,9 @@ interface OpenPair {
  * - a cyclic pair ties, where PHP raises `Error: Nesting level too deep`;
  * - two objects that stand for no array compare by their fields, and two functions by their source, where PHP answers
  *   1 for two of different classes and for two closures;
- * - an object against a number compares by its JavaScript number, such as a `Date`'s time, and as 1 without one. PHP
- *   takes 1 for every object and raises a notice, which Laravel throws.
+ * - an object against a number compares by its JavaScript number, such as a `Date`'s time, and ranks above it when the
+ *   two are equal or the object has no number. PHP takes 1 for every object and raises a notice, which Laravel
+ *   throws, so there is no answer to match.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -348,7 +349,7 @@ function isObjectOrFunction(value: unknown): value is object {
  *
  * @param a - First value to compare
  * @param b - Second value to compare
- * @returns -1 if a < b, 1 if a > b, 0 if equal
+ * @returns -1 if a < b, 1 if a > b, 0 if the object's text is the other text
  */
 function compareWithObject(a: unknown, b: unknown): number {
     const left = scalarOperand(a, b);
@@ -363,7 +364,14 @@ function compareWithObject(a: unknown, b: unknown): number {
         return -1;
     }
 
-    return compareValues(left, right);
+    const order = compareValues(left, right);
+
+    if (order !== 0 || isString(left)) {
+        return order;
+    }
+
+    // A tie with a number would let unique() drop the object without a word, where Laravel throws.
+    return isObjectOrFunction(a) ? 1 : -1;
 }
 
 /**
@@ -386,10 +394,9 @@ function scalarOperand(value: unknown, other: unknown): unknown {
         return hasCustomToString(value) ? String(value) : undefined;
     }
 
-    // PHP counts every object as 1 here.
     const number = Number(value);
 
-    return Number.isNaN(number) ? 1 : number;
+    return Number.isNaN(number) ? undefined : number;
 }
 
 /**

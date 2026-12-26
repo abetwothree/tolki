@@ -344,6 +344,16 @@ describe("phpUniqueIndexes", () => {
         expect(phpUniqueIndexes([[NaN], [NaN]])).toEqual([0, 1]);
     });
 
+    it("never drops an object for a number, nor a number for an object", () => {
+        // JS-only: PHP counts the object as 1 and raises a notice, which Laravel throws, so it gives no answer.
+        // docs/php-parity/Collection/item-keys.json, "unique-number-and-object" and "handleError-notice"
+        for (const object of [new (class Foo {})(), () => 1, new Date(1)]) {
+            expect(phpUniqueIndexes([1, object, 1])).toEqual([0, 1]);
+            expect(phpUniqueIndexes([object, 1])).toEqual([0, 1]);
+            expect(phpUniqueIndexes([1, object])).toEqual([0, 1]);
+        }
+    });
+
     it("leaves the list as it is", () => {
         const values = Object.freeze(["1", 1, "a"]);
 

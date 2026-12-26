@@ -2965,6 +2965,19 @@ describe("Collection", () => {
             ]).toEqual([[3], [""]]);
         });
 
+        it("never counts an object as a duplicate of a number", () => {
+            // JS-only: PHP counts the object as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Collection/item-keys.json, "unique-number-and-object" and "handleError-notice"
+            for (const object of [new (class Foo {})(), () => 1, new Date(1)]) {
+                const duplicates = collect([1, object, 1]).duplicates();
+
+                expect(duplicates.keys().all()).toEqual([2]);
+                expect(duplicates.values().all()).toEqual([1]);
+                expect(collect([object, 1]).duplicates().count()).toBe(0);
+                expect(collect([1, object]).duplicates().count()).toBe(0);
+            }
+        });
+
         it("walks a Map-built collection in its insertion order", () => {
             const duplicates = collect(
                 new Map([
@@ -15728,6 +15741,18 @@ describe("Collection", () => {
                 expect(collect(items).unique().all()).toEqual(kept);
             },
         );
+
+        it("never drops an object for a number, nor a number for an object", () => {
+            // JS-only: PHP counts the object as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Collection/item-keys.json, "unique-number-and-object" and "handleError-notice"
+            for (const object of [new (class Foo {})(), () => 1, new Date(1)]) {
+                const all = (items: unknown[]) => collect(items).unique().all();
+
+                expect(all([1, object, 1])).toEqual([1, object]);
+                expect(all([object, 1])).toEqual([object, 1]);
+                expect(all([1, object])).toEqual([1, object]);
+            }
+        });
 
         it("keeps a keyed collection's first key for each value", () => {
             const unique = collect({ a: 1, b: 1, c: 2 }).unique();

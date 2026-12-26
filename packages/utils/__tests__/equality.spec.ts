@@ -537,26 +537,29 @@ describe("Utils", () => {
             expect(Utils.compareValues(new Text("10"), "9")).toBe(1);
         });
 
-        it("compares a date with a number by its time", () => {
-            // Recorded difference: PHP counts a date as 1 and raises a notice, which Laravel throws.
-            // docs/php-parity/Php/array-rank.json, "rank-Carbon-and-5"
+        it("compares a date with a number by its time, and puts it above its own time", () => {
+            // JS-only: PHP counts a date as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Php/array-rank.json, "rank-DateTime-and-number", "rank-Carbon-and-5" and
+            // "rank-Carbon-and-1"
             expect(Utils.compareValues(new Date(7), 5)).toBe(1);
             expect(Utils.compareValues(5, new Date(7))).toBe(-1);
-            expect(Utils.compareValues(new Date(5), 5)).toBe(0);
+            expect(Utils.compareValues(new Date(3), 5)).toBe(-1);
+            expect(Utils.compareValues(5, new Date(3))).toBe(1);
+            expect(Utils.compareValues(new Date(5), 5)).toBe(1);
+            expect(Utils.compareValues(5, new Date(5))).toBe(-1);
+            expect(Utils.compareValues(new Date(5), 5n)).toBe(1);
+            expect(Utils.compareValues(5n, new Date(5))).toBe(-1);
         });
 
-        it("counts an object that is no number as 1 against a number", () => {
+        it("ranks an object that is no number above every number", () => {
+            // JS-only: PHP counts it as 1 and raises a notice, which Laravel throws, so it gives no answer.
             // docs/php-parity/Php/array-rank.json, "rank-object-and-0-1-2" and "rank-stdClass-and-number"
             for (const object of [textless, /a/, new Date(NaN)]) {
-                expect(Utils.compareValues(object, 0)).toBe(1);
-                expect(Utils.compareValues(1, object)).toBe(0);
-                expect(Utils.compareValues(object, 2)).toBe(-1);
-                expect(Utils.compareValues(5, object)).toBe(1);
+                for (const number of [0, 1, 2, 5, Infinity, NaN]) {
+                    expect(Utils.compareValues(object, number)).toBe(1);
+                    expect(Utils.compareValues(number, object)).toBe(-1);
+                }
             }
-
-            // docs/php-parity/Php/spaceship.json, "spaceship on NAN and an int" and "spaceship on an int and NAN"
-            expect(Utils.compareValues(textless, NaN)).toBe(1);
-            expect(Utils.compareValues(NaN, textless)).toBe(1);
         });
 
         it("compares a bigint by its value", () => {
@@ -697,12 +700,14 @@ describe("Utils", () => {
             }
         });
 
-        it("counts a function as 1 against a number", () => {
-            // docs/php-parity/Php/array-rank.json, "rank-Closure-and-5" and "rank-Closure-and-1", beside each notice
-            expect(Utils.compareValues(closure, 5)).toBe(-1);
-            expect(Utils.compareValues(5, closure)).toBe(1);
-            expect(Utils.compareValues(closure, 1)).toBe(0);
-            expect(Utils.compareValues(closure, 0)).toBe(1);
+        it("ranks a function above every number", () => {
+            // JS-only: PHP counts it as 1 and raises a notice, which Laravel throws, so it gives no answer.
+            // docs/php-parity/Php/array-rank.json, "rank-Closure-and-5" and "rank-Closure-and-1"
+            for (const number of [0, 1, 5]) {
+                expect(Utils.compareValues(closure, number)).toBe(1);
+                expect(Utils.compareValues(number, closure)).toBe(-1);
+            }
+
             expect(Utils.compareValues(closure, "0")).toBe(1);
         });
 
