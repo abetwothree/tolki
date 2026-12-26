@@ -24,11 +24,11 @@ type GoesAfter = (place: number, other: number) => boolean;
 /** The values that a test of `newValueTest(false)` has accepted, by how it finds one that equals a later value. */
 interface AcceptedValues {
     /** The first number, text or bigint of each `scalarKey()`. */
-    readonly scalars: Map<unknown, unknown>;
+    readonly scalars: Map<number | string, unknown>;
     /** Whether one of these is a text. */
     hasText: boolean;
-    /** The dates that had a time. */
-    readonly dates: Date[];
+    /** The dates, each of which equals itself whatever its time is by now. */
+    readonly dates: Set<Date>;
     /** The last date accepted with each time. It can have another time by now. */
     readonly datesByTime: Map<number, Date>;
     /** The other values, each of which is compared with every later value. */
@@ -143,7 +143,7 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
  *
  * @param strict - Whether to compare as PHP's `===` does, not its `==`
  * @returns A test to give the values one by one. It accepts a value, with true, when no accepted one equals it. An
- * accepted object that changes is compared as it is by then, except that no other date equals a date that has changed
+ * accepted object that changes is compared as it is by then, but a date is not found for another Date with its new time
  *
  * @example
  * [1, "1", 2, 1].filter(newValueTest(false)); -> [1, 2]
@@ -305,7 +305,7 @@ function looseValueTest(): (value: unknown) => boolean {
     const accepted: AcceptedValues = {
         scalars: new Map(),
         hasText: false,
-        dates: [],
+        dates: new Set(),
         datesByTime: new Map(),
         others: [],
     };
@@ -331,16 +331,22 @@ function scalarKey(value: unknown): number | string | undefined {
         return Number(value);
     }
 
-    if (!isString(value)) {
-        return undefined;
-    }
+    return isString(value) ? textKey(value) : undefined;
+}
 
-    if (isPhpNumeric(value)) {
-        return Number(value);
+/**
+ * Get what a text shares with each number, text or bigint that PHP's `==` finds equal to it.
+ *
+ * @param text - The text
+ * @returns The number that a numeric text or the text of an infinite number stands for, or the text itself
+ */
+function textKey(text: string): number | string {
+    if (isPhpNumeric(text)) {
+        return Number(text);
     }
 
     // An infinite number equals the text that PHP writes for it.
-    return value === "INF" ? Infinity : value === "-INF" ? -Infinity : value;
+    return text === "INF" ? Infinity : text === "-INF" ? -Infinity : text;
 }
 
 /**
@@ -362,7 +368,7 @@ function isNewScalar(
     if (
         (first !== undefined && looseEqual(value, first)) ||
         equalsAny(value, others) ||
-        (isString(value) && equalsAny(value, dates))
+        (isString(value) && equalsAny(value, [...dates]))
     ) {
         return false;
     }
@@ -396,7 +402,7 @@ function isNewOther(value: unknown, accepted: AcceptedValues): boolean {
         return isNewDate(value, accepted);
     }
 
-    if (value === true && dates.length > 0) {
+    if (value === true && dates.size > 0) {
         return false;
     }
 
@@ -416,7 +422,7 @@ function equalsScalar(
     value: unknown,
     { scalars, hasText }: AcceptedValues,
 ): boolean {
-    const equalsAt = (key: number | string | undefined): boolean => {
+    const equalsAt = (key: number | string): boolean => {
         return scalars.has(key) && looseEqual(value, scalars.get(key));
     };
 
@@ -441,7 +447,7 @@ function equalsScalar(
         hasCustomToString(value) &&
         !isPhpAccessible(value) &&
         !isSet(value) &&
-        equalsAt(scalarKey(String(value)))
+        equalsAt(textKey(String(value)))
     );
 }
 
@@ -454,22 +460,16 @@ function equalsScalar(
  */
 function isNewDate(
     date: Date,
-    { dates, datesByTime, others }: AcceptedValues,
+    { dates, datesByTime }: AcceptedValues,
 ): boolean {
     const time = date.getTime();
 
-    // A callback may give one date for every item, set to another time for each, and a date equals itself.
-    if (datesByTime.get(time)?.getTime() === time || dates.at(-1) === date) {
+    // A callback may have changed an accepted date since, and a date equals itself, also without a time.
+    if (datesByTime.get(time)?.getTime() === time || !isAdded(dates, date)) {
         return false;
     }
 
-    // A date without a time equals itself only, and its text, so it is one of the values that are compared.
-    if (Number.isNaN(time)) {
-        others.push(date);
-    } else {
-        dates.push(date);
-        datesByTime.set(time, date);
-    }
+    datesByTime.set(time, date);
 
     return true;
 }

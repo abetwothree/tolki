@@ -721,19 +721,18 @@ describe("newValueTest", () => {
         expect(isNew("b")).toBe(false);
     });
 
-    it("finds the last accepted date again, whatever its time is by then", () => {
-        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-gives-one-date"
-        const date = new Date(1);
+    it("finds each accepted date again, whatever its time is by then", () => {
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-date"
+        const dates = [new Date(1), new Date(5), new Date(NaN)];
         const isNew = newValueTest(false);
 
-        for (const [time, answer] of [
-            [1, true],
-            [2, false],
-            [NaN, false],
-        ] as const) {
-            date.setTime(time);
+        expect(dates.filter(isNew)).toEqual(dates);
 
-            expect(isNew(date)).toBe(answer);
+        // JS-only for NaN, as PHP has no date without a time.
+        for (const time of [2, NaN, 3]) {
+            dates.forEach((date, index) => date.setTime(time + index));
+
+            expect(dates.filter(isNew)).toEqual([]);
         }
     });
 
@@ -750,21 +749,18 @@ describe("newValueTest", () => {
         expect(isNew(new Date(1))).toBe(false);
     });
 
-    it("does not look for an earlier date by the time it has by then", () => {
+    it("finds no accepted date for another one with its new time", () => {
         const date = new Date(1);
         const isNew = newValueTest(false);
 
-        expect([date, new Date(5)].every(isNew)).toBe(true);
+        expect(isNew(date)).toBe(true);
 
         date.setTime(2);
 
-        // Recorded difference: PHP finds the first date for both, where to read every date again takes quadratic time.
+        // Recorded difference: PHP finds the first date, where to read every date again would take quadratic time.
         // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-item"
         expect(isNew(new Date(2))).toBe(true);
-
-        date.setTime(3);
-
-        expect(isNew(date)).toBe(true);
+        expect(isNew(date)).toBe(false);
     });
 
     it("asks no object for its text unless there is a text to compare it with", () => {

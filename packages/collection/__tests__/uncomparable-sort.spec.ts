@@ -125,6 +125,7 @@ describe("a collection of items that PHP puts in no single order", () => {
             "unique-closures",
             "unique-callback-changes-kept-item",
             "unique-callback-gives-one-date",
+            "unique-callback-changes-kept-date",
             "unique-true-among-text",
         ]).toEqual([...recorded.keys()]);
     });
@@ -391,7 +392,7 @@ describe("a callback of unique() that changes an item", () => {
         expect(kept.slice(0, 2)).toEqual(
             rows.slice(0, 2).map(({ dates }) => dates),
         );
-        // Recorded difference: PHP finds the changed date by its new time, where the port keeps both.
+        // Recorded difference: PHP finds the changed date for another one with its new time, where the port keeps both.
         expect(rows[2]).toMatchObject({ numbers: [1, 2], new: 2, dates: [0] });
         expect(kept[2]).toEqual([0, 1]);
     });
@@ -409,6 +410,28 @@ describe("a callback of unique() that changes an item", () => {
                 })
                 .all(),
         ).toEqual(recorded.get("unique-callback-gives-one-date"));
+    });
+
+    it("finds a date again that it has changed since", () => {
+        const [a, b] = [new Date(0), new Date(1e9)];
+        const rowsOfDates = [{ date: a }, { date: b }, { date: a }];
+        const shared = keyed(rowsOfDates).unique(({ date }) => {
+            date.setDate(date.getDate() + 1);
+
+            return date;
+        });
+        const inTurn = keyed([1, 2, 3, 4, 5, 6]).unique((time) => {
+            const date = time % 2 === 0 ? b : a;
+
+            date.setTime(time);
+
+            return date;
+        });
+
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-date"
+        expect({ shared: keysOf(shared), "in turn": keysOf(inTurn) }).toEqual(
+            recorded.get("unique-callback-changes-kept-date"),
+        );
     });
 });
 
