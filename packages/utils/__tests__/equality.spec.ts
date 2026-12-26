@@ -1570,6 +1570,35 @@ describe("Utils", () => {
             }
         });
 
+        it.each<[string, string, string]>([
+            ["before unit 64", "a".repeat(10) + "b", "a".repeat(10) + "c"],
+            ["after unit 64", "a".repeat(70) + "b", "a".repeat(70) + "c"],
+            [
+                "at a pair that unit 64 cuts",
+                "a".repeat(63) + "\uFF21",
+                "a".repeat(63) + "\u{1F600}",
+            ],
+            [
+                "at two pairs that share a half",
+                "a".repeat(63) + "\u{1F600}",
+                "a".repeat(63) + "\u{1F601}",
+            ],
+            [
+                "after unit 64, at an emoji",
+                "a".repeat(70) + "\uFF21",
+                "a".repeat(70) + "\u{1F600}",
+            ],
+        ])("orders two long texts that differ %s", (_kind, lower, higher) => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
+            const [first, second] = [
+                lower + "x".repeat(70),
+                higher + "x".repeat(70),
+            ];
+
+            expect(Utils.compareValues(first, second)).toBe(-1);
+            expect(Utils.compareValues(second, first)).toBe(1);
+        });
+
         it("reads no toString of what stands for an array", () => {
             // JS-only: PHP has no getter, and an array is never asked for a text.
             const record = {

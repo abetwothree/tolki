@@ -440,7 +440,10 @@ function isNewOther(value: unknown, accepted: AcceptedValues): boolean {
         return false;
     }
 
-    others.push(value);
+    // NAN equals only true, so the first one answers for all of them. includes() finds it, where looseEqual() does not.
+    if (!Number.isNaN(value) || !others.includes(value)) {
+        others.push(value);
+    }
 
     return true;
 }

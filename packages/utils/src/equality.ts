@@ -34,6 +34,9 @@ function isNullish(value: unknown): value is null | undefined {
     return isNull(value) || isUndefined(value);
 }
 
+/** The units of two long texts that are compared before the whole of each. */
+const PREFIX_LENGTH = 64;
+
 /**
  * Order two strings by their bytes, which is PHP's non-numeric string comparison and the order of their code points.
  *
@@ -46,11 +49,22 @@ function compareStrings(a: string, b: string): number {
         return 0;
     }
 
-    // The walk ends at once where the first units differ, which spares a search through two long texts.
-    if (
-        a.charCodeAt(0) !== b.charCodeAt(0) ||
-        (hasHighUnit(a) && hasHighUnit(b))
-    ) {
+    // The walk ends at once where the first units differ.
+    if (a.charCodeAt(0) !== b.charCodeAt(0)) {
+        return compareCodePoints(a, b);
+    }
+
+    // Most long texts differ near their start, which spares a search through all of both.
+    if (a.length > PREFIX_LENGTH && b.length > PREFIX_LENGTH) {
+        const left = a.slice(0, PREFIX_LENGTH);
+        const right = b.slice(0, PREFIX_LENGTH);
+
+        if (left !== right) {
+            return compareStrings(left, right);
+        }
+    }
+
+    if (hasHighUnit(a) && hasHighUnit(b)) {
         return compareCodePoints(a, b);
     }
 

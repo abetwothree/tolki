@@ -902,6 +902,7 @@ describe("newValueTest", () => {
             false,
             (at) => (at % 2 ? new Date(at * 1000) : `a${at}`),
         ],
+        ["numbers, half of them NAN", false, (at) => (at % 2 ? NaN : at)],
         ["instances of a class", true, (at) => new Point(at)],
     ])(
         "tells 50,000 values apart in linear time: %s, strict: %s",
