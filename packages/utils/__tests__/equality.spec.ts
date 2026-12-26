@@ -8,7 +8,7 @@ import {
     listOf,
     trailing,
 } from "../../arr/__tests__/missing-index-rows.js";
-import { textRows } from "./text-rows.js";
+import { Hidden, textRows } from "./text-rows.js";
 import { transcript } from "./transcript.js";
 import { operatorRows } from "./where-operator-rows.js";
 
@@ -33,6 +33,22 @@ class Text {
 }
 
 const numericText = new Text("1e1");
+
+/** An object that shows nothing of what it holds. */
+class Sealed {
+    readonly #value: number;
+
+    constructor(value: number) {
+        this.#value = value;
+    }
+
+    holds(value: number): boolean {
+        return this.#value === value;
+    }
+}
+
+const symbol = Symbol("a");
+const invalidDate = new Date(NaN);
 
 describe("Utils", () => {
     it("compareValues", () => {
@@ -280,10 +296,33 @@ describe("Utils", () => {
             }
         });
 
-        it("ties two objects without fields", () => {
-            // JS-only: the port has no classes to tell apart, so it compares two objects by their fields.
-            expect(Utils.compareValues(/a/, /b/)).toBe(0);
+        it("ties two objects without fields and without text", () => {
+            // JS-only: nothing tells two promises apart, nor two objects whose fields are private.
             expect(Utils.compareValues(textless, new Textless())).toBe(0);
+            expect(
+                Utils.compareValues(Promise.resolve(1), Promise.resolve(2)),
+            ).toBe(0);
+            expect(Utils.compareValues(new Sealed(1), new Sealed(2))).toBe(0);
+        });
+
+        it("orders two objects whose fields tie by the text of each", () => {
+            // docs/php-parity/Collection/loose-equality.json, "private-field-equal-values" and
+            // "private-field-other-values": PHP compares a private property too, which JavaScript hides.
+            expect(
+                Utils.compareValues(new Hidden("1e1"), new Hidden("1e1")),
+            ).toBe(0);
+            expect(
+                Utils.compareValues(new Hidden("1e1"), new Hidden("1e2")),
+            ).toBe(-1);
+            expect(
+                Utils.compareValues(new Hidden("1e2"), new Hidden("1e1")),
+            ).toBe(1);
+            expect(
+                Utils.compareValues(new Hidden("10"), new Hidden("1e1")),
+            ).toBe(0);
+            expect(Utils.compareValues(/a/, /b/)).toBe(-1);
+            expect(Utils.compareValues(/b/, /a/)).toBe(1);
+            expect(Utils.compareValues(/a/, /a/)).toBe(0);
         });
 
         // docs/php-parity/Php/spaceship.json, "spaceship on a DateTime and an empty array", "spaceship on an empty
@@ -568,6 +607,19 @@ describe("Utils", () => {
             expect(Utils.compareValues(1, 2n)).toBe(-1);
             expect(Utils.compareValues(2n, 2)).toBe(0);
             expect(Utils.compareValues([], 2n)).toBe(1);
+            expect(Utils.compareValues(2n, "2.0")).toBe(0);
+            expect(Utils.compareValues("10", 9n)).toBe(1);
+            expect(Utils.compareValues(9n, "a")).toBe(-1);
+        });
+
+        it("tells a number from text that rounds to it", () => {
+            // docs/php-parity/Php/loose-equal.json, "large integer and the string one below it" and "large integer and
+            // the string one above it": PHP compares two integers exactly, whatever their types
+            expect(Utils.compareValues(2 ** 53, "9007199254740993")).toBe(-1);
+            expect(Utils.compareValues("9007199254740993", 2 ** 53)).toBe(1);
+            expect(Utils.compareValues(2 ** 53, "9007199254740992")).toBe(0);
+            expect(Utils.compareValues(2 ** 53, 2n ** 53n + 1n)).toBe(-1);
+            expect(Utils.compareValues(2 ** 63, "9223372036854775809")).toBe(0);
         });
 
         // docs/php-parity/Php/spaceship.json, "spaceship on NAN and an int", "spaceship on an int and NAN",
@@ -631,11 +683,16 @@ describe("Utils", () => {
             "rank-Carbon-and-own-text": [carbon, String(carbon)],
             "rank-Carbon-and-list": [carbon, [1]],
             "rank-Carbon-and-array": [carbon, { a: 1 }],
+            "rank-Carbon-and-stdClass": [
+                carbon,
+                Object.assign(new Textless(), { a: 1 }),
+            ],
             "rank-Carbon-and-later-Carbon": [carbon, new Date(5000)],
             "rank-Closure-and-text": [closure, "z"],
             "rank-Closure-and-array": [closure, { a: 1 }],
             "rank-Closure-and-empty-array": [closure, []],
             "rank-Closure-and-itself": [closure, closure],
+            "rank-two-Closures": [closure, () => 1],
             "rank-list-and-NAN": [[1], NaN],
             "rank-missing-index-and-null": [listOf({ 1: 1 }), [null, 1]],
             "rank-missing-index-and-two-numbers": [listOf({ 1: 1 }), [5, 6]],
@@ -662,16 +719,12 @@ describe("Utils", () => {
             "rank-Closure-and-1",
         ];
 
-        // Recorded difference: PHP answers 1 both ways round for two classes, where the port compares their fields.
-        const compared = ["rank-Carbon-and-stdClass"];
-
         it("knows each recorded row", () => {
             expect(
                 [
                     ...Object.keys(pairs),
                     ...Object.keys(floats),
                     ...raised,
-                    ...compared,
                 ].toSorted(),
             ).toEqual([...ranks.keys()].toSorted());
 
@@ -711,23 +764,55 @@ describe("Utils", () => {
             expect(Utils.compareValues(closure, "0")).toBe(1);
         });
 
-        it("orders two functions by their source, and one against another object by their fields", () => {
-            // JS-only: PHP answers 1 both ways round for each of these pairs, which gives a sort no order.
-            expect(Utils.compareValues(closure, () => 2)).toBe(-1);
-            expect(Utils.compareValues(() => 2, closure)).toBe(1);
-            expect(Utils.compareValues(closure, textless)).toBe(0);
-            expect(Utils.compareValues(carbon, closure)).toBe(0);
-            expect(Utils.compareValues(closure, /a/)).toBe(0);
+        it("answers 1 from either side for a function or a date and an object of another kind", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-two-Closures" and "rank-Carbon-and-stdClass": PHP finds two
+            // objects of other classes uncomparable. JS-only for a RegExp and an invalid date.
+            const pairs: [unknown, unknown][] = [
+                [closure, () => 2],
+                [closure, textless],
+                [closure, carbon],
+                [closure, /a/],
+                [carbon, textless],
+                [carbon, /a/],
+                [carbon, invalidDate],
+                [invalidDate, new Date(NaN)],
+            ];
+
+            for (const [left, right] of pairs) {
+                expect(Utils.compareValues(left, right)).toBe(1);
+                expect(Utils.compareValues(right, left)).toBe(1);
+                expect(Utils.looseEqual(left, right)).toBe(false);
+            }
+
+            expect(Utils.compareValues(invalidDate, invalidDate)).toBe(0);
         });
 
-        it("ties a function and an object that hold each other", () => {
+        it("counts a symbol as an object without text", () => {
+            // JS-only: PHP has no symbols.
+            for (const lower of ["z", "", 5, Infinity, NaN, 5n, [1], {}]) {
+                expect(Utils.compareValues(symbol, lower)).toBe(1);
+                expect(Utils.compareValues(lower, symbol)).toBe(-1);
+            }
+
+            for (const other of [Symbol("a"), textless, carbon, closure]) {
+                expect(Utils.compareValues(symbol, other)).toBe(1);
+                expect(Utils.compareValues(other, symbol)).toBe(1);
+            }
+
+            expect(Utils.compareValues(symbol, symbol)).toBe(0);
+            expect(Utils.compareValues(symbol, null)).toBe(1);
+            expect(Utils.compareValues(symbol, true)).toBe(0);
+        });
+
+        it("ends for a function and an object that hold each other", () => {
             // JS-only: a Closure of PHP has no fields.
             const ring = Object.assign(() => 1, { next: {} });
             const other = Object.assign(new Textless(), { next: ring });
 
             ring.next = other;
 
-            expect(Utils.compareValues(ring, other)).toBe(0);
+            expect(Utils.compareValues(ring, other)).toBe(1);
+            expect(Utils.compareValues(other, ring)).toBe(1);
         });
 
         // docs/php-parity/Php/array-rank.json, "rank-INF-and-text", "rank-minus-INF-and-text", "rank-NAN-and-text" and
@@ -1223,6 +1308,14 @@ describe("Utils", () => {
             ],
             "text-object-and-10": [numericText, "10"],
             "text-object-and-1e1": [numericText, "1e1"],
+            "private-field-equal-values": [
+                new Hidden("1e1"),
+                new Hidden("1e1"),
+            ],
+            "private-field-other-values": [
+                new Hidden("1e1"),
+                new Hidden("1e2"),
+            ],
             "dates-same-instant": [new Date(0), new Date(0)],
             "dates-other-instant": [new Date(0), new Date(1000)],
             "arrays-other-item": [
@@ -1423,7 +1516,100 @@ describe("Utils", () => {
             const second = Object.assign(new (class Other {})(), { a: 1 });
 
             expect(Utils.looseEqual(first, second)).toBe(true);
-            expect(Utils.looseEqual(first, { a: 1 })).toBe(true);
+            expect(Utils.compareValues(first, second)).toBe(0);
+        });
+
+        it("equates an object with no array, not even one of its fields", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-Closure-and-array", and
+            // docs/php-parity/Collection/loose-equality.json, "date-and-empty-array"
+            const object = Object.assign(new Textless(), { a: 1 });
+
+            expect(Utils.looseEqual(object, { a: 1 })).toBe(false);
+            expect(Utils.looseEqual({ a: 1 }, object)).toBe(false);
+            expect(Utils.looseEqual(textless, {})).toBe(false);
+        });
+
+        it("tells two objects whose fields tie apart by the text of each", () => {
+            // JS-only: the text shows what these hide, as docs/php-parity/Collection/loose-equality.json,
+            // "private-field-equal-values" and "private-field-other-values", compares a private property.
+            expect(Utils.looseEqual(new Hidden("10"), new Hidden("1e1"))).toBe(
+                true,
+            );
+            expect(Utils.looseEqual(/a/, /b/)).toBe(false);
+            expect(Utils.looseEqual(/a/, /a/)).toBe(true);
+            expect(
+                Utils.looseEqual(
+                    new URL("https://a.b"),
+                    new URL("https://a.c"),
+                ),
+            ).toBe(false);
+            expect(Utils.looseEqual(new Error("a"), new Error("b"))).toBe(
+                false,
+            );
+            expect(
+                Utils.looseEqual(
+                    Object.assign(new Error("a"), { status: 404 }),
+                    Object.assign(new Error("b"), { status: 404 }),
+                ),
+            ).toBe(false);
+        });
+
+        it("equates two objects that nothing tells apart", () => {
+            // JS-only: a field can be private here, where PHP compares every property.
+            expect(Utils.looseEqual(new Sealed(1), new Sealed(2))).toBe(true);
+            expect(
+                Utils.looseEqual(Promise.resolve(1), Promise.resolve(2)),
+            ).toBe(true);
+            expect(Utils.looseEqual(new Hidden("a"), textless)).toBe(true);
+        });
+
+        it("asks no text of two objects whose fields are only loosely equal", () => {
+            // JS-only: PHP compares the properties alone, so it equates two such objects whatever text they give.
+            const one = Object.assign(new Hidden("a1"), { n: 1 });
+            const text = Object.assign(new Hidden("a1.0"), { n: "1.0" });
+
+            expect(Utils.looseEqual(one, text)).toBe(true);
+            expect(Utils.compareValues(one, text)).toBe(0);
+        });
+
+        it("ties two objects that cannot give their text", () => {
+            // JS-only: PHP never asks two objects for a text, so an error of theirs may not reach the caller.
+            class Mute {
+                toString(): string {
+                    throw new Error("no text");
+                }
+            }
+
+            expect(Utils.looseEqual(new Mute(), new Mute())).toBe(true);
+            expect(Utils.compareValues(new Mute(), new Mute())).toBe(0);
+        });
+
+        it("ends for two objects with a text that hold a ring", () => {
+            // JS-only: PHP raises its Error "Nesting level too deep".
+            const [first, second] = ["a", "b"].map((text) => {
+                const ring: Record<string, unknown> = {};
+
+                ring["next"] = ring;
+
+                return Object.assign(new Hidden(text), { ring });
+            });
+
+            expect(Utils.compareValues(first, second)).toBe(0);
+        });
+
+        it("equates a function, a symbol and an invalid date with themselves only", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-two-Closures"; JS-only for a symbol and an invalid date
+            const pairs: [unknown, unknown][] = [
+                [closure, () => 1],
+                [symbol, Symbol("a")],
+                [invalidDate, new Date(NaN)],
+            ];
+
+            for (const [value, other] of pairs) {
+                expect(Utils.looseEqual(value, value)).toBe(true);
+                expect(Utils.looseEqual(value, other)).toBe(false);
+                expect(Utils.looseEqual(value, "a")).toBe(false);
+            }
         });
 
         it("equates a Map or a Set with nothing that stands for no array", () => {
@@ -1432,6 +1618,150 @@ describe("Utils", () => {
             expect(Utils.looseEqual(textless, new Set())).toBe(false);
             expect(Utils.looseEqual(new Map([["a", 1]]), "a")).toBe(false);
         });
+    });
+
+    describe("compareValues and looseEqual", () => {
+        // Two names of one kind hold two values, of which some are equal.
+        const values: Record<string, unknown> = {
+            null: null,
+            undefined: undefined,
+            true: true,
+            false: false,
+            "0": 0,
+            "-0": -0,
+            "1": 1,
+            "1.5": 1.5,
+            "5": 5,
+            "2**53": 2 ** 53,
+            "2**63": 2 ** 63,
+            "1.5e25": 1.5e25,
+            NAN: NaN,
+            INF: Infinity,
+            "-INF": -Infinity,
+            "text ''": "",
+            "text ' '": " ",
+            "text '0'": "0",
+            "text '1'": "1",
+            "text '1.0'": "1.0",
+            "text ' 5'": " 5",
+            "text '1e1'": "1e1",
+            "text '10'": "10",
+            "text 2**53": "9007199254740992",
+            "text 2**53 + 1": "9007199254740993",
+            "text 2**63": "9223372036854775808",
+            "text +2**63": "+9223372036854775808",
+            "text '1e999'": "1e999",
+            "text '1e1000'": "1e1000",
+            "text 'INF'": "INF",
+            "text '-INF'": "-INF",
+            "text 'NAN'": "NAN",
+            "text '1.5E+25'": "1.5E+25",
+            "text 'a'": "a",
+            "text 'A'": "A",
+            "text '/a/'": "/a/",
+            "text of a date": String(carbon),
+            "text of a URL": "https://a.test/",
+            emoji: "\u{1F600}",
+            "text U+FFFD": "\uFFFD",
+            "half an emoji": "\uD83D",
+            "0n": 0n,
+            "5n": 5n,
+            "10n": 10n,
+            "2n ** 53n + 1n": 2n ** 53n + 1n,
+            "2n ** 63n": 2n ** 63n,
+            symbol,
+            "symbol of the same name": Symbol("a"),
+            function: closure,
+            "function of the same source": () => 1,
+            class: Textless,
+            "[]": [],
+            "[null]": [null],
+            "[1]": [1],
+            "['1']": ["1"],
+            "[1, 2]": [1, 2],
+            "[null, 1]": [null, 1],
+            "[[1]]": [[1]],
+            "[NAN]": [NaN],
+            "a list with no item": new Array(1),
+            "a list without index 0": listOf({ 1: 1 }),
+            "a list that ends in a gap": trailing(),
+            "[1, 3]": [1, 3],
+            "{}": {},
+            "{ a: 1 }": { a: 1 },
+            "{ a: '1' }": { a: "1" },
+            "{ a: null }": { a: null },
+            "{ b: null }": { b: null },
+            "{ a: 1, b: 2 }": { a: 1, b: 2 },
+            "{ b: 2, a: 1 }": { b: 2, a: 1 },
+            "{ 0: 1 }": { 0: 1 },
+            "{ 1: 1 }": { 1: 1 },
+            "a record with a toString": { toString: () => "a" },
+            "Map {}": new Map(),
+            "Map { a: 1 }": new Map([["a", 1]]),
+            "Map { 1: 2, 0: 1 }": new Map([
+                [1, 2],
+                [0, 1],
+            ]),
+            "Map with an object as its key": new Map([[{}, 1]]),
+            "Set {}": new Set(),
+            "Set { 1 }": new Set([1]),
+            "Set { null, 1 }": new Set([null, 1]),
+            date: carbon,
+            "same date": new Date(0),
+            "later date": new Date(1),
+            "invalid date": invalidDate,
+            "other invalid date": new Date(NaN),
+            "/a/": /a/,
+            "same RegExp": /a/,
+            "/b/": /b/,
+            URL: new URL("https://a.test"),
+            "same URL": new URL("https://a.test"),
+            "other URL": new URL("https://b.test"),
+            error: new Error("a"),
+            "other error": new Error("b"),
+            promise: Promise.resolve(1),
+            "other promise": Promise.resolve(2),
+            "typed array": new Uint8Array([1]),
+            "other typed array": new Uint8Array([2]),
+            "number object": Object(1),
+            "text object": Object("a"),
+            "instance without fields": textless,
+            "other instance without fields": new Textless(),
+            "instance with a field": Object.assign(new Textless(), { a: 1 }),
+            "instance with a loosely equal field": Object.assign(
+                new Textless(),
+                { a: "1" },
+            ),
+            "instance with another field": Object.assign(new Textless(), {
+                a: 2,
+            }),
+            "instance with a private field": new Sealed(1),
+            "instance with another private field": new Sealed(2),
+            "instance with a text": numericText,
+            "instance with an equal text": new Text("10"),
+            "instance with another text": new Text("a"),
+            "instance with a private text": new Hidden("1e1"),
+            "instance with an equal private text": new Hidden("10"),
+            "instance with another private text": new Hidden("a"),
+        };
+
+        // JS-only as a whole, as PHP's <=> and == share one rule. unique() asks the one, and contains() the other.
+        it.each(Object.entries(values))(
+            "tie and equate the same values: %s",
+            (_name, value) => {
+                const others = Object.entries(values);
+                const tied = others.filter(([, other]) => {
+                    return Utils.compareValues(value, other) === 0;
+                });
+                const equal = others.filter(([, other]) => {
+                    return Utils.looseEqual(value, other);
+                });
+
+                expect(tied.map(([name]) => name)).toEqual(
+                    equal.map(([name]) => name),
+                );
+            },
+        );
     });
 
     describe("strictEqual", () => {

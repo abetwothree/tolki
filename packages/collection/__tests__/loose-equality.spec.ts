@@ -2,7 +2,7 @@ import { collect } from "@tolki/collection";
 import { describe, expect, it } from "vitest";
 
 import { listOf } from "../../arr/__tests__/missing-index-rows.js";
-import { textRows } from "../../utils/__tests__/text-rows.js";
+import { Hidden, textRows } from "../../utils/__tests__/text-rows.js";
 import { transcript } from "../../utils/__tests__/transcript.js";
 import { operatorRows } from "../../utils/__tests__/where-operator-rows.js";
 import { call } from "./helpers.js";
@@ -57,6 +57,8 @@ const pairs: Record<string, [left: unknown, right: unknown]> = {
     "arrays-missing-index-and-unset": [listOf({ 1: 1 }), listOf({ 1: 1 })],
     "text-object-and-10": [new Text(), "10"],
     "text-object-and-1e1": [new Text(), "1e1"],
+    "private-field-equal-values": [new Hidden("1e1"), new Hidden("1e1")],
+    "private-field-other-values": [new Hidden("1e1"), new Hidden("1e2")],
 };
 
 /** PHP raises a notice in all but where() for these, and Laravel throws it. */
@@ -137,6 +139,84 @@ describe("loose equality of two values", () => {
             expect(Object.fromEntries(kept)).toEqual(laravelAnswers(label));
         },
     );
+});
+
+describe("two values that no field tells apart", () => {
+    class Empty {}
+
+    // JS-only: PHP compares every property of an object, and has no symbols, so these follow the row of two objects
+    // with other private properties: docs/php-parity/Collection/loose-equality.json, "private-field-other-values"
+    it.each<[string, unknown, unknown]>([
+        ["URLs", new URL("https://a.test"), new URL("https://b.test")],
+        ["regular expressions", /a/, /b/],
+        ["errors", new Error("a"), new Error("b")],
+        ["symbols", Symbol("a"), Symbol("a")],
+        ["invalid dates", new Date(NaN), new Date(NaN)],
+        ["a date and an object", new Date(0), new Empty()],
+    ])("stay two: %s", (_kind, left, right) => {
+        expect(answers(left, right)).toEqual(
+            laravelAnswers("private-field-other-values"),
+        );
+        expect(collect([left, right, left]).unique().count()).toBe(2);
+        expect(collect([left, right, left]).duplicates().all()).toEqual({
+            2: left,
+        });
+    });
+
+    it("stay two functions, as two Closures do", () => {
+        const [left, right] = [() => 1, () => 1];
+        const rows = collect([{ v: left }, { v: right }, { v: left }]);
+
+        // docs/php-parity/Php/array-rank.json, "rank-two-Closures"
+        expect(collect([left, right, left]).unique().all()).toEqual([
+            left,
+            right,
+        ]);
+        expect(collect([left, new Empty()]).unique().count()).toBe(2);
+        expect(rows.unique("v").count()).toBe(2);
+        expect(rows.whereIn("v", [right]).count()).toBe(1);
+        expect(keysOf(collect([left, right, left]).duplicates())).toEqual([2]);
+    });
+
+    it("sort without an error where one is a symbol", () => {
+        const symbol = Symbol("a");
+        const other = Symbol("b");
+
+        // JS-only: PHP has no symbols, so one counts as an object without text, which is above all but an object.
+        expect(
+            collect([symbol, "a", [1], 5])
+                .sort()
+                .all(),
+        ).toEqual([5, "a", [1], symbol]);
+        expect(collect([symbol, other]).sortDesc().count()).toBe(2);
+        expect(collect([symbol, 5]).max()).toBe(symbol);
+        expect(
+            collect([{ k: symbol }, { k: 5 }])
+                .where("k", ">", 1)
+                .count(),
+        ).toBe(1);
+    });
+});
+
+describe("two collections as items", () => {
+    it("are equal when their items are, whatever their text is", () => {
+        // JS-only: PHP compares the items alone, and the text of a collection is their JSON.
+        const pairs = [
+            [collect([1]), collect(["1"])],
+            [collect({ a: 1, b: 2 }), collect({ b: 2, a: 1 })],
+            [collect([1n]), collect([1n])],
+        ];
+
+        for (const pair of pairs) {
+            expect(collect(pair).unique().count()).toBe(1);
+        }
+
+        expect(
+            collect([collect([1]), collect([2])])
+                .unique()
+                .count(),
+        ).toBe(2);
+    });
 });
 
 describe("diff, diffAssoc, intersect and intersectAssoc", () => {

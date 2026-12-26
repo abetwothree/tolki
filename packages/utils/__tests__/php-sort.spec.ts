@@ -389,6 +389,25 @@ describe("phpUniqueIndexes", () => {
         }
     });
 
+    it("keeps each function, symbol and object that is not equal to another", () => {
+        // docs/php-parity/Php/array-rank.json, "rank-two-Closures" and "rank-Carbon-and-stdClass", and
+        // docs/php-parity/Collection/loose-equality.json, "private-field-other-values"; JS-only for symbols
+        class Empty {}
+
+        const [first, second] = [() => 1, () => 1];
+        const [left, right] = [Symbol("a"), Symbol("a")];
+        const [now, never] = [new Date(0), new Date(NaN)];
+
+        expect(phpUniqueIndexes([first, second, first])).toEqual([0, 1]);
+        expect(phpUniqueIndexes([left, right, left])).toEqual([0, 1]);
+        expect(phpUniqueIndexes([/a/, /b/, /a/])).toEqual([0, 1]);
+        expect(phpUniqueIndexes([first, new Empty(), now])).toEqual([0, 1, 2]);
+        expect(phpUniqueIndexes([never, new Date(NaN)])).toEqual([0, 1]);
+        expect(phpUniqueIndexes([left, 5, "a", [1], left])).toEqual([
+            0, 1, 2, 3,
+        ]);
+    });
+
     it("leaves the list as it is", () => {
         const values = Object.freeze(["1", 1, "a"]);
 

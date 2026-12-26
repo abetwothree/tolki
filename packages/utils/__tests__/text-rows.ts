@@ -15,6 +15,19 @@ export class Text {
     }
 }
 
+/** An object that shows nothing of what it holds but its text, as one with a private property and a __toString(). */
+export class Hidden {
+    readonly #text: string;
+
+    constructor(text: string) {
+        this.#text = text;
+    }
+
+    toString(): string {
+        return this.#text;
+    }
+}
+
 const recorded = transcript("Collection/loose-equality");
 const epoch = new Date(0);
 

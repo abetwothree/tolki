@@ -5,7 +5,6 @@ import {
     isArray,
     isBoolean,
     isDate,
-    isFunction,
     isGap,
     isMap,
     isNull,
@@ -199,15 +198,17 @@ interface OpenPair {
  * A plain object, a `Map` and a `Set`, as the list of its values, stand for PHP arrays. A missing index of a list is no
  * item, as in a PHP array without that key, and an item that is `undefined` is one. An object with a `toString`
  * of its own, a `Date` too, compares with a text as its text, as one with `__toString` does in PHP. A function is an
- * object without text, as PHP's `Closure` is.
+ * object without text, as PHP's `Closure` is, and so is a symbol.
+ *
+ * Two objects compare by their fields, and by the text of each when those tie. A function, a symbol or a `Date` is in
+ * no order with an object of another kind, nor a function with another one: the answer is 1 from either side.
  *
  * Faithful to PHP, this order is **not transitive** — `null` ties `0` and `""`,
- * yet `0 > ""`.
+ * yet `0 > ""`. The answer is 0 exactly where `looseEqual()` is true.
  *
  * Three recorded differences from PHP:
  * - a cyclic pair ties, where PHP raises `Error: Nesting level too deep`;
- * - two objects that stand for no array compare by their fields, and two functions by their source, where PHP answers
- *   1 for two of different classes and for two closures;
+ * - two objects of different classes compare by their fields, where PHP answers 1;
  * - an object against a number compares by its JavaScript number, such as a `Date`'s time, and ranks above it when the
  *   two are equal or the object has no number. PHP takes 1 for every object and raises a notice, which Laravel
  *   throws, so there is no answer to match.
@@ -301,15 +302,14 @@ function compareTwoTypes(
         return Number(toPhpBool(a)) - Number(toPhpBool(b));
     }
 
-    const isLeftObject = isObjectOrFunction(a);
-    const isRightObject = isObjectOrFunction(b);
+    const isLeftObject = isNoScalar(a);
+    const isRightObject = isNoScalar(b);
 
     if (isLeftObject !== isRightObject) {
         return compareWithObject(a, b);
     }
 
-    // Two functions go on to the last step, which orders them by their source.
-    if (isLeftObject && isRightObject && !(isFunction(a) && isFunction(b))) {
+    if (isLeftObject && isRightObject) {
         return comparePhpObjects(a, b, outer);
     }
 
@@ -318,29 +318,45 @@ function compareTwoTypes(
         return 1;
     }
 
-    if (isPhpNumeric(a) && isPhpNumeric(b)) {
-        return compareNumbers(Number(a), Number(b));
+    if (isPhpNumericOrBigint(a) && isPhpNumericOrBigint(b)) {
+        return compareNumeric(a, b);
     }
 
-    if (isString(a) || isString(b)) {
-        return compareStrings(toPhpKeyString(a), toPhpKeyString(b));
-    }
-
-    if (a < b) return -1;
-    if (a > b) return 1;
-    return 0;
+    return compareStrings(toPhpKeyString(a), toPhpKeyString(b));
 }
 
 /**
- * Determine whether a value is an object to JavaScript, as an array and a function are too.
+ * Order two numeric values that are not both numbers, nor both text.
+ *
+ * @param a - First value to compare
+ * @param b - Second value to compare
+ * @returns -1 if a < b, 1 if a > b, 0 if equal
+ */
+function compareNumeric(a: Numeric, b: Numeric): number {
+    const order = compareNumbers(Number(a), Number(b));
+
+    // PHP compares two integers exactly, whatever their types, where two of them past 2**53 can round to one number.
+    if (order === 0 && isPhpIntegral(a) && isPhpIntegral(b)) {
+        const left = BigInt(a);
+        const right = BigInt(b);
+
+        return left < right ? -1 : left > right ? 1 : 0;
+    }
+
+    return order;
+}
+
+/**
+ * Determine whether a value is an object to PHP or an array, which JavaScript's functions and symbols count as here.
  *
  * @param value - The value
  * @returns True if it is
  */
-function isObjectOrFunction(value: unknown): value is object {
+function isNoScalar(value: unknown): value is object | symbol {
     return (
         (typeof value === "object" && value !== null) ||
-        typeof value === "function"
+        typeof value === "function" ||
+        typeof value === "symbol"
     );
 }
 
@@ -371,7 +387,7 @@ function compareWithObject(a: unknown, b: unknown): number {
     }
 
     // A tie with a number would let unique() drop the object without a word, where Laravel throws.
-    return isObjectOrFunction(a) ? 1 : -1;
+    return isNoScalar(a) ? 1 : -1;
 }
 
 /**
@@ -382,11 +398,11 @@ function compareWithObject(a: unknown, b: unknown): number {
  * @returns The value itself when it is no object, and undefined for an object that ranks above every text and number
  */
 function scalarOperand(value: unknown, other: unknown): unknown {
-    if (!isObjectOrFunction(value)) {
+    if (!isNoScalar(value)) {
         return value;
     }
 
-    if (standsForArray(value)) {
+    if (isSymbol(value) || standsForArray(value)) {
         return undefined;
     }
 
@@ -408,8 +424,8 @@ function scalarOperand(value: unknown, other: unknown): unknown {
  * @returns -1 if a < b, 1 if a > b, 0 if equal
  */
 function comparePhpObjects(
-    a: object,
-    b: object,
+    a: object | symbol,
+    b: object | symbol,
     outer: OpenPair | undefined,
 ): number {
     // PHP too answers before it looks inside, where a NAN would differ from itself.
@@ -421,19 +437,58 @@ function comparePhpObjects(
     // property tables, so a Date pair must not fall into the array rule below.
     // isDate() alone gives the same answer, but instanceof first keeps sorting dates of this realm fast.
     if ((a instanceof Date && b instanceof Date) || (isDate(a) && isDate(b))) {
-        const left = a.getTime();
-        const right = b.getTime();
-
-        return left < right ? -1 : left > right ? 1 : 0;
+        return compareNumbers(a.getTime(), b.getTime());
     }
 
     const isLeftArray = standsForArray(a);
+    const isRightArray = standsForArray(b);
 
-    if (isLeftArray !== standsForArray(b)) {
+    if (isLeftArray !== isRightArray) {
         return isLeftArray ? -1 : 1;
     }
 
-    return comparePhpArrays({ a, b, outer });
+    if (isLeftArray && isRightArray) {
+        return comparePhpArrays({ a, b, outer });
+    }
+
+    if (!hasComparedFields(a) || !hasComparedFields(b)) {
+        return 1;
+    }
+
+    return comparePhpArrays({ a, b, outer }) || compareTexts(a, b);
+}
+
+/**
+ * Determine whether what stands for no array compares with another such object by its fields.
+ *
+ * @param value - The object
+ * @returns False for a function, a symbol and a Date, whose class in PHP has no order with any other
+ */
+function hasComparedFields(value: unknown): value is object {
+    return isObject(value) && !isDate(value);
+}
+
+/**
+ * Order two objects whose fields tie by the text of each, which can show a private field that JavaScript hides.
+ *
+ * @param a - First object
+ * @param b - Second object
+ * @returns -1 if a < b, 1 if a > b, 0 if equal or if no text tells them apart
+ */
+function compareTexts(a: object, b: object): number {
+    if (!hasCustomToString(a) || !hasCustomToString(b)) {
+        return 0;
+    }
+
+    try {
+        // Fields that are only loosely equal explain two texts: PHP equates a collection of 1 with one of "1".
+        return strictEqual({ ...a }, { ...b })
+            ? compareValues(String(a), String(b))
+            : 0;
+    } catch {
+        // PHP asks no text of two objects, so one that cannot give it, or a ring in a field, raises nothing here.
+        return 0;
+    }
 }
 
 /**
@@ -621,9 +676,15 @@ function isOpen(pair: OpenPair): boolean {
  * of its items, whatever the order of the keys, where a missing index is no item.
  * An object with a `toString` of its own compares with a string as that text.
  *
- * Recorded difference from PHP: two class instances with equal fields are equal
- * even when their classes differ, and equal to a plain object with those fields,
- * where PHP says no to both.
+ * An object never equals an array, and a function, a symbol or an invalid `Date`
+ * equals itself only. Two objects that stand for no array are equal when their
+ * fields are and, if both have a `toString` of their own, their texts, as a text
+ * can show a private field, which PHP compares and JavaScript hides.
+ *
+ * Two recorded differences from PHP:
+ * - two class instances with equal fields are equal even when their classes differ;
+ * - two objects that show no difference in fields or text are equal, such as two
+ *   promises, or two instances with other private fields and no `toString`.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -641,6 +702,7 @@ function isOpen(pair: OpenPair): boolean {
  * looseEqual(['a'], ['a']); -> true
  * looseEqual(new Map([['a', 1]]), { a: '1' }); -> true
  * looseEqual([1, 2], { 1: 2, 0: 1 }); -> true
+ * looseEqual(new URL('https://a.test'), new URL('https://b.test')); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function looseEqual(a: unknown, b: unknown): boolean {
@@ -702,15 +764,7 @@ export function looseEqual(a: unknown, b: unknown): boolean {
 
     if (aScalar && bScalar) {
         if (isPhpNumericOrBigint(a) && isPhpNumericOrBigint(b)) {
-            // Anything PHP would hold as an int compares exactly, where Number() collapses two
-            // spellings past 2^53 onto one double.
-            if (isPhpIntegral(a) && isPhpIntegral(b)) {
-                return BigInt(a) === BigInt(b);
-            }
-
-            // The float path, which is what makes INF == "1e400" true: String(INF) is "Infinity",
-            // a spelling PHP's numeric grammar does not accept.
-            return Number(a) === Number(b);
+            return compareNumeric(a, b) === 0;
         }
 
         return phpScalarToString(a) === phpScalarToString(b);
@@ -795,7 +849,8 @@ function equalEntries(
  *
  * @param a - First value
  * @param b - Second value
- * @returns True for two dates of one time, and for two other objects with the same items under the same keys
+ * @returns True for two dates of one time, for two arrays with the same items under the same keys, and for two other
+ *   objects with the same fields that no text tells apart
  */
 function equalObjects(a: unknown, b: unknown): boolean {
     // Two records are the usual pair, and the checks below would take a good part of their time.
@@ -807,21 +862,16 @@ function equalObjects(a: unknown, b: unknown): boolean {
         return isDate(a) && isDate(b) && a.getTime() === b.getTime();
     }
 
-    if (isOtherArray(a) || isOtherArray(b)) {
+    if (standsForArray(a) || standsForArray(b)) {
         return standsForArray(a) && standsForArray(b) && equalItems(a, b);
     }
 
-    return isObject(a) && isObject(b) && equalFields(a, b);
-}
-
-/**
- * Determine whether a value stands for a PHP array and is no plain object.
- *
- * @param value - The value
- * @returns True for a list, a Map or a Set
- */
-function isOtherArray(value: unknown): boolean {
-    return isArray(value) || isMap(value) || isSet(value);
+    return (
+        isObject(a) &&
+        isObject(b) &&
+        equalFields(a, b) &&
+        compareTexts(a, b) === 0
+    );
 }
 
 /**
@@ -892,13 +942,16 @@ function isNumberLike(value: unknown): value is number | bigint {
     return typeof value === "number" || typeof value === "bigint";
 }
 
+/** A value that PHP compares as a number: a number, numeric text or, beyond PHP, a bigint. */
+type Numeric = number | bigint | string;
+
 /**
  * Check whether a value takes `==`'s numeric arm, counting bigint as numeric.
  *
  * @param value - The value to check
  * @returns True if the value is a bigint or PHP-numeric
  */
-function isPhpNumericOrBigint(value: unknown): boolean {
+function isPhpNumericOrBigint(value: unknown): value is Numeric {
     return typeof value === "bigint" || isPhpNumeric(value);
 }
 
@@ -910,7 +963,7 @@ function isPhpNumericOrBigint(value: unknown): boolean {
  * @param value - The numeric operand to check
  * @returns True if the value compares exactly as a bigint
  */
-function isPhpIntegral(value: number | bigint | string): boolean {
+function isPhpIntegral(value: Numeric): boolean {
     // A bigint is not a spelling PHP could have produced, so it is always compared exactly;
     // collapsing a pair of them onto one double would lose the very digits they carry.
     if (typeof value === "bigint") {
@@ -1058,8 +1111,8 @@ export function operatorMatch(
     const operands = [retrieved, value];
     // A plain object, a Map or a Set models a PHP ARRAY here, so `is_object` does not count it; a class instance, a
     // Date or a function does (docs/php-parity/Collection/contains.json, "r4-object-scalar-guard").
-    const isPhpObject = (item: unknown): item is object =>
-        isObjectOrFunction(item) && !standsForArray(item);
+    const isPhpObject = (item: unknown): item is object | symbol =>
+        isNoScalar(item) && !standsForArray(item);
     // PHP counts a string or a `\Stringable`. An own `toString` is what `__toString` looks
     // like from JS, so a Date counts too — the same reading `looseEqual` already takes.
     const stringish = operands.filter(
