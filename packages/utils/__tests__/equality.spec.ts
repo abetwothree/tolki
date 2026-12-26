@@ -1403,6 +1403,7 @@ describe("Utils", () => {
             "diff-collection-of-a-ring-and-5",
             "diff-collection-of-a-ring-and-empty-text",
             "diff-object-whose-text-throws",
+            "where-component",
         ]);
 
         it("knows each recorded row", () => {
@@ -2409,6 +2410,20 @@ describe("Utils", () => {
             );
             expect(Utils.operatorMatch(null, "<", closure)).toBe(false);
             expect(Utils.operatorMatch(closure, "=", closure)).toBe(true);
+        });
+
+        it.each<[string, unknown, boolean]>([
+            ["=", true, true],
+            ["!=", true, false],
+            [">", null, true],
+            [">=", false, true],
+            ["<", true, false],
+            ["=", null, false],
+        ])("compares a class as a text: %s %s", (operator, value, holds) => {
+            // docs/php-parity/Collection/loose-equality.json, "where-component"
+            class Panel {}
+
+            expect(Utils.operatorMatch(Panel, operator, value)).toBe(holds);
         });
 
         it("orders a plain object above a string, as PHP orders an array", () => {

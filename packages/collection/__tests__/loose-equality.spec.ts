@@ -118,6 +118,7 @@ describe("loose equality of two values", () => {
             [
                 ...Object.keys({ ...pairs, ...raised }),
                 "objects-of-two-classes",
+                "where-component",
                 "diff-collection-of-a-ring-and-5",
                 "diff-collection-of-a-ring-and-empty-text",
                 "diff-object-whose-text-throws",
@@ -189,6 +190,87 @@ describe("loose equality of two values", () => {
             expect(Object.fromEntries(kept)).toEqual(laravelAnswers(label));
         },
     );
+});
+
+describe("where() of a class, a closure and an object", () => {
+    class Gh196Panel {}
+
+    const rows = () => {
+        return collect([
+            { id: 1, component: Gh196Panel },
+            { id: 2, component: null },
+            { id: 3, component: () => 1 },
+            { id: 4, component: new Gh196Panel() },
+        ]);
+    };
+
+    const idsOf = (kept: unknown): unknown => {
+        return (kept as ReturnType<typeof rows>).pluck("id").values().all();
+    };
+
+    const alone = (method: string) => {
+        return rows()
+            .all()
+            .map((row) => call(collect([row]), method, "component", true));
+    };
+
+    it("keeps the rows Laravel keeps", () => {
+        // docs/php-parity/Collection/loose-equality.json, "where-component"
+        const laravel = recorded.get("where-component") as Record<
+            string,
+            unknown
+        >;
+        // A class stands for the text of its name in PHP.
+        const values: Record<string, unknown> = {
+            true: true,
+            null: null,
+            false: false,
+            "5": 5,
+            "'z'": "z",
+            class: Gh196Panel,
+        };
+        const answered = Object.keys(laravel).map((cell) => {
+            const [operator = "", name = ""] = cell.split(" ");
+
+            switch (cell) {
+                case "where(component)":
+                    return [cell, idsOf(rows().where("component"))];
+                case "every()":
+                    return [cell, alone("every")];
+                case "contains()":
+                    return [cell, alone("contains")];
+                case "firstWhere()":
+                    return [cell, rows().firstWhere("component", true)?.id];
+                case "partition()":
+                    return [
+                        cell,
+                        rows().partition("component", true).all().map(idsOf),
+                    ];
+                default:
+                    return [
+                        cell,
+                        idsOf(
+                            call(
+                                rows(),
+                                "where",
+                                "component",
+                                operator,
+                                values[name],
+                            ),
+                        ),
+                    ];
+            }
+        });
+
+        // Recorded difference: PHP orders a class name as a text, below 'z', and this port puts a class after every text.
+        expect(Object.fromEntries(answered)).toEqual({
+            ...laravel,
+            "< 'z'": [2],
+            "<= 'z'": [2],
+            "> 'z'": [1],
+            ">= 'z'": [1],
+        });
+    });
 });
 
 describe("two values that no field tells apart", () => {

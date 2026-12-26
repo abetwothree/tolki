@@ -4,6 +4,7 @@ import {
     hasGap,
     isArray,
     isBoolean,
+    isClassConstructor,
     isDate,
     isGap,
     isMap,
@@ -1165,8 +1166,8 @@ export function strictEqual(a: unknown, b: unknown): boolean {
  * of the switch; raw PHP does order such a pair, emitting `Notice: Object of class P
  * could not be converted to int` and comparing as if the object were 1. A plain
  * object, a `Map` and a `Set` are not among those objects, because they model a PHP
- * array here, and a function is, as PHP's `Closure` is. `===` and
- * `!==` take `strictEqual`, PHP's by-value rule for an array. Every other
+ * array here, and a function is, as PHP's `Closure` is, but not a class written with `class`, which stands for the
+ * text `Panel::class`. `===` and `!==` take `strictEqual`, PHP's by-value rule for an array. Every other
  * relational operator orders through `compareValues`, PHP's own comparison rule, so
  * `null` is ordered rather than refused. `NaN` orders with no number and no string —
  * `<`, `>`, `<=` and `>=` are all false there and `<=>` still answers 1, as PHP's
@@ -1194,10 +1195,11 @@ export function operatorMatch(
     value: unknown,
 ): boolean {
     const operands = [retrieved, value];
-    // A plain object, a Map or a Set models a PHP ARRAY here, so `is_object` does not count it; a class instance, a
-    // Date or a function does (docs/php-parity/Collection/contains.json, "r4-object-scalar-guard").
+    // A plain object, a Map or a Set models a PHP ARRAY here, so `is_object` does not count it, and a class stands for
+    // the text Panel::class. A class instance, a Date or another function counts
+    // (docs/php-parity/Collection/contains.json, "r4-object-scalar-guard").
     const isPhpObject = (item: unknown): item is object | symbol =>
-        isNoScalar(item) && !standsForArray(item);
+        isNoScalar(item) && !standsForArray(item) && !isClassConstructor(item);
     // PHP counts a string or a `\Stringable`. An own `toString` is what `__toString` looks
     // like from JS, so a Date counts too — the same reading `looseEqual` already takes.
     const stringish = operands.filter(
