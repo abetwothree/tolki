@@ -753,7 +753,7 @@ Get the values in the collection that are not present in the given array or coll
 
 Laravel: [`diff()`](https://laravel.com/docs/collections#method-diff)
 
-A keyed collection keeps its keys. Values are compared as strings, so `2` matches `"2"`. An object with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#diff).
+A keyed collection keeps its keys. Values are compared as strings, so `2` matches `"2"`. An object of a class with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#diff).
 
 <!-- docs/php-parity/Collection/diff.json, "diff on array-backed collection" -->
 
@@ -1964,7 +1964,7 @@ Remove the values that are not in the given array or collection.
 
 Laravel: [`intersect()`](https://laravel.com/docs/collections#method-intersect)
 
-Only the values are compared, as strings, so `2` matches `"2"`. An object with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#intersect).
+Only the values are compared, as strings, so `2` matches `"2"`. An object of a class with its own `toString()`, such as a date, is compared by that text. Any other object, and an array, matches only itself: see [Differences from Laravel](./differences.md#values). The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#intersect).
 
 <!-- docs/php-parity/Collection/intersect.json, "X12 intersect compares values only" -->
 

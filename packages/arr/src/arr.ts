@@ -5195,7 +5195,7 @@ export function values<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
 /**
  * Get the items that are not present in the given array.
  *
- * Compares scalars, and objects with a `toString()` of their own, the way PHP's
+ * Compares scalars, and objects of a class with its own `toString()`, the way PHP's
  * `(string) $a === (string) $b` does (see `phpValueMatch`); `other` is
  * normalized by `arrayableValues`.
  *
@@ -5480,7 +5480,7 @@ function diffKeyedUsing<TValue>(
 /**
  * Intersect the data array with the given other array.
  *
- * Compares scalars, and objects with a `toString()` of their own, the way PHP's
+ * Compares scalars, and objects of a class with its own `toString()`, the way PHP's
  * `(string) $a === (string) $b` does (see `phpValueMatch`); `other` is
  * normalized by `arrayableValues`. `callable`, when given, replaces the
  * default comparator.
