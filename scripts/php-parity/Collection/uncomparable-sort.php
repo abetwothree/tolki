@@ -267,6 +267,24 @@ probe(
     fn () => (new Collection([1, 2, 1]))->unique(fn (int $n) => $date->setTimestamp($n))->values()->all(),
 );
 
+// A date equals itself, whatever its time is when in_array() looks.
+probe(
+    'unique-callback-changes-kept-date',
+    '$a = new DateTime("@0"); $b = new DateTime("@1000000"); the keys of collect([$a, $b, $a])->unique($callback), '
+        . 'whose $callback answers $date->modify("+1 day"), and of collect([1, 2, 3, 4, 5, 6])->unique($callback), '
+        . 'whose $callback answers $a->setTimestamp($n) for an odd $n and $b->setTimestamp($n) for an even one',
+    function (): array {
+        [$a, $b] = [new DateTime('@0'), new DateTime('@1000000')];
+
+        return [
+            'shared' => (new Collection([$a, $b, $a]))
+                ->unique(fn (DateTime $date) => $date->modify('+1 day'))->keys()->all(),
+            'in turn' => (new Collection([1, 2, 3, 4, 5, 6]))
+                ->unique(fn (int $n) => ($n % 2 ? $a : $b)->setTimestamp($n))->keys()->all(),
+        ];
+    },
+);
+
 // array_unique() compares neighbours in its sort, where true ties with every text, and in_array() asks each kept item.
 $texts = new Collection(['a', 'b', true, 'a']);
 

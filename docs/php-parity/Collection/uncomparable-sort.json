@@ -1735,6 +1735,20 @@
             ]
         },
         {
+            "label": "unique-callback-changes-kept-date",
+            "php": "$a = new DateTime(\"@0\"); $b = new DateTime(\"@1000000\"); the keys of collect([$a, $b, $a])->unique($callback), whose $callback answers $date->modify(\"+1 day\"), and of collect([1, 2, 3, 4, 5, 6])->unique($callback), whose $callback answers $a->setTimestamp($n) for an odd $n and $b->setTimestamp($n) for an even one",
+            "value": {
+                "shared": [
+                    0,
+                    1
+                ],
+                "in turn": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
             "label": "unique-true-among-text",
             "php": "the keys of unique(), duplicates() and unique(fn ($item) => $item) of collect(['a', 'b', true, 'a'])",
             "value": {
