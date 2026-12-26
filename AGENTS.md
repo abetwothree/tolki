@@ -276,6 +276,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `escapeHtml(value)` - escapes a string as Laravel's `e()` does by default (`htmlspecialchars` with `ENT_QUOTES | ENT_SUBSTITUTE`)
   - `value(value, ...args)` - returns a value, or calls it with the arguments when `useAsCallable` accepts it, as Laravel's `value()` resolves a default; the only place that decides whether a default is called; a class written with the `class` keyword is returned as is, while a built-in constructor such as `Date` or `Array` is still called and one that needs `new`, such as `Map`, throws
   - `resolveDefault(defaultValue)` - `value(defaultValue)`, except that an omitted (`undefined`) default gives `null`; use it where Laravel's default parameter is `null`
+  - `hasHighUnit(text)` - checks if a text holds a UTF-16 unit from U+D800 up, as an emoji does; JavaScript's order of two texts can differ from PHP's order by byte only when both hold one
   - `phpTrim(value)`, `phpLtrim(value)` and `phpRtrim(value)` - trim the characters PHP's `trim()`, `ltrim()` and `rtrim()` strip by default (PHP 8.6: space, `\t`, `\n`, `\r`, `\0`, `\v` and `\f`); `String.prototype.trim*` also strips Unicode spaces PHP keeps
   - `resolveTakeCount(count, size)` - returns how many items Laravel's `shift()` and `pop()` take for a count
   - `resolvePadLength(size)` - returns the length `array_pad()` pads to, read as PHP reads its int parameter

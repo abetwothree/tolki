@@ -22,6 +22,7 @@ import {
     listEntries,
 } from "./guards.js";
 import { isIllegalOffset, phpArrayKey } from "./keys.js";
+import { hasHighUnit } from "./string.js";
 
 /**
  * PHP has no `undefined`; this port uses it for the missing value `data_get` answers with null.
@@ -32,9 +33,6 @@ import { isIllegalOffset, phpArrayKey } from "./keys.js";
 function isNullish(value: unknown): value is null | undefined {
     return isNull(value) || isUndefined(value);
 }
-
-/** JavaScript orders text by unit and PHP by byte, which can differ only where both texts hold one of these units. */
-const HIGH_UNIT = /[\uD800-\uFFFF]/;
 
 /**
  * Order two strings by their bytes, which is PHP's non-numeric string comparison and the order of their code points.
@@ -51,7 +49,7 @@ function compareStrings(a: string, b: string): number {
     // The walk ends at once where the first units differ, which spares a search through two long texts.
     if (
         a.charCodeAt(0) !== b.charCodeAt(0) ||
-        (HIGH_UNIT.test(a) && HIGH_UNIT.test(b))
+        (hasHighUnit(a) && hasHighUnit(b))
     ) {
         return compareCodePoints(a, b);
     }
@@ -841,7 +839,10 @@ function equalFields(
         return false;
     }
 
-    for (const [index, key] of keys.entries()) {
+    // An index loop, as destructuring entries() takes a good part of the time over records of one field.
+    for (let index = 0; index < keys.length; index++) {
+        const key = keys[index] as string;
+
         // Two records mostly have one order of keys, which spares the lookup.
         if (
             (others[index] !== key && !Object.hasOwn(b, key)) ||
@@ -1014,7 +1015,9 @@ export function strictEqual(a: unknown, b: unknown): boolean {
         return false;
     }
 
-    for (const [index, key] of keysA.entries()) {
+    for (let index = 0; index < keysA.length; index++) {
+        const key = keysA[index] as string;
+
         if (key !== keysB[index] || !strictEqual(a[key], b[key])) {
             return false;
         }

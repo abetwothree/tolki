@@ -50,6 +50,21 @@ describe("Utils", () => {
         });
     });
 
+    describe("hasHighUnit", () => {
+        // JS-only: PHP has bytes and no units; "rank-1F600-and-E000" of Php/array-rank shows where the orders differ.
+        it("finds a unit from U+D800 up", () => {
+            for (const text of ["\u{1F600}", "a\uE000", "\uFFFD", "\uD800"]) {
+                expect(Utils.hasHighUnit(text)).toBe(true);
+            }
+        });
+
+        it("finds none in any other text", () => {
+            for (const text of ["", "abc", "\u00E9", "\u65E5", "\uD7FF"]) {
+                expect(Utils.hasHighUnit(text)).toBe(false);
+            }
+        });
+    });
+
     describe("escapeShellArg", () => {
         it("should return empty quoted string for empty input", () => {
             expect(Utils.escapeShellArg("")).toBe("''");

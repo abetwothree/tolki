@@ -1,12 +1,10 @@
 import { phpIntCast } from "./cast.js";
 import { compareValues } from "./equality.js";
 import { isBoolean, isNumber, isPhpNumeric, isString } from "./guards.js";
+import { hasHighUnit } from "./string.js";
 
 /** Whether the item at one place of an order goes after the one at another: all `zend_sort` asks is `cmp(a, b) > 0`. */
 type GoesAfter = (place: number, other: number) => boolean;
-
-/** JavaScript orders text by unit and PHP by byte, which are one order for text without any of these units. */
-const HIGH_UNIT = /[\uD800-\uFFFF]/;
 
 /** The most items that `zend_sort` leaves to its insertion sort. */
 const INSERTION_SORT_LIMIT = 16;
@@ -208,7 +206,7 @@ function arePlainTexts(
     values: readonly unknown[],
 ): values is readonly string[] {
     for (const value of values) {
-        if (!isString(value) || isPhpNumeric(value) || HIGH_UNIT.test(value)) {
+        if (!isString(value) || isPhpNumeric(value) || hasHighUnit(value)) {
             return false;
         }
     }
