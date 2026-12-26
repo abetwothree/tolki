@@ -205,7 +205,8 @@ interface OpenPair {
  * answer is 1 from either side.
  *
  * Faithful to PHP, this order is **not transitive** — `null` ties `0` and `""`,
- * yet `0 > ""`. The answer is 0 exactly where `looseEqual()` is true.
+ * yet `0 > ""`. The answer is 0 exactly where `looseEqual()` is true, except for two different values that contain
+ * themselves: they can tie here, and `looseEqual()` throws a `RangeError` for them.
  *
  * Three recorded differences from PHP:
  * - a cyclic pair ties, where PHP raises `Error: Nesting level too deep`;
@@ -713,7 +714,8 @@ function isOpen(pair: OpenPair): boolean {
  * are only loosely equal explain two texts: an object that holds 1 equals one that
  * holds "1". A collection, a subclass included, compares by its fields alone.
  *
- * Three recorded differences from PHP:
+ * Four recorded differences from PHP:
+ * - two different values that contain themselves throw a `RangeError`, where PHP raises `Nesting level too deep`;
  * - two class instances with equal fields are equal even when their classes differ;
  * - two objects that show no difference in fields or text are equal, such as two
  *   promises, or two instances with other private fields and no `toString`, or two
@@ -1100,6 +1102,7 @@ function phpScalarToString(value: unknown): string {
  * like PHP's `===` on arrays, two plain objects need the same key/value pairs in the same order.
  * Two lists need the same missing indexes too. PHP has one kind of array, but JavaScript's kinds count as types here:
  * a list never equals a plain object, not even one with its pairs.
+ * Two different values that contain themselves throw a `RangeError`, where PHP raises `Nesting level too deep`.
  * NOTE: an object that is not plain, such as a class instance or a Map, is equal only to itself.
  *
  * @param a - First value to compare

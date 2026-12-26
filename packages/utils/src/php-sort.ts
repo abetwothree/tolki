@@ -143,7 +143,8 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
  *
  * @param strict - Whether to compare as PHP's `===` does, not its `==`
  * @returns A test to give the values one by one. It accepts a value, with true, when no accepted one equals it. An
- * accepted object that changes is compared as it is by then, but a date is not found for another Date with its new time
+ * accepted object that changes is compared as it is by then. A date still equals itself, but another Date may not be
+ * found equal to an accepted date that has changed since
  *
  * @example
  * [1, "1", 2, 1].filter(newValueTest(false)); -> [1, 2]
