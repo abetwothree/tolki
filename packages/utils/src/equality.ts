@@ -34,6 +34,9 @@ function isNullish(value: unknown): value is null | undefined {
     return isNull(value) || isUndefined(value);
 }
 
+/** The units of two texts that are walked before anything else is done with them. */
+const WALK_LENGTH = 8;
+
 /** The units of two long texts that are compared before the whole of each. */
 const PREFIX_LENGTH = 64;
 
@@ -49,9 +52,11 @@ function compareStrings(a: string, b: string): number {
         return 0;
     }
 
-    // The walk ends at once where the first units differ.
-    if (a.charCodeAt(0) !== b.charCodeAt(0)) {
-        return compareCodePoints(a, b);
+    // Most texts differ within a few units, where a walk costs less than a cut or a search.
+    const order = compareUnits(a, b, Math.min(WALK_LENGTH, a.length, b.length));
+
+    if (order !== 0) {
+        return order;
     }
 
     // Most long texts differ near their start, which spares a search through all of both.
@@ -80,8 +85,20 @@ function compareStrings(a: string, b: string): number {
  * @returns -1 if a < b, 1 if a > b
  */
 function compareCodePoints(a: string, b: string): number {
-    const length = Math.min(a.length, b.length);
+    const order = compareUnits(a, b, Math.min(a.length, b.length));
 
+    return order || (a.length < b.length ? -1 : 1);
+}
+
+/**
+ * Order the first units of two strings by code point.
+ *
+ * @param a - First string
+ * @param b - Second string
+ * @param length - How many units to walk, at most the length of the shorter string
+ * @returns -1 if a < b, 1 if a > b, 0 if these units are equal
+ */
+function compareUnits(a: string, b: string, length: number): number {
     for (let index = 0; index < length; index++) {
         const left = a.charCodeAt(index);
         const right = b.charCodeAt(index);
@@ -91,7 +108,7 @@ function compareCodePoints(a: string, b: string): number {
         }
     }
 
-    return a.length < b.length ? -1 : 1;
+    return 0;
 }
 
 /**

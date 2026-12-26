@@ -1612,6 +1612,25 @@ describe("Utils", () => {
             expect(Utils.compareValues(second, first)).toBe(1);
         });
 
+        it.each<[string, string, string]>([
+            ["before unit 8", "abc1defghijk", "abc2defghijk"],
+            ["at unit 8", "abcdefg1hijk", "abcdefg2hijk"],
+            ["after unit 8", "abcdefgh1ijk", "abcdefgh2ijk"],
+            ["where one ends within 8 units", "abc", "abcd"],
+            ["where one ends before an emoji", "abc", "abc\u{1F600}"],
+            ["at a pair that unit 8 cuts", "abcdefg\uFF21", "abcdefg\u{1F600}"],
+            [
+                "at two pairs that unit 8 cuts",
+                "abcdefg\u{1F600}",
+                "abcdefg\u{1F601}",
+            ],
+            ["at half a pair within 8 units", "abc\uFF21", "abc\uD83D"],
+        ])("orders two short texts that differ %s", (_kind, lower, higher) => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"; JS-only for half a pair
+            expect(Utils.compareValues(lower, higher)).toBe(-1);
+            expect(Utils.compareValues(higher, lower)).toBe(1);
+        });
+
         it("orders no two objects by a toString() that throws as it is read", () => {
             // JS-only: PHP has no getter, and asks no text of two objects.
             class Mute {
