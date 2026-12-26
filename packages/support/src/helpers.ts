@@ -20,11 +20,10 @@ import {
     isEnumCase,
     isFunction,
     isObject,
-    isPhpAccessible,
     isPhpFalsy,
-    isSet,
     phpStringCast,
     phpTrim,
+    standsForArray,
     value as resolveValue,
 } from "@tolki/utils";
 
@@ -72,9 +71,7 @@ export function blank<T>(value: T): value is T & BlankNarrow<T> {
         return false;
     }
 
-    return isPhpAccessible(value) || isSet(value)
-        ? isPhpFalsy(value)
-        : isBlankObject(value);
+    return standsForArray(value) ? isPhpFalsy(value) : isBlankObject(value);
 }
 
 /**

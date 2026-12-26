@@ -8,13 +8,12 @@ import {
     isDate,
     isNull,
     isNumber,
-    isPhpAccessible,
     isPhpNumeric,
     isPlainObject,
-    isSet,
     isString,
     isSymbol,
     isUndefined,
+    standsForArray,
 } from "./guards.js";
 import { hasHighUnit } from "./string.js";
 
@@ -481,8 +480,7 @@ function equalsScalar(
     // PHP asks an object for its text only when it meets another text, and an array never.
     return (
         hasText &&
-        !isPhpAccessible(value) &&
-        !isSet(value) &&
+        !standsForArray(value) &&
         hasCustomToString(value) &&
         equalsAt(textKey(String(value)))
     );

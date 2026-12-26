@@ -926,6 +926,23 @@ export function isPhpAccessible(value: unknown): value is object {
 }
 
 /**
+ * Determine whether a value is an array to PHP: an array, a plain object, a Map or a Set.
+ *
+ * @param value - The value
+ * @returns True if it is, and false for a Date, a class instance, a function and every other built-in, which are
+ *   objects to PHP
+ *
+ * @example
+ *
+ * standsForArray(new Set()); -> true
+ * standsForArray(new Date()); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function standsForArray(value: unknown): value is object {
+    return isPhpAccessible(value) || isSet(value);
+}
+
+/**
  * Cast a value the way PHP's `(string)` operator does, but only for types that
  * have a text in PHP: a scalar, or an object with a `toString()` of its own.
  * Returns `null` (the "no cast" sentinel) for anything else, including an
@@ -956,7 +973,7 @@ function toPhpScalarString(value: unknown): string | null {
     }
 
     // What stands for an array has no text to compare, whatever it has under "toString".
-    if (isPhpAccessible(value) || isSet(value)) {
+    if (standsForArray(value)) {
         return null;
     }
 

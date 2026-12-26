@@ -11,7 +11,6 @@ import {
     isNull,
     isNumber,
     isObject,
-    isPhpAccessible,
     isPhpFalsy,
     isPhpNumeric,
     isPlainObject,
@@ -20,6 +19,7 @@ import {
     isSymbol,
     isUndefined,
     listEntries,
+    standsForArray,
 } from "./guards.js";
 import { isIllegalOffset, phpArrayKey } from "./keys.js";
 import { hasHighUnit } from "./string.js";
@@ -557,17 +557,6 @@ function compareTexts(a: object, b: object): number {
         // PHP asks no text of two objects, so one that cannot give it, or a ring in a field, raises nothing here.
         return 0;
     }
-}
-
-/**
- * Determine whether a value is an array to PHP: an array, a plain object, a Map or a Set.
- *
- * @param value - The value
- * @returns True if it is, and false for a Date, a class instance, a function and every other built-in, which are
- *   objects to PHP
- */
-function standsForArray(value: unknown): value is object {
-    return isPhpAccessible(value) || isSet(value);
 }
 
 /** The items of a PHP array: an object of fields, or a Map under the keys PHP stores. */

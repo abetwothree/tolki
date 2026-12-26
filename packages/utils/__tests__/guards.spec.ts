@@ -977,6 +977,21 @@ describe("Utils", () => {
         expect(Utils.isAccessibleData(undefined)).toBe(false);
     });
 
+    it("standsForArray", () => {
+        // JS-only: PHP has one array type; these are the values that stand for it.
+        for (const value of [[], { a: 1 }, new Map(), new Set()]) {
+            expect(Utils.standsForArray(value)).toBe(true);
+        }
+
+        // docs/php-parity/Collection/contains.json, "r4-object-scalar-guard": an object is no array
+        for (const value of [new Date(0), /a/, () => 1, new WeakMap()]) {
+            expect(Utils.standsForArray(value)).toBe(false);
+        }
+
+        expect(Utils.standsForArray("a")).toBe(false);
+        expect(Utils.standsForArray(null)).toBe(false);
+    });
+
     it("isPhpAccessible", () => {
         // Shapes that carry array entries
         expect(Utils.isPhpAccessible([1, 2, 3])).toBe(true);

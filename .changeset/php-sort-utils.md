@@ -19,5 +19,6 @@ New functions sort as PHP's own sort does, and the functions that compare two va
 - New `phpUniqueIndexes()` gives the indexes of the values that PHP's `array_unique()` keeps: `phpUniqueIndexes([1, "1", 2, 1])` gives `[0, 2]`.
 - New `newValueTest()` gives a function that tells whether a value is new among those you gave it before: `[1, "1", 2, 1].filter(newValueTest(false))` gives `[1, 2]`. Pass `true` for a strict comparison, which gives `[1, "1", 2]`.
 - New `hasCustomToString()` tells whether an object has a `toString()` of its own, and `hasHighUnit()` whether a text has an emoji or another character above `U+D7FF`.
+- New `standsForArray()` tells whether a value is an array to PHP: an array, a plain object, a `Map` or a `Set`.
 - The new entry `@tolki/utils/php-sort` exports the functions that sort.
 - `phpSortComparator()` is deprecated. Use `phpSortUsing()` instead: JavaScript's own `sort()` compares other pairs than PHP does.
