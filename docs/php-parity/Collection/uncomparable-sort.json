@@ -1617,6 +1617,62 @@
                     ]
                 }
             ]
+        },
+        {
+            "label": "unique-class-names",
+            "php": "$pool = [D4Point::class, Gh196Panel::class, StringableProbe::class, SupportTestToString::class]; the keys of unique() and duplicates() of the collection of $pool[$place] for each of $places",
+            "value": {
+                "places": [
+                    3,
+                    0,
+                    2,
+                    1,
+                    3,
+                    1,
+                    2,
+                    3
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2,
+                    3
+                ],
+                "duplicates()": [
+                    4,
+                    5,
+                    6,
+                    7
+                ]
+            }
+        },
+        {
+            "label": "unique-closures",
+            "php": "$pool = [fn () => 0, fn () => 1, fn () => 2, fn () => 3]; the keys of unique() and duplicates() of the collection of $pool[$place] for each of $places",
+            "value": {
+                "places": [
+                    3,
+                    0,
+                    2,
+                    1,
+                    3,
+                    1,
+                    2,
+                    3
+                ],
+                "unique()": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    5,
+                    6
+                ],
+                "duplicates()": [
+                    4,
+                    7
+                ]
+            }
         }
     ]
 }

@@ -857,6 +857,15 @@ class SupportTestToString
     }
 }
 
+/** A class whose `__toString()` throws. */
+class Gh201Mute
+{
+    public function __toString(): string
+    {
+        throw new RuntimeException('no text');
+    }
+}
+
 enum SupportTestEnum: string
 {
     case A = 'a';

@@ -4,7 +4,7 @@
  * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with
  * text, two objects with a private field, two collections, an object and its fields, two objects of different classes,
  * and a date against another type, for each operator of where() on an array, on one without the index 0, and on NAN,
- * and for diff() and intersect() of two objects by their text.
+ * and for diff() and intersect() of two objects by their text, one of them without JSON and one whose text throws.
  */
 
 declare(strict_types=1);
@@ -20,6 +20,8 @@ use Illuminate\Support\Collection;
 [$textCode, $text] = ["new SupportTestToString('1e1')", new SupportTestToString('1e1')];
 $unset = [5, 1];
 unset($unset[0]);
+$users = (new Collection([['id' => 5], ['id' => 2]]))->keyBy('id');
+$usersCode = "collect([['id' => 5], ['id' => 2]])->keyBy('id')";
 $pairs = [
     'dates-same-instant' => [$dateCode, $date, "new DateTime('@0')", new DateTime('@0')],
     'dates-other-instant' => [$dateCode, $date, "new DateTime('@1')", new DateTime('@1')],
@@ -47,6 +49,7 @@ $pairs = [
         "collect({$arrayCode})", new Collection($array),
         "collect(['b' => 2, 'a' => 1])", new Collection(['b' => 2, 'a' => 1]),
     ],
+    'collections-other-order-of-integer-keys' => [$usersCode, $users, "{$usersCode}->sortKeys()", $users->sortKeys()],
     'object-and-its-fields' => ["(object) {$arrayCode}", (object) $array, $arrayCode, $array],
     'objects-of-two-classes' => ['new D4Point(1)', new D4Point(1), "(object) ['x' => 1]", (object) ['x' => 1]],
 ];
@@ -99,12 +102,19 @@ $texts = [
     'dates-later-second' => ['Carbon::createFromTimestamp(5)', Carbon::createFromTimestamp(5)],
     'date-and-its-text' => ['(string) $a', (string) $epoch],
 ];
+// JSON cannot write a row that holds itself, which leaves its collection an empty text.
+$row = ['id' => 1];
+$row['self'] = &$row;
+$ring = ["collect([\$row]) after \$row = ['id' => 1]; \$row['self'] = &\$row", new Collection([$row])];
 $byText = [
     ...array_map(fn (array $b) => ['Carbon::createFromTimestamp(0)', $epoch, ...$b], $texts),
     'two-text-objects' => [$textCode, $text, $textCode, new SupportTestToString('1e1')],
     'text-objects-of-equal-numbers' => [
         $textCode, $text, "new SupportTestToString('10')", new SupportTestToString('10'),
     ],
+    'collection-of-a-ring-and-5' => [...$ring, '5', 5],
+    'collection-of-a-ring-and-empty-text' => [...$ring, "''", ''],
+    'object-whose-text-throws' => ['new Gh201Mute()', new Gh201Mute(), '5', 5],
 ];
 
 foreach ($byText as $label => [$aCode, $a, $bCode, $b]) {
@@ -114,12 +124,12 @@ foreach ($byText as $label => [$aCode, $a, $bCode, $b]) {
         "diff-{$label}",
         "\$a = {$aCode}; \$b = {$bCode}; the keys of collect([\$a])->diff([\$b]), ->diffAssoc([\$b]), "
             . '->intersect([$b]) and ->intersectAssoc([$b])',
-        fn () => [
-            'diff([$b])' => $items->diff([$b])->keys()->all(),
-            'diffAssoc([$b])' => $items->diffAssoc([$b])->keys()->all(),
-            'intersect([$b])' => $items->intersect([$b])->keys()->all(),
-            'intersectAssoc([$b])' => $items->intersectAssoc([$b])->keys()->all(),
-        ],
+        fn () => array_map(attempt(...), [
+            'diff([$b])' => fn () => $items->diff([$b])->keys()->all(),
+            'diffAssoc([$b])' => fn () => $items->diffAssoc([$b])->keys()->all(),
+            'intersect([$b])' => fn () => $items->intersect([$b])->keys()->all(),
+            'intersectAssoc([$b])' => fn () => $items->intersectAssoc([$b])->keys()->all(),
+        ]),
     );
 }
 

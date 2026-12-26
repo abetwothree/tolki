@@ -669,6 +669,32 @@
             }
         },
         {
+            "label": "collections-other-order-of-integer-keys",
+            "php": "$a = collect([['id' => 5], ['id' => 2]])->keyBy('id'); $b = collect([['id' => 5], ['id' => 2]])->keyBy('id')->sortKeys(); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
             "label": "object-and-its-fields",
             "php": "$a = (object) ['a' => 1, 'b' => 2]; $b = ['a' => 1, 'b' => 2]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
             "value": {
@@ -1056,6 +1082,56 @@
                 ],
                 "intersect([$b])": [],
                 "intersectAssoc([$b])": []
+            }
+        },
+        {
+            "label": "diff-collection-of-a-ring-and-5",
+            "php": "$a = collect([$row]) after $row = ['id' => 1]; $row['self'] = &$row; $b = 5; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    0
+                ],
+                "diffAssoc([$b])": [
+                    0
+                ],
+                "intersect([$b])": [],
+                "intersectAssoc([$b])": []
+            }
+        },
+        {
+            "label": "diff-collection-of-a-ring-and-empty-text",
+            "php": "$a = collect([$row]) after $row = ['id' => 1]; $row['self'] = &$row; $b = ''; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-object-whose-text-throws",
+            "php": "$a = new Gh201Mute(); $b = 5; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ],
+                "diffAssoc([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ],
+                "intersect([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ],
+                "intersectAssoc([$b])": [
+                    "RuntimeException",
+                    "no text"
+                ]
             }
         }
     ]

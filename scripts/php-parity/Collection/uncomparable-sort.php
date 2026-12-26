@@ -3,7 +3,8 @@
 /**
  * Ground truth for how a Collection sorts items that PHP's <=> or a comparator puts in no single order, two objects of
  * different classes among them, and text by its bytes, for what a sort and unique() give when the callback changes the
- * collection, and for which of such items whereBetween() keeps.
+ * collection, for which of such items whereBetween() keeps, and for what unique() makes of repeated class names and
+ * closures.
  */
 
 declare(strict_types=1);
@@ -199,6 +200,34 @@ foreach ($ranges as $suffix => [$code, $items, $bounds]) {
             'whereBetween()' => $rows->whereBetween('k', $bound[1])->keys()->all(),
             'whereNotBetween()' => $rows->whereNotBetween('k', $bound[1])->keys()->all(),
         ], $bounds),
+    );
+}
+
+// A class name is text, so array_unique() finds each repeat of it, where its sort can leave those of a closure apart.
+$places = [3, 0, 2, 1, 3, 1, 2, 3];
+$repeated = [
+    'class-names' => [
+        '[D4Point::class, Gh196Panel::class, StringableProbe::class, SupportTestToString::class]',
+        [D4Point::class, Gh196Panel::class, StringableProbe::class, SupportTestToString::class],
+    ],
+    'closures' => [
+        '[fn () => 0, fn () => 1, fn () => 2, fn () => 3]',
+        [fn () => 0, fn () => 1, fn () => 2, fn () => 3],
+    ],
+];
+
+foreach ($repeated as $suffix => [$code, $pool]) {
+    $items = new Collection(array_map(fn (int $place) => $pool[$place], $places));
+
+    probe(
+        "unique-{$suffix}",
+        "\$pool = {$code}; the keys of unique() and duplicates() of the collection of \$pool[\$place] for each of "
+            . '$places',
+        fn () => [
+            'places' => $places,
+            'unique()' => $items->unique()->keys()->all(),
+            'duplicates()' => $items->duplicates()->keys()->all(),
+        ],
     );
 }
 
