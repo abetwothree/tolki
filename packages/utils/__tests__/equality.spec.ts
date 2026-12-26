@@ -1602,16 +1602,27 @@ describe("Utils", () => {
                 "a".repeat(70) + "\uFF21",
                 "a".repeat(70) + "\u{1F600}",
             ],
-            ["after unit 256", "a".repeat(260) + "b", "a".repeat(260) + "c"],
+            ["after unit 128", "a".repeat(132) + "b", "a".repeat(132) + "c"],
             [
-                "at a pair that unit 256 cuts",
-                "a".repeat(255) + "\uFF21",
-                "a".repeat(255) + "\u{1F600}",
+                "at a pair that unit 128 cuts",
+                "a".repeat(127) + "\uFF21",
+                "a".repeat(127) + "\u{1F600}",
             ],
             [
-                "at two pairs that share a half at unit 256",
-                "a".repeat(255) + "\u{1F600}",
-                "a".repeat(255) + "\u{1F601}",
+                "at two pairs that share a half at unit 128",
+                "a".repeat(127) + "\u{1F600}",
+                "a".repeat(127) + "\u{1F601}",
+            ],
+            ["after unit 640", "a".repeat(644) + "b", "a".repeat(644) + "c"],
+            [
+                "at a pair that unit 640 cuts",
+                "a".repeat(639) + "\uFF21",
+                "a".repeat(639) + "\u{1F600}",
+            ],
+            [
+                "at two pairs that share a half at unit 640",
+                "a".repeat(639) + "\u{1F600}",
+                "a".repeat(639) + "\u{1F601}",
             ],
         ])("orders two long texts that differ %s", (_kind, lower, higher) => {
             // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
@@ -1622,6 +1633,37 @@ describe("Utils", () => {
 
             expect(Utils.compareValues(first, second)).toBe(-1);
             expect(Utils.compareValues(second, first)).toBe(1);
+        });
+
+        it("puts a long text before one that goes on where it ends", () => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
+            const first = "\u{1F600}".repeat(400);
+            const second = `${first}b`;
+
+            expect(Utils.compareValues(first, second)).toBe(-1);
+            expect(Utils.compareValues(second, first)).toBe(1);
+        });
+
+        it.each<[string, string, string]>([
+            [
+                "that differ past their last whole part",
+                `${"a".repeat(500_000)}b${"a".repeat(100_000)}\u{1F600}`,
+                `${"a".repeat(500_000)}c${"a".repeat(100_000)}\u{1F600}`,
+            ],
+            [
+                "of which one goes on where the other ends",
+                `${"a".repeat(500_000)}\u{1F600}`,
+                `${"a".repeat(500_000)}\u{1F600}${"a".repeat(100_000)}`,
+            ],
+        ])("walks no start that is shared by two texts %s", (_kind, a, b) => {
+            const started = performance.now();
+
+            for (let round = 0; round < 1000; round++) {
+                Utils.compareValues(a, b);
+            }
+
+            // JS-only: a bound on the work, as a walk in JavaScript from the first unit takes several seconds.
+            expect(performance.now() - started).toBeLessThan(1500);
         });
 
         it.each([20, 100, 300])(
