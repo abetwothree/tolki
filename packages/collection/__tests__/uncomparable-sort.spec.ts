@@ -127,6 +127,7 @@ describe("a collection of items that PHP puts in no single order", () => {
             "unique-callback-gives-one-date",
             "unique-callback-changes-kept-date",
             "unique-true-among-text",
+            "duplicates-true-among-text",
         ]).toEqual([...recorded.keys()]);
     });
 });
@@ -534,6 +535,19 @@ describe("true among text", () => {
             "duplicates()": keysOf(collect(items).duplicates()),
             "unique($callback)": keysOf(keyed(items).unique((item) => item)),
         }).toEqual(recorded.get("unique-true-among-text"));
+    });
+
+    it("is missed by duplicates() with a key or a callback too", () => {
+        const items = ["a", "b", true, "a"];
+        const rows = items.map((k) => ({ k }));
+
+        // docs/php-parity/Collection/uncomparable-sort.json, "duplicates-true-among-text"
+        expect({
+            "duplicates($callback)": collect(items)
+                .duplicates((item) => item)
+                .all(),
+            "duplicates('k')": collect(rows).duplicates("k").all(),
+        }).toEqual(recorded.get("duplicates-true-among-text"));
     });
 });
 

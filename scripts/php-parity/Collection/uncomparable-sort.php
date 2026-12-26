@@ -298,4 +298,15 @@ probe(
     ],
 );
 
+// duplicates() reads the values first and then calls unique() without a key on them.
+probe(
+    'duplicates-true-among-text',
+    "duplicates(fn (\$item) => \$item) of collect(['a', 'b', true, 'a']), and duplicates('k') of the rows "
+        . "['k' => \$item] with the same values",
+    fn () => [
+        'duplicates($callback)' => $texts->duplicates(fn (mixed $item) => $item)->all(),
+        "duplicates('k')" => $texts->map(fn (mixed $item) => ['k' => $item])->duplicates('k')->all(),
+    ],
+);
+
 emit();

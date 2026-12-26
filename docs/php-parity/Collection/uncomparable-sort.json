@@ -1765,6 +1765,18 @@
                     1
                 ]
             }
+        },
+        {
+            "label": "duplicates-true-among-text",
+            "php": "duplicates(fn ($item) => $item) of collect(['a', 'b', true, 'a']), and duplicates('k') of the rows ['k' => $item] with the same values",
+            "value": {
+                "duplicates($callback)": {
+                    "3": "a"
+                },
+                "duplicates('k')": {
+                    "3": "a"
+                }
+            }
         }
     ]
 }
