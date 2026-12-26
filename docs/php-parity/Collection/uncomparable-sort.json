@@ -1478,6 +1478,44 @@
             }
         },
         {
+            "label": "sort-comparator-circle",
+            "php": "$circle = fn (int $a, int $b): int => [0, 1, -1][($a - $b + 6) % 3]; the values of collect($items)->sort($circle) and the keys of collect(array_flip($keys))->sortKeysUsing($circle)",
+            "value": {
+                "items": [
+                    0,
+                    1,
+                    2,
+                    0,
+                    2,
+                    1,
+                    1
+                ],
+                "sort($circle)": [
+                    0,
+                    1,
+                    2,
+                    2,
+                    0,
+                    1,
+                    1
+                ],
+                "keys": [
+                    2,
+                    0,
+                    1,
+                    5,
+                    4
+                ],
+                "sortKeysUsing($circle)": [
+                    2,
+                    0,
+                    1,
+                    4,
+                    5
+                ]
+            }
+        },
+        {
             "label": "whereBetween-arrays",
             "php": "the keys whereBetween('k', $values) and whereNotBetween('k', $values) leave of a row ['k' => $item] for each of [['a' => 1], ['b' => 1], ['a' => 3], ['a' => 1, 'b' => 1], []], by the code of $values",
             "value": [

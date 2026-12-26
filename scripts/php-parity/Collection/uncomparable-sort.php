@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Ground truth for how a Collection sorts items that PHP's <=> puts in no single order, and text by its bytes, for what
- * a sort and unique() give when the callback changes the collection, and for which of such items whereBetween() keeps.
+ * Ground truth for how a Collection sorts items that PHP's <=> or a comparator puts in no single order, and text by its
+ * bytes, for what a sort and unique() give when the callback changes the collection, and for which of such items
+ * whereBetween() keeps.
  */
 
 declare(strict_types=1);
@@ -137,6 +138,26 @@ probe(
         'unique($identify)' => fn (Collection $c) => $c->unique($identify($c)),
         'uniqueStrict($identify)' => fn (Collection $c) => $c->uniqueStrict($identify($c)),
     ]),
+);
+
+// 1 goes after 0, 2 after 1, and 0 after 2, so the order depends on the pairs that PHP compares.
+$circle = fn (int $a, int $b): int => [0, 1, -1][($a - $b + 6) % 3];
+
+probe(
+    'sort-comparator-circle',
+    '$circle = fn (int $a, int $b): int => [0, 1, -1][($a - $b + 6) % 3]; the values of collect($items)->sort($circle) '
+        . 'and the keys of collect(array_flip($keys))->sortKeysUsing($circle)',
+    function () use ($circle): array {
+        [$items, $keys] = [[0, 1, 2, 0, 2, 1, 1], [2, 0, 1, 5, 4]];
+        $flipped = new Collection(array_flip($keys));
+
+        return [
+            'items' => $items,
+            'sort($circle)' => (new Collection($items))->sort($circle)->values()->all(),
+            'keys' => $keys,
+            'sortKeysUsing($circle)' => $flipped->sortKeysUsing($circle)->keys()->all(),
+        ];
+    },
 );
 
 // PHP evaluates `$a > $b` as `$b < $a`, so neither method has to keep an item that <=> finds greater from either side.
