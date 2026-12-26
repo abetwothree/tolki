@@ -1,0 +1,260 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "dates-same-instant",
+            "php": "$a = new DateTime('@0'); $b = new DateTime('@0'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "dates-other-instant",
+            "php": "$a = new DateTime('@0'); $b = new DateTime('@1'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "arrays-other-item",
+            "php": "$a = ['a' => 1, 'b' => 2]; $b = ['a' => 1, 'b' => 3]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "arrays-other-key",
+            "php": "$a = ['a' => 1]; $b = ['b' => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "arrays-other-order",
+            "php": "$a = ['a' => 1, 'b' => 2]; $b = ['b' => 2, 'a' => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "arrays-one-key-more",
+            "php": "$a = ['a' => 1]; $b = ['a' => 1, 'b' => 2]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "date-and-array",
+            "php": "$a = new DateTime('@0'); $b = ['a' => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-empty-array",
+            "php": "$a = new DateTime('@0'); $b = []; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-5",
+            "php": "$a = new DateTime('@0'); $b = 5; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-1",
+            "php": "$a = new DateTime('@0'); $b = 1; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        },
+        {
+            "label": "date-and-its-text",
+            "php": "$a = new DateTime('@0'); $b = '1970-01-01 00:00:00'; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        }
+    ]
+}

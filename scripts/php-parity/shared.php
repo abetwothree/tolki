@@ -1471,3 +1471,83 @@ function gh201Objects(mixed $value): mixed
         default => $value,
     };
 }
+
+/** Draw $size whole numbers, each JavaScript's Math.floor(next() * $below), where next is mulberry32($seed). */
+function gh201Drawn(int $seed, int $size, int $below): array
+{
+    // Math.imul() in two halves, since a whole product of two 32-bit numbers can turn into a float.
+    $multiply = fn (int $a, int $b): int =>
+        (($a & 0xFFFF) * $b + (((($a >> 16) * $b) & 0xFFFF) << 16)) & 0xFFFFFFFF;
+    $drawn = [];
+
+    while (count($drawn) < $size) {
+        $seed = ($seed + 0x6D2B79F5) & 0xFFFFFFFF;
+        $mixed = $multiply($seed ^ ($seed >> 15), $seed | 1);
+        $mixed ^= ($mixed + $multiply($mixed ^ ($mixed >> 7), $mixed | 61)) & 0xFFFFFFFF;
+        $drawn[] = (($mixed ^ ($mixed >> 14)) * $below) >> 32;
+    }
+
+    return $drawn;
+}
+
+/** The order uasort() puts the places 0 to $size - 1 in, as `1,0`, and each pair $compare got, as `0,1;1,2`. */
+function gh201Uasorted(int $size, Closure $compare): array
+{
+    $places = range(0, $size - 1);
+    $pairs = [];
+
+    uasort($places, function (int $a, int $b) use ($compare, &$pairs): int|bool {
+        $pairs[] = "{$a},{$b}";
+
+        return $compare($a, $b);
+    });
+
+    return ['order' => implode(',', $places), 'pairs' => implode(';', $pairs)];
+}
+
+/** What each method that compares with == answers for a collection of $a and the value $b; diff() compares text. */
+function gh201LooselyEqual(mixed $a, mixed $b): array
+{
+    $items = new Collection([$a]);
+    $rows = new Collection([['v' => $a]]);
+
+    return [
+        'unique()' => (new Collection([$a, $b]))->unique()->keys()->all(),
+        "unique('v')" => (new Collection([['v' => $a], ['v' => $b]]))->unique('v')->keys()->all(),
+        'duplicates()' => (new Collection([$a, $b]))->duplicates()->keys()->all(),
+        'contains($b)' => $items->contains($b),
+        'search($b)' => $items->search($b),
+        "where('v', \$b)" => $rows->where('v', $b)->keys()->all(),
+        "whereIn('v', [\$b])" => $rows->whereIn('v', [$b])->keys()->all(),
+        'diff([$b])' => attempt(fn () => $items->diff([$b])->keys()->all()),
+    ];
+}
+
+/** Lists that PHP sorts in its own way: arrays with other keys, arrays among scalars, and text above U+D800. */
+function gh201ListsToSort(): array
+{
+    $arrays = [['a' => 1], ['b' => 1], ['c' => 1]];
+    $mixed = [['a' => 1], 10, '1a', [1], '9', ['b' => 1], 5, 'z'];
+    $drawn = fn (array $pool): array => array_map(
+        fn (int $place) => $pool[$place],
+        gh201Drawn(count($pool), 20, count($pool)),
+    );
+
+    return [
+        'two-arrays' => [['a' => 1], ['b' => 1]],
+        'three-arrays' => $arrays,
+        'seven-arrays' => [[2], [1], [2], [1], [1], [2], ['c' => 1]],
+        'twenty-arrays' => $drawn($arrays),
+        'array-and-number' => [[1], 5],
+        'array-and-two-numbers' => [[1], 5, 3],
+        'mixed-items' => $mixed,
+        'twenty-mixed-items' => $drawn($mixed),
+        'emoji-and-FFFD' => ["\u{1F600}", "\u{FFFD}"],
+    ];
+}
+
+/** Rows that hold each of $items under `k`. */
+function gh201RowsOf(array $items): array
+{
+    return array_map(fn (mixed $item) => ['k' => $item], $items);
+}

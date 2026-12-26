@@ -1,0 +1,551 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "rank-array-and-empty-array",
+            "php": "[['a' => 1] <=> [], [] <=> ['a' => 1]]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-array-and-stdClass",
+            "php": "[['a' => 1] <=> new stdClass(), new stdClass() <=> ['a' => 1]]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-array-and-DateTime",
+            "php": "[['a' => 1] <=> new DateTime('@0'), new DateTime('@0') <=> ['a' => 1]]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-array-and-number",
+            "php": "[['a' => 1] <=> 5, 5 <=> ['a' => 1]]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-array-and-text",
+            "php": "[['a' => 1] <=> 'z', 'z' <=> ['a' => 1]]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-array-and-null",
+            "php": "[['a' => 1] <=> null, null <=> ['a' => 1]]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-array-and-true",
+            "php": "[['a' => 1] <=> true, true <=> ['a' => 1]]",
+            "value": [
+                0,
+                0
+            ]
+        },
+        {
+            "label": "rank-empty-array-and-stdClass",
+            "php": "[[] <=> new stdClass(), new stdClass() <=> []]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-empty-array-and-number",
+            "php": "[[] <=> 5, 5 <=> []]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-empty-array-and-text",
+            "php": "[[] <=> 'z', 'z' <=> []]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-empty-array-and-null",
+            "php": "[[] <=> null, null <=> []]",
+            "value": [
+                0,
+                0
+            ]
+        },
+        {
+            "label": "rank-empty-array-and-true",
+            "php": "[[] <=> true, true <=> []]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-stdClass-and-number",
+            "php": "[new stdClass() <=> 5, 5 <=> new stdClass()]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-stdClass-and-text",
+            "php": "[new stdClass() <=> 'z', 'z' <=> new stdClass()]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-stdClass-and-null",
+            "php": "[new stdClass() <=> null, null <=> new stdClass()]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-stdClass-and-true",
+            "php": "[new stdClass() <=> true, true <=> new stdClass()]",
+            "value": [
+                0,
+                0
+            ]
+        },
+        {
+            "label": "rank-DateTime-and-number",
+            "php": "[new DateTime('@0') <=> 5, 5 <=> new DateTime('@0')]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-DateTime-and-text",
+            "php": "[new DateTime('@0') <=> 'z', 'z' <=> new DateTime('@0')]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-DateTime-and-null",
+            "php": "[new DateTime('@0') <=> null, null <=> new DateTime('@0')]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-DateTime-and-true",
+            "php": "[new DateTime('@0') <=> true, true <=> new DateTime('@0')]",
+            "value": [
+                0,
+                0
+            ]
+        },
+        {
+            "label": "rank-number-and-text",
+            "php": "[5 <=> 'z', 'z' <=> 5]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-number-and-null",
+            "php": "[5 <=> null, null <=> 5]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-number-and-true",
+            "php": "[5 <=> true, true <=> 5]",
+            "value": [
+                0,
+                0
+            ]
+        },
+        {
+            "label": "rank-text-and-null",
+            "php": "['z' <=> null, null <=> 'z']",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-text-and-true",
+            "php": "['z' <=> true, true <=> 'z']",
+            "value": [
+                0,
+                0
+            ]
+        },
+        {
+            "label": "rank-null-and-true",
+            "php": "[null <=> true, true <=> null]",
+            "value": [
+                -1,
+                1
+            ]
+        },
+        {
+            "label": "rank-object-and-0-1-2",
+            "php": "[$object <=> $number, $number <=> $object] for the numbers 0, 1 and 2",
+            "value": {
+                "stdClass": [
+                    [
+                        1,
+                        -1
+                    ],
+                    [
+                        0,
+                        0
+                    ],
+                    [
+                        -1,
+                        1
+                    ]
+                ],
+                "DateTime": [
+                    [
+                        1,
+                        -1
+                    ],
+                    [
+                        0,
+                        0
+                    ],
+                    [
+                        -1,
+                        1
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "rank-INF-and-text",
+            "php": "[$text, INF <=> $text, $text <=> INF] for each $text",
+            "value": [
+                [
+                    "INF",
+                    0,
+                    0
+                ],
+                [
+                    "IZ",
+                    -1,
+                    1
+                ],
+                [
+                    "Infinity",
+                    -1,
+                    1
+                ],
+                [
+                    "-INF",
+                    1,
+                    -1
+                ],
+                [
+                    "-IZ",
+                    1,
+                    -1
+                ],
+                [
+                    "-Infinity",
+                    1,
+                    -1
+                ],
+                [
+                    "NAN",
+                    -1,
+                    1
+                ],
+                [
+                    "NB",
+                    -1,
+                    1
+                ],
+                [
+                    "1.5E+25",
+                    1,
+                    -1
+                ],
+                [
+                    "1.5F",
+                    1,
+                    -1
+                ],
+                [
+                    "5",
+                    1,
+                    -1
+                ],
+                [
+                    "z",
+                    -1,
+                    1
+                ],
+                [
+                    "",
+                    1,
+                    -1
+                ]
+            ]
+        },
+        {
+            "label": "rank-minus-INF-and-text",
+            "php": "[$text, -INF <=> $text, $text <=> -INF] for each $text",
+            "value": [
+                [
+                    "INF",
+                    -1,
+                    1
+                ],
+                [
+                    "IZ",
+                    -1,
+                    1
+                ],
+                [
+                    "Infinity",
+                    -1,
+                    1
+                ],
+                [
+                    "-INF",
+                    0,
+                    0
+                ],
+                [
+                    "-IZ",
+                    -1,
+                    1
+                ],
+                [
+                    "-Infinity",
+                    -1,
+                    1
+                ],
+                [
+                    "NAN",
+                    -1,
+                    1
+                ],
+                [
+                    "NB",
+                    -1,
+                    1
+                ],
+                [
+                    "1.5E+25",
+                    -1,
+                    1
+                ],
+                [
+                    "1.5F",
+                    -1,
+                    1
+                ],
+                [
+                    "5",
+                    -1,
+                    1
+                ],
+                [
+                    "z",
+                    -1,
+                    1
+                ],
+                [
+                    "",
+                    1,
+                    -1
+                ]
+            ]
+        },
+        {
+            "label": "rank-NAN-and-text",
+            "php": "[$text, NAN <=> $text, $text <=> NAN] for each $text",
+            "value": [
+                [
+                    "INF",
+                    1,
+                    1
+                ],
+                [
+                    "IZ",
+                    1,
+                    1
+                ],
+                [
+                    "Infinity",
+                    1,
+                    1
+                ],
+                [
+                    "-INF",
+                    1,
+                    1
+                ],
+                [
+                    "-IZ",
+                    1,
+                    1
+                ],
+                [
+                    "-Infinity",
+                    1,
+                    1
+                ],
+                [
+                    "NAN",
+                    1,
+                    1
+                ],
+                [
+                    "NB",
+                    1,
+                    1
+                ],
+                [
+                    "1.5E+25",
+                    1,
+                    1
+                ],
+                [
+                    "1.5F",
+                    1,
+                    1
+                ],
+                [
+                    "5",
+                    1,
+                    1
+                ],
+                [
+                    "z",
+                    1,
+                    1
+                ],
+                [
+                    "",
+                    1,
+                    1
+                ]
+            ]
+        },
+        {
+            "label": "rank-1.5e25-and-text",
+            "php": "[$text, 1.5e25 <=> $text, $text <=> 1.5e25] for each $text",
+            "value": [
+                [
+                    "INF",
+                    -1,
+                    1
+                ],
+                [
+                    "IZ",
+                    -1,
+                    1
+                ],
+                [
+                    "Infinity",
+                    -1,
+                    1
+                ],
+                [
+                    "-INF",
+                    1,
+                    -1
+                ],
+                [
+                    "-IZ",
+                    1,
+                    -1
+                ],
+                [
+                    "-Infinity",
+                    1,
+                    -1
+                ],
+                [
+                    "NAN",
+                    -1,
+                    1
+                ],
+                [
+                    "NB",
+                    -1,
+                    1
+                ],
+                [
+                    "1.5E+25",
+                    0,
+                    0
+                ],
+                [
+                    "1.5F",
+                    -1,
+                    1
+                ],
+                [
+                    "5",
+                    1,
+                    -1
+                ],
+                [
+                    "z",
+                    -1,
+                    1
+                ],
+                [
+                    "",
+                    1,
+                    -1
+                ]
+            ]
+        },
+        {
+            "label": "rank-1F600-and-E000",
+            "php": "[\"\\u{1F600}\" <=> \"\\u{E000}\", \"\\u{E000}\" <=> \"\\u{1F600}\"]",
+            "value": [
+                1,
+                -1
+            ]
+        },
+        {
+            "label": "rank-1F600-and-FFFD",
+            "php": "[\"\\u{1F600}\" <=> \"\\u{FFFD}\", \"\\u{FFFD}\" <=> \"\\u{1F600}\"]",
+            "value": [
+                1,
+                -1
+            ]
+        }
+    ]
+}
