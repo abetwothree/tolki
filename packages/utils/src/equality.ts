@@ -37,7 +37,7 @@ function isNullish(value: unknown): value is null | undefined {
 /** The units of two texts that are walked before anything else is done with them. */
 const WALK_LENGTH = 8;
 
-/** The units in the first part of two long texts, which are compared part by part. */
+/** The units in the first part of two texts that are compared part by part, as one of them is long. */
 const PART_LENGTH = 128;
 
 /**
@@ -60,7 +60,7 @@ function compareStrings(a: string, b: string): number {
     }
 
     // Part by part, so that a search or a walk starts inside the first part that differs, not at the start of both.
-    if (a.length > PART_LENGTH && b.length > PART_LENGTH) {
+    if (a.length > PART_LENGTH || b.length > PART_LENGTH) {
         for (let start = 0, size = PART_LENGTH; ; ) {
             const left = a.slice(start, start + size);
             const right = b.slice(start, start + size);

@@ -1646,6 +1646,46 @@ describe("Utils", () => {
 
         it.each<[string, string, string]>([
             [
+                "a short and a long text",
+                `${"a".repeat(20)}\uFF21`,
+                `${"a".repeat(20)}\u{1F600}${"a".repeat(1000)}`,
+            ],
+            [
+                "a long and a short text",
+                `${"a".repeat(20)}\uFF21${"a".repeat(1000)}`,
+                `${"a".repeat(20)}\u{1F600}`,
+            ],
+            [
+                "a short text that starts a long one",
+                `${"a".repeat(20)}\u{1F600}`,
+                `${"a".repeat(20)}\u{1F600}${"a".repeat(1000)}`,
+            ],
+            [
+                "a text of 128 units that starts a long one",
+                "\u{1F600}".repeat(64),
+                "\u{1F600}".repeat(640),
+            ],
+        ])("orders %s", (_kind, lower, higher) => {
+            // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
+            expect(Utils.compareValues(lower, higher)).toBe(-1);
+            expect(Utils.compareValues(higher, lower)).toBe(1);
+        });
+
+        it("searches no long text past the short one that it is compared with", () => {
+            const short = `${"a".repeat(20)}b${"a".repeat(79)}\u{1F600}`;
+            const long = `${"a".repeat(20)}c${"a".repeat(1_000_000)}\u{1F600}`;
+            const started = performance.now();
+
+            for (let round = 0; round < 5000; round++) {
+                Utils.compareValues(short, long);
+            }
+
+            // JS-only: a bound on the work, as a search through all of the long text takes several seconds.
+            expect(performance.now() - started).toBeLessThan(1500);
+        });
+
+        it.each<[string, string, string]>([
+            [
                 "that differ past their last whole part",
                 `${"a".repeat(500_000)}b${"a".repeat(100_000)}\u{1F600}`,
                 `${"a".repeat(500_000)}c${"a".repeat(100_000)}\u{1F600}`,
