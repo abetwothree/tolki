@@ -725,6 +725,16 @@ export function looseEqual(a: unknown, b: unknown): boolean {
         );
     }
 
+    // Two objects have no null, boolean or text to ask for, and those questions take longer than the first fields do.
+    if (
+        typeof a === "object" &&
+        typeof b === "object" &&
+        a !== null &&
+        b !== null
+    ) {
+        return equalObjects(a, b);
+    }
+
     const aIsNull = isNullish(a);
     const bIsNull = isNullish(b);
 
@@ -770,11 +780,7 @@ export function looseEqual(a: unknown, b: unknown): boolean {
         return phpScalarToString(a) === phpScalarToString(b);
     }
 
-    if (isArray(a) && isArray(b)) {
-        return equalLists(a, b, looseEqual);
-    }
-
-    return equalObjects(a, b);
+    return false;
 }
 
 /**
@@ -845,25 +851,32 @@ function equalEntries(
 }
 
 /**
- * Determine whether two values that are neither two lists nor two scalars are loosely equal.
+ * Determine whether two objects are loosely equal.
  *
- * @param a - First value
- * @param b - Second value
+ * @param a - First object
+ * @param b - Second object
  * @returns True for two dates of one time, for two arrays with the same items under the same keys, and for two other
  *   objects with the same fields that no text tells apart
  */
 function equalObjects(a: unknown, b: unknown): boolean {
-    // Two records are the usual pair, and the checks below would take a good part of their time.
+    // Two records or two lists are the usual pair, and the checks below would take a good part of their time.
     if (isPlainObject(a) && isPlainObject(b)) {
         return equalFields(a, b);
     }
 
-    if (isDate(a) || isDate(b)) {
-        return isDate(a) && isDate(b) && a.getTime() === b.getTime();
+    if (isArray(a) && isArray(b)) {
+        return equalLists(a, b, looseEqual);
     }
 
-    if (standsForArray(a) || standsForArray(b)) {
-        return standsForArray(a) && standsForArray(b) && equalItems(a, b);
+    const isLeftArray = standsForArray(a);
+    const isRightArray = standsForArray(b);
+
+    if (isLeftArray || isRightArray) {
+        return isLeftArray && isRightArray && equalItems(a, b);
+    }
+
+    if (isDate(a) || isDate(b)) {
+        return isDate(a) && isDate(b) && a.getTime() === b.getTime();
     }
 
     return (

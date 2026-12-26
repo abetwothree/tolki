@@ -108,13 +108,14 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
  *
  * @param values - The values, which stay as they are
  * @param strict - Whether to compare as PHP's `===` does, not its `==`
- * @returns The indexes, ascending, or undefined unless all values are numbers other than NAN, or all are text that is
- * not numeric and holds no unit from U+D800 up. For `==`, all may also be dates, or numbers and numeric text up to
- * 2**53 - 1
+ * @returns The indexes, ascending, or undefined unless a Set finds the values that are equal. For `===`, all must be
+ * numbers other than NAN, or all text. For `==`, all must be dates, or numbers and numeric text up to 2**53 - 1, or
+ * text that is not numeric and holds no unit from U+D800 up
  *
  * @example
  * distinctIndexes(["b", "a", "b"], true); -> [0, 1]
  * distinctIndexes([1, "1"], false); -> [0]
+ * distinctIndexes(["1", "1.0"], true); -> [0, 1]
  * distinctIndexes([1, "1"], true); -> undefined
  */
 /* @__NO_SIDE_EFFECTS__ */
@@ -123,8 +124,11 @@ export function distinctIndexes(
     strict: boolean,
 ): number[] | undefined {
     const numbers = strict ? undefined : numbersOf(values);
+    const isTold = strict
+        ? areAll(values, isNumber) || areAll(values, isString)
+        : numbers || arePlainTexts(values);
 
-    if (!numbers && !areNumbers(values) && !arePlainTexts(values)) {
+    if (!isTold) {
         return undefined;
     }
 
@@ -282,14 +286,18 @@ function safeNumber(value: unknown): number {
 }
 
 /**
- * Determine whether each value is a number other than NAN.
+ * Determine whether each value passes a test, which reads a missing index as `undefined`.
  *
  * @param values - The values
- * @returns True if they are
+ * @param test - The test
+ * @returns True if they do
  */
-function areNumbers(values: readonly unknown[]): boolean {
+function areAll(
+    values: readonly unknown[],
+    test: (value: unknown) => boolean,
+): boolean {
     for (const value of values) {
-        if (!isNumber(value)) {
+        if (!test(value)) {
             return false;
         }
     }

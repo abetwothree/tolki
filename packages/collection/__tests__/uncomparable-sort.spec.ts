@@ -1,4 +1,4 @@
-import { collect,type Collection } from "@tolki/collection";
+import { collect, type Collection } from "@tolki/collection";
 import { looseEqual, strictEqual } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
@@ -19,7 +19,7 @@ type Shown = { all: unknown; values: unknown[]; keys: (number | string)[] };
 const recorded = transcript("Collection/uncomparable-sort");
 const sorts = transcript("Php/zend-sort");
 const lists = [...recorded].filter(([, row]) => {
-    return Object.hasOwn(row as object, "items");
+    return Object.hasOwn(row as object, "sort()");
 }) as [string, SortedList][];
 
 /** The keys of a collection, in the order it holds them. */
@@ -116,6 +116,7 @@ describe("a collection of items that PHP puts in no single order", () => {
             "sortBy-callback-writes-shift",
             "sortKeys-text-cycle",
             "sort-and-unique-callback-writes",
+            "sort-comparator-circle",
             "whereBetween-arrays",
             "whereBetween-mixed",
             "whereBetween-NAN",
@@ -144,6 +145,33 @@ describe("sortKeys", () => {
                 row["sortKeysDesc()"],
             );
         }
+    });
+});
+
+describe("a comparator that puts the items in no single order", () => {
+    // docs/php-parity/Collection/uncomparable-sort.json, "sort-comparator-circle"
+    const row = recorded.get("sort-comparator-circle") as Record<
+        "items" | "sort($circle)" | "keys" | "sortKeysUsing($circle)",
+        number[]
+    >;
+
+    /** 1 goes after 0, 2 after 1, and 0 after 2. */
+    const circle = (a: number, b: number) => {
+        return [0, 1, -1][(a - b + 6) % 3] ?? 0;
+    };
+
+    it("sorts the items as uasort() does", () => {
+        expect(collect(row.items).sort(circle).all()).toEqual(
+            row["sort($circle)"],
+        );
+    });
+
+    it("sorts the keys as uksort() does", () => {
+        const items = new Map(row.keys.map((key, index) => [key, index]));
+
+        expect(keysOf(collect(items).sortKeysUsing(circle))).toEqual(
+            row["sortKeysUsing($circle)"],
+        );
     });
 });
 

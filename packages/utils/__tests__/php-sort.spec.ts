@@ -275,7 +275,7 @@ describe("phpSortBy", () => {
     });
 
     const lists = [...uncomparable].filter(([, row]) => {
-        return Object.hasOwn(row as object, "items");
+        return Object.hasOwn(row as object, "sort()");
     }) as [string, SortedList][];
 
     it("knows each recorded list", () => {
@@ -442,15 +442,33 @@ describe("distinctIndexes", () => {
         expect(distinctIndexes(dates, true)).toBeUndefined();
     });
 
+    // docs/php-parity/Php/spaceship.json, "spaceship on numeric strings spelled differently": == can equate two texts
+    // that === tells apart
+    it.each<[string, string[]]>([
+        ["numeric text", ["a", "10", "1e1", "10"]],
+        ["an emoji", ["a", "\u{1F600}", "\uD83D", "a"]],
+        [
+            "text past 2**53",
+            [
+                "9007199254740992",
+                "9007199254740993",
+                "9007199254740992.0",
+                "9007199254740992",
+            ],
+        ],
+    ])("tells %s apart only when strict", (_kind, values) => {
+        expect(distinctIndexes(values, true)).toEqual(
+            places(values).slice(0, -1),
+        );
+        expect(distinctIndexes(values, false)).toBeUndefined();
+    });
+
     it.each<[string, unknown[]]>([
         ["NAN, which equals nothing", [1, NaN]],
-        ["numeric text, which can equal other text", ["a", "10", "1e1"]],
-        ["an emoji, whose order is not that of its bytes", ["a", "\u{1F600}"]],
         ["a value of another type", [1, "a"]],
         ["an array", [[1]]],
         ["a date without a time", [new Date(NaN)]],
         ["a date and a number", [new Date(5), 5]],
-        ["text past 2**53, which can round", ["9007199254740992"]],
         ["a missing index", Array(1)],
     ])("gives nothing for %s", (_kind, values) => {
         expect(distinctIndexes(values, false)).toBeUndefined();

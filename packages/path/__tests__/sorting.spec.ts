@@ -1,5 +1,6 @@
 import * as Path from "@tolki/path";
 import type { SortSpec } from "@tolki/types";
+import { phpSortUsing } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
 import { itemRows, ItemsTarget } from "./item-rows.js";
@@ -16,14 +17,14 @@ const compareAges = (spec: SortSpec<Row>, forceDescending = false) =>
 const comparatorOf = (
     specs: readonly unknown[],
     forceDescending = false,
-): ((a: unknown, b: unknown) => number) =>
+): ((a: unknown, b: unknown) => unknown) =>
     Reflect.apply(Path.sortSpecsComparator, undefined, [
         specs,
         forceDescending,
     ]);
 
 describe("sortSpecsComparator", () => {
-    it("answers as a comparator descriptor does, reading the bool it gives", () => {
+    it("sorts by the bool of a comparator descriptor", () => {
         const greater = (a: number, b: number) => a > b;
 
         // docs/php-parity/Collection/sortBy.json, "C32-G-sortBy-bool-comparator"
@@ -33,8 +34,7 @@ describe("sortSpecsComparator", () => {
                 forceDescending,
             );
 
-            expect(comparator(2, 1)).toBe(1);
-            expect(comparator(1, 2)).toBe(-1);
+            expect(phpSortUsing([2, 1, 3], comparator)).toEqual([1, 2, 3]);
         }
     });
 
@@ -85,12 +85,12 @@ describe("sortSpecsComparator", () => {
         expect(compareAges(["age", "asc"], true)).toBe(1);
     });
 
-    it("runs a comparator descriptor as authored, even under forceDescending", () => {
+    it("gives the answer of a comparator descriptor as it is, even under forceDescending", () => {
         // Collection.php::sortByMany runs a callable descriptor as authored; the
         // sortByDesc rewrite only ever touches a comparison's [1] slot.
         const byAge = (a: Row, b: Row) => a.age - b.age;
 
-        expect(compareAges(byAge, true)).toBe(-1);
+        expect(compareAges(byAge, true)).toBe(-8);
     });
 
     it("unwraps a comparator nested in a one-element descriptor", () => {
@@ -98,7 +98,7 @@ describe("sortSpecsComparator", () => {
         // "sortBy treats [[fn]] and [fn] the same".
         const byAge = (a: Row, b: Row) => a.age - b.age;
 
-        expect(comparatorOf([[byAge]], true)({ age: 2 }, { age: 10 })).toBe(-1);
+        expect(comparatorOf([[byAge]], true)({ age: 2 }, { age: 10 })).toBe(-8);
     });
 
     it("asks the next descriptor on a tie", () => {
@@ -111,19 +111,18 @@ describe("sortSpecsComparator", () => {
     it("asks the next descriptor only when an answer is 0", () => {
         const first = { x: 1, y: 2 };
         const second = { x: 1, y: 1 };
-        const answer = (compare: unknown) =>
-            comparatorOf([compare, "y"])(first, second);
+        const sorted = (compare: unknown) =>
+            phpSortUsing([first, second], comparatorOf([compare, "y"]));
 
         // docs/php-parity/Collection/sortBy.json, "C32-G-sortBy-bool-comparator": "bool ahead of y",
         // "fraction ahead of y" and "zero ahead of y"
-        const byBool = answer((p: typeof first, q: typeof first) => p.x > q.x);
-
-        // A false asked again negates to -0, which sort() reads as 0.
-        expect(Math.abs(byBool)).toBe(0);
-        expect(answer(() => 0.5)).toBe(0);
-        expect(answer(() => 0)).toBe(1);
+        expect(sorted((p: typeof first, q: typeof first) => p.x > q.x)).toEqual(
+            [first, second],
+        );
+        expect(sorted(() => 0.5)).toEqual([first, second]);
+        expect(sorted(() => 0)).toEqual([second, first]);
         // docs/php-parity/Arr/item-keys.json, "sort-list-null-answer"
-        expect(answer(() => null)).toBe(0);
+        expect(sorted(() => null)).toEqual([first, second]);
     });
 
     it("swaps the operands of a descending key", () => {
@@ -141,7 +140,7 @@ describe("sortSpecsComparator", () => {
             const order = (direction: "asc" | "desc") => {
                 const compare = comparatorOf([[key, direction]]);
 
-                return [...rows.keys()].sort((a, b) =>
+                return phpSortUsing([...rows.keys()], (a, b) =>
                     compare(rows[a], rows[b]),
                 );
             };
@@ -153,6 +152,8 @@ describe("sortSpecsComparator", () => {
 
     it("is a no-op for an empty list", () => {
         // docs/php-parity/Arr/item-keys.json, "sort-empty-list"
-        expect([3, 1, 2].sort(Path.sortSpecsComparator([]))).toEqual([3, 1, 2]);
+        expect(phpSortUsing([3, 1, 2], Path.sortSpecsComparator([]))).toEqual([
+            3, 1, 2,
+        ]);
     });
 });

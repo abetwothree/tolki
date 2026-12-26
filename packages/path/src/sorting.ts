@@ -3,7 +3,6 @@ import {
     compareValues,
     isArray,
     isUndefined,
-    phpCompareUsing,
     useAsCallable,
 } from "@tolki/utils";
 
@@ -14,7 +13,8 @@ import { itemPathReader } from "./item.js";
  *
  * @param specs - The descriptors, each a path, a `[path, direction]` pair or a comparator of two items
  * @param forceDescending - Sort every path descending, whatever its direction says; a comparator stays as it is
- * @returns A comparator answering -1, 0 or 1, from the first descriptor that does not tie
+ * @returns A comparator giving the answer of the first descriptor whose answer is not 0, as it is: `phpSortUsing()`
+ * reads a bool or a fraction
  * @throws InvalidArgumentException from the returned comparator, when `{first}` or `{last}` meets a scalar or a null
  * that is not an instance's field.
  *
@@ -25,12 +25,12 @@ import { itemPathReader } from "./item.js";
 export function sortSpecsComparator<TValue>(
     specs: readonly SortSpec<TValue>[],
     forceDescending = false,
-): (a: TValue, b: TValue) => number {
+): (a: TValue, b: TValue) => unknown {
     const comparators = specs.map((spec) => {
         return specComparator(spec, forceDescending);
     });
 
-    const compareAll = (a: TValue, b: TValue) => {
+    return (a, b) => {
         for (const compare of comparators) {
             const answer = compare(a, b);
 
@@ -40,10 +40,6 @@ export function sortSpecsComparator<TValue>(
         }
 
         return 0;
-    };
-
-    return (a, b) => {
-        return phpCompareUsing(compareAll, a, b);
     };
 }
 
