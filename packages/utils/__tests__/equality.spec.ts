@@ -3,7 +3,9 @@ import vm from "node:vm";
 import * as Utils from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
+import { farList } from "../../arr/__tests__/missing-index-rows.js";
 import { transcript } from "./transcript.js";
+import { operatorRows } from "./where-operator-rows.js";
 
 /** An object without a toString() of its own, as PHP's stdClass and DateTime have no __toString(). */
 class Textless {}
@@ -163,9 +165,43 @@ describe("Utils", () => {
             expect(sorted[1]).toBe(later);
         });
 
-        // JS-only: a Map and a Set stand for a PHP array, so they follow the rows of the arrays they stand for:
-        // docs/php-parity/Php/spaceship.json, "spaceship on arrays of different length, longer on the left",
-        // "spaceship on keyed arrays sharing their keys" and "spaceship on keyed arrays with disjoint keys"
+        it("reads a hole of a list as undefined", () => {
+            // JS-only: a PHP list has no holes.
+            const holeThenOne: unknown[] = new Array(2);
+
+            holeThenOne[1] = 1;
+
+            expect(Utils.compareValues(holeThenOne, [undefined, 1])).toBe(0);
+            expect(Utils.compareValues([undefined, 1], holeThenOne)).toBe(0);
+            expect(Utils.compareValues(holeThenOne, [0, 1])).toBe(0);
+            expect(Utils.compareValues(holeThenOne, [5, 1])).toBe(-1);
+            expect(Utils.compareValues(holeThenOne, [1])).toBe(1);
+            expect(Utils.compareValues(holeThenOne, { 0: null, 1: 1 })).toBe(0);
+            expect(Utils.compareValues(new Map([["1", 1]]), holeThenOne)).toBe(
+                -1,
+            );
+        });
+
+        it("measures a list against a keyed array before it looks at each index", () => {
+            // JS-only: farList() throws when a method looks at each index of its hole.
+            expect(Utils.compareValues(farList(), { a: 1 })).toBe(1);
+            expect(Utils.compareValues(new Map([["a", 1]]), farList())).toBe(
+                -1,
+            );
+            expect(Utils.looseEqual(farList(), { a: 1 })).toBe(false);
+            expect(Utils.looseEqual(new Set(["a"]), farList())).toBe(false);
+        });
+
+        it("orders two lists by their first unlike items without a look at each index", () => {
+            // JS-only: farList() throws when a method looks at each index of its hole.
+            const other = farList();
+
+            other[0] = "b";
+
+            expect(Utils.compareValues(farList(), other)).toBe(-1);
+            expect(Utils.compareValues(other, farList())).toBe(1);
+        });
+
         it("ties an object with itself before it looks inside, as PHP does", () => {
             // docs/php-parity/Php/array-rank.json, "rank-Closure-and-itself"; PHP has the same rule for one array
             const list = [NaN];
@@ -176,6 +212,9 @@ describe("Utils", () => {
             expect(Utils.compareValues([NaN], list)).toBe(1);
         });
 
+        // JS-only: a Map and a Set stand for a PHP array, so they follow the rows of the arrays they stand for:
+        // docs/php-parity/Php/spaceship.json, "spaceship on arrays of different length, longer on the left",
+        // "spaceship on keyed arrays sharing their keys" and "spaceship on keyed arrays with disjoint keys"
         it("compares a Map by its entries and a Set as the list of its values", () => {
             const map = new Map([["a", 1]]);
 
@@ -1128,8 +1167,8 @@ describe("Utils", () => {
         // PHP raises a notice in both, which Laravel throws, so there is no answer to follow.
         const raised = ["date-and-5", "date-and-1"];
 
-        // operatorMatch() repeats these two below.
-        const operators = ["where-operators-array", "where-operators-5"];
+        // operatorMatch() repeats these below.
+        const operators = new Set(operatorRows.map(([label]) => label));
 
         it("knows each recorded row", () => {
             expect(
@@ -1676,45 +1715,18 @@ describe("Utils", () => {
             expect(Utils.operatorMatch({}, "<=>", null)).toBe(false);
         });
 
-        // docs/php-parity/Collection/loose-equality.json, "where-operators-array" and "where-operators-5"
-        it.each([
-            ["where-operators-array", "a plain object", { a: 1 }],
-            ["where-operators-array", "a Map", new Map([["a", 1]])],
-            ["where-operators-5", "a number", 5],
-        ])(
-            "orders arrays and a function as %s, against %s",
-            (label, _, value) => {
-                const rows = transcript("Collection/loose-equality").get(label);
-                const scalars = [5, "x", null, closure];
-                // JS-only: a Map and a Set stand for the same arrays as the plain object and the lists.
-                const spellings = [
-                    [{ a: 1 }, [1, 2], [], ...scalars],
-                    [
-                        new Map([["a", 1]]),
-                        new Set([1, 2]),
-                        new Map(),
-                        ...scalars,
-                    ],
-                ];
+        // docs/php-parity/Collection/loose-equality.json, the row of each label in `operatorRows`
+        it.each(operatorRows)("%s, with %s", (label, _, items, value) => {
+            const row = transcript("Collection/loose-equality").get(label);
+            const answers = Object.keys(row as object).map((operator) => [
+                operator,
+                [...items.keys()].filter((index) => {
+                    return Utils.operatorMatch(items[index], operator, value);
+                }),
+            ]);
 
-                for (const items of spellings) {
-                    const answers = Object.keys(rows as object).map(
-                        (operator) => [
-                            operator,
-                            [...items.keys()].filter((index) => {
-                                return Utils.operatorMatch(
-                                    items[index],
-                                    operator,
-                                    value,
-                                );
-                            }),
-                        ],
-                    );
-
-                    expect(Object.fromEntries(answers)).toEqual(rows);
-                }
-            },
-        );
+            expect(Object.fromEntries(answers)).toEqual(row);
+        });
 
         it("takes a Map for an array but keeps === by identity for it", () => {
             // JS-only: strictEqual() knows a Map only as itself.

@@ -2,6 +2,7 @@ import { collect } from "@tolki/collection";
 import { describe, expect, it } from "vitest";
 
 import { transcript } from "../../utils/__tests__/transcript.js";
+import { operatorRows } from "../../utils/__tests__/where-operator-rows.js";
 import { call } from "./helpers.js";
 
 /** The keys of a collection, in the order it holds them. */
@@ -54,12 +55,6 @@ const pairs: Record<string, [left: unknown, right: unknown]> = {
     "text-object-and-1e1": [new Text(), "1e1"],
 };
 
-/** The values whose rows hold the keys that each operator of where() leaves. */
-const operands: Record<string, unknown> = {
-    "where-operators-array": { a: 1 },
-    "where-operators-5": 5,
-};
-
 /** PHP raises a notice in all but where() for these, and Laravel throws it. */
 const raised: Record<string, [left: unknown, right: unknown]> = {
     "date-and-5": [new Date(0), 5],
@@ -78,8 +73,10 @@ const laravelAnswers = (label: string) => {
 
 describe("loose equality of two values", () => {
     it("knows each recorded row", () => {
+        const operators = new Set(operatorRows.map(([label]) => label));
+
         expect(
-            Object.keys({ ...pairs, ...raised, ...operands }).toSorted(),
+            [...Object.keys({ ...pairs, ...raised }), ...operators].toSorted(),
         ).toEqual([...recorded.keys()].toSorted());
     });
 
@@ -118,37 +115,34 @@ describe("loose equality of two values", () => {
         expect(answers(left, second)).toEqual(laravelAnswers(label));
     });
 
-    // docs/php-parity/Collection/loose-equality.json, the row of each label in `operands`
-    it.each(Object.entries(operands))(
-        "keeps the items Laravel keeps for each operator of where(): %s",
-        (label, value) => {
-            const scalars = [5, "x", null, () => 1];
-            // JS-only: a Map and a Set stand for the same arrays as the plain object and the lists.
-            const spellings = [
-                [{ a: 1 }, [1, 2], [], ...scalars],
-                [new Map([["a", 1]]), new Set([1, 2]), new Map(), ...scalars],
-            ];
+    // docs/php-parity/Collection/loose-equality.json, the row of each label in `operatorRows`
+    it.each(operatorRows)(
+        "keeps the items Laravel keeps: %s, with %s",
+        (label, _, items, value) => {
+            // Keyed, as a list numbers the items that are left anew.
+            const rows = collect({ ...items.map((k) => ({ k })) });
+            const kept = Object.keys(laravelAnswers(label)).map((operator) => {
+                const left = call(rows, "where", "k", operator, value);
 
-            for (const items of spellings) {
-                // Keyed, as a list numbers the items that are left anew.
-                const rows = collect({ ...items.map((k) => ({ k })) });
-                const kept = Object.keys(laravelAnswers(label)).map(
-                    (operator) => [
-                        operator,
-                        keysOf(
-                            call(
-                                rows,
-                                "where",
-                                "k",
-                                operator,
-                                value,
-                            ) as typeof rows,
-                        ),
-                    ],
-                );
+                return [operator, keysOf(left as typeof rows)];
+            });
 
-                expect(Object.fromEntries(kept)).toEqual(laravelAnswers(label));
-            }
+            expect(Object.fromEntries(kept)).toEqual(laravelAnswers(label));
         },
     );
+
+    it("reads a hole of a list as undefined", () => {
+        // JS-only: a PHP list has no holes.
+        const holeThenOne: unknown[] = new Array(2);
+
+        holeThenOne[1] = 1;
+
+        const rows = collect([{ k: holeThenOne }]);
+
+        for (const operator of ["=", ">=", "<="]) {
+            expect(call(rows, "where", "k", operator, [null, 1])).toHaveLength(
+                1,
+            );
+        }
+    });
 });

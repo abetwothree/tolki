@@ -445,10 +445,12 @@ type PhpItems = Record<PropertyKey, unknown> | ReadonlyMap<unknown, unknown>;
  * Get the items of what stands for a PHP array.
  *
  * @param value - The object
- * @returns The object itself, a Set as the list of its values, or a Map under the keys PHP stores
+ * @returns The object itself, a list with undefined in its holes, a Set as the list of its values, or a Map under the
+ *   keys PHP stores
  */
 function phpItems(value: object): PhpItems {
-    if (isSet(value)) {
+    // A copy of a list has its holes filled with undefined, where Object.keys() misses them.
+    if (isSet(value) || isArray(value)) {
         return [...value] as unknown as PhpItems;
     }
 
@@ -508,6 +510,30 @@ function itemAt(items: PhpItems, key: unknown): unknown {
 }
 
 /**
+ * Order what stands for two PHP arrays by the number of their items, when one of them is a list.
+ *
+ * @param a - First array
+ * @param b - Second array
+ * @returns -1 if a has fewer, 1 if it has more, 0 if both have as many or if neither is a list
+ */
+function compareListSizes(a: object, b: object): number {
+    // Asked before phpItems() copies the list, whose length can be far above the number of its items.
+    return isArray(a) || isArray(b)
+        ? compareNumbers(countItems(a), countItems(b))
+        : 0;
+}
+
+/**
+ * Count the items of what stands for a PHP array.
+ *
+ * @param value - The object
+ * @returns The number of its keys, or the length of a list, whose holes count as items
+ */
+function countItems(value: object): number {
+    return isArray(value) ? value.length : itemKeys(phpItems(value)).length;
+}
+
+/**
  * PHP's `zend_hash_compare`: entry count first, then the left operand's keys in order.
  *
  * @param pair - The two operands, each modelling a PHP array
@@ -518,8 +544,20 @@ function comparePhpArrays(pair: OpenPair): number {
         return 0;
     }
 
-    const left = phpItems(pair.a);
-    const right = phpItems(pair.b);
+    const { a, b } = pair;
+
+    if (isArray(a) && isArray(b)) {
+        return compareLists(a, b, pair);
+    }
+
+    const sizes = compareListSizes(a, b);
+
+    if (sizes !== 0) {
+        return sizes;
+    }
+
+    const left = phpItems(a);
+    const right = phpItems(b);
     const keys = itemKeys(left);
     const count = itemKeys(right).length;
 
@@ -539,6 +577,35 @@ function comparePhpArrays(pair: OpenPair): number {
             itemAt(right, key),
             pair,
         );
+
+        if (result !== 0) {
+            return result;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * Order two lists: the shorter one first, then item by item.
+ *
+ * @param a - First list
+ * @param b - Second list
+ * @param pair - The two lists, as the pair that holds their items
+ * @returns -1 if a < b, 1 if a > b, 0 if equal
+ */
+function compareLists(
+    a: readonly unknown[],
+    b: readonly unknown[],
+    pair: OpenPair,
+): number {
+    if (a.length !== b.length) {
+        return a.length < b.length ? -1 : 1;
+    }
+
+    // By index, which reads a hole as undefined, as looseEqual() does.
+    for (let index = 0; index < a.length; index++) {
+        const result = comparePhpValues(a[index], b[index], pair);
 
         if (result !== 0) {
             return result;
@@ -767,9 +834,12 @@ function equalFields(
  * @returns True if they do
  */
 function equalItems(a: object, b: object): boolean {
-    // A copy of a list has its holes filled with undefined, where Object.keys() misses them.
-    const left = phpItems(isArray(a) ? [...a] : a);
-    const right = phpItems(isArray(b) ? [...b] : b);
+    if (compareListSizes(a, b) !== 0) {
+        return false;
+    }
+
+    const left = phpItems(a);
+    const right = phpItems(b);
     const keys = itemKeys(left);
 
     return (
@@ -952,7 +1022,9 @@ export function strictEqual(a: unknown, b: unknown): boolean {
  * `null` is ordered rather than refused. `NaN` orders with no number and no string —
  * `<`, `>`, `<=` and `>=` are all false there and `<=>` still answers 1, as PHP's
  * `NAN <=> 1` does — but against a bool or null PHP casts both sides to bool and
- * orders normally, so `NAN <=> true` is 0 and `NAN <=> null` is 1.
+ * orders normally, so `NAN <=> true` is 0 and `NAN <=> null` is 1. An array is above
+ * `NaN`, as it is above every number. Two arrays of one size with other keys are in
+ * no order either, so `<`, `>`, `<=` and `>=` are all false for them.
  *
  * @param retrieved - The value read from the item
  * @param operator - The comparison operator (`=`, `==`, `!=`, `<>`, `<`, `>`, `<=`, `>=`, `===`, `!==`, `<=>`)
@@ -988,34 +1060,23 @@ export function operatorMatch(
         return ["!=", "<>", "!=="].includes(operator);
     }
 
-    // NAN orders with nothing, yet `NAN <=> 1` is 1, not 0; against a bool or null PHP casts both sides to bool first,
-    // so `NAN <=> true` is 0 and `NAN <=> null` is 1 (docs/php-parity/Collection/contains.json,
-    // "r4-nan-bool-null-table", and the "raw spaceship" cells of "r3-operator-table").
-    const castsToBool =
-        isBoolean(retrieved) ||
-        isBoolean(value) ||
-        isNullish(retrieved) ||
-        isNullish(value);
-    const uncomparable =
-        !castsToBool && (isNaNValue(retrieved) || isNaNValue(value));
-    // PHP orders with its own rules, not JavaScript's: null casts to a bool (or to "" against
-    // a string) and two numeric strings compare numerically, so `-1 > null` and `"10" > "9"`
-    // both hold there. compareValues is that rule (docs/php-parity/Collection/contains.json, "r3-operator-table").
-    const ordered = (holds: (sign: number) => boolean): boolean =>
-        !uncomparable && holds(compareValues(retrieved, value));
-
+    // compareValues is PHP's own order, in which null casts to a bool (or to "" against a string) and two numeric
+    // strings compare numerically, so `-1 > null` and `"10" > "9"` both hold (docs/php-parity/Collection/contains.json,
+    // "r3-operator-table" and, for NAN, "r4-nan-bool-null-table").
     switch (operator) {
         case "!=":
         case "<>":
             return !looseEqual(retrieved, value);
         case "<":
-            return ordered((sign) => sign < 0);
+            return compareValues(retrieved, value) < 0;
+        // PHP evaluates `a > b` as `b < a` and `a >= b` as `b <= a`. Both are false for a pair that `<=>` answers 1 for
+        // from either side: NAN and a number, or two arrays of one size with other keys.
         case ">":
-            return ordered((sign) => sign > 0);
+            return compareValues(value, retrieved) < 0;
         case "<=":
-            return ordered((sign) => sign <= 0);
+            return compareValues(retrieved, value) <= 0;
         case ">=":
-            return ordered((sign) => sign >= 0);
+            return compareValues(value, retrieved) <= 0;
         // PHP's `===` compares an array by value — same keys, same order, same types — and only a real object by
         // identity. strictEqual is that rule; JS's own `===` would call every pair of equal arrays unequal
         // (docs/php-parity/Collection/contains.json, "r4-strict-operators").
@@ -1026,7 +1087,7 @@ export function operatorMatch(
         // PHP's `<=>` is truthy for any non-zero result, so only an equal pair is
         // falsy; an uncomparable one answers 1, not 0, and so counts as unequal.
         case "<=>":
-            return uncomparable || compareValues(retrieved, value) !== 0;
+            return compareValues(retrieved, value) !== 0;
         default:
             return looseEqual(retrieved, value);
     }
