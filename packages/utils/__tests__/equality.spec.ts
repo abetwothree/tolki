@@ -1698,6 +1698,18 @@ describe("Utils", () => {
             }
         });
 
+        it("gives one answer for a collection and another object in both orders", () => {
+            // Recorded difference: PHP equates no two objects of different classes.
+            // docs/php-parity/Collection/loose-equality.json, "objects-of-two-classes"
+            const collection = new Marked("[5, 2]");
+            const other = new Hidden("[2, 5]");
+
+            expect(Utils.looseEqual(collection, other)).toBe(true);
+            expect(Utils.looseEqual(other, collection)).toBe(true);
+            expect(Utils.compareValues(collection, other)).toBe(0);
+            expect(Utils.compareValues(other, collection)).toBe(0);
+        });
+
         it("ties two objects that cannot give their text", () => {
             // JS-only: PHP never asks two objects for a text, so an error of theirs may not reach the caller.
             class Mute {

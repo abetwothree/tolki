@@ -487,20 +487,23 @@ function compareInstances(
 }
 
 /**
- * Order two objects whose fields tie by the text of each, which can show a private field that JavaScript hides.
+ * Order two objects whose fields tie by the text of each, which can show a private field that JavaScript hides. A
+ * collection, a subclass included, is asked for no text.
  *
  * @param a - First object
  * @param b - Second object
  * @returns -1 if a < b, 1 if a > b, 0 if equal or if no text tells them apart
  */
 function compareTexts(a: object, b: object): number {
-    // This is the mark of packages/collection/src/collection.ts, in every copy of it. The text of a collection is its
-    // JSON, whose order of integer keys no field shows and PHP's == ignores.
-    if (
-        !hasCustomToString(a) ||
-        !hasCustomToString(b) ||
-        Symbol.for("@tolki/collection") in a
-    ) {
+    if (!hasCustomToString(a) || !hasCustomToString(b)) {
+        return 0;
+    }
+
+    // This is the mark of packages/collection/src/collection.ts, in every copy and subclass of it. A collection has its
+    // fields compared alone, as its JSON has an order of integer keys that no field shows and PHP's == ignores.
+    const mark = Symbol.for("@tolki/collection");
+
+    if (mark in a || mark in b) {
         return 0;
     }
 
@@ -708,12 +711,13 @@ function isOpen(pair: OpenPair): boolean {
  * fields are strictly equal and both have a `toString` of their own, the texts
  * decide, as a text can show a private field, which JavaScript hides. Fields that
  * are only loosely equal explain two texts: an object that holds 1 equals one that
- * holds "1". A collection's text is its JSON, so its fields alone decide.
+ * holds "1". A collection, a subclass included, compares by its fields alone.
  *
  * Three recorded differences from PHP:
  * - two class instances with equal fields are equal even when their classes differ;
  * - two objects that show no difference in fields or text are equal, such as two
- *   promises, or two instances with other private fields and no `toString`;
+ *   promises, or two instances with other private fields and no `toString`, or two
+ *   collections of a subclass with other private fields, whatever text they give;
  * - so are two with other texts when an equal field holds an object of its own in
  *   each, such as a `Date`, since only one object is strictly equal to itself.
  *

@@ -203,7 +203,7 @@ foreach ($ranges as $suffix => [$code, $items, $bounds]) {
     );
 }
 
-// A class name is text, so array_unique() finds each repeat of it, where its sort can leave those of a closure apart.
+// In a list of class names, array_unique() finds each repeat, as they are text. Its sort can leave closures apart.
 $places = [3, 0, 2, 1, 3, 1, 2, 3];
 $repeated = [
     'class-names' => [

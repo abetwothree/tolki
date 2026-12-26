@@ -92,7 +92,8 @@ export function phpSortUsing<T>(
  * Get the indexes that PHP's `array_unique()` keeps when it compares with `SORT_REGULAR`.
  *
  * PHP sorts the values and drops each that equals the one before it, so two equal values both stay when the sort
- * leaves them apart, as it can with arrays of other keys.
+ * leaves them apart, as it can with arrays of other keys, or with functions, which a built-in class such as `Map`
+ * counts as.
  *
  * @param values - The values, which stay as they are
  * @returns The index of each value to keep, ascending
@@ -108,7 +109,8 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
         return distinct;
     }
 
-    // A class stands for the text Panel::class, which array_unique() always finds again. A symbol has no PHP rule.
+    // A class stands for the text Panel::class, whose repeats array_unique() all finds in a list of class names, though
+    // not in every mixed list. A symbol has no PHP rule.
     const named = new Set<unknown>();
     const firsts = indexesOf(values).filter((index) => {
         const value = values[index];
