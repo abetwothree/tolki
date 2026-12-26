@@ -722,18 +722,6 @@ function isOpen(pair: OpenPair): boolean {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function looseEqual(a: unknown, b: unknown): boolean {
-    return equalValues(a, b);
-}
-
-/**
- * Determine whether two values are loosely equal, for `looseEqual()` and the helpers it recurses through.
- *
- * @param a - First value
- * @param b - Second value
- * @returns True if they are
- */
-// Apart from the export: Rspack keeps an unused looseEqual() that equalFields() calls back.
-function equalValues(a: unknown, b: unknown): boolean {
     if (a === b) {
         return true;
     }
@@ -793,7 +781,7 @@ function equalValues(a: unknown, b: unknown): boolean {
         const object = isString(a) ? b : a;
 
         if (!isPlainObject(object) && hasCustomToString(object)) {
-            return equalValues(String(object), isString(a) ? a : b);
+            return looseEqual(String(object), isString(a) ? a : b);
         }
     }
 
@@ -891,7 +879,7 @@ function equalObjects(a: unknown, b: unknown): boolean {
     const isLeftRecord = isPlainObject(a);
 
     if (isLeftRecord && isPlainObject(b)) {
-        return equalFields(a, b);
+        return equalFields(a, b, looseEqual);
     }
 
     if (isArray(a) && isArray(b)) {
@@ -904,7 +892,11 @@ function equalObjects(a: unknown, b: unknown): boolean {
     }
 
     if (isOtherArray(a) || isOtherArray(b)) {
-        return standsForArray(a) && standsForArray(b) && equalItems(a, b);
+        return (
+            standsForArray(a) &&
+            standsForArray(b) &&
+            equalItems(a, b, looseEqual)
+        );
     }
 
     // An object never equals an array, and each of the two can hold itself, so no field is read.
@@ -919,7 +911,7 @@ function equalObjects(a: unknown, b: unknown): boolean {
     return (
         isObject(a) &&
         isObject(b) &&
-        equalFields(a, b) &&
+        equalFields(a, b, looseEqual) &&
         compareTexts(a, b) === 0
     );
 }
@@ -939,11 +931,14 @@ function isOtherArray(value: unknown): boolean {
  *
  * @param a - First object
  * @param b - Second object
+ * @param isEqual - Whether two fields are equal
  * @returns True if they do
  */
+// isEqual is a parameter, as Rspack keeps an unused looseEqual() that a helper calls back.
 function equalFields(
     a: Record<PropertyKey, unknown>,
     b: Record<PropertyKey, unknown>,
+    isEqual: (a: unknown, b: unknown) => boolean,
 ): boolean {
     const keys = Object.keys(a);
     const others = Object.keys(b);
@@ -959,7 +954,7 @@ function equalFields(
         // Two records mostly have one order of keys, which spares the lookup.
         if (
             (others[index] !== key && !Object.hasOwn(b, key)) ||
-            !equalValues(a[key], b[key])
+            !isEqual(a[key], b[key])
         ) {
             return false;
         }
@@ -974,9 +969,14 @@ function equalFields(
  *
  * @param a - First array
  * @param b - Second array
+ * @param isEqual - Whether two items are equal
  * @returns True if they do
  */
-function equalItems(a: object, b: object): boolean {
+function equalItems(
+    a: object,
+    b: object,
+    isEqual: (a: unknown, b: unknown) => boolean,
+): boolean {
     const left = phpItems(a);
     const right = phpItems(b);
     const keys = itemKeys(left);
@@ -986,7 +986,7 @@ function equalItems(a: object, b: object): boolean {
         keys.every((key) => {
             return (
                 hasItem(right, key) &&
-                looseEqual(itemAt(left, key), itemAt(right, key))
+                isEqual(itemAt(left, key), itemAt(right, key))
             );
         })
     );
