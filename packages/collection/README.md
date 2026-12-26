@@ -2714,7 +2714,7 @@ Remove an item by key and return it.
 
 Laravel: [`pull()`](https://laravel.com/docs/collections#method-pull)
 
-The second argument is returned when the key is missing; it may be a callback. A key with dots reaches into nested arrays and objects, and removes the value there. The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#pull), where it returns a new value and leaves the original unchanged.
+The second argument is returned when the key is missing, or when a key with dots ends at `undefined`; it may be a callback. A key with dots reaches into nested arrays and objects, and removes the value there. The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#pull), where it returns a new value and leaves the original unchanged.
 
 <!-- docs/php-parity/Collection/pull.json, "pull-list-gap-keys" -->
 

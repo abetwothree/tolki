@@ -2125,7 +2125,7 @@ A JavaScript list can have an index that holds nothing, such as index 1 of `[1, 
 <!-- docs/php-parity/Arr/missing-index.json, "map-missing-index", "has", "has-nested", "get", "get-nested", "flatten-nested", "select", "push" -->
 <!-- docs/php-parity/Collection/missing-index.json, "keys", "values" -->
 
-An index that holds `undefined` is not missing. `[1, undefined, 3]` has three items, and a callback runs for each of them.
+An index that holds `undefined` is not missing. `[1, undefined, 3]` has three items, and a callback runs for each of them. At the end of a path with a dot, `get` gives the default for such an index and `has` gives `false`: `get([[1, undefined]], "0.1", "none")` gives `"none"`.
 
 ```js [@tolki/data]
 import {

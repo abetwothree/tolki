@@ -1864,7 +1864,8 @@ export function forget<TValue>(
  * @throws Error if items is a WeakMap, whose values JavaScript cannot enumerate.
  */
 export function from<TValue>(items: ArrayItems<TValue>): TValue[];
-// A caller that names `any` as the type of an item gets a list of it for a collection too.
+// A caller that names `any` as the type of an item gets a list of it for a collection too, also where a keyed one
+// gives a record: leave the type out to have it typed by its items.
 export function from<TValue>(
     items: 0 extends 1 & TValue ? Iterable<unknown> & KeyedCollection : never,
 ): TValue[];
