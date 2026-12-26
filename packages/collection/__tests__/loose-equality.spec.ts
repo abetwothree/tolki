@@ -262,7 +262,7 @@ describe("where() of a class, a closure and an object", () => {
             }
         });
 
-        // Recorded difference: PHP orders a class name as a text, below 'z', and this port puts a class after every text.
+        // Recorded difference: PHP orders a class name as a text, below 'z'. This port puts a class after every text.
         expect(Object.fromEntries(answered)).toEqual({
             ...laravel,
             "< 'z'": [2],
