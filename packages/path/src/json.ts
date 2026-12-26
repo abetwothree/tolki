@@ -1109,12 +1109,14 @@ function arrayEntriesOf(
         : listEntries(source as readonly unknown[]);
     const isList = isListOf(entries);
 
-    return [
-        keys && !isList
-            ? entries.filter(([key]) => keys.includes(String(key)))
-            : entries,
-        isList,
-    ];
+    if (!keys || isList) {
+        return [entries, isList];
+    }
+
+    // The time of includes() would grow with the entries times the keys.
+    const listed = new Set(keys);
+
+    return [entries.filter(([key]) => listed.has(String(key))), isList];
 }
 
 /**
