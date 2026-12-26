@@ -2136,6 +2136,7 @@ A date, or an object of a class, does not stand for an array:
 - Two dates are equal when they hold the same time. <!-- docs/php-parity/Collection/loose-equality.json, "dates-same-instant", "dates-other-instant" -->
 - Two other objects are equal when their fields are equal. Some objects hide what they hold, such as a `URL` or an object with `#private` fields. The text that their own `toString()` gives tells two of those apart. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-equal-values", "private-field-other-values" -->
 - An object of a class with its own `toString()` equals a string when its text does. Two numeric strings are compared as numbers, so an object with the text `"5"` equals `"5.0"`. <!-- docs/php-parity/Collection/loose-equality.json, "text-object-and-10", "text-object-and-1e1" -->
+- The text of a `Date` is the one that JavaScript gives it. So a `Date` never equals `"2026-01-01 00:00:00"`, where Laravel's Carbon date of that time does. <!-- docs/php-parity/Collection/loose-equality.json, "where-date-rows-and-laravel-date-text" -->
 
 ```js
 import { collect } from "@tolki/collection";
@@ -2216,11 +2217,36 @@ collect([[1], 5]).max();
 // => [1]
 ```
 
-Three results differ from PHP's:
+Four results differ from PHP's:
 
 - PHP reads an object beside a number as 1, with a notice, which a Laravel app turns into an exception. Here the object is compared as the number that JavaScript makes of it, such as the time of a date in milliseconds. An object that gives no number, or refuses to be one, such as a `Temporal` date, comes after every number. <!-- docs/php-parity/Php/array-rank.json, "rank-object-and-0-1-2", "rank-Carbon-and-5"; docs/php-parity/Collection/item-keys.json, "handleError-notice" -->
 - Apart from dates, PHP has no order for two objects of different classes, so sorting two of them always swaps them. Here they are compared by their fields, as two objects of one class are. <!-- docs/php-parity/Collection/uncomparable-sort.json, "objects-of-two-classes" -->
 - PHP throws an error when it compares two arrays that contain themselves. Here a sort, `<` and `>` treat two such arrays that hold the same as equal. `contains()` and `where()` throw a `RangeError` when they test such a pair for equality. The strict forms, such as `containsStrict()`, throw it too for two lists or two plain objects, and give `false` for two `Map`s or two `Set`s. <!-- docs/php-parity/Php/spaceship.json, "spaceship on two self-referencing arrays" -->
+- Beside a string, a date sorts as the text that JavaScript gives it, such as `Thu Jan 01 2026 …`. Laravel's text is `2026-01-01 00:00:00`, which starts with the year. So `where("published_at", ">", new Date(…))` and `whereBetween()` find the wrong rows when the rows hold date texts, as the JSON of a Laravel API does. A text to compare with rows that hold dates goes wrong too. <!-- docs/php-parity/Collection/loose-equality.json, "where-date-text-rows-and-date", "whereBetween-date-text-rows-and-dates", "where-date-rows-and-date-text" -->
+
+Make both sides dates in a callback, or both sides texts of one format:
+
+```js
+import { collect } from "@tolki/collection";
+
+const posts = collect([
+  { title: "Old", published_at: "2025-01-01" },
+  { title: "New", published_at: "2027-05-05T00:00:00Z" },
+]);
+const date = new Date("2026-01-01");
+
+posts.where("published_at", ">", date).all();
+// => []
+
+posts
+  .filter((post) => new Date(post.published_at) > date)
+  .pluck("title")
+  .all();
+// => ["New"]
+
+posts.where("published_at", ">", "2026-01-01").pluck("title").all();
+// => ["New"]
+```
 
 ### Truthiness
 

@@ -4659,7 +4659,7 @@ Filter the collection by a key and value.
 
 Laravel: [`where()`](https://laravel.com/docs/collections#method-where)
 
-Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy, but not where it holds a function, a symbol or an object of a class such as a date. A class written with `class` does match, and so does a `Map` or a `Set` with items. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). The operators `<`, `>`, `<=` and `>=` use PHP's order of types, so `where("tags", ">", 5)` keeps a row whose `tags` is a list: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
+Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy, but not where it holds a function, a symbol or an object of a class such as a date. A class written with `class` does match, and so does a `Map` or a `Set` with items. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). The operators `<`, `>`, `<=` and `>=` use PHP's order of types, so `where("tags", ">", 5)` keeps a row whose `tags` is a list: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). A `Date` beside a date text does not compare as in Laravel: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
 
 <!-- docs/php-parity/Collection/where.json, "C32-D-where-null-key-items" -->
 
@@ -4701,7 +4701,7 @@ Filter the collection to the items whose value at a key lies within a range.
 
 Laravel: [`whereBetween()`](https://laravel.com/docs/collections#method-wherebetween)
 
-Pass the key and a list of the lowest and highest values. Both ends are included. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The bounds may also be a collection: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
+Pass the key and a list of the lowest and highest values. Both ends are included. `Date` bounds do not work on rows that hold date texts: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The bounds may also be a collection: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
 
 <!-- docs/php-parity/Collection/whereBetween.json, "C32-D-whereBetween-null-item" -->
 
@@ -4816,7 +4816,7 @@ Filter the collection to the items whose value at a key lies outside a range.
 
 Laravel: [`whereNotBetween()`](https://laravel.com/docs/collections#method-wherenotbetween)
 
-Pass the key and a list of the lowest and highest values. Values equal to either end are not kept. The inverse is [whereBetween](#wherebetween), and the bounds may be a collection there too: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
+Pass the key and a list of the lowest and highest values. Values equal to either end are not kept. `Date` bounds do not work on rows that hold date texts: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The inverse is [whereBetween](#wherebetween), and the bounds may be a collection there too: see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions).
 
 <!-- docs/php-parity/Collection/whereNotBetween.json, "whereNotBetween-list-gap-keys" -->
 
