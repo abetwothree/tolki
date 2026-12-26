@@ -1235,6 +1235,27 @@
             }
         },
         {
+            "label": "where-class-name-and-text-object",
+            "php": "the keys that where('k', $operator, new SupportTestToString('z')) leaves of a row ['k' => Gh196Panel::class]",
+            "value": {
+                "=": [],
+                "!=": [
+                    0
+                ],
+                "<": [
+                    0
+                ],
+                ">": [],
+                "<=": [
+                    0
+                ],
+                ">=": [],
+                "<=>": [
+                    0
+                ]
+            }
+        },
+        {
             "label": "diff-dates-same-second",
             "php": "$a = Carbon::createFromTimestamp(0); $b = Carbon::createFromTimestamp(0); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
             "value": {

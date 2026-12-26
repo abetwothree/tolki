@@ -133,6 +133,13 @@ probe(
     },
 );
 
+// A class name beside an object with a text, which PHP compares as two texts.
+probe(
+    'where-class-name-and-text-object',
+    "the keys that where('k', \$operator, new SupportTestToString('z')) leaves of a row ['k' => Gh196Panel::class]",
+    fn () => gh201WhereKeys(gh201RowsOf([Gh196Panel::class]), new SupportTestToString('z')),
+);
+
 // DateTime has no __toString(), so the dates are Carbon's, whose text ends with the second.
 $epoch = Carbon::createFromTimestamp(0);
 $texts = [
