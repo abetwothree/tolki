@@ -778,6 +778,27 @@
             }
         },
         {
+            "label": "mapWithKeys-mixed-rows",
+            "php": "new Collection([new Collection([1 => 'a', 'k' => 'z']), [1 => 'b'], new Collection([1 => 'c', 0 => 'd'])])->mapWithKeys(fn ($v) => $v)",
+            "value": {
+                "all": {
+                    "1": "c",
+                    "k": "z",
+                    "0": "d"
+                },
+                "values": [
+                    "c",
+                    "z",
+                    "d"
+                ],
+                "keys": [
+                    1,
+                    "k",
+                    0
+                ]
+            }
+        },
+        {
             "label": "mode-first-two",
             "php": "new Gh201FirstTwo([1, 2, 3])->mode()",
             "value": {

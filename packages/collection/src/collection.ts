@@ -3280,7 +3280,11 @@ export class Collection<
                   : Object.entries(result);
 
             for (const [newKey, newValue] of pairs) {
-                map.set(newKey as PropertyKey, newValue);
+                // A record lists its key 1 as "1", where a collection gives the number: PHP holds one key for both.
+                map.set(
+                    isSymbol(newKey) ? newKey : phpArrayKey(newKey),
+                    newValue,
+                );
             }
         }
 

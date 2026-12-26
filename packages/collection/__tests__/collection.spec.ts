@@ -7118,6 +7118,46 @@ describe("Collection", () => {
             expect(mapped.values().all()).toEqual(["c", "a"]);
         });
 
+        it("keeps the last value of a key that a collection and an object give", () => {
+            const mapped = collect([
+                collect({ 1: "a", k: "z" }),
+                { 1: "b" },
+                collect({ 1: "c", 0: "d" }),
+            ]).mapWithKeys((value) => value);
+
+            // docs/php-parity/Collection/subclass-all.json, "mapWithKeys-mixed-rows"
+            expect(mapped.all()).toEqual({ 1: "c", k: "z", 0: "d" });
+            expect(mapped.keys().all()).toEqual([1, "k", 0]);
+            expect(mapped.values().all()).toEqual(["c", "z", "d"]);
+        });
+
+        it("keeps the last value of a key that PHP casts to an integer", () => {
+            const mapped = collect([
+                new Map<unknown, string>([[true, "a"]]),
+                { 1: "b" },
+                new Map<unknown, string>([[true, "c"]]),
+            ]).mapWithKeys((value) => value as Record<PropertyKey, string>);
+
+            // JS-only: PHP has no Map; true is the key 1 there.
+            expect(mapped.keys().all()).toEqual([1]);
+            expect(mapped.values().all()).toEqual(["c"]);
+        });
+
+        it("keeps two symbol keys of a Map apart", () => {
+            const first = Symbol("tag");
+            const second = Symbol("tag");
+            const mapped = collect([1]).mapWithKeys(
+                () =>
+                    new Map([
+                        [first, "a"],
+                        [second, "b"],
+                    ]),
+            );
+
+            // JS-only: PHP has no symbol.
+            expect(mapped.all()).toEqual({ [first]: "a", [second]: "b" });
+        });
+
         it("passes each source's own key shape to the callback", () => {
             // Array-backed: numeric index, matching arrMapWithKeys.
             const arraySeenKeys: unknown[] = [];

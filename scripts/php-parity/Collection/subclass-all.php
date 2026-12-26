@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Ground truth for whether each Collection method reads a subclass through its all() or its stored items, and for what
- * pull() removes when its default changes the collection.
+ * Ground truth for whether each Collection method reads a subclass through its all() or its stored items, for what
+ * pull() removes when its default changes the collection, and for the value mapWithKeys() keeps of a repeated key.
  */
 
 declare(strict_types=1);
@@ -151,6 +151,18 @@ foreach (['duplicates', 'duplicatesStrict'] as $method) {
 probe('mapWithKeys', "new Collection([1])->mapWithKeys(fn () => {$user})", fn () => gh201Shown(
     (new Collection([1]))->mapWithKeys(fn () => $u()),
 ));
+
+// A collection and a plain array that give one key: the last value stays, at the place of the first.
+probe(
+    'mapWithKeys-mixed-rows',
+    "new Collection([new Collection([1 => 'a', 'k' => 'z']), [1 => 'b'], new Collection([1 => 'c', 0 => 'd'])])"
+        . '->mapWithKeys(fn ($v) => $v)',
+    fn () => gh201Shown((new Collection([
+        new Collection([1 => 'a', 'k' => 'z']),
+        [1 => 'b'],
+        new Collection([1 => 'c', 0 => 'd']),
+    ]))->mapWithKeys(fn ($v) => $v)),
+);
 
 // These end on the all() of a new collection of the subclass, so its limit of two items cuts their answer.
 $three = 'new Gh201FirstTwo([1, 2, 3])';
