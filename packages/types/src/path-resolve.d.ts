@@ -337,7 +337,8 @@ export type ArrayResolvePathOrDefault<
           TPath extends unknown
             ? ArrayPathFallback<
                   ArrayResolvePath<TArray, TPath, TDefault>,
-                  // Asked without the default, as one of the caller's own type would leave a path to nothing undecided too.
+                  // Asked without the default, as one of the caller's own type would leave a path to nothing
+                  // undecided too.
                   ArrayResolvePath<TArray, TPath, never>,
                   TArray,
                   TPath,
