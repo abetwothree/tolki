@@ -444,6 +444,45 @@ describe("data mapping type tests", () => {
         });
     });
 
+    describe("a class of the caller's own with the methods of a collection", () => {
+        /** It has no iterator, so obj reads it: its field holds no row. */
+        class RowStore {
+            field = { id: "state" };
+
+            all(): Record<string, Row> {
+                return rowsById;
+            }
+
+            offsetExists(key: string): boolean {
+                return key in this.all();
+            }
+
+            offsetGet(key: string): Row | undefined {
+                return this.all()[key];
+            }
+        }
+
+        it("gives a value of each of its items on dataPluck", () => {
+            expectTypeOf(Data.dataPluck(new RowStore(), "name")).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(
+                Data.dataPluck(new RowStore(), (row) => row.id, "name"),
+            ).toEqualTypeOf<Record<string | number, number>>();
+            // @ts-expect-error -- the id of a row is a number, where the class's own field holds text.
+            Data.dataPluck(new RowStore(), (row) => row.id.trim());
+        });
+
+        it("merges its items on dataCollapse", () => {
+            expectTypeOf(Data.dataCollapse(new RowStore())).toEqualTypeOf<{
+                id?: number;
+                name?: string;
+            }>();
+            // @ts-expect-error -- the id of a row is a number.
+            Data.dataCollapse(new RowStore()).id?.trim();
+        });
+    });
+
     describe("inputs a Record<PropertyKey, unknown> constraint would reject", () => {
         it("accepts an interface-typed record", () => {
             expectTypeOf(Data.dataMap(settings, double)).toEqualTypeOf(

@@ -280,8 +280,8 @@ type BareObjectKey<T> =
 type MapWithKeysList<T extends readonly unknown[]> = number extends T["length"]
     ? Record<number, T[number]>
     : { [I in keyof T & `${number}`]: T[I] };
-// every, some, flatten and mapSpread read a collection by its items, where any other class or a plain object with an
-// all() is read by its own entries. EnumerableValue asks T itself first, and none tests for `unknown`, or TypeScript
+// The functions with a KeyedCollection row read a collection by its items, where any other class or a plain object with
+// an all() is read by its own entries. EnumerableValue asks T itself first, and none tests for `unknown`, or TypeScript
 // could not read a type parameter by its constraint.
 type EnumerableValue<T> =
     T extends Iterable<infer V> ? V : ShownValue<EnumerableItems<T>>;
@@ -304,6 +304,20 @@ type FromItems<T> = T extends KeyedCollection
     : T extends ReadonlyMap<unknown, infer V>
       ? Record<string, V>
       : SpreadItems<T>;
+// collapse merges the items V of a collection. Lists alone give keys that are numbers, which is true of a list too, as
+// dataCollapse() has this type and gives one. A list beside a plain object gives keys that no type names, and items of
+// type any give any value.
+type CollapsedItems<V, I = EnumerableItems<V>> = 0 extends 1 & V
+    ? Record<string, V>
+    : [Extract<I, readonly unknown[]>] extends [never]
+      ? CollapsedObject<Record<string, V>>
+      :
+            | Record<number, Extract<I, readonly unknown[]>[number]>
+            | ([Exclude<I, readonly unknown[] | null | undefined>] extends [
+                  never,
+              ]
+                  ? never
+                  : Record<string | number, unknown>);
 // filter without a callback keeps a Map's non-falsy values, narrowed as TruthyObject narrows a record's per key.
 type TruthyValue<V> = Exclude<V, null | undefined | false | 0 | "">;
 // What a keyBy callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.
@@ -1096,6 +1110,9 @@ export function collapse(data: NonKeyedItems): Record<string, never>;
 export function collapse(
     data: NonObjectItems,
 ): Record<string | number, unknown>;
+export function collapse<T>(
+    data: NotAny<T> & KeyedCollection,
+): CollapsedItems<EnumerableValue<T>>;
 export function collapse<T extends object>(data: T): CollapsedObject<T>;
 export function collapse(data: unknown): Record<string | number, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
@@ -3457,6 +3474,60 @@ export function pluck(
         | undefined,
     key?: PluckKey<unknown> | null,
 ): unknown[] | Record<string | number, unknown>;
+// A collection's own rows. One without a key for a path of segments is typed by the rows after them.
+export function pluck<T, const P extends string>(
+    data: NotAny<T> & KeyedCollection,
+    value: P,
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, ItemPathValue<EnumerableValue<T>, P>>;
+export function pluck<T, const P extends string>(
+    data: NotAny<T> & KeyedCollection,
+    value: P,
+    key?: null | undefined,
+): ItemPathValue<EnumerableValue<T>, P>[];
+export function pluck<T, R>(
+    data: NotAny<T> & KeyedCollection,
+    value: (item: EnumerableValue<T>) => R,
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, R>;
+export function pluck<T, R>(
+    data: NotAny<T> & KeyedCollection,
+    value: (item: EnumerableValue<T>) => R,
+    key?: null | undefined,
+): R[];
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: null | undefined,
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, EnumerableValue<T>>;
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: null | undefined,
+    key?: null | undefined,
+): EnumerableValue<T>[];
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: readonly (string | number)[],
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, unknown>;
+// A forwarded nullable key answers the union of the keyed row and the nullish one, as for a Map.
+export function pluck<T, const P extends string>(
+    data: NotAny<T> & KeyedCollection,
+    value: P,
+    key: PluckKey<EnumerableValue<T>> | null | undefined,
+):
+    | Record<string | number, ItemPathValue<EnumerableValue<T>, P>>
+    | ItemPathValue<EnumerableValue<T>, P>[];
+export function pluck<T, R>(
+    data: NotAny<T> & KeyedCollection,
+    value: (item: EnumerableValue<T>) => R,
+    key: PluckKey<EnumerableValue<T>> | null | undefined,
+): Record<string | number, R> | R[];
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: null | undefined,
+    key: PluckKey<EnumerableValue<T>> | null | undefined,
+): Record<string | number, EnumerableValue<T>> | EnumerableValue<T>[];
 export function pluck<T extends object, const P extends string>(
     data: T,
     value: P,

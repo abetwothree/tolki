@@ -765,6 +765,101 @@ describe("flatten", () => {
     });
 });
 
+describe("pluck", () => {
+    const people = collect([{ id: 1, name: "Ana" }]);
+    const peopleByKey = collect({ ana: { id: 1, name: "Ana" } });
+
+    it("gives a value of each item of a collection, not of a member of its class", () => {
+        expectTypeOf(Obj.pluck(people, "name")).toEqualTypeOf<string[]>();
+        expectTypeOf(Data.dataPluck(people, "name")).toEqualTypeOf<string[]>();
+        expectTypeOf(Obj.pluck(peopleByKey, "name", "id")).toEqualTypeOf<
+            Record<string | number, string>
+        >();
+        expectTypeOf(Data.dataPluck(peopleByKey, "name", "id")).toEqualTypeOf<
+            Record<string | number, string>
+        >();
+        expectTypeOf(Data.dataPluck(people, null)).toEqualTypeOf<
+            { id: number; name: string }[]
+        >();
+        // @ts-expect-error -- the id of a person is a number.
+        Data.dataPluck(people, "id")[0]?.trim();
+    });
+
+    it("hands over an item of a collection", () => {
+        const nameOf = (person: { name: string }): string => person.name;
+
+        expectTypeOf(
+            Obj.pluck(peopleByKey, (person) => person.id),
+        ).toEqualTypeOf<number[]>();
+        expectTypeOf(
+            Data.dataPluck(people, (person) => person.id, nameOf),
+        ).toEqualTypeOf<Record<string | number, number>>();
+        expectTypeOf(Data.dataPluck(people, nameOf)).toEqualTypeOf<string[]>();
+        // @ts-expect-error -- count() is a method of the collection, not of a person.
+        Obj.pluck(people, (person) => person.count());
+        // @ts-expect-error -- nor is it one through data.
+        Data.dataPluck(people, (person) => person.count());
+    });
+});
+
+describe("collapse", () => {
+    it("merges the items of a collection into a record in obj", () => {
+        expectTypeOf(Obj.collapse(collect([{ a: 1 }]))).toEqualTypeOf<{
+            a?: number;
+        }>();
+        expectTypeOf(Obj.collapse(collect({ x: [1] }))).toEqualTypeOf<
+            Record<number, number>
+        >();
+        expectTypeOf(
+            Obj.collapse(collect([collect({ b: "x" })])),
+        ).toEqualTypeOf<{ b?: string }>();
+        // Runtime: { 0: 1, a: "x" } for a list and a record.
+        expectTypeOf(
+            Obj.collapse(collect([] as (number[] | { a: string })[])),
+        ).toEqualTypeOf<
+            Record<number, number> | Record<string | number, unknown>
+        >();
+        // @ts-expect-error -- the record has none of the collection's methods.
+        Obj.collapse(collect([{ a: 1 }])).count();
+    });
+
+    it("types the values of the joined lists, or of the merged records, in data", () => {
+        const joined = Data.dataCollapse(collect([[1], [2]]));
+
+        // Runtime: the list [1, 2], where obj gives { 0: 1, 1: 2 }. The type is true of both.
+        expectTypeOf(joined).toEqualTypeOf<Record<number, number>>();
+        expectTypeOf(joined as number[]).toEqualTypeOf<number[]>();
+        expectTypeOf(
+            Data.dataCollapse(collect([collect(["a"])])),
+        ).toEqualTypeOf<Record<number, string>>();
+        expectTypeOf(Data.dataCollapse(collect([{ a: 1 }]))).toEqualTypeOf<{
+            a?: number;
+        }>();
+        // @ts-expect-error -- the lists hold numbers.
+        joined[0]?.trim();
+    });
+
+    it("gives any value for the items of a collection that are of type any", () => {
+        const loose = collect(anything as any[]);
+
+        expectTypeOf(Obj.collapse(loose)).toEqualTypeOf<Record<string, any>>();
+        expectTypeOf(Data.dataCollapse(loose)["x"]).toBeAny();
+        // @ts-expect-error -- it is not typed as a list, which it is for a list of lists only.
+        const list: number[] = Data.dataCollapse(loose);
+        expectTypeOf(list).toBeArray();
+    });
+
+    it("gives the lists and records of data that is no collection", () => {
+        expectTypeOf(Data.dataCollapse([[1], [2]])).toEqualTypeOf<number[]>();
+        expectTypeOf(Data.dataCollapse({ x: { a: 1 } })).toEqualTypeOf<{
+            a: number;
+        }>();
+        expectTypeOf(Data.dataCollapse(anything)).toEqualTypeOf<unknown[]>();
+        // @ts-expect-error -- it is not typed as a record.
+        expectTypeOf(Data.dataCollapse(anything)).toHaveProperty("nope");
+    });
+});
+
 describe("mapSpread", () => {
     it("spreads a row of a collection and hands over its key", () => {
         const pairs = collect({ x: [1, "a"] as [number, string] });

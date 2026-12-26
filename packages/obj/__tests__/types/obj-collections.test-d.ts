@@ -4,6 +4,8 @@ import { describe, expectTypeOf, it } from "vitest";
 import {
     ListSource,
     MapSource,
+    type Row,
+    RowSource,
     type Shown,
     Source,
     UnknownSource,
@@ -232,6 +234,124 @@ describe("flatten", () => {
         expectTypeOf(Obj.flatten(anything, 1)).toEqualTypeOf<any[]>();
         // @ts-expect-error -- a list of any value is no list of numbers.
         expectTypeOf(Obj.flatten(anything)).toEqualTypeOf<number[]>();
+    });
+});
+
+describe("pluck", () => {
+    it("gives a value of each item of a collection, not of a field of its class", () => {
+        const maybeKey = "id" as "id" | null;
+
+        expectTypeOf(Obj.pluck(new RowSource(), "name")).toEqualTypeOf<
+            string[]
+        >();
+        expectTypeOf(Obj.pluck(new RowSource(), "name", "id")).toEqualTypeOf<
+            Record<string | number, string>
+        >();
+        expectTypeOf(
+            Obj.pluck(new RowSource(), "name", maybeKey),
+        ).toEqualTypeOf<Record<string | number, string> | string[]>();
+        expectTypeOf(Obj.pluck(new RowSource(), null)).toEqualTypeOf<Row[]>();
+        expectTypeOf(Obj.pluck(new RowSource(), null, "id")).toEqualTypeOf<
+            Record<string | number, Row>
+        >();
+        // @ts-expect-error -- the name of a row is no number.
+        Obj.pluck(new RowSource(), "name")[0]?.toFixed(0);
+    });
+
+    it("hands over an item of a collection", () => {
+        const idOf = (row: Row): number => row.id;
+
+        expectTypeOf(
+            Obj.pluck(new RowSource(), (row) => {
+                expectTypeOf(row).toEqualTypeOf<Row>();
+
+                return row.id;
+            }),
+        ).toEqualTypeOf<number[]>();
+        expectTypeOf(
+            Obj.pluck(new RowSource(), idOf, (row) => {
+                expectTypeOf(row).toEqualTypeOf<Row>();
+
+                return row.name;
+            }),
+        ).toEqualTypeOf<Record<string | number, number>>();
+        expectTypeOf(Obj.pluck(new ListSource(), (item) => item)).toEqualTypeOf<
+            number[]
+        >();
+        // @ts-expect-error -- a row has no such field, where the class's own field has one.
+        Obj.pluck(new RowSource(), (row) => row.extra);
+    });
+
+    it("hands over a field of a class with another all(), and of a plain object", () => {
+        Obj.pluck(new Repository(), (value) => {
+            expectTypeOf(value).toEqualTypeOf<
+                number | (() => Promise<string[]>)
+            >();
+
+            return true;
+        });
+        expectTypeOf(Obj.pluck(plain, null)).toEqualTypeOf<
+            (string | (() => number[]))[]
+        >();
+        // @ts-expect-error -- `all` is a function, and none of its numbers is a value.
+        Obj.pluck(plain, (value: string | number) => value);
+    });
+
+    it("gives a caller with a type parameter what its constraint gives", () => {
+        const idsOf = <T extends RowSource>(data: T): number[] =>
+            Obj.pluck(data, (row) => row.id);
+
+        expectTypeOf(idsOf(new RowSource())).toEqualTypeOf<number[]>();
+
+        const refused = <T extends RowSource>(data: T): string[] =>
+            // @ts-expect-error -- the id of a row is a number.
+            Obj.pluck(data, (row) => row.id);
+
+        expectTypeOf(refused).toBeFunction();
+    });
+
+    it("gives any value for data of type any", () => {
+        expectTypeOf(Obj.pluck(anything, null)).toEqualTypeOf<any[]>();
+        Obj.pluck(anything, (value) => {
+            expectTypeOf(value).toBeAny();
+
+            return true;
+        });
+        // @ts-expect-error -- a list of any value is no list of numbers.
+        expectTypeOf(Obj.pluck(anything, null)).toEqualTypeOf<number[]>();
+    });
+});
+
+describe("collapse", () => {
+    it("merges the items of a collection, not the fields of its class", () => {
+        // Runtime: { id: 1, name: "Ada" }, and no item is sure to be there.
+        expectTypeOf(Obj.collapse(new RowSource())).toEqualTypeOf<{
+            id?: number;
+            name?: string;
+        }>();
+        // @ts-expect-error -- no row has the key of the class's own field.
+        expectTypeOf(Obj.collapse(new RowSource())).toHaveProperty("extra");
+    });
+
+    it("merges the fields of a class with another all(), and of a plain object", () => {
+        const holder = { all: () => [1], b: { x: 1 } };
+
+        // oxlint-disable-next-line typescript/no-empty-object-type -- the type that a class without records gets
+        expectTypeOf(Obj.collapse(new Repository())).toEqualTypeOf<{}>();
+        expectTypeOf(Obj.collapse(holder)).toEqualTypeOf<{ x: number }>();
+        // @ts-expect-error -- `all` is a function, and none of its numbers is merged.
+        expectTypeOf(Obj.collapse(holder)).toHaveProperty(0);
+    });
+
+    it("gives a caller with a type parameter what its constraint gives", () => {
+        const merged = <T extends RowSource>(data: T) => Obj.collapse(data);
+
+        expectTypeOf(merged(new RowSource())).toEqualTypeOf<{
+            id?: number;
+            name?: string;
+        }>();
+        // @ts-expect-error -- the id of a row is a number.
+        merged(new RowSource()).id?.trim();
     });
 });
 

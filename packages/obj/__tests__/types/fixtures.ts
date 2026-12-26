@@ -163,6 +163,15 @@ export class ListSource extends Keyed {
     }
 }
 
+/** A collection of rows, with a field of its own that is no row. */
+export class RowSource extends Keyed {
+    field = { id: "state", extra: true };
+
+    all(): Record<string, Row> {
+        return { r1: { id: 1, name: "Ada" } };
+    }
+}
+
 /** A collection whose items no type names. */
 export class UnknownSource extends Keyed {
     x = 1;
