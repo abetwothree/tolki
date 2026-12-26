@@ -1,10 +1,9 @@
 <?php
 
 /**
- * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with
- * text, two objects with a private field, two collections, an object and its fields, two objects of different classes,
- * and a date against another type, for each operator of where() on an array, on one without the index 0, and on NAN,
- * and for diff() and intersect() of two objects by their text, one of them without JSON and one whose text throws.
+ * Ground truth for what the Collection methods that compare with == make of two values, for each operator of where()
+ * on arrays, NAN, a class name, a closure and an object, and for diff() and intersect() of objects by their text,
+ * one of them without JSON and one whose text throws.
  */
 
 declare(strict_types=1);
@@ -93,6 +92,46 @@ foreach (['missing-index' => ['[1 => 1]', [1 => 1]], 'null' => ['[null, 1]', [nu
         fn () => gh201WhereKeys(gh201RowsOf([[1 => 1], [null, 1]]), $value, strict: true),
     );
 }
+
+// A class name, as JavaScript hands over a class itself, beside null, a closure and an object.
+$componentsCode = "['id' => 1, 'component' => Gh196Panel::class], ['id' => 2, 'component' => null], "
+    . "['id' => 3, 'component' => fn () => 1], ['id' => 4, 'component' => new Gh196Panel()]";
+
+probe(
+    'where-component',
+    "for the rows {$componentsCode}: the ids that where('component') and where('component', \$operator, \$value) keep "
+        . 'for true, null, false, 5, \'z\' and Gh196Panel::class, every() and contains() of each row alone, '
+        . "firstWhere('component', true) and partition('component', true)",
+    function () {
+        $rows = new Collection([
+            ['id' => 1, 'component' => Gh196Panel::class],
+            ['id' => 2, 'component' => null],
+            ['id' => 3, 'component' => fn () => 1],
+            ['id' => 4, 'component' => new Gh196Panel()],
+        ]);
+        $ids = fn (Collection $kept): array => $kept->pluck('id')->all();
+        $alone = fn (string $method): array => $rows
+            ->map(fn (array $row) => (new Collection([$row]))->{$method}('component', true))->all();
+        $values = [
+            'true' => true, 'null' => null, 'false' => false, '5' => 5, "'z'" => 'z', 'class' => Gh196Panel::class,
+        ];
+        $kept = ['where(component)' => $ids($rows->where('component'))];
+
+        foreach (['=', '==', '!=', '<>', '===', '!==', '<', '<=', '>', '>='] as $operator) {
+            foreach ($values as $name => $value) {
+                $kept["{$operator} {$name}"] = gh201Noted(fn () => $ids($rows->where('component', $operator, $value)));
+            }
+        }
+
+        return [
+            ...$kept,
+            'every()' => $alone('every'),
+            'contains()' => $alone('contains'),
+            'firstWhere()' => $rows->firstWhere('component', true)['id'] ?? null,
+            'partition()' => $rows->partition('component', true)->map($ids)->all(),
+        ];
+    },
+);
 
 // DateTime has no __toString(), so the dates are Carbon's, whose text ends with the second.
 $epoch = Carbon::createFromTimestamp(0);
