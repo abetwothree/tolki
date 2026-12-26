@@ -655,7 +655,8 @@ export function isFalsy<TValue = unknown>(value: TValue): boolean {
     }
 
     if (isArray(value)) {
-        return value.length === 0;
+        // No item, whatever the length says, and found without a walk to an item far past a missing index.
+        return isPhpFalsy(value);
     }
 
     if (isObject(value)) {

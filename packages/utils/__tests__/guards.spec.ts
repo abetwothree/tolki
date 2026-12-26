@@ -657,6 +657,13 @@ describe("Utils", () => {
             expect(Utils.isFalsy(() => {})).toBe(false);
             expect(Utils.isFalsy(Symbol("test"))).toBe(false);
         });
+
+        it("reads a list without an item as an empty one", () => {
+            // docs/php-parity/Collection/filter.json, "Collection::filter() falsy set": an empty array is falsy.
+            expect(Utils.isFalsy(new Array(3))).toBe(true);
+            expect(Utils.isFalsy(listOf({ 2: 0 }))).toBe(false);
+            expect(Utils.isFalsy([undefined])).toBe(false);
+        });
     });
 
     describe("isTruthy", () => {
