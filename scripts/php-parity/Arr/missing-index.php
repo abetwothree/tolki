@@ -216,6 +216,13 @@ foreach ($mutators as $label => [$call, $mutate]) {
     );
 }
 
+// A null item is there, where a missing index gives the default.
+probe(
+    'pull-null-item',
+    "\$items = [null, 1]; Arr::pull(\$items, 0, 'default'), its result and what is left",
+    fn () => gh201Mutated([null, 1], fn (&$items) => Arr::pull($items, 0, 'default')),
+);
+
 // Each key names what it named before the call, as unset() leaves the other keys of an array alone.
 $letters = ["['x', 'b', 'c']", ['x', 'b', 'c']];
 $gapFirst = ["[1 => 'b', 2 => 'c']", [1 => 'b', 2 => 'c']];

@@ -1586,6 +1586,24 @@
             }
         },
         {
+            "label": "pull-null-item",
+            "php": "$items = [null, 1]; Arr::pull($items, 0, 'default'), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "1": 1
+                    },
+                    "values": [
+                        1
+                    ],
+                    "keys": [
+                        1
+                    ]
+                }
+            }
+        },
+        {
             "label": "forget-nested-keys",
             "php": "$items = ['a' => ['x', 'b', 'c']]; Arr::forget($items, ['a.1', 'a.2']), its result and what is left",
             "value": {

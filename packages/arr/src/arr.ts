@@ -3259,10 +3259,12 @@ export function pull<TValue, TDefault = null>(
         };
     }
 
+    // get() takes an undefined field for a missing one, but gives an undefined item of a list.
+    const pulled = isUndefined(value) ? get(root, key, defaultValue) : value;
     const updated = forget(root as TValue[], key as number | string);
 
     return {
-        value: value as unknown as TValue | TDefault | null,
+        value: pulled as TValue | TDefault | null,
         data: updated,
     };
 }

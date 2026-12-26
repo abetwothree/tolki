@@ -272,6 +272,18 @@ describe("arr mutations type tests", () => {
             expectTypeOf(Arr.pull(idObjects, "0.id").value?.id).toBeNumber();
         });
 
+        it("types a field that may be undefined by the default", () => {
+            const rows: { score?: number }[] = [];
+            const { value } = Arr.pull(rows, "0.score", 0);
+
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(Arr.pull(rows, "0.score").value).toEqualTypeOf<
+                number | null
+            >();
+            // @ts-expect-error -- pull() gives the default for it, as get() does.
+            expectTypeOf(value).toEqualTypeOf<number | undefined>();
+        });
+
         it("types a path that ends at a value of type any as any", () => {
             const rows: { meta: any }[] = [];
 

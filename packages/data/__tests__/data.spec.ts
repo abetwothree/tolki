@@ -4051,6 +4051,18 @@ describe("Data", () => {
             });
         });
 
+        it("gives the default for a field that holds undefined, under either root", () => {
+            // JS-only: PHP has no undefined, which a path reads as a key that is not there.
+            expect(Data.dataPull([{ a: undefined }], "0.a", 0)).toStrictEqual({
+                value: 0,
+                data: [{}],
+            });
+            expect(Data.dataPull([{ a: undefined }], "0.a").value).toBeNull();
+            expect(Data.dataPull({ x: { a: undefined } }, "x.a", 0).value).toBe(
+                0,
+            );
+        });
+
         it("pulls a first-level key that contains dots, through the object backing", () => {
             // PHP-verified: docs/php-parity/Arr/pull.json, "Arr::pull
             // — first-level key containing dots".
