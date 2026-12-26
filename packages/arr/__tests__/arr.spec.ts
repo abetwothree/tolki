@@ -2292,6 +2292,7 @@ describe("Arr", () => {
         });
 
         it("gives null for a null value at a path of numbers", () => {
+            // docs/php-parity/Arr/get.json, "get-nested-null-value", but without its default, which get() would give
             expect(Arr.get([[null, 1]], "0.0")).toBeNull();
         });
 

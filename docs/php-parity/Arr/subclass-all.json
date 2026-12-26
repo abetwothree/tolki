@@ -36,6 +36,16 @@
             "value": 3
         },
         {
+            "label": "get-missing-key",
+            "php": "Arr::get(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), 'none', 'default')",
+            "value": "default"
+        },
+        {
+            "label": "get-first-two-missing-key",
+            "php": "Arr::get(new Gh201FirstTwo([1, 2, 3]), 3, 'default')",
+            "value": "default"
+        },
+        {
             "label": "get-item",
             "php": "Arr::get(['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])], 'user.secret', 'default')",
             "value": "x"

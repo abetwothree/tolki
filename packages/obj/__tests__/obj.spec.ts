@@ -1822,6 +1822,13 @@ describe("Obj", () => {
             expect(Object.keys(out)).toEqual(["m.2", "m.0"]);
         });
 
+        it("stops at the depth limit before a list in an object", () => {
+            // docs/php-parity/Arr/dot.json, "dot-depth-through-list", whose array at the limit is a list here
+            expect(Obj.dot({ a: { b: [1] } }, "", 1)).toStrictEqual({
+                "a.b": [1],
+            });
+        });
+
         it("stops at the depth limit inside a Map", () => {
             // docs/php-parity/Arr/dot.json, "dot-depth-through-list", where each Map stands for an array
             expect(Obj.dot({ m: new Map([["a", { b: 1 }]]) }, "", 1)).toEqual({

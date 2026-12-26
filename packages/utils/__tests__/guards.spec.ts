@@ -1373,6 +1373,12 @@ describe("Utils", () => {
             expect(Utils.dropTrailingGaps(new Array(2_000))).toStrictEqual([]);
         });
 
+        it("keeps every item before a long run of missing indexes", () => {
+            expect(
+                Utils.dropTrailingGaps(listOf({ 0: 1, 2: 3 }, 2_000)),
+            ).toStrictEqual(listOf({ 0: 1, 2: 3 }));
+        });
+
         it("keeps an undefined item at the end", () => {
             expect(Utils.dropTrailingGaps([1, undefined])).toStrictEqual([
                 1,

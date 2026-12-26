@@ -28,6 +28,8 @@ $answers = [
     'last-first-two' => ["Arr::last({$three})", fn () => Arr::last($t())],
     'get' => ["Arr::get({$secretLast}, 'secret', 'default')", fn () => Arr::get($l(), 'secret', 'default')],
     'get-first-two' => ["Arr::get({$three}, 2, 'default')", fn () => Arr::get($t(), 2, 'default')],
+    'get-missing-key' => ["Arr::get({$secretLast}, 'none', 'default')", fn () => Arr::get($l(), 'none', 'default')],
+    'get-first-two-missing-key' => ["Arr::get({$three}, 3, 'default')", fn () => Arr::get($t(), 3, 'default')],
     'get-item' => [
         "Arr::get(['user' => {$secretLast}], 'user.secret', 'default')",
         fn () => Arr::get(['user' => $l()], 'user.secret', 'default'),

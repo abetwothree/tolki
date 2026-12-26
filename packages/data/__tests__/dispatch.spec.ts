@@ -301,8 +301,8 @@ describe("data helper exports", () => {
         .flatMap((statement) => [...statement.declarationList.declarations]);
 
     /**
-     * Reads the delegate pair a helper's `Dispatched<typeof A, typeof B>` cast names. An argument may add rows of its own
-     * to its delegate, as `Rows & typeof A`, which has to name one delegate still.
+     * Reads the delegate pair a helper's `Dispatched<typeof A, typeof B>` cast names. An argument may add rows of its
+     * own to its delegate, as `Rows & typeof A`, which has to name one delegate still.
      */
     const typedPair = (cast: ts.Expression): string[] => {
         const type = ts.isAsExpression(cast) ? cast.type : undefined;

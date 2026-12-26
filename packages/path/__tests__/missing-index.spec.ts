@@ -65,6 +65,7 @@ describe("getMixedValue", () => {
     });
 
     it("gives a value that is null", () => {
+        // docs/php-parity/Arr/get.json, "get-nested-null-value"
         expect(Path.getMixedValue([[null, 1]], "0.0", "d")).toBeNull();
     });
 });
@@ -103,6 +104,18 @@ describe("forgetKeys", () => {
         // docs/php-parity/Arr/missing-index.json, "forget", "forget-held"
         expect(Path.forgetKeys(items, [1, 2])).toStrictEqual([1, 5]);
         expect(items).toStrictEqual(listOf({ 0: 1, 2: 3, 4: 5 }));
+    });
+
+    it("closes the gaps of a list that loses one item to one of several keys", () => {
+        const items = () => listOf({ 0: 1, 2: 3, 3: 4 });
+
+        // JS-only: a list that loses an item is numbered again, where PHP keeps the keys that are left.
+        expect(
+            Path.forgetKeys({ a: items(), b: 1 }, ["a.0", "b"]),
+        ).toStrictEqual({ a: [3, 4] });
+        expect(Path.forgetKeys([items(), 1], ["0.0", 1])).toStrictEqual([
+            [3, 4],
+        ]);
     });
 
     it.each([

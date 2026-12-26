@@ -178,6 +178,12 @@ describe("get", () => {
         expect(call("get", [three()], "0.2", "default")).toBe(3);
         expect(call("get", [three()], "0.3", "default")).toBe("default");
     });
+
+    it("gives the default for a key that the collection does not hold", () => {
+        // docs/php-parity/Arr/subclass-all.json, "get-missing-key", "get-first-two-missing-key"
+        expect(call("get", secretLast(), "none", "default")).toBe("default");
+        expect(call("get", three(), 3, () => "default")).toBe("default");
+    });
 });
 
 describe.each(["has", "hasAll", "hasAny"] as const)("%s", (method) => {
@@ -315,6 +321,15 @@ describe("from", () => {
 
         // JS-only: PHP copies an array when it is written to.
         expect(items).toStrictEqual({ id: 1 });
+    });
+
+    it("gives a copy of a list too", () => {
+        const items = [1, 2];
+        const given = call("from", new ItemsTarget(items)) as number[];
+        given.push(3);
+
+        // JS-only: PHP copies an array when it is written to.
+        expect(items).toStrictEqual([1, 2]);
     });
 
     it("asks a collection for all() once, whatever it gives", () => {

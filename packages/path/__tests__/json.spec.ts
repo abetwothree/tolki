@@ -152,6 +152,18 @@ describe("encodeJson", () => {
         expect(encodeJson(map)).toBe(map);
     });
 
+    it("keeps an object whose toJSON() is nearer than its jsonSerialize()", () => {
+        class Nearer extends User {
+            toJSON() {
+                return 1;
+            }
+        }
+        const data = [new Nearer()];
+
+        // JS-only: PHP has no toJSON(), which JSON.stringify() asks for itself.
+        expect(encodeJson(data, never)).toBe(data);
+    });
+
     it("calls no method", () => {
         const method = vi.fn();
         const methods = {
@@ -514,14 +526,17 @@ describe("encodeJson() with the keys of a replacer's list", () => {
                     ["x", user],
                 ]),
                 gapped: Object.assign([], { 0: 1, 2: user }),
-                plain: [user, 2],
+                plain: [2, user],
                 endless: new Map([["next", endless()]]),
             };
-            const keys = "list record gapped plain endless id 0".split(" ");
+            // The token, which the user hides, is a listed key, so that a user written by its fields would show it.
+            const keys = "list record gapped plain endless id token 0".split(
+                " ",
+            );
 
             // JS-only: PHP has no replacer. JSON.stringify() writes each index of a list, whatever the keys are.
             expect(write(data, keys)).toBe(
-                '{"list":[{"id":1},2],"record":{"id":5,"0":{"id":1}},"gapped":{"0":1},"plain":[{"id":1},2],"endless":{}}',
+                '{"list":[{"id":1},2],"record":{"id":5,"0":{"id":1}},"gapped":{"0":1},"plain":[2,{"id":1}],"endless":{}}',
             );
         }
     });
@@ -797,6 +812,19 @@ describe("the stand-in that encodeJson() gives for an object", () => {
         Object.freeze(both);
         expect(JSON.stringify([shown])).toBe("[1]");
         expect(Object.keys(shown)).toStrictEqual(Object.keys(both));
+    });
+
+    it("shows no key that an object with a toJSON of its own lacks", () => {
+        const shown = standInFor(
+            Object.assign(new Account(), {
+                jsonSerialize: () => 1,
+                toJSON: () => 2,
+            }),
+        );
+
+        // JS-only: PHP has no toJSON().
+        expect(Object.hasOwn(shown, "none")).toBe(false);
+        expect(Object.hasOwn(shown, "name")).toBe(true);
     });
 
     const fields = '{"name":"a","token":"t","link":{"id":1}}';
