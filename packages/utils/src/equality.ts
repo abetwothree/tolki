@@ -500,8 +500,8 @@ function compareTexts(a: object, b: object): number {
         return 0;
     }
 
-    // This is the mark of packages/collection/src/collection.ts, in every copy and subclass of it. A collection has its
-    // fields compared alone, as its JSON has an order of integer keys that no field shows and PHP's == ignores.
+    // The mark of packages/collection/src/collection.ts, on each copy and subclass, but not in versions 1.0.0 to 1.0.5.
+    // A collection has its fields compared alone, as its JSON has an order of integer keys that PHP's == ignores.
     const mark = Symbol.for("@tolki/collection");
 
     if (mark in a || mark in b) {
@@ -587,9 +587,10 @@ function itemKeys(items: PhpItems): readonly unknown[] {
  * @returns True if there is an item under the key
  */
 function hasItem(items: PhpItems, key: unknown): boolean {
+    // A Map can have an object or a symbol as its key, which no plain object has.
     return isMap(items)
         ? items.has(key)
-        : Object.hasOwn(items, key as PropertyKey);
+        : isString(key) && Object.hasOwn(items, key);
 }
 
 /**
@@ -802,7 +803,7 @@ export function looseEqual(a: unknown, b: unknown): boolean {
     if (isString(a) !== isString(b)) {
         const object = isString(a) ? b : a;
 
-        if (hasCustomToString(object) && !standsForArray(object)) {
+        if (!standsForArray(object) && hasCustomToString(object)) {
             return looseEqual(String(object), isString(a) ? a : b);
         }
     }

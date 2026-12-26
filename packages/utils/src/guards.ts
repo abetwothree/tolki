@@ -956,12 +956,13 @@ function toPhpScalarString(value: unknown): string | null {
     }
 
     // What stands for an array has no text to compare, whatever it has under "toString".
-    if (!hasCustomToString(value) || isPhpAccessible(value) || isSet(value)) {
+    if (isPhpAccessible(value) || isSet(value)) {
         return null;
     }
 
     try {
-        return String(value.toString());
+        // A getter under "toString" can throw, so it is read inside the try.
+        return hasCustomToString(value) ? String(value.toString()) : null;
     } catch {
         // A collection that JSON cannot write, or a proxy of an object with a private text, matches itself only.
         return null;

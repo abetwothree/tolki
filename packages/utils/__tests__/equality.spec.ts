@@ -1497,6 +1497,28 @@ describe("Utils", () => {
             expect(Utils.looseEqual({ [stored]: "a" }, map)).toBe(true);
         });
 
+        it("holds the last value of two Map keys PHP stores as one, in the first one's place", () => {
+            // docs/php-parity/Arr/first.json, "first-true-key-collision"
+            const map = new Map<unknown, unknown>([
+                [1, "a"],
+                [0, "z"],
+                ["1", "b"],
+            ]);
+
+            expect(Utils.looseEqual(map, { 0: "z", 1: "b" })).toBe(true);
+            expect(Utils.looseEqual(map, { 0: "z", 1: "a" })).toBe(false);
+            expect(Utils.compareValues(map, ["y", "c"])).toBe(-1);
+        });
+
+        it("finds the key of a Map that is an object or a symbol in no plain object", () => {
+            // JS-only: PHP has no array with such a key.
+            const bare = new Map([[Object.create(null), 1]]);
+
+            expect(Utils.looseEqual(bare, { a: 1 })).toBe(false);
+            expect(Utils.compareValues(bare, { a: 1 })).toBe(1);
+            expect(Utils.compareValues({ a: 1 }, bare)).toBe(1);
+        });
+
         it("compares a Set by its values in order", () => {
             // JS-only: a Set stands for the list of its values, so it follows docs/php-parity/Php/loose-equal.json,
             // "lists with equal loose values" and "lists in a different order"
@@ -1532,12 +1554,31 @@ describe("Utils", () => {
         it("tells a missing key from one that holds null", () => {
             // docs/php-parity/Collection/loose-equality.json, "arrays-other-key"
             expect(Utils.looseEqual({ a: null }, { b: null })).toBe(false);
-            expect(Utils.looseEqual({ toString: null }, { a: null })).toBe(
-                false,
-            );
             expect(Utils.looseEqual(new Map([["a", null]]), { b: null })).toBe(
                 false,
             );
+
+            // JS-only: every object inherits these two, and true equals the function that is found there.
+            for (const key of ["toString", "constructor"]) {
+                const record = { [key]: true };
+                const map = new Map([[key, true]]);
+
+                expect(Utils.looseEqual(record, { a: true })).toBe(false);
+                expect(Utils.looseEqual(map, { a: true })).toBe(false);
+                expect(Utils.compareValues(record, { a: true })).toBe(1);
+            }
+        });
+
+        it("reads no toString of what stands for an array", () => {
+            // JS-only: PHP has no getter, and an array is never asked for a text.
+            const record = {
+                get toString(): never {
+                    throw new Error("read");
+                },
+            };
+
+            expect(Utils.looseEqual(record, "x")).toBe(false);
+            expect(Utils.looseEqual("x", record)).toBe(false);
         });
 
         it("gives a keyed array no key for the missing index of a list", () => {
@@ -1833,6 +1874,8 @@ describe("Utils", () => {
             "{ b: 2, a: 1 }": { b: 2, a: 1 },
             "{ 0: 1 }": { 0: 1 },
             "{ 1: 1 }": { 1: 1 },
+            "{ '[object Object]': 1 }": { "[object Object]": 1 },
+            "{ [symbol]: 1, a: 1 }": { [symbol]: 1, a: 1 },
             "a record with a toString": { toString: () => "a" },
             "Map {}": new Map(),
             "Map { a: 1 }": new Map([["a", 1]]),
@@ -1841,6 +1884,10 @@ describe("Utils", () => {
                 [0, 1],
             ]),
             "Map with an object as its key": new Map([[{}, 1]]),
+            "Map with a symbol as its key": new Map([[symbol, 1]]),
+            "Map with a key without a text": new Map([
+                [Object.create(null), 1],
+            ]),
             "Map with a toString": Object.assign(new Map(), {
                 toString: () => "a",
             }),
@@ -2342,6 +2389,15 @@ describe("Utils", () => {
             expect(Utils.operatorMatch(map, "=", "a")).toBe(false);
             expect(Utils.operatorMatch(map, "===", { a: 1 })).toBe(false);
             expect(Utils.operatorMatch(map, "===", map)).toBe(true);
+
+            // An array has no text, so Laravel's guard finds one object and one text only.
+            const text = Object.assign(new Map(), { toString: () => "a" });
+
+            for (const operator of ["<", "<=", ">", ">=", "<=>"]) {
+                expect(Utils.operatorMatch(text, operator, new Text("b"))).toBe(
+                    false,
+                );
+            }
         });
 
         it("counts a function as an object without text", () => {

@@ -1178,6 +1178,29 @@ describe("Utils", () => {
             expect(Utils.phpValueMatcher(["", 5])(value)).toBe(false);
         });
 
+        it("matches what throws when its toString is read with itself only", () => {
+            // JS-only: PHP has no getter.
+            class Unreadable {
+                get toString(): never {
+                    throw new Error("read");
+                }
+            }
+
+            const record = {
+                get toString(): never {
+                    throw new Error("read");
+                },
+            };
+
+            for (const value of [record, new Unreadable()]) {
+                const matches = Utils.phpValueMatcher([value, "a"]);
+
+                expect(matches(value)).toBe(true);
+                expect(matches({})).toBe(false);
+                expect(matches("a")).toBe(true);
+            }
+        });
+
         it("asks no value for its text again when it tests another", () => {
             // JS-only: PHP sorts the texts, where each pair of objects without one was compared here.
             const asked = vi.fn();
