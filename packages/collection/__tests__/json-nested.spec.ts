@@ -1525,6 +1525,38 @@ describe("jsonSerialize", () => {
         expect(item.list[0]).toBe(user);
         expect(item.holder.held).toBe(user);
     });
+
+    it("throws for data without an end, so an override reads this.all()", () => {
+        const page = (id: number): object => ({
+            id,
+            get next() {
+                return page(id + 1);
+            },
+        });
+
+        class FromParent extends Collection<object> {
+            override jsonSerialize() {
+                return { ...super.jsonSerialize() };
+            }
+        }
+
+        class FromAll extends Collection<{ id: number }> {
+            override jsonSerialize() {
+                return Object.values(this.all()).map(({ id }) => ({ id }));
+            }
+        }
+
+        // JS-only: PHP has no getters, so no data there is without an end.
+        expect(() => collect([page(1)]).jsonSerialize()).toThrow(RangeError);
+        expect(() => collect([page(1)]).toJSON()).toThrow(RangeError);
+        expect(() => new FromParent([page(1)]).toJson()).toThrow(RangeError);
+        expect(() => new FromParent([page(1)]).toJson(["id"])).toThrow(
+            RangeError,
+        );
+        expect(new FromAll([page(1) as { id: number }]).toJson()).toBe(
+            '[{"id":1}]',
+        );
+    });
 });
 
 describe("a replacer", () => {

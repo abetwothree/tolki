@@ -7469,7 +7469,8 @@ export class Collection<
      * @returns What each item serializes as: a list when the keys are 0..n-1 in order or there are none, else a record
      * that lists its keys in this collection's order. A Map and a list with a missing index are converted the same way
      * at any depth, an object below an item is left as it is, and a circular structure stays circular
-     * @throws What a method of an item throws
+     * @throws What a method of an item throws, and a RangeError for data without an end, which an override that calls
+     * super.jsonSerialize() gets even with a list of keys, so read this.all() there
      *
      * @example
      *
@@ -7530,7 +7531,8 @@ export class Collection<
      * @returns What jsonSerialize() returns, where a Proxy stands in for each object that JSON.stringify() would not
      * ask for its jsonSerialize(). An override reads and changes the object itself through it, but it is not `===` the
      * object, so compare the two by a field
-     * @throws What a method of an item throws
+     * @throws What a method of an item throws, and a RangeError for data without an end, which an override that calls
+     * super.jsonSerialize() gets even with a list of keys, so read this.all() there
      *
      * @example
      *
