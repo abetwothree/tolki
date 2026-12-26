@@ -3185,7 +3185,7 @@ export function prepend<TValue>(
  *
  * @param data - The array to pull the item from.
  * @param key - The key or dot-notated path of the item to pull.
- * @param defaultValue - The default value if key is not found.
+ * @param defaultValue - The default value if key is not found, or if a field that it names holds `undefined`.
  * @returns An object containing the pulled value (or default) and the updated array.
  *
  * @example

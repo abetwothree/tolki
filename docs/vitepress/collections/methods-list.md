@@ -4925,7 +4925,7 @@ Get the items as a JSON string.
 
 Laravel: [`toJson()`](https://laravel.com/docs/collections#method-tojson)
 
-It takes the arguments of `JSON.stringify()` in place of PHP's flags: a replacer, which is a function or a list of keys, and a number or string to indent with (see [JavaScript-only additions](./differences.md#javascript-only-additions)). An object with a `jsonSerialize()` method is written through that method, at any depth. `/` and non-ASCII characters are written as they are. On large data, a list of keys is faster than a function, because it reads only the fields that it names. In a collection inside an item, it still reads every field. See [JSON](./differences.md#json) for these rules. For a pretty-printed string, use [toPrettyJson](#toprettyjson). To give `JSON.stringify()` the items yourself, see [toJSON](#tojson-1).
+It takes the arguments of `JSON.stringify()` in place of PHP's flags: a replacer, which is a function or a list of keys, and a number or string to indent with (see [JavaScript-only additions](./differences.md#javascript-only-additions)). An object with a `jsonSerialize()` method is written through that method, at any depth. `/` and non-ASCII characters are written as they are. On large data, a short list of keys is faster than a function, because it reads only the fields that it names. In a collection inside an item, it still reads every field. See [JSON](./differences.md#json) for these rules. For a pretty-printed string, use [toPrettyJson](#toprettyjson). To give `JSON.stringify()` the items yourself, see [toJSON](#tojson-1).
 
 ```js
 import { collect } from "@tolki/collection";
