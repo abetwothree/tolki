@@ -2,13 +2,16 @@
 
 /**
  * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with
- * text, and a date against another type, and for each operator of where() on an array, on one without the index 0, and
- * on NAN.
+ * text, and a date against another type, for each operator of where() on an array, on one without the index 0, and on
+ * NAN, and for diff() and intersect() of two objects by their text.
  */
 
 declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 [$dateCode, $date] = ["new DateTime('@0')", new DateTime('@0')];
 [$arrayCode, $array] = ["['a' => 1, 'b' => 2]", ['a' => 1, 'b' => 2]];
@@ -72,6 +75,38 @@ foreach (['missing-index' => ['[1 => 1]', [1 => 1]], 'null' => ['[null, 1]', [nu
         "where-operators-{$label}",
         "the keys that where('k', \$operator, {$code}) leaves of a row ['k' => \$item] for each of [1 => 1], [null, 1]",
         fn () => gh201WhereKeys(gh201RowsOf([[1 => 1], [null, 1]]), $value, strict: true),
+    );
+}
+
+// DateTime has no __toString(), so the dates are Carbon's, whose text ends with the second.
+$epoch = Carbon::createFromTimestamp(0);
+$texts = [
+    'dates-same-second' => ['Carbon::createFromTimestamp(0)', Carbon::createFromTimestamp(0)],
+    'dates-other-milliseconds' => ['Carbon::createFromTimestampMs(500)', Carbon::createFromTimestampMs(500)],
+    'dates-later-second' => ['Carbon::createFromTimestamp(5)', Carbon::createFromTimestamp(5)],
+    'date-and-its-text' => ['(string) $a', (string) $epoch],
+];
+$byText = [
+    ...array_map(fn (array $b) => ['Carbon::createFromTimestamp(0)', $epoch, ...$b], $texts),
+    'two-text-objects' => [$textCode, $text, $textCode, new SupportTestToString('1e1')],
+    'text-objects-of-equal-numbers' => [
+        $textCode, $text, "new SupportTestToString('10')", new SupportTestToString('10'),
+    ],
+];
+
+foreach ($byText as $label => [$aCode, $a, $bCode, $b]) {
+    $items = new Collection([$a]);
+
+    probe(
+        "diff-{$label}",
+        "\$a = {$aCode}; \$b = {$bCode}; the keys of collect([\$a])->diff([\$b]), ->diffAssoc([\$b]), "
+            . '->intersect([$b]) and ->intersectAssoc([$b])',
+        fn () => [
+            'diff([$b])' => $items->diff([$b])->keys()->all(),
+            'diffAssoc([$b])' => $items->diffAssoc([$b])->keys()->all(),
+            'intersect([$b])' => $items->intersect([$b])->keys()->all(),
+            'intersectAssoc([$b])' => $items->intersectAssoc([$b])->keys()->all(),
+        ],
     );
 }
 

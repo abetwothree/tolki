@@ -829,6 +829,90 @@
                     0
                 ]
             }
+        },
+        {
+            "label": "diff-dates-same-second",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = Carbon::createFromTimestamp(0); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-dates-other-milliseconds",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = Carbon::createFromTimestampMs(500); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-dates-later-second",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = Carbon::createFromTimestamp(5); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    0
+                ],
+                "diffAssoc([$b])": [
+                    0
+                ],
+                "intersect([$b])": [],
+                "intersectAssoc([$b])": []
+            }
+        },
+        {
+            "label": "diff-date-and-its-text",
+            "php": "$a = Carbon::createFromTimestamp(0); $b = (string) $a; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-two-text-objects",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('1e1'); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-text-objects-of-equal-numbers",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('10'); the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [
+                    0
+                ],
+                "diffAssoc([$b])": [
+                    0
+                ],
+                "intersect([$b])": [],
+                "intersectAssoc([$b])": []
+            }
         }
     ]
 }

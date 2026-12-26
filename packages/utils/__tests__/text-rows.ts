@@ -1,0 +1,40 @@
+/**
+ * The rows for `diff()` and `intersect()` of objects with a text, which arr, obj and collection answer alike. This file
+ * matches neither Vitest include pattern, so it is never collected as a test.
+ */
+
+import { transcript } from "./transcript.js";
+
+/** An object with a __toString() of PHP. */
+export class Text {
+    /** @param text - What the object gives as its text */
+    constructor(private readonly text: string) {}
+
+    toString(): string {
+        return this.text;
+    }
+}
+
+const recorded = transcript("Collection/loose-equality");
+const epoch = new Date(0);
+
+const methods = ["diff", "diffAssoc", "intersect", "intersectAssoc"];
+
+// docs/php-parity/Collection/loose-equality.json, each row under its label
+const pairs: [label: string, left: unknown, right: unknown][] = [
+    ["diff-dates-same-second", epoch, new Date(0)],
+    ["diff-dates-other-milliseconds", epoch, new Date(500)],
+    ["diff-dates-later-second", epoch, new Date(5000)],
+    // JS-only: the text of a Date is that of its own toString(), where Carbon writes "1970-01-01 00:00:00".
+    ["diff-date-and-its-text", epoch, String(epoch)],
+    ["diff-two-text-objects", new Text("1e1"), new Text("1e1")],
+    ["diff-text-objects-of-equal-numbers", new Text("1e1"), new Text("10")],
+];
+
+/** Two values, and how many items diff(), diffAssoc(), intersect() and intersectAssoc() keep of the first of them. */
+export const textRows = pairs.map(([label, left, right]) => {
+    const row = recorded.get(label) as Record<string, number[]>;
+    const kept = methods.map((method) => row[`${method}([$b])`]?.length);
+
+    return { label, left, right, kept };
+});

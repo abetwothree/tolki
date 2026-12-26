@@ -8,6 +8,7 @@ import {
     listOf,
     trailing,
 } from "../../arr/__tests__/missing-index-rows.js";
+import { textRows } from "./text-rows.js";
 import { transcript } from "./transcript.js";
 import { operatorRows } from "./where-operator-rows.js";
 
@@ -1237,12 +1238,15 @@ describe("Utils", () => {
         // PHP raises a notice in both, which Laravel throws, so there is no answer to follow.
         const raised = ["date-and-5", "date-and-1"];
 
-        // operatorMatch() repeats these below.
-        const operators = new Set(operatorRows.map(([label]) => label));
+        // operatorMatch() repeats the first below, and phpValueMatch() answers the others in guards.spec.ts.
+        const elsewhere = new Set([
+            ...operatorRows.map(([label]) => label),
+            ...textRows.map(({ label }) => label),
+        ]);
 
         it("knows each recorded row", () => {
             expect(
-                [...Object.keys(operands), ...raised, ...operators].toSorted(),
+                [...Object.keys(operands), ...raised, ...elsewhere].toSorted(),
             ).toEqual([...recorded.keys()].toSorted());
         });
 

@@ -206,6 +206,7 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `phpArrayCount(variable)` - the entry count of a value that stands for a PHP array (an array without its missing indexes, a Map, a Set or a plain object); undefined otherwise
   - `isPlainObject(variable)` - checks if the variable is a plain object, one whose prototype is `null` or the `Object.prototype` of any realm (an iframe's or a Node `vm`'s too); an array, a class instance and a built-in such as `Date` or `Map` are not
   - `isBuiltInToString(variable)` - checks if the variable is the `toString` every plain object inherits, of any realm; compare with it instead of `Object.prototype.toString`
+  - `hasCustomToString(variable)` - checks if the variable is an object whose `toString` is not the one every plain object inherits; a `Date` counts, as Laravel's Carbon has a `__toString()`, where `hasOwnToString` leaves it out as PHP's `DateTime`
   - `isDate(variable)` - checks if the variable is a `Date` of any realm, except another realm's subclass with its own `Symbol.toStringTag`; use it instead of `instanceof Date`
   - `hasGap(list)` - checks if a list misses an index below its length, as `[1, , 3]` does; an index that holds `undefined` is there. A missing index is not an item, as in a PHP array without that key
   - `listEntries(list)` - returns the items of a list with their own indexes, leaving out each missing one; use it where `hasGap` answers true, and the plain loop where it does not

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { listOf } from "../../arr/__tests__/missing-index-rows.js";
 import { transcript } from "../../utils/__tests__/transcript.js";
+import { textRows } from "../../utils/__tests__/text-rows.js";
 import { operatorRows } from "../../utils/__tests__/where-operator-rows.js";
 import { call } from "./helpers.js";
 
@@ -76,10 +77,13 @@ const laravelAnswers = (label: string) => {
 
 describe("loose equality of two values", () => {
     it("knows each recorded row", () => {
-        const operators = new Set(operatorRows.map(([label]) => label));
+        const others = new Set([
+            ...operatorRows.map(([label]) => label),
+            ...textRows.map(({ label }) => label),
+        ]);
 
         expect(
-            [...Object.keys({ ...pairs, ...raised }), ...operators].toSorted(),
+            [...Object.keys({ ...pairs, ...raised }), ...others].toSorted(),
         ).toEqual([...recorded.keys()].toSorted());
     });
 
@@ -131,6 +135,30 @@ describe("loose equality of two values", () => {
             });
 
             expect(Object.fromEntries(kept)).toEqual(laravelAnswers(label));
+        },
+    );
+});
+
+describe("diff, diffAssoc, intersect and intersectAssoc", () => {
+    // docs/php-parity/Collection/loose-equality.json, the row of each label in `textRows`
+    it.each(textRows)(
+        "compare the text of two objects: $label",
+        ({ left, right, kept }) => {
+            const list = collect([left]);
+            const record = collect({ a: left });
+
+            expect([
+                list.diff([right]).count(),
+                list.diffAssoc([right]).count(),
+                list.intersect([right]).count(),
+                list.intersectAssoc([right]).count(),
+            ]).toEqual(kept);
+            expect([
+                record.diff({ a: right }).count(),
+                record.diffAssoc({ a: right }).count(),
+                record.intersect({ a: right }).count(),
+                record.intersectAssoc({ a: right }).count(),
+            ]).toEqual(kept);
         },
     );
 });

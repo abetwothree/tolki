@@ -115,6 +115,30 @@ export function isBuiltInToString(value: unknown): boolean {
 }
 
 /**
+ * Check if a value is an object with a text of its own, as one with PHP's `__toString()` has.
+ *
+ * @param value - The value to check
+ * @returns True for an object whose `toString()` is not the one that every plain object inherits. A `Date` has one, as
+ * Laravel's Carbon does; a function has none, as a Closure
+ *
+ * @example
+ *
+ * hasCustomToString(new Date()); -> true
+ * hasCustomToString({ a: 1 }); -> false
+ * hasCustomToString([1]); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function hasCustomToString(
+    value: unknown,
+): value is { toString(): unknown } {
+    return (
+        isObject(value) &&
+        isFunction(value["toString"]) &&
+        !isBuiltInToString(value["toString"])
+    );
+}
+
+/**
  * Check if a value is a `Date` of any realm, such as an iframe's or a Node `vm`'s. Another realm's subclass that sets
  * its own `Symbol.toStringTag` is not recognised.
  *
@@ -901,12 +925,13 @@ export function isPhpAccessible(value: unknown): value is object {
 
 /**
  * Cast a value the way PHP's `(string)` operator does, but only for types that
- * have a real PHP scalar analogue. Returns `null` (the "no cast" sentinel) for
- * anything else, including NaN/Infinity and floats `String()` would render in
- * exponential notation — PHP's `precision=14` formatting is not ported.
+ * have a text in PHP: a scalar, or an object with a `toString()` of its own.
+ * Returns `null` (the "no cast" sentinel) for anything else, including
+ * NaN/Infinity and floats `String()` would render in exponential notation —
+ * PHP's `precision=14` formatting is not ported.
  *
  * @param value - The value to cast.
- * @returns The PHP-style string cast, or null if there is no scalar analogue.
+ * @returns The PHP-style string cast, or null if the value has no text.
  */
 function toPhpScalarString(value: unknown): string | null {
     if (isString(value)) {
@@ -928,15 +953,19 @@ function toPhpScalarString(value: unknown): string | null {
         return cast.includes("e") ? null : cast;
     }
 
-    return null;
+    // What stands for an array has no text to compare, whatever it has under "toString".
+    return hasCustomToString(value) && !isPhpAccessible(value) && !isSet(value)
+        ? String(value.toString())
+        : null;
 }
 
 /**
  * Determine whether two values match the way PHP's `array_diff`/`array_intersect`
- * do: `(string) $a === (string) $b`. Only `string`, `boolean`, `null`, and plain
- * finite numbers cast this way; everything else falls back to SameValueZero
- * identity. A high-precision float still casts (JS keeps every digit; PHP's
- * `precision=14` rounds) — a real divergence, not a fallback.
+ * do: `(string) $a === (string) $b`. Only `string`, `boolean`, `null`, plain
+ * finite numbers and an object with a text of its own cast this way; everything
+ * else falls back to SameValueZero identity. A high-precision float still casts
+ * (JS keeps every digit; PHP's `precision=14` rounds) — a real divergence, not a
+ * fallback.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -945,6 +974,7 @@ function toPhpScalarString(value: unknown): string | null {
  * @example
  *
  * phpValueMatch(0, "0"); -> true
+ * phpValueMatch(new Date(0), new Date(500)); -> true
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function phpValueMatch(a: unknown, b: unknown): boolean {

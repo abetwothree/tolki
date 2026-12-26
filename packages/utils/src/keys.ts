@@ -1,7 +1,7 @@
 import {
+    hasCustomToString,
     isArray,
     isBoolean,
-    isBuiltInToString,
     isDate,
     isEnumCase,
     isFunction,
@@ -270,12 +270,7 @@ export function hasOwnToString(
     value: unknown,
 ): value is { toString(): unknown } {
     // A Date's toString is built in, but PHP's DateTime has no __toString.
-    return (
-        isObject(value) &&
-        isFunction(value["toString"]) &&
-        !isBuiltInToString(value["toString"]) &&
-        !isDate(value)
-    );
+    return hasCustomToString(value) && !isDate(value);
 }
 
 /**

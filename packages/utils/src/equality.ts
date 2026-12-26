@@ -1,9 +1,9 @@
 import { toPhpKeyString } from "./cast.js";
 import {
+    hasCustomToString,
     hasGap,
     isArray,
     isBoolean,
-    isBuiltInToString,
     isDate,
     isFunction,
     isGap,
@@ -685,11 +685,7 @@ export function looseEqual(a: unknown, b: unknown): boolean {
     if (isString(a) !== isString(b)) {
         const object = isString(a) ? b : a;
 
-        if (
-            isObject(object) &&
-            !isPlainObject(object) &&
-            hasCustomToString(object)
-        ) {
+        if (!isPlainObject(object) && hasCustomToString(object)) {
             return looseEqual(String(object), isString(a) ? a : b);
         }
     }
@@ -936,18 +932,6 @@ function isPhpIntegral(value: number | bigint | string): boolean {
  */
 function isNaNValue(value: unknown): boolean {
     return typeof value === "number" && Number.isNaN(value);
-}
-
-/**
- * A `toString` that is not `Object.prototype`'s, of any realm, is what PHP's `__toString` looks like from JavaScript.
- *
- * @param value - The object to check
- * @returns True if the object carries a `toString` of its own, and false for a function, as a Closure has no text
- */
-function hasCustomToString(value: object): boolean {
-    const cast = (value as { toString?: unknown }).toString;
-
-    return !isFunction(value) && isFunction(cast) && !isBuiltInToString(cast);
 }
 
 /**
