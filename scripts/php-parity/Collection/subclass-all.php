@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Ground truth for whether each Collection method reads a subclass through its all() or its stored items.
+ * Ground truth for whether each Collection method reads a subclass through its all() or its stored items, and for what
+ * pull() removes when its default changes the collection.
  */
 
 declare(strict_types=1);
@@ -217,5 +218,43 @@ probe('constructor-override-subclass', "new Gh201Loud({$unordered})->toJson()", 
 probe('toJson-all-itself', "new Gh201Itself(['a' => 1])->toJson()", fn () => withoutCallSite(
     fn () => (new Gh201Itself(['a' => 1]))->toJson(),
 ));
+
+// pull() asks its default first and removes the key after, so what the default has put there goes too.
+$pulls = [
+    'pull-default-puts-key' => [
+        "\$items->pull('user.a', fn () => \$user->put('a', 2)->count())",
+        fn (Collection $items, Collection $user) => $items->pull('user.a', fn () => $user->put('a', 2)->count()),
+    ],
+    'pull-default-puts-key-deeper' => [
+        "\$items->pull('page.0.a', fn () => \$user->put('a', 2)->count())",
+        fn (Collection $items, Collection $user) => $items->pull('page.0.a', fn () => $user->put('a', 2)->count()),
+    ],
+    'pull-default-replaces-collection' => [
+        "\$items->pull('user.a', fn () => \$items->put('user', new Collection(['a' => 3, 'c' => 4]))->count())",
+        fn (Collection $items) => $items->pull(
+            'user.a',
+            fn () => $items->put('user', new Collection(['a' => 3, 'c' => 4]))->count(),
+        ),
+    ],
+    'pull-default-puts-own-key' => [
+        "\$items->pull('a', fn () => \$items->put('a', 2)->count())",
+        fn (Collection $items) => $items->pull('a', fn () => $items->put('a', 2)->count()),
+    ],
+    'pull-default-puts-dotted-key' => [
+        "\$items->pull('user.a', fn () => \$items->put('user.a', 2)->count())",
+        fn (Collection $items) => $items->pull('user.a', fn () => $items->put('user.a', 2)->count()),
+    ],
+];
+
+foreach ($pulls as $label => [$call, $pull]) {
+    $before = "\$user = new Collection(['b' => 1]); \$items = new Collection(['user' => \$user, 'page' => [\$user]])";
+
+    probe($label, "{$before}; {$call}, then \$user and \$items", function () use ($pull) {
+        $user = new Collection(['b' => 1]);
+        $items = new Collection(['user' => $user, 'page' => [$user]]);
+
+        return ['returned' => $pull($items, $user), 'user' => $user->all(), 'items' => $items->all()];
+    });
+}
 
 emit();

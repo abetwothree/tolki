@@ -10084,6 +10084,108 @@ describe("Collection", () => {
             expect(user.all()).toStrictEqual({ b: 1 });
         });
 
+        // JS-only: PHP has no undefined, so there a default never finds the key. Arr.php::pull asks it first as well.
+        it.each<[string, string, (user: unknown) => Record<string, unknown>]>([
+            ["it holds", "user.a", (user) => ({ user })],
+            ["in a record", "page.user.a", (user) => ({ page: { user } })],
+            [
+                "in another one",
+                "page.user.a",
+                (user) => ({ page: collect({ user }) }),
+            ],
+        ])(
+            "asks the default before the key goes from a collection %s",
+            (_, path, items) => {
+                const user = collect({ a: undefined, b: 1 });
+                const c = collect(items(user));
+
+                expect(c.pull(path, () => user.has("a"))).toBe(true);
+                expect(user.all()).toStrictEqual({ b: 1 });
+            },
+        );
+
+        it("leaves a collection it holds as it was when the default throws", () => {
+            const user = collect({ a: undefined, b: 1 });
+
+            // JS-only: PHP has no undefined.
+            expect(() => {
+                return collect({ user }).pull("user.a", () => {
+                    throw new Error("no default");
+                });
+            }).toThrow("no default");
+            expect(user.all()).toStrictEqual({ a: undefined, b: 1 });
+        });
+
+        it("removes what the default leaves at the path, as the removal comes last", () => {
+            const pulled = (
+                key: string,
+                change: (
+                    items: Collection<unknown, string>,
+                    user: Collection<unknown, string>,
+                ) => Collection<unknown, string>,
+            ) => {
+                const user = new Collection<unknown, string>({ b: 1 });
+                const items = new Collection<unknown, string>({
+                    user,
+                    page: [user],
+                });
+                const returned = items.pull(key, () => {
+                    return change(items, user).count();
+                });
+
+                return {
+                    returned,
+                    user: user.all(),
+                    items: JSON.parse(items.toJson()),
+                };
+            };
+            const untouched = { user: { b: 1 }, page: [{ b: 1 }] };
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-key"
+            expect(
+                pulled("user.a", (_, user) => user.put("a", 2)),
+            ).toStrictEqual({ returned: 2, user: { b: 1 }, items: untouched });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-key-deeper"
+            expect(
+                pulled("page.0.a", (_, user) => user.put("a", 2)),
+            ).toStrictEqual({ returned: 2, user: { b: 1 }, items: untouched });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-replaces-collection"
+            expect(
+                pulled("user.a", (items) =>
+                    items.put("user", collect({ a: 3, c: 4 })),
+                ),
+            ).toStrictEqual({
+                returned: 2,
+                user: { b: 1 },
+                items: { user: { c: 4 }, page: [{ b: 1 }] },
+            });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-own-key"
+            expect(pulled("a", (items) => items.put("a", 2))).toStrictEqual({
+                returned: 3,
+                user: { b: 1 },
+                items: untouched,
+            });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-dotted-key"
+            expect(
+                pulled("user.a", (items) => items.put("user.a", 2)),
+            ).toStrictEqual({ returned: 3, user: { b: 1 }, items: untouched });
+        });
+
+        it("takes a default that removes the key or the collection itself", () => {
+            const user = collect({ a: undefined, b: 1 });
+            const c = new Collection<unknown, string>({ user });
+
+            // JS-only: PHP has no undefined.
+            expect(c.pull("user.a", () => user.forget("a").count())).toBe(1);
+            expect(user.all()).toStrictEqual({ b: 1 });
+            expect(c.pull("user.a", () => c.forget("user").count())).toBe(0);
+            expect(c.all()).toStrictEqual({});
+        });
+
         it("gives a stored null at the end of a path, whatever the default is", () => {
             const c = collect({ bar: { baz: null } });
 

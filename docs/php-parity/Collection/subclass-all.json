@@ -939,6 +939,106 @@
             "php": "new Gh201Itself(['a' => 1])->toJson()",
             "threw": "TypeError",
             "message": "array_map(): Argument #2 ($array) must be of type array, Gh201Itself given"
+        },
+        {
+            "label": "pull-default-puts-key",
+            "php": "$user = new Collection(['b' => 1]); $items = new Collection(['user' => $user, 'page' => [$user]]); $items->pull('user.a', fn () => $user->put('a', 2)->count()), then $user and $items",
+            "value": {
+                "returned": 2,
+                "user": {
+                    "b": 1
+                },
+                "items": {
+                    "user": {
+                        "b": 1
+                    },
+                    "page": [
+                        {
+                            "b": 1
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "label": "pull-default-puts-key-deeper",
+            "php": "$user = new Collection(['b' => 1]); $items = new Collection(['user' => $user, 'page' => [$user]]); $items->pull('page.0.a', fn () => $user->put('a', 2)->count()), then $user and $items",
+            "value": {
+                "returned": 2,
+                "user": {
+                    "b": 1
+                },
+                "items": {
+                    "user": {
+                        "b": 1
+                    },
+                    "page": [
+                        {
+                            "b": 1
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "label": "pull-default-replaces-collection",
+            "php": "$user = new Collection(['b' => 1]); $items = new Collection(['user' => $user, 'page' => [$user]]); $items->pull('user.a', fn () => $items->put('user', new Collection(['a' => 3, 'c' => 4]))->count()), then $user and $items",
+            "value": {
+                "returned": 2,
+                "user": {
+                    "b": 1
+                },
+                "items": {
+                    "user": {
+                        "c": 4
+                    },
+                    "page": [
+                        {
+                            "b": 1
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "label": "pull-default-puts-own-key",
+            "php": "$user = new Collection(['b' => 1]); $items = new Collection(['user' => $user, 'page' => [$user]]); $items->pull('a', fn () => $items->put('a', 2)->count()), then $user and $items",
+            "value": {
+                "returned": 3,
+                "user": {
+                    "b": 1
+                },
+                "items": {
+                    "user": {
+                        "b": 1
+                    },
+                    "page": [
+                        {
+                            "b": 1
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "label": "pull-default-puts-dotted-key",
+            "php": "$user = new Collection(['b' => 1]); $items = new Collection(['user' => $user, 'page' => [$user]]); $items->pull('user.a', fn () => $items->put('user.a', 2)->count()), then $user and $items",
+            "value": {
+                "returned": 3,
+                "user": {
+                    "b": 1
+                },
+                "items": {
+                    "user": {
+                        "b": 1
+                    },
+                    "page": [
+                        {
+                            "b": 1
+                        }
+                    ]
+                }
+            }
         }
     ]
 }

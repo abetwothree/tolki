@@ -3908,27 +3908,39 @@ export class Collection<
         }
 
         // Arr::exists checks a float key as its string form; the read and the unset that follow cast it to an integer.
-        if (!isUndefined(this.existingKey(isFloat(key) ? String(key) : key))) {
+        const literalKey = isFloat(key) ? String(key) : key;
+
+        if (!isUndefined(this.existingKey(literalKey))) {
             const value = this.offsetGet(key);
             this.offsetUnset(key);
 
             return value;
         }
 
-        const [segment, ...path] = String(key).split(".");
-        const itemKey = this.ownKey(segment);
-
-        if (path.length === 0 || isUndefined(itemKey)) {
-            return resolveDefault(defaultValue);
-        }
-
-        const item = (this.items as Record<PropertyKey, TValue>)[itemKey];
-        const [held, pulled] = pullPath(item, path as [string, ...string[]]);
+        const segments = String(key).split(".");
+        const held = readHeldPath(this.items, segments);
         // As Arr.pull() does: PHP has no undefined, so at the end of a path it is no value.
         const value = isUndefined(held) ? resolveDefault(defaultValue) : held;
 
-        if (pulled !== item) {
-            this.putKey(itemKey, pulled);
+        // Arr.php::pull removes last, so the key is looked up again here: the default may have changed the items.
+        if (!isUndefined(this.existingKey(literalKey))) {
+            this.offsetUnset(key);
+
+            return value;
+        }
+
+        const [segment, ...path] = segments;
+        const itemKey = this.ownKey(segment);
+
+        if (path.length === 0 || isUndefined(itemKey)) {
+            return value;
+        }
+
+        const item = (this.items as Record<PropertyKey, TValue>)[itemKey];
+        const left = forgetHeldPath(item, path as [string, ...string[]]);
+
+        if (left !== item) {
+            this.putKey(itemKey, left);
         }
 
         return value;
@@ -9998,34 +10010,53 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
 }
 
 /**
- * Pull a dot path out of an item, the way `Arr::pull` reads and removes one below the collection's own keys.
+ * Read a dot path in the items, the way `Arr::get` does once no key is the whole path.
+ *
+ * @param items - The items the path is read in
+ * @param path - The path's segments, each read as a literal key
+ * @returns What the path holds, or undefined when a key is missing
+ */
+function readHeldPath(items: unknown, path: readonly string[]): unknown {
+    // Any other object is no array to PHP, so its fields are no keys.
+    return path.reduce(
+        (held, segment) =>
+            isPhpAccessible(held) || isCollection(held)
+                ? readItemKey(held, segment)[1]
+                : undefined,
+        items,
+    );
+}
+
+/**
+ * Remove what a dot path holds from an item, the way `Arr::forget` does below the collection's own keys.
  *
  * @param target - The item the path is read in
  * @param path - The path's segments, each read as a literal key
- * @returns What the path held, or undefined, and the target with that removed: a changed copy of an array, a plain
- * object or a Map, or the same collection, changed in place
+ * @returns The target without it: a changed copy of an array, a plain object or a Map, or the same collection, changed
+ * in place; the target itself when a key is missing
  */
-function pullPath(
+function forgetHeldPath(
     target: unknown,
     path: readonly [string, ...string[]],
-): [unknown, unknown] {
+): unknown {
     const [segment, ...rest] = path;
 
     if (isCollection(target)) {
         if (!target.has(segment)) {
-            return [undefined, target];
+            return target;
         }
-
-        const child: unknown = target.offsetGet(segment);
 
         if (rest.length === 0) {
             target.offsetUnset(segment);
-
-            return [child, target];
+        } else {
+            // PHP writes below an ArrayAccess element on a copy it discards, so only a collection further down changes.
+            forgetHeldPath(
+                target.offsetGet(segment),
+                rest as [string, ...string[]],
+            );
         }
 
-        // PHP writes below an ArrayAccess element on a copy it discards, so only a collection further down changes.
-        return [pullPath(child, rest as [string, ...string[]])[0], target];
+        return target;
     }
 
     // A Map stands in for a PHP array: its keys are read as PHP casts them, and a change lands on a copy.
@@ -10033,7 +10064,7 @@ function pullPath(
         const [found, child] = readItemKey(target, segment);
 
         if (!found) {
-            return [undefined, target];
+            return target;
         }
 
         const phpKey = String(phpArrayKey(segment));
@@ -10047,20 +10078,20 @@ function pullPath(
                 copy.delete(key);
             }
 
-            return [child, copy];
+            return copy;
         }
 
-        const [value, pulled] = pullPath(child, rest as [string, ...string[]]);
+        const left = forgetHeldPath(child, rest as [string, ...string[]]);
 
-        if (pulled === child) {
-            return [value, target];
+        if (left === child) {
+            return target;
         }
 
         for (const key of keys) {
-            copy.set(key, pulled);
+            copy.set(key, left);
         }
 
-        return [value, copy];
+        return copy;
     }
 
     const key = isArray(target) ? phpArrayKey(segment) : segment;
@@ -10070,33 +10101,32 @@ function pullPath(
         : isPlainObject(target) && Object.hasOwn(target, key);
 
     if (!found) {
-        return [undefined, target];
+        return target;
     }
 
-    const child = (target as Record<PropertyKey, unknown>)[key];
-
     if (rest.length > 0) {
-        const [value, pulled] = pullPath(child, rest as [string, ...string[]]);
+        const child = (target as Record<PropertyKey, unknown>)[key];
+        const left = forgetHeldPath(child, rest as [string, ...string[]]);
 
-        if (pulled === child) {
-            return [value, target];
+        if (left === child) {
+            return target;
         }
 
         // An array and a plain object are PHP arrays, which are values, so the change lands on a copy.
         const copy = isArray(target)
             ? target.slice()
             : { ...(target as Record<PropertyKey, unknown>) };
-        defineKey(copy as Record<PropertyKey, unknown>, key, pulled);
+        defineKey(copy as Record<PropertyKey, unknown>, key, left);
 
-        return [value, copy];
+        return copy;
     }
 
     if (isArray(target)) {
-        return [child, target.filter((_, index) => index !== key)];
+        return target.filter((_, index) => index !== key);
     }
 
     const copy = { ...(target as Record<PropertyKey, unknown>) };
     delete copy[key];
 
-    return [child, copy];
+    return copy;
 }

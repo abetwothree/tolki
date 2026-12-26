@@ -217,6 +217,18 @@ describe("a collection from another copy of the package", () => {
         },
     );
 
+    it.each(copies)(
+        "asks the default before the key at the end of a path goes from %s",
+        (_, other) => {
+            const user = other({ a: undefined, b: 1 });
+
+            expect(collect({ user }).pull("user.a", () => user.has("a"))).toBe(
+                true,
+            );
+            expect(user.all()).toStrictEqual({ b: 1 });
+        },
+    );
+
     it("knows a copy whose protected methods have other names by its mark", () => {
         class Renamed {
             get [mark]() {
