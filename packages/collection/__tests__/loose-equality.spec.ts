@@ -119,6 +119,7 @@ describe("loose equality of two values", () => {
                 ...Object.keys({ ...pairs, ...raised }),
                 "objects-of-two-classes",
                 "where-component",
+                "where-class-name-and-text-object",
                 "diff-collection-of-a-ring-and-5",
                 "diff-collection-of-a-ring-and-empty-text",
                 "diff-object-whose-text-throws",

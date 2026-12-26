@@ -1404,6 +1404,7 @@ describe("Utils", () => {
             "diff-collection-of-a-ring-and-empty-text",
             "diff-object-whose-text-throws",
             "where-component",
+            "where-class-name-and-text-object",
         ]);
 
         it("knows each recorded row", () => {
@@ -2498,6 +2499,19 @@ describe("Utils", () => {
 
             expect(Utils.operatorMatch(Panel, operator, value)).toBe(holds);
         });
+
+        it.each(["<", "<=", ">", ">="])(
+            "orders no class beside an object with a text: %s",
+            (operator) => {
+                class Panel {}
+                const text = { toString: () => "z" };
+
+                // Recorded difference: PHP compares the class name with the text, and a class has no name here.
+                // docs/php-parity/Collection/loose-equality.json, "where-class-name-and-text-object"
+                expect(Utils.operatorMatch(Panel, operator, text)).toBe(false);
+                expect(Utils.operatorMatch(text, operator, Panel)).toBe(false);
+            },
+        );
 
         it("orders a plain object above a string, as PHP orders an array", () => {
             // Same row, "assoc array vs \"abc\"" and "\"abc\" vs assoc array";

@@ -1232,8 +1232,8 @@ export function operatorMatch(
     // (docs/php-parity/Collection/contains.json, "r4-object-scalar-guard").
     const isPhpObject = (item: unknown): item is object | symbol =>
         isNoScalar(item) && !standsForArray(item) && !isClassConstructor(item);
-    // PHP counts a string or a `\Stringable`. An own `toString` is what `__toString` looks
-    // like from JS, so a Date counts too — the same reading `looseEqual` already takes.
+    // PHP counts a string or a `\Stringable`: an own `toString` here, so a Date counts too, as in `looseEqual()`.
+    // A class is not counted, as it has no name here to compare: beside such an object, `<` and `>` answer false.
     const stringish = operands.filter(
         (item) =>
             isString(item) || (isPhpObject(item) && hasCustomToString(item)),
