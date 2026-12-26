@@ -1541,7 +1541,7 @@ export function getNestedValue<TReturn>(
  *
  * @param data - The data to search in.
  * @param key - The dot-notation key.
- * @param defaultValue - Default value if not found.
+ * @param defaultValue - Default value if not found, or if a path with a dot ends at `undefined`.
  * @returns The found value or default.
  *
  * @example
@@ -1606,8 +1606,10 @@ export function getMixedValue<TValue, TDefault = null>(
             return resolveDefault();
         }
         const root = castableToArray(data)!;
-        const { found, value } = getRaw(root, key);
-        return found ? (value as TValue) : resolveDefault();
+        // A path that finds nothing gives undefined too, and both take the default, as for mixed notation.
+        const { value } = getRaw(root, key);
+
+        return isUndefined(value) ? resolveDefault() : (value as TValue);
     }
 
     // For mixed notation, use our helper

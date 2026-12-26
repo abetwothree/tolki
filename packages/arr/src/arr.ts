@@ -1957,7 +1957,7 @@ function fromItems(items: unknown): unknown[] | Record<string, unknown> {
  *
  * @param  array - The array to get the item from.
  * @param  key - The key or dot-notated path of the item to get.
- * @param  defaultValue - The default value if key is not found
+ * @param  defaultValue - The default value if key is not found or holds `null`, or if a path ends at `undefined`
  * @returns The value or the default
  *
  * @example
@@ -3185,7 +3185,7 @@ export function prepend<TValue>(
  *
  * @param data - The array to pull the item from.
  * @param key - The key or dot-notated path of the item to pull.
- * @param defaultValue - The default value if key is not found, or if a field that it names holds `undefined`.
+ * @param defaultValue - The default value if key is not found, or if a dot-notated path ends at `undefined`.
  * @returns An object containing the pulled value (or default) and the updated array.
  *
  * @example
@@ -3259,7 +3259,7 @@ export function pull<TValue, TDefault = null>(
         };
     }
 
-    // get() takes an undefined field for a missing one, but gives an undefined item of a list.
+    // get() gives the default for an undefined value, except for an item of the list itself.
     const pulled = isUndefined(value) ? get(root, key, defaultValue) : value;
     const updated = forget(root as TValue[], key as number | string);
 

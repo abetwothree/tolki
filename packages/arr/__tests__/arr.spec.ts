@@ -2275,6 +2275,26 @@ describe("Arr", () => {
             expect(Arr.get(dataNull, 2, "default")).toBe("bar");
         });
 
+        it.each<[name: string, held: unknown]>([
+            ["a list", [undefined, 1]],
+            ["a Map", new Map([[0, undefined]])],
+            ["a collection", new Held({ 0: undefined })],
+        ])("gives the default for an undefined value in %s", (_, held) => {
+            // JS-only: PHP has no undefined.
+            expect(Arr.get([held], "0.0", "d")).toBe("d");
+            expect(Arr.get([held], "0.0")).toBeNull();
+        });
+
+        it("gives an item of the list itself that is undefined", () => {
+            // JS-only: PHP has no undefined, and an index that holds it is an item.
+            expect(Arr.get([undefined, 1], 0, "d")).toBeUndefined();
+            expect(Arr.get([undefined, 1], "0", "d")).toBeUndefined();
+        });
+
+        it("gives null for a null value at a path of numbers", () => {
+            expect(Arr.get([[null, 1]], "0.0")).toBeNull();
+        });
+
         it("returns the whole array when the key is null or undefined", () => {
             // Test null key returns the whole array
             const data2 = ["foo", "bar"];
@@ -3777,6 +3797,28 @@ describe("Arr", () => {
             expect(Arr.get([item], "0.k", "d")).toBe("d");
             expect(Arr.pull([item], "0.k", "d").value).toBe("d");
             expect(Arr.pull([item], "0.k").value).toBeNull();
+        });
+
+        it.each<[name: string, held: unknown, left: unknown]>([
+            ["a list", [undefined, 1], [1]],
+            ["a Map", new Map([[0, undefined]]), new Map()],
+        ])("gives the default at a path of numbers in %s", (...row) => {
+            const [, held, left] = row;
+
+            // JS-only: PHP has no undefined.
+            expect(Arr.pull([held], "0.0", "d")).toStrictEqual({
+                value: "d",
+                data: [left],
+            });
+            expect(Arr.pull([held], "0.0").value).toBeNull();
+        });
+
+        it("gives the default at a path of numbers in a collection", () => {
+            const rows = [new Held({ 0: undefined })];
+
+            // JS-only: PHP has no undefined.
+            expect(Arr.pull(rows, "0.0", "d").value).toBe("d");
+            expect(Arr.pull(rows, "0.0").value).toBeNull();
         });
 
         it("runs a default once for a field that holds undefined", () => {
@@ -6606,6 +6648,11 @@ describe("Arr", () => {
             expect(() => Arr.string([null, "valid"], 0)).toThrow(
                 "Array value for key [0] must be a string, NULL found.",
             );
+        });
+
+        it("reads the default for an undefined value at a path of numbers", () => {
+            // JS-only: PHP has no undefined.
+            expect(Arr.string([[undefined, "a"]], "0.0", "d")).toBe("d");
         });
     });
 

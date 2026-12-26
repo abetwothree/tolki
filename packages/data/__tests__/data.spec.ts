@@ -2529,6 +2529,14 @@ describe("Data", () => {
             ).toBe("default");
         });
 
+        it("gives the default for an undefined value below the data itself, under either root", () => {
+            // JS-only: PHP has no undefined.
+            expect(Data.dataGet([[undefined, 1]], "0.0", "d")).toBe("d");
+            expect(Data.dataGet([[undefined, 1]], "0.0")).toBeNull();
+            expect(Data.dataGet({ a: [undefined, 1] }, "a.0", "d")).toBe("d");
+            expect(Data.dataGet([undefined, 1], 0, "d")).toBeUndefined();
+        });
+
         it("is object", () => {
             const result = Data.dataGet({ a: 1, b: 2 }, "c", "default");
             expect(result).toBe("default");
@@ -4058,6 +4066,10 @@ describe("Data", () => {
                 data: [{}],
             });
             expect(Data.dataPull([{ a: undefined }], "0.a").value).toBeNull();
+            expect(Data.dataPull([[undefined, 1]], "0.0", 0)).toStrictEqual({
+                value: 0,
+                data: [[1]],
+            });
             expect(Data.dataPull({ x: { a: undefined } }, "x.a", 0).value).toBe(
                 0,
             );

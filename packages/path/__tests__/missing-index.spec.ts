@@ -2,6 +2,7 @@ import * as Path from "@tolki/path";
 import { describe, expect, it, vi } from "vitest";
 
 import { listOf, numbers } from "../../arr/__tests__/missing-index-rows.js";
+import { OrderedItemsTarget } from "./item-rows.js";
 
 /** The list `[[1, , 3]]`. */
 const nested = () => [numbers()];
@@ -43,6 +44,28 @@ describe("getRaw", () => {
             found: true,
             value: undefined,
         });
+    });
+});
+
+describe("getMixedValue", () => {
+    // JS-only: PHP has no undefined, so no row says what a path that ends at it gives.
+    it.each<[name: string, held: unknown]>([
+        ["a list", [undefined, 1]],
+        ["a Map", new Map([[0, undefined]])],
+        ["a collection", new OrderedItemsTarget([[0, undefined]])],
+    ])("gives the default for an undefined value in %s", (_, held) => {
+        expect(Path.getMixedValue([held], "0.0", "d")).toBe("d");
+        expect(Path.getMixedValue([held], "0.0")).toBeNull();
+        expect(Path.getMixedValue([[held]], "0.0.0", () => "d")).toBe("d");
+    });
+
+    it("gives an item of the list itself that is undefined", () => {
+        expect(Path.getMixedValue([undefined, 1], 0, "d")).toBeUndefined();
+        expect(Path.getMixedValue([undefined, 1], "0", "d")).toBeUndefined();
+    });
+
+    it("gives a value that is null", () => {
+        expect(Path.getMixedValue([[null, 1]], "0.0", "d")).toBeNull();
     });
 });
 
