@@ -593,6 +593,12 @@ describe("newValueTest", () => {
             [0, 1, 2],
         ],
         ["true after text", ["a", "b", true, "a"], [0, 1], [0, 1, 2]],
+        [
+            "true after null and NAN",
+            [null, NaN, NaN, true],
+            [0, 1, 2],
+            [0, 1, 2, 3],
+        ],
     ])("compares %s", (_kind, values, loose, strict) => {
         expect(acceptedIndexes(values, false)).toEqual(loose);
         expect(acceptedIndexes(values, true)).toEqual(strict);

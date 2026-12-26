@@ -1799,6 +1799,8 @@ describe("Utils", () => {
                 Utils.looseEqual(Promise.resolve(1), Promise.resolve(2)),
             ).toBe(true);
             expect(Utils.looseEqual(new Hidden("a"), textless)).toBe(true);
+            expect(Utils.looseEqual(textless, new Hidden("a"))).toBe(true);
+            expect(Utils.compareValues(textless, new Hidden("a"))).toBe(0);
         });
 
         it("asks no text of two objects whose fields are only loosely equal", () => {
