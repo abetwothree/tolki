@@ -23,7 +23,7 @@ type GoesAfter = (place: number, other: number) => boolean;
 
 /** The values that a test of `newValueTest(false)` has accepted, by how it finds one that equals a later value. */
 interface AcceptedValues {
-    /** The numbers, texts and bigints of each `scalarKey()`, as two long integers in text can differ and share one. */
+    /** The numbers, texts and bigints of each `scalarKey()`, which long integers in text or bigints can share. */
     readonly scalars: Map<number | string, unknown[]>;
     /** Whether one of these is a text. */
     hasText: boolean;
@@ -31,8 +31,8 @@ interface AcceptedValues {
     readonly dates: Set<Date>;
     /** The last date accepted with each time. It can have another time by now. */
     readonly datesByTime: Map<number, Date>;
-    /** The last date accepted with each text, by its `textKey()`. It can have another text by now. */
-    readonly datesByText: Map<number | string, Date>;
+    /** The dates accepted with each text, by its `textKey()`. Each can have another text by now. */
+    readonly datesByText: Map<number | string, Date[]>;
     /** The dates that `datesByText` does not hold yet, as only a text needs it. */
     readonly unreadDates: Date[];
     /** The other values, each of which is compared with every later value. */
@@ -405,12 +405,17 @@ function equalsDate(
     { datesByText, unreadDates }: AcceptedValues,
 ): boolean {
     for (const date of unreadDates.splice(0)) {
-        datesByText.set(textKey(String(date)), date);
+        const dateKey = textKey(String(date));
+        const sharing = datesByText.get(dateKey);
+
+        if (sharing) {
+            sharing.push(date);
+        } else {
+            datesByText.set(dateKey, [date]);
+        }
     }
 
-    const date = datesByText.get(key);
-
-    return date !== undefined && looseEqual(text, date);
+    return equalsAny(text, datesByText.get(key) ?? []);
 }
 
 /**
@@ -473,9 +478,9 @@ function equalsScalar(
     // PHP asks an object for its text only when it meets another text, and an array never.
     return (
         hasText &&
-        hasCustomToString(value) &&
         !isPhpAccessible(value) &&
         !isSet(value) &&
+        hasCustomToString(value) &&
         equalsAt(textKey(String(value)))
     );
 }

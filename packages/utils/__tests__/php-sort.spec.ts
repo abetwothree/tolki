@@ -777,6 +777,42 @@ describe("newValueTest", () => {
         expect(isNew(String(new Date(1000)))).toBe(false);
     });
 
+    it("finds each accepted date of a text, also after a later one changed", () => {
+        // JS-only: the text of a Date has no milliseconds, so these two share one.
+        const later = new Date(1500);
+        const isNew = newValueTest(false);
+
+        expect(isNew(new Date(1000))).toBe(true);
+        expect(isNew(later)).toBe(true);
+        expect(isNew("zzz")).toBe(true);
+
+        later.setTime(5000);
+
+        expect(isNew(String(new Date(1000)))).toBe(false);
+    });
+
+    it("takes the old text of a changed date for a new value", () => {
+        // JS-only: the text of a Date is that of its own toString().
+        const date = new Date(1000);
+        const isNew = newValueTest(false);
+
+        expect(isNew(date)).toBe(true);
+        expect(isNew("zzz")).toBe(true);
+
+        date.setTime(5000);
+
+        expect(isNew(String(new Date(1000)))).toBe(true);
+    });
+
+    it("compares an object with every number and text that shares a key", () => {
+        // JS-only: a bigint and a long integer in text that round to one double are two values.
+        const text = "1000000000000000016";
+
+        expect(
+            acceptedIndexes([10n ** 18n, text, new Named(text)], false),
+        ).toEqual([0, 1]);
+    });
+
     it("asks no object for its text unless there is a text to compare it with", () => {
         // docs/php-parity/Collection/loose-equality.json, "diff-object-whose-text-throws": PHP raises what it throws
         const values = [
@@ -807,6 +843,18 @@ describe("newValueTest", () => {
         expect(acceptedIndexes(["a", ...arrays, "a"], false)).toEqual([
             0, 1, 2, 3, 4,
         ]);
+    });
+
+    it("reads no toString of an array", () => {
+        // JS-only: PHP has no getter, and an array is never asked for a text.
+        const record = {
+            get toString(): never {
+                throw new Error("read");
+            },
+        };
+
+        expect(acceptedIndexes(["a", record], false)).toEqual([0, 1]);
+        expect(acceptedIndexes([record, "a"], false)).toEqual([0, 1]);
     });
 
     it("reads the time of each date a few times only", () => {
@@ -845,7 +893,7 @@ describe("newValueTest", () => {
             (at) => `${10n ** 18n + BigInt(at) * 16n}`,
         ],
         [
-            "bigints that share one",
+            "bigints of which eight share one double",
             false,
             (at) => 10n ** 18n + BigInt(at) * 16n,
         ],
