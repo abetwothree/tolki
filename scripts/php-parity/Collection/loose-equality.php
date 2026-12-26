@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Ground truth for what each Collection method that compares with == makes of two dates, two keyed arrays, and a date
- * against another type.
+ * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with text,
+ * and a date against another type, and for each operator of where() on an array.
  */
 
 declare(strict_types=1);
@@ -11,6 +11,8 @@ require __DIR__ . '/../bootstrap.php';
 
 [$dateCode, $date] = ["new DateTime('@0')", new DateTime('@0')];
 [$arrayCode, $array] = ["['a' => 1, 'b' => 2]", ['a' => 1, 'b' => 2]];
+// An object whose __toString() gives 1e1.
+[$textCode, $text] = ["new SupportTestToString('1e1')", new SupportTestToString('1e1')];
 $pairs = [
     'dates-same-instant' => [$dateCode, $date, "new DateTime('@0')", new DateTime('@0')],
     'dates-other-instant' => [$dateCode, $date, "new DateTime('@1')", new DateTime('@1')],
@@ -23,6 +25,9 @@ $pairs = [
     'date-and-5' => [$dateCode, $date, '5', 5],
     'date-and-1' => [$dateCode, $date, '1', 1],
     'date-and-its-text' => [$dateCode, $date, "'1970-01-01 00:00:00'", $date->format('Y-m-d H:i:s')],
+    'arrays-list-and-other-order' => ['[1, 2]', [1, 2], '[1 => 2, 0 => 1]', [1 => 2, 0 => 1]],
+    'text-object-and-10' => [$textCode, $text, "'10'", '10'],
+    'text-object-and-1e1' => [$textCode, $text, "'1e1'", '1e1'],
 ];
 
 foreach ($pairs as $label => [$aCode, $a, $bCode, $b]) {
@@ -32,6 +37,17 @@ foreach ($pairs as $label => [$aCode, $a, $bCode, $b]) {
             . "collect([['v' => \$a], ['v' => \$b]])->unique('v'), collect([\$a])->contains(\$b), ->search(\$b) "
             . "and ->diff([\$b]), collect([['v' => \$a]])->where('v', \$b) and ->whereIn('v', [\$b])",
         fn () => gh201LooselyEqual($a, $b),
+    );
+}
+
+$items = [['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1];
+
+foreach (['array' => ["['a' => 1]", ['a' => 1]], '5' => ['5', 5]] as $label => [$code, $value]) {
+    probe(
+        "where-operators-{$label}",
+        "the keys that where('k', \$operator, {$code}) leaves of a row ['k' => \$item] for each of "
+            . "['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
+        fn () => gh201WhereKeys(gh201RowsOf($items), $value),
     );
 }
 

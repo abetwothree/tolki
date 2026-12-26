@@ -70,11 +70,26 @@ foreach ($others as $label => [$code, $other]) {
         "rank-Carbon-and-{$label}",
         "\$carbon = Carbon::createFromTimestamp(0, 'UTC'); "
             . "[\$carbon <=> {$code}, {$code} <=> \$carbon, \$carbon == {$code}]",
-        fn () => [
-            gh201Noted(fn () => $carbon <=> $other),
-            gh201Noted(fn () => $other <=> $carbon),
-            gh201Noted(fn () => $carbon == $other),
-        ],
+        fn () => gh201Ranked($carbon, $other),
+    );
+}
+
+// A Closure has no __toString().
+$closure = fn () => 1;
+$others = [
+    'text' => ["'z'", 'z'],
+    'array' => ["['a' => 1]", ['a' => 1]],
+    'empty-array' => ['[]', []],
+    '5' => ['5', 5],
+    '1' => ['1', 1],
+    'itself' => ['$closure', $closure],
+];
+
+foreach ($others as $label => [$code, $other]) {
+    probe(
+        "rank-Closure-and-{$label}",
+        "\$closure = fn () => 1; [\$closure <=> {$code}, {$code} <=> \$closure, \$closure == {$code}]",
+        fn () => gh201Ranked($closure, $other),
     );
 }
 

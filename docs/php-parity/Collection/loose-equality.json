@@ -415,6 +415,180 @@
                     "Object of class DateTime could not be converted to string"
                 ]
             }
+        },
+        {
+            "label": "arrays-list-and-other-order",
+            "php": "$a = [1, 2]; $b = [1 => 2, 0 => 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "text-object-and-10",
+            "php": "$a = new SupportTestToString('1e1'); $b = '10'; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "text-object-and-1e1",
+            "php": "$a = new SupportTestToString('1e1'); $b = '1e1'; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "where-operators-array",
+            "php": "the keys that where('k', $operator, ['a' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
+            "value": {
+                "=": [
+                    0
+                ],
+                "!=": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6
+                ],
+                "<": [
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                ">": [
+                    1
+                ],
+                "<=": [
+                    0,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                ">=": [
+                    0,
+                    1
+                ],
+                "<=>": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ]
+            }
+        },
+        {
+            "label": "where-operators-5",
+            "php": "the keys that where('k', $operator, 5) leaves of a row ['k' => $item] for each of ['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
+            "value": {
+                "=": [
+                    3
+                ],
+                "!=": [
+                    0,
+                    1,
+                    2,
+                    4,
+                    5,
+                    6
+                ],
+                "<": [
+                    5
+                ],
+                ">": [
+                    0,
+                    1,
+                    2,
+                    4
+                ],
+                "<=": [
+                    3,
+                    5
+                ],
+                ">=": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2,
+                    4,
+                    5
+                ]
+            }
         }
     ]
 }

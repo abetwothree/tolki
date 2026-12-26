@@ -505,6 +505,108 @@
             ]
         },
         {
+            "label": "rank-Closure-and-text",
+            "php": "$closure = fn () => 1; [$closure <=> 'z', 'z' <=> $closure, $closure == 'z']",
+            "value": [
+                1,
+                -1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Closure-and-array",
+            "php": "$closure = fn () => 1; [$closure <=> ['a' => 1], ['a' => 1] <=> $closure, $closure == ['a' => 1]]",
+            "value": [
+                1,
+                -1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Closure-and-empty-array",
+            "php": "$closure = fn () => 1; [$closure <=> [], [] <=> $closure, $closure == []]",
+            "value": [
+                1,
+                -1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Closure-and-5",
+            "php": "$closure = fn () => 1; [$closure <=> 5, 5 <=> $closure, $closure == 5]",
+            "value": [
+                {
+                    "result": -1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Closure could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": 1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Closure could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": false,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Closure could not be converted to int"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "rank-Closure-and-1",
+            "php": "$closure = fn () => 1; [$closure <=> 1, 1 <=> $closure, $closure == 1]",
+            "value": [
+                {
+                    "result": 0,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Closure could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": 0,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Closure could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": true,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Closure could not be converted to int"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "rank-Closure-and-itself",
+            "php": "$closure = fn () => 1; [$closure <=> $closure, $closure <=> $closure, $closure == $closure]",
+            "value": [
+                0,
+                0,
+                true
+            ]
+        },
+        {
             "label": "rank-list-and-NAN",
             "php": "[[1] <=> NAN, NAN <=> [1]]",
             "value": [

@@ -1513,6 +1513,12 @@ function gh201Noted(Closure $run): mixed
     return $noted['notices'] === [] ? $noted['result'] : $noted;
 }
 
+/** What $a <=> $b, $b <=> $a and $a == $b answer. */
+function gh201Ranked(mixed $a, mixed $b): array
+{
+    return [gh201Noted(fn () => $a <=> $b), gh201Noted(fn () => $b <=> $a), gh201Noted(fn () => $a == $b)];
+}
+
 /** What each method that compares with == answers for a collection of $a and the value $b; diff() compares text. */
 function gh201LooselyEqual(mixed $a, mixed $b): array
 {
@@ -1558,4 +1564,17 @@ function gh201ListsToSort(): array
 function gh201RowsOf(array $items): array
 {
     return array_map(fn (mixed $item) => ['k' => $item], $items);
+}
+
+/** The keys that where('k', $operator, $value) leaves of $rows, for each operator but === and !==. */
+function gh201WhereKeys(array $rows, mixed $value): array
+{
+    $operators = ['=', '!=', '<', '>', '<=', '>=', '<=>'];
+
+    return array_combine($operators, array_map(
+        fn (string $operator) => gh201Noted(
+            fn () => (new Collection($rows))->where('k', $operator, $value)->keys()->all(),
+        ),
+        $operators,
+    ));
 }
