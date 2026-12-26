@@ -90,6 +90,31 @@ describe("data subsets type tests", () => {
             expectTypeOf(Data.dataGet(rows, "0.tags", none).title).toBeAny();
         });
 
+        it("asks each member of a path that is a union, so one that ends at any hides no other", () => {
+            interface Row {
+                id: number;
+                name: string;
+                raw: any;
+            }
+            const rows: Row[] = [{ id: 1, name: "Ada", raw: null }];
+            const plain: Pick<Row, "id" | "name">[] = rows;
+            const read = (column: keyof Row, flag: boolean) => {
+                const cell = Data.dataGet(rows, `0.${column}`, "");
+
+                expectTypeOf(cell).toEqualTypeOf<string | number>();
+                expectTypeOf(cell === 1).toBeBoolean();
+                expectTypeOf(
+                    Data.dataGet(rows, flag ? "0.name" : "0.raw.count", 0),
+                ).toEqualTypeOf<string | number>();
+                // Negative control: no member ends at any.
+                expectTypeOf(
+                    Data.dataGet(plain, flag ? "0.id" : "0.name", false),
+                ).toEqualTypeOf<number | string>();
+            };
+
+            expectTypeOf(read).toBeFunction();
+        });
+
         it("gives the item of a caller's own type, whatever a default of type any holds", () => {
             type Entity = { id: number };
             const first = <T extends Entity>(rows: T[], fallback: any): T =>

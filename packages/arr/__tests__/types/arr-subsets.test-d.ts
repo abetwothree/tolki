@@ -423,6 +423,31 @@ describe("arr subsets type tests", () => {
             expectTypeOf(wrong).toBeFunction();
         });
 
+        it("asks each member of a path that is a union, so one that ends at any hides no other", () => {
+            interface Row {
+                id: number;
+                name: string;
+                raw: any;
+            }
+            const rows: Row[] = [{ id: 1, name: "Ada", raw: null }];
+            const plain: Pick<Row, "id" | "name">[] = rows;
+            const read = (column: keyof Row, flag: boolean) => {
+                const cell = Arr.get(rows, `0.${column}`, "");
+
+                expectTypeOf(cell).toEqualTypeOf<string | number>();
+                expectTypeOf(cell === 1).toBeBoolean();
+                expectTypeOf(
+                    Arr.get(rows, flag ? "0.name" : "0.raw.count", 0),
+                ).toEqualTypeOf<string | number>();
+                // Negative control: no member ends at any.
+                expectTypeOf(
+                    Arr.get(plain, flag ? "0.id" : "0.name", false),
+                ).toEqualTypeOf<number | string>();
+            };
+
+            expectTypeOf(read).toBeFunction();
+        });
+
         it("gives a default of a caller's own type for a path below an item of type unknown", () => {
             const read = <T>(rows: unknown[], fallback: T): T =>
                 Arr.get(rows, "0.name", fallback);

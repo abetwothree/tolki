@@ -333,14 +333,17 @@ export type ArrayResolvePathOrDefault<
     TDefault,
 > =
     IsLiteral<TPath> extends true
-        ? ArrayPathFallback<
-              ArrayResolvePath<TArray, TPath, TDefault>,
-              // Asked without the default, as one of the caller's own type would leave a path to nothing undecided too.
-              ArrayResolvePath<TArray, TPath, never>,
-              TArray,
-              TPath,
-              TDefault
-          >
+        ? // Asked per member of the path, as one that ends at any would swallow what the others give.
+          TPath extends unknown
+            ? ArrayPathFallback<
+                  ArrayResolvePath<TArray, TPath, TDefault>,
+                  // Asked without the default, as one of the caller's own type would leave a path to nothing undecided too.
+                  ArrayResolvePath<TArray, TPath, never>,
+                  TArray,
+                  TPath,
+                  TDefault
+              >
+            : never
         : ArrayResolvePath<TArray, TPath, TArray[number]> | TDefault;
 
 /** {@link PathFallback}, where any, or an unknown item of a collection in the list, takes the type of the default. */
