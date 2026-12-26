@@ -92,7 +92,7 @@ A date, or an object of a class, does not stand for an array:
 
 - It never equals an array or a plain object, even one with the same fields. To find `new User(1)` in a list, pass a callback or a key, not `{ id: 1 }`. <!-- docs/php-parity/Collection/loose-equality.json, "object-and-its-fields", "date-and-array", "date-and-empty-array" -->
 - Two dates are equal when they hold the same time. <!-- docs/php-parity/Collection/loose-equality.json, "dates-same-instant", "dates-other-instant" -->
-- Two other objects are equal when their fields are equal. Some objects hide what they hold, such as a `URL` or an object with `#private` fields. The text that their own `toString()` gives tells two of those apart. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-equal-values", "private-field-other-values" -->
+- Two other objects are equal when their fields are equal. Some objects hide what they hold, such as a `URL` or an object with `#private` fields. Where such an object has a `toString()` of its own, that text tells two of them apart. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-equal-values", "private-field-other-values" -->
 - An object of a class with its own `toString()` equals a string when its text does. Two numeric strings are compared as numbers, so an object with the text `"5"` equals `"5.0"`. <!-- docs/php-parity/Collection/loose-equality.json, "text-object-and-10", "text-object-and-1e1" -->
 - The text of a `Date` is the one that JavaScript gives it. So a `Date` never equals `"2026-01-01 00:00:00"`, where Laravel's Carbon date of that time does. <!-- docs/php-parity/Collection/loose-equality.json, "where-date-rows-and-laravel-date-text" -->
 
@@ -130,7 +130,7 @@ These results differ from PHP's:
 
 - An object never equals a number. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. <!-- docs/php-parity/Php/array-rank.json, "rank-object-and-0-1-2"; docs/php-parity/Collection/item-keys.json, "handleError-notice" -->
 - Apart from dates, two objects of different classes are equal when their fields are and no `toString()` of their own tells them apart. PHP compares their classes too, so there they are not equal. <!-- docs/php-parity/Collection/loose-equality.json, "objects-of-two-classes" -->
-- Two objects that differ only in a `#private` field are equal when they have no `toString()` of their own. PHP compares private fields too. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-other-values" -->
+- Two objects that differ only in a `#private` field are equal when they have no `toString()` of their own. PHP compares private fields too. The same holds for a `File`, a `Blob`, a `Promise` and an `ArrayBuffer`, so `unique()` and `contains()` treat two different files as equal. Use `uniqueStrict()`, `containsStrict()` or a callback, such as `unique((file) => file.name)`. A key such as `"name"` does not read the name of a `File`. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-other-values" -->
 - A strict comparison matches a list with a list only, and a plain object with a plain object only. A `Map`, a `Set` or any other object matches only itself. In PHP, two arrays with the same pairs in the same order match. <!-- docs/php-parity/Collection/contains.json, "r4-strict-operators" -->
 
 ### The order of different types

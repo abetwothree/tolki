@@ -338,6 +338,21 @@ describe("two values that no field tells apart", () => {
         });
     });
 
+    it("are equal where they are files, which hide what they hold", () => {
+        const file = new File(["a"], "a.txt");
+        const another = new File(["b"], "b.txt");
+        const files = collect([file, another]);
+
+        // JS-only: PHP compares what two objects hold, and a File keeps that out of reach and has no text of its own.
+        expect(files.unique().count()).toBe(1);
+        expect(collect([file]).contains(another)).toBe(true);
+        expect(files.uniqueStrict().count()).toBe(2);
+        expect(collect([file]).containsStrict(another)).toBe(false);
+        expect(files.unique((item) => item.name).count()).toBe(2);
+        // A key path does not read the getter of a File's prototype.
+        expect(files.unique("name").count()).toBe(1);
+    });
+
     it("stay two functions, as two Closures do", () => {
         const [left, right] = [() => 1, () => 1];
         const rows = collect([{ v: left }, { v: right }, { v: left }]);

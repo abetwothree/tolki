@@ -5179,6 +5179,8 @@ c.all().a;
   // => [[1], [2]]
   ```
 
+- `diff()`, `intersect()`, `diffAssoc()`, `intersectAssoc()`, `diffAssocUsing()` and `intersectAssocUsing()` take the text of a number from JavaScript, not from PHP. So `Infinity` does not match `"INF"`, `1.5e25` does not match `"1.5E+25"`, and `0.1 + 0.2` does not match `"0.3"`. PHP matches all three. <!-- docs/php-parity/Collection/loose-equality.json, "diff-INF-and-its-text", "diff-1.5e25-and-its-text", "diff-sum-and-0.3" -->
+
 - Your own subclass can leave items out in its `all()` method, and Laravel's rule for it holds here too. `toJson()`, `dot()`, `undot()` and `combine()` show only what `all()` gives, and so does a method that takes the collection as its argument, such as `merge()` or `diff()`. A `for...of` loop, `each()`, `map()` and `count()` read every item that the collection holds. `concat()` loops over its argument, so it adds the items that `all()` leaves out. Pass it `user.all()` to keep them out. `get()` and `has()` find every item by its key, and so does a path in `@tolki/obj`, such as `get({ user }, "user.password")`. Do not pass them a key or a path from outside, such as from a URL. <!-- docs/php-parity/Collection/subclass-all.json, "toJson", "dot-subclass", "undot", "combine", "merge", "diff", "each", "map-subclass", "count", "concat"; docs/php-parity/Arr/subclass-all.json, "get", "has", "get-item", "has-item" -->
 
   ```js
