@@ -868,7 +868,7 @@ Get the values that appear more than once, comparing strictly.
 
 Laravel: [`duplicatesStrict()`](https://laravel.com/docs/collections#method-duplicatesstrict)
 
-It takes the same arguments as [duplicates](#duplicates), but `"1"` does not match `1`.
+It takes the same arguments as [duplicates](#duplicates), but `"1"` does not match `1`. It compares lists and objects pair by pair, so for a long list of records, pass a key such as an id.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -1157,7 +1157,7 @@ Get the first item with the given key and value.
 
 Laravel: [`firstWhere()`](https://laravel.com/docs/collections#method-first-where)
 
-It takes the arguments of [where](#where): a key and a value, or a key, an operator and a value. With a key alone, it returns the first item where that key is truthy. When nothing matches, it returns `null`.
+It takes the arguments of [where](#where): a key and a value, or a key, an operator and a value. With a key alone, it returns the first item where that key is truthy, but skips a function, a symbol or an object of a class there, as [where](#where) does. When nothing matches, it returns `null`.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3468,7 +3468,7 @@ Sort the collection, smallest first.
 
 Laravel: [`sort()`](https://laravel.com/docs/collections#method-sort)
 
-It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#sort).
+It returns a new collection and leaves the original as it was. To use your own order, pass a callback that takes two items and returns a number below, equal to or above zero. To sort rows by a field, use [sortBy](#sortby), and to sort in the opposite order, use [sortDesc](#sortdesc). Give zero for two equal items: without it, a long list with many equal items sorts slowly. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). The same operation on plain arrays and objects is in the [utilities list](https://tolki.abe.dev/arrays-objects/utilities-list.html#sort).
 
 <!-- docs/php-parity/Collection/integer-key-order.json, "sort-integer-keys" -->
 
@@ -4296,7 +4296,7 @@ Get the items that are not repeated, comparing values strictly.
 
 Laravel: [`uniqueStrict()`](https://laravel.com/docs/collections#method-uniquestrict)
 
-It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). It compares lists and objects pair by pair, so for a long list of records, pass a key such as an id.
+It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). It compares lists and objects pair by pair, as [duplicatesStrict](#duplicatesstrict) does, so for a long list of records, pass a key such as an id.
 
 <!-- docs/php-parity/Collection/uniqueStrict.json, "uniqueStrict-list-gap-keys" -->
 
@@ -4659,7 +4659,7 @@ Filter the collection by a key and value.
 
 Laravel: [`where()`](https://laravel.com/docs/collections#method-where)
 
-Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). The operators `<`, `>`, `<=` and `>=` use PHP's order of types, so `where("tags", ">", 5)` keeps a row whose `tags` is a list: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
+Pass a key and a value, or a key, an operator and a value. The key may be a path: see [Dot Notation](https://tolki.abe.dev/arrays-objects/dot-notation.html). The operators are `===`, `!==`, `!=`, `==`, `=`, `<>`, `>`, `<`, `>=` and `<=`. With a key alone, it keeps the items where that key is truthy, but not where it holds a function, a symbol or an object of a class such as a date. A class itself does match, and so does a `Map` or a `Set` with items. Values are compared loosely, so `100` matches `"100"`: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). The operators `<`, `>`, `<=` and `>=` use PHP's order of types, so `where("tags", ">", 5)` keeps a row whose `tags` is a list: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types). For strict comparison, use [whereStrict](#wherestrict); for `null`, use [whereNull](#wherenull) and [whereNotNull](#wherenotnull).
 
 <!-- docs/php-parity/Collection/where.json, "C32-D-where-null-key-items" -->
 
