@@ -2504,7 +2504,12 @@ describe("Utils", () => {
             "orders no class beside an object with a text: %s",
             (operator) => {
                 class Panel {}
-                const text = { toString: () => "z" };
+                // An instance, as a plain object is an array here.
+                const text = new (class {
+                    toString(): string {
+                        return "z";
+                    }
+                })();
 
                 // Recorded difference: PHP compares the class name with the text, and a class has no name here.
                 // docs/php-parity/Collection/loose-equality.json, "where-class-name-and-text-object"
