@@ -107,6 +107,7 @@ describe("a collection of items that PHP puts in no single order", () => {
     it("knows each recorded row", () => {
         expect([
             ...lists.map(([label]) => label),
+            "objects-of-two-classes",
             "sortKeys-cycle",
             "sortKeys-emoji-and-FFFD",
             "sortBy-callback-writes",
@@ -121,6 +122,37 @@ describe("a collection of items that PHP puts in no single order", () => {
             "whereBetween-mixed",
             "whereBetween-NAN",
         ]).toEqual([...recorded.keys()]);
+    });
+});
+
+describe("two objects of different classes", () => {
+    it("are sorted by their fields, where PHP has no order for them", () => {
+        class Point {
+            constructor(readonly x: number) {}
+        }
+
+        class Other {
+            constructor(readonly x: number) {}
+        }
+
+        const orders = [
+            [new Point(1), new Other(2)],
+            [new Other(2), new Point(1)],
+            [new Point(1), new Other(1)],
+            [new Other(1), new Point(1)],
+        ];
+
+        // Recorded difference: PHP finds each greater than the other, so its sort always swaps the two.
+        // docs/php-parity/Collection/uncomparable-sort.json, "objects-of-two-classes"
+        expect(
+            Object.values(recorded.get("objects-of-two-classes") as object),
+        ).toEqual(orders.map(() => [1, 0]));
+        expect(orders.map((items) => keysOf(keyed(items).sort()))).toEqual([
+            [0, 1],
+            [1, 0],
+            [0, 1],
+            [0, 1],
+        ]);
     });
 });
 

@@ -1005,6 +1005,28 @@
             }
         },
         {
+            "label": "objects-of-two-classes",
+            "php": "the keys of collect($items)->sort() by the code of $items",
+            "value": {
+                "[new D4Point(1), (object) ['x' => 2]]": [
+                    1,
+                    0
+                ],
+                "[(object) ['x' => 2], new D4Point(1)]": [
+                    1,
+                    0
+                ],
+                "[new D4Point(1), (object) ['x' => 1]]": [
+                    1,
+                    0
+                ],
+                "[(object) ['x' => 1], new D4Point(1)]": [
+                    1,
+                    0
+                ]
+            }
+        },
+        {
             "label": "sortKeys-cycle",
             "php": "the keys of collect(array_flip($keys))->sortKeys() and ->sortKeysDesc() for each $keys",
             "value": [

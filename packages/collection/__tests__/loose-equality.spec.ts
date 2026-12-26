@@ -39,6 +39,12 @@ class Text {
 /** An object without a __toString(), as PHP's stdClass. */
 class Fields {}
 
+/** An object of another class than Fields, as D4Point of the probes. */
+class Point {
+    /** @param x - The one field it holds */
+    constructor(readonly x: number) {}
+}
+
 const pairs: Record<string, [left: unknown, right: unknown]> = {
     "dates-same-instant": [new Date(0), new Date(0)],
     "dates-other-instant": [new Date(0), new Date(1000)],
@@ -97,7 +103,11 @@ describe("loose equality of two values", () => {
         ]);
 
         expect(
-            [...Object.keys({ ...pairs, ...raised }), ...others].toSorted(),
+            [
+                ...Object.keys({ ...pairs, ...raised }),
+                "objects-of-two-classes",
+                ...others,
+            ].toSorted(),
         ).toEqual([...recorded.keys()].toSorted());
     });
 
@@ -123,6 +133,19 @@ describe("loose equality of two values", () => {
             );
         },
     );
+
+    it("equates two objects of different classes whose fields are equal", () => {
+        const fields = Object.assign(new Fields(), { x: 1 });
+
+        // Recorded difference: PHP compares the classes too.
+        // docs/php-parity/Collection/loose-equality.json, "objects-of-two-classes"
+        expect(laravelAnswers("objects-of-two-classes")).toEqual(
+            laravelAnswers("private-field-other-values"),
+        );
+        expect(answers(new Point(1), fields)).toEqual(
+            laravelAnswers("private-field-equal-values"),
+        );
+    });
 
     it.each(
         Object.entries(pairs).filter(([label]) => label.startsWith("arrays-")),

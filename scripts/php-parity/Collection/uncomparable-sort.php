@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Ground truth for how a Collection sorts items that PHP's <=> or a comparator puts in no single order, and text by its
- * bytes, for what a sort and unique() give when the callback changes the collection, and for which of such items
- * whereBetween() keeps.
+ * Ground truth for how a Collection sorts items that PHP's <=> or a comparator puts in no single order, two objects of
+ * different classes among them, and text by its bytes, for what a sort and unique() give when the callback changes the
+ * collection, and for which of such items whereBetween() keeps.
  */
 
 declare(strict_types=1);
@@ -38,6 +38,18 @@ foreach (gh201ListsToSort() as $label => $items) {
         ],
     );
 }
+
+// PHP finds each of two objects of different classes greater than the other, also when their fields are equal.
+probe(
+    'objects-of-two-classes',
+    'the keys of collect($items)->sort() by the code of $items',
+    fn () => array_map(fn (array $items) => (new Collection($items))->sort()->keys()->all(), [
+        "[new D4Point(1), (object) ['x' => 2]]" => [new D4Point(1), (object) ['x' => 2]],
+        "[(object) ['x' => 2], new D4Point(1)]" => [(object) ['x' => 2], new D4Point(1)],
+        "[new D4Point(1), (object) ['x' => 1]]" => [new D4Point(1), (object) ['x' => 1]],
+        "[(object) ['x' => 1], new D4Point(1)]" => [(object) ['x' => 1], new D4Point(1)],
+    ]),
+);
 
 // 9 < 10 as numbers, but 10 < '1a' < 9 as text, so the first order of the keys decides.
 $keys = [

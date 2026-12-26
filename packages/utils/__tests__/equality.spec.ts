@@ -1360,7 +1360,12 @@ describe("Utils", () => {
 
         it("knows each recorded row", () => {
             expect(
-                [...Object.keys(operands), ...raised, ...elsewhere].toSorted(),
+                [
+                    ...Object.keys(operands),
+                    ...raised,
+                    "objects-of-two-classes",
+                    ...elsewhere,
+                ].toSorted(),
             ).toEqual([...recorded.keys()].toSorted());
         });
 
@@ -1527,7 +1532,9 @@ describe("Utils", () => {
         });
 
         it("equates two objects of other classes with the same fields", () => {
-            // Recorded difference: PHP equates an object with one of its own class only, and with no array.
+            // Recorded difference: PHP equates an object with one of its own class only.
+            // docs/php-parity/Collection/loose-equality.json and docs/php-parity/Collection/uncomparable-sort.json,
+            // "objects-of-two-classes"
             const first = Object.assign(new Textless(), { a: 1 });
             const second = Object.assign(new (class Other {})(), { a: 1 });
 

@@ -2,9 +2,9 @@
 
 /**
  * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with
- * text, two objects with a private field, two collections, an object and its fields, and a date against another type,
- * for each operator of where() on an array, on one without the index 0, and on NAN, and for diff() and intersect() of
- * two objects by their text.
+ * text, two objects with a private field, two collections, an object and its fields, two objects of different classes,
+ * and a date against another type, for each operator of where() on an array, on one without the index 0, and on NAN,
+ * and for diff() and intersect() of two objects by their text.
  */
 
 declare(strict_types=1);
@@ -48,6 +48,7 @@ $pairs = [
         "collect(['b' => 2, 'a' => 1])", new Collection(['b' => 2, 'a' => 1]),
     ],
     'object-and-its-fields' => ["(object) {$arrayCode}", (object) $array, $arrayCode, $array],
+    'objects-of-two-classes' => ['new D4Point(1)', new D4Point(1), "(object) ['x' => 1]", (object) ['x' => 1]],
 ];
 
 foreach ($pairs as $label => [$aCode, $a, $bCode, $b]) {
