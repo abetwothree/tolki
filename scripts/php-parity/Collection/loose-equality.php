@@ -2,8 +2,9 @@
 
 /**
  * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with
- * text, two objects with a private field, and a date against another type, for each operator of where() on an array, on
- * one without the index 0, and on NAN, and for diff() and intersect() of two objects by their text.
+ * text, two objects with a private field, two collections, an object and its fields, and a date against another type,
+ * for each operator of where() on an array, on one without the index 0, and on NAN, and for diff() and intersect() of
+ * two objects by their text.
  */
 
 declare(strict_types=1);
@@ -40,6 +41,13 @@ $pairs = [
     'private-field-other-values' => [
         $textCode, $text, "new SupportTestToString('1e2')", new SupportTestToString('1e2'),
     ],
+    // The text of a collection is its JSON, which differs in both pairs.
+    'collections-equal-items' => ['collect([1])', new Collection([1]), "collect(['1'])", new Collection(['1'])],
+    'collections-other-order' => [
+        "collect({$arrayCode})", new Collection($array),
+        "collect(['b' => 2, 'a' => 1])", new Collection(['b' => 2, 'a' => 1]),
+    ],
+    'object-and-its-fields' => ["(object) {$arrayCode}", (object) $array, $arrayCode, $array],
 ];
 
 foreach ($pairs as $label => [$aCode, $a, $bCode, $b]) {

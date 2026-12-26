@@ -617,6 +617,81 @@
             }
         },
         {
+            "label": "collections-equal-items",
+            "php": "$a = collect([1]); $b = collect(['1']); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "collections-other-order",
+            "php": "$a = collect(['a' => 1, 'b' => 2]); $b = collect(['b' => 2, 'a' => 1]); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "object-and-its-fields",
+            "php": "$a = (object) ['a' => 1, 'b' => 2]; $b = ['a' => 1, 'b' => 2]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    "Error",
+                    "Object of class stdClass could not be converted to string"
+                ]
+            }
+        },
+        {
             "label": "where-operators-array",
             "php": "the keys that where('k', $operator, ['a' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
             "value": {
