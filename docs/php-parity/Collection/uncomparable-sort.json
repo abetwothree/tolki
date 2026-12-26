@@ -1824,6 +1824,53 @@
                     ]
                 }
             }
+        },
+        {
+            "label": "arrays-with-own-closure",
+            "php": "the answers of \"objects-with-own-closure\" for five arrays with a Closure of its own under 'toggle' and the number under 'n'",
+            "value": {
+                "closure before n": {
+                    "sort()": [
+                        4,
+                        3,
+                        1,
+                        2,
+                        0
+                    ],
+                    "max()": 3,
+                    "min()": 3,
+                    "where('o', '<', $third)": [],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                },
+                "closure after n": {
+                    "sort()": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ],
+                    "max()": 5,
+                    "min()": 1,
+                    "where('o', '<', $third)": [
+                        1,
+                        2
+                    ],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                }
+            }
         }
     ]
 }

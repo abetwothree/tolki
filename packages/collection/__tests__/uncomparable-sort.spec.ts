@@ -129,6 +129,7 @@ describe("a collection of items that PHP puts in no single order", () => {
             "unique-true-among-text",
             "duplicates-true-among-text",
             "objects-with-own-closure",
+            "arrays-with-own-closure",
         ]).toEqual([...recorded.keys()]);
     });
 });
@@ -184,26 +185,41 @@ describe("objects that each hold a function of their own", () => {
         }
     }
 
-    it.each<[string, new (n: number) => { n: number }]>([
-        ["closure before n", ClosureFirst],
-        ["closure after n", ClosureLast],
-    ])("are ordered as Laravel orders them: %s", (label, Kind) => {
-        // docs/php-parity/Collection/uncomparable-sort.json, "objects-with-own-closure"
-        const items = [3, 1, 2, 5, 4].map((n) => new Kind(n));
+    type Make = (n: number) => { n: number };
+
+    it.each<[string, string, Make]>([
+        [
+            "objects-with-own-closure",
+            "closure before n",
+            (n) => new ClosureFirst(n),
+        ],
+        [
+            "objects-with-own-closure",
+            "closure after n",
+            (n) => new ClosureLast(n),
+        ],
+        [
+            "arrays-with-own-closure",
+            "closure before n",
+            (n) => ({ toggle: () => {}, n }),
+        ],
+        [
+            "arrays-with-own-closure",
+            "closure after n",
+            (n) => ({ n, toggle: () => {} }),
+        ],
+    ])("are ordered as Laravel orders them: %s, %s", (row, label, make) => {
+        // docs/php-parity/Collection/uncomparable-sort.json, the row that each case names
+        const items = [3, 1, 2, 5, 4].map(make);
         const rows = keyed(items.map((o) => ({ o })));
 
-        expect(recorded.get("objects-with-own-closure")).toHaveProperty(
-            [label],
-            {
-                "sort()": keysOf(keyed(items).sort()),
-                "max()": collect(items).max()?.n,
-                "min()": collect(items).min()?.n,
-                "where('o', '<', $third)": keysOf(
-                    rows.where("o", "<", items[0]),
-                ),
-                "sortBy('n')": keysOf(keyed(items).sortBy("n")),
-            },
-        );
+        expect(recorded.get(row)).toHaveProperty([label], {
+            "sort()": keysOf(keyed(items).sort()),
+            "max()": collect(items).max()?.n,
+            "min()": collect(items).min()?.n,
+            "where('o', '<', $third)": keysOf(rows.where("o", "<", items[0])),
+            "sortBy('n')": keysOf(keyed(items).sortBy("n")),
+        });
     });
 });
 

@@ -328,4 +328,26 @@ probe(
     }, ['closure before n' => Gh201ClosureFirst::class, 'closure after n' => Gh201ClosureLast::class]),
 );
 
+// A plain object of JavaScript stands for an array, and two Closures in one have no order there either.
+probe(
+    'arrays-with-own-closure',
+    'the answers of "objects-with-own-closure" for five arrays with a Closure of its own under \'toggle\' and the '
+        . 'number under \'n\'',
+    fn () => array_map(function (Closure $make): array {
+        $items = new Collection(array_map($make, [3, 1, 2, 5, 4]));
+        $rows = $items->map(fn (array $item) => ['o' => $item]);
+
+        return [
+            'sort()' => $items->sort()->keys()->all(),
+            'max()' => $items->max()['n'],
+            'min()' => $items->min()['n'],
+            "where('o', '<', \$third)" => $rows->where('o', '<', $items->first())->keys()->all(),
+            "sortBy('n')" => $items->sortBy('n')->keys()->all(),
+        ];
+    }, [
+        'closure before n' => fn (int $n) => ['toggle' => (new Gh201ClosureFirst($n))->toggle, 'n' => $n],
+        'closure after n' => fn (int $n) => ['n' => $n, 'toggle' => (new Gh201ClosureFirst($n))->toggle],
+    ]),
+);
+
 emit();
