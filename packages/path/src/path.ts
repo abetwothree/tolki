@@ -795,8 +795,50 @@ export function setImmutable<TValue>(
 }
 
 /**
+ * Copy the array at a path in a collection, as `Arr::push` reads it before `Arr::set` replaces the collection.
+ *
+ * @param collection - The collection that the path has reached.
+ * @param path - The segments below the collection.
+ * @param key - The whole key, which the message names.
+ * @returns A copy of the list, plain object or Map at the path, or an empty list when a key is missing.
+ * @throws InvalidArgumentException if the path holds anything else.
+ */
+function copyHeldArray(
+    collection: object,
+    path: readonly (number | string)[],
+    key: PathKey,
+): unknown {
+    // Any other object is no array to Arr::get, so its fields are no keys.
+    const held = path.reduce<unknown>(
+        (container, segment) =>
+            isWritableContainer(container) || isKeyedCollection(container)
+                ? readItemKey(container, String(segment))[1]
+                : undefined,
+        collection,
+    );
+
+    if (isUndefined(held)) {
+        return [];
+    }
+
+    if (isArray(held)) {
+        return dropTrailingGaps(held.slice());
+    }
+
+    if (isMap(held)) {
+        return new Map(held);
+    }
+
+    if (isPlainObject(held) && !isPrototypeObject(held)) {
+        return { ...held };
+    }
+
+    throw new InvalidArgumentException(arrayValueMessage(held, key));
+}
+
+/**
  * Push an item into an array using "dot" notation, walking lists, plain objects and Maps and replacing anything else
- * along the path, as Arr::set does.
+ * along the path, as Arr::set does. The array that a collection on the path holds at the key is copied first.
  *
  * @sideEffects mutates - Pushes onto the given array and writes missing containers into it.
  * @param data - The array to push values into.
@@ -904,6 +946,8 @@ export function pushWithPath<TValue>(
     };
 
     let cursor: Container = root;
+    // What the values go onto when no container on the path holds the key.
+    let start: unknown = [];
 
     for (const [depth, segment] of segs.slice(0, -1).entries()) {
         const step = locate(cursor, segment);
@@ -923,6 +967,10 @@ export function pushWithPath<TValue>(
             continue;
         }
 
+        if (isKeyedCollection(next)) {
+            start = copyHeldArray(next, segs.slice(depth + 1), key);
+        }
+
         // Arr::set swaps anything that is no array for a fresh one, shaped by the segment it holds next.
         const fresh: Container = isNumber(segs[depth + 1]) ? [] : {};
 
@@ -938,7 +986,7 @@ export function pushWithPath<TValue>(
     // `Arr::push` appends into the array AT the key, never beside it; an existing
     // value there must itself be an array (PHP's `Arr::array()` rule), and an
     // absent one becomes a fresh array first.
-    const target = leaf.found ? leaf.value : [];
+    const target = leaf.found ? leaf.value : start;
 
     if (!leaf.found) {
         place(cursor, leaf.slot, target);

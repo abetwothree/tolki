@@ -176,6 +176,117 @@ export function callersOf<TMethods extends object>(methods: TMethods) {
     return { call, calls };
 }
 
+/** A list with an item at each given index and none at the others, as PHP's `[0 => 'a', 2 => 'c']`. */
+const listOf = (items: Record<number, unknown>): unknown[] =>
+    Object.assign([], items);
+
+/**
+ * What `push()` of "b" puts in the place of a collection that the data holds. An `ItemsTarget` is a class of another
+ * kind that is read by key.
+ */
+export const heldPushRows: [
+    slug: string,
+    path: string,
+    make: () => object,
+    kept: unknown,
+][] = [
+    [
+        "list",
+        "tags",
+        () =>
+            new StoredItemsTarget([
+                ["tags", ["a"]],
+                ["n", 1],
+            ]),
+        { tags: ["a", "b"] },
+    ],
+    [
+        "keyed-array",
+        "tags",
+        () => new StoredItemsTarget([["tags", { 5: "a", k: "z" }]]),
+        { tags: { 5: "a", k: "z", 6: "b" } },
+    ],
+    [
+        "missing-index",
+        "tags",
+        () => new StoredItemsTarget([["tags", listOf({ 0: "a", 2: "c" })]]),
+        { tags: listOf({ 0: "a", 2: "c", 3: "b" }) },
+    ],
+    [
+        "missing-key",
+        "tags",
+        () => new StoredItemsTarget([["n", 1]]),
+        { tags: ["b"] },
+    ],
+    [
+        "two-deep",
+        "user.tags",
+        () =>
+            new StoredItemsTarget([
+                [
+                    "user",
+                    new StoredItemsTarget([
+                        ["tags", ["a"]],
+                        ["n", 1],
+                    ]),
+                ],
+                ["n", 2],
+            ]),
+        { user: { tags: ["a", "b"] } },
+    ],
+    [
+        "two-deep-missing-key",
+        "user.tags",
+        () =>
+            new StoredItemsTarget([
+                ["user", new StoredItemsTarget([["n", 1]])],
+                ["n", 2],
+            ]),
+        { user: { tags: ["b"] } },
+    ],
+    [
+        "array-below",
+        "user.tags",
+        () =>
+            new StoredItemsTarget([
+                ["user", { tags: ["a"], n: 1 }],
+                ["n", 2],
+            ]),
+        { user: { tags: ["a", "b"] } },
+    ],
+    [
+        "hidden-key",
+        "secret",
+        () =>
+            new PublicUserTarget([
+                ["id", 1],
+                ["secret", ["a"]],
+            ]),
+        { secret: ["a", "b"] },
+    ],
+    [
+        "array-access",
+        "tags",
+        () => new ItemsTarget({ tags: ["a"], n: 1 }),
+        { tags: ["a", "b"] },
+    ],
+];
+
+/** The collections above whose `tags` are no array, and how the message of `push()` names their type. */
+export const refusedPushRows: [
+    slug: string,
+    make: () => object,
+    type: string,
+][] = [
+    ["integer", () => new StoredItemsTarget([["tags", 5]]), "integer"],
+    ["null", () => new StoredItemsTarget([["tags", null]]), "NULL"],
+    [
+        "collection",
+        () => new StoredItemsTarget([["tags", new StoredItemsTarget([])]]),
+        "object",
+    ],
+];
+
 /**
  * Search the collection above for a value, and list the keys the callback saw.
  *

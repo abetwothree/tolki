@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Ground truth for whether each Arr method reads a Collection subclass through its all() or its stored items.
+ * Ground truth for whether each Arr method reads a Collection subclass through its all() or its stored items, and for
+ * what push() keeps of a collection that the data holds.
  */
 
 declare(strict_types=1);
@@ -206,5 +207,81 @@ probe('from-all-itself', "\$c = new Gh201Itself(['a' => 1]); Arr::from(\$c) === 
 
     return Arr::from($itself) === $itself;
 });
+
+// push() reads the array that a collection on the path holds, and then set() puts an array in the collection's place.
+$holders = [
+    'list' => [
+        'tags',
+        "new Collection(['tags' => ['a'], 'n' => 1])",
+        fn () => new Collection(['tags' => ['a'], 'n' => 1]),
+    ],
+    'keyed-array' => [
+        'tags',
+        "new Collection(['tags' => [5 => 'a', 'k' => 'z']])",
+        fn () => new Collection(['tags' => [5 => 'a', 'k' => 'z']]),
+    ],
+    'missing-index' => [
+        'tags',
+        "new Collection(['tags' => [0 => 'a', 2 => 'c']])",
+        fn () => new Collection(['tags' => [0 => 'a', 2 => 'c']]),
+    ],
+    'missing-key' => ['tags', "new Collection(['n' => 1])", fn () => new Collection(['n' => 1])],
+    'integer' => ['tags', "new Collection(['tags' => 5])", fn () => new Collection(['tags' => 5])],
+    'null' => ['tags', "new Collection(['tags' => null])", fn () => new Collection(['tags' => null])],
+    'collection' => [
+        'tags',
+        "new Collection(['tags' => new Collection(['a'])])",
+        fn () => new Collection(['tags' => new Collection(['a'])]),
+    ],
+    'two-deep' => [
+        'user.tags',
+        "new Collection(['user' => new Collection(['tags' => ['a'], 'n' => 1]), 'n' => 2])",
+        fn () => new Collection(['user' => new Collection(['tags' => ['a'], 'n' => 1]), 'n' => 2]),
+    ],
+    'two-deep-missing-key' => [
+        'user.tags',
+        "new Collection(['user' => new Collection(['n' => 1]), 'n' => 2])",
+        fn () => new Collection(['user' => new Collection(['n' => 1]), 'n' => 2]),
+    ],
+    'array-below' => [
+        'user.tags',
+        "new Collection(['user' => ['tags' => ['a'], 'n' => 1], 'n' => 2])",
+        fn () => new Collection(['user' => ['tags' => ['a'], 'n' => 1], 'n' => 2]),
+    ],
+    'hidden-key' => [
+        'secret',
+        "new Gh201PublicUser(['id' => 1, 'secret' => ['a']])",
+        fn () => new Gh201PublicUser(['id' => 1, 'secret' => ['a']]),
+    ],
+    'array-access' => [
+        'tags',
+        "new ArrayObject(['tags' => ['a'], 'n' => 1])",
+        fn () => new ArrayObject(['tags' => ['a'], 'n' => 1]),
+    ],
+];
+
+foreach ($holders as $name => [$path, $written, $make]) {
+    foreach (["push-held-{$name}" => 0, "push-held-{$name}-in-record" => 'held'] as $label => $key) {
+        $items = $key === 0 ? '[$held]' : "['held' => \$held]";
+        $call = "\$held = {$written}; \$items = {$items}; Arr::push(\$items, '{$key}.{$path}', 'b')";
+
+        probe($label, "{$call}, then \$items, and whether \$held is as it was", function () use ($key, $path, $make) {
+            $held = $make();
+            $items = [$key => $held];
+            Arr::push($items, "{$key}.{$path}", 'b');
+
+            return ['items' => gh201Objects($items), 'unchanged' => $held == $make()];
+        });
+    }
+}
+
+// An object that is no ArrayAccess holds no array to Arr::get(), so nothing of it is kept.
+probe('push-held-object-below', "\$items = [new Collection(['user' => new Gh201Holder(['a'])])]; "
+    . "Arr::push(\$items, '0.user.held', 'b'), then \$items", function () {
+        $items = [new Collection(['user' => new Gh201Holder(['a'])])];
+        Arr::push($items, '0.user.held', 'b');
+
+        return gh201Objects($items);
+    });
 
 emit();

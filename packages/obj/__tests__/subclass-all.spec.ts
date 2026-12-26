@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import {
     FirstTwoTarget,
+    heldPushRows,
     ItemsTarget,
     PublicUserTarget,
+    refusedPushRows,
     StoredItemsTarget,
 } from "../../path/__tests__/item-rows.js";
 
@@ -398,4 +400,34 @@ describe("query", () => {
         // JS-only: PHP writes public properties alone, and a JavaScript class shows all of its fields.
         expect(call("query", { p: new Point() })).toBe("p%5Bx%5D=1");
     });
+});
+
+describe("push", () => {
+    it.each(heldPushRows)(
+        "keeps the array at the path of a collection in the object: %s",
+        (_, path, make, kept) => {
+            const held = make();
+
+            // docs/php-parity/Arr/subclass-all.json, "push-held-list-in-record", "push-held-keyed-array-in-record",
+            // "push-held-missing-index-in-record", "push-held-missing-key-in-record", "push-held-two-deep-in-record",
+            // "push-held-hidden-key-in-record" and each other row of `heldPushRows`
+            expect(call("push", { held }, `held.${path}`, "b")).toStrictEqual({
+                held: kept,
+            });
+            expect(held).toStrictEqual(make());
+        },
+    );
+
+    it.each(refusedPushRows)(
+        "refuses what is no array at the path of a collection in the object: %s",
+        (_, make, type) => {
+            // docs/php-parity/Arr/subclass-all.json, "push-held-integer-in-record", "push-held-null-in-record",
+            // "push-held-collection-in-record"
+            expect(() =>
+                call("push", { held: make() }, "held.tags", "b"),
+            ).toThrow(
+                `Array value for key [held.tags] must be an array, ${type} found.`,
+            );
+        },
+    );
 });

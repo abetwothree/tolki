@@ -4,21 +4,25 @@ import {
     getRaw,
     hasPath,
     isNestedArray,
+    pushWithPath,
     readLiteralKey,
     storedItems,
     walkedItems,
 } from "@tolki/path";
+import { InvalidArgumentException } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
 import {
     EnumerableMap,
     FirstTwoTarget,
+    heldPushRows,
     ItemsTarget,
     mapItem,
     MapItemsTarget,
     OrderedItemsTarget,
     outOfOrder,
     PublicUserTarget,
+    refusedPushRows,
     Repository,
     StoredItemsTarget,
 } from "./item-rows.js";
@@ -367,6 +371,35 @@ describe("readLiteralKey", () => {
         expect(readLiteralKey(items, "2")).toEqual({ found: true, value: "c" });
         expect(readLiteralKey(items, "size")).toEqual({ found: false });
     });
+});
+
+describe("pushWithPath", () => {
+    it.each(heldPushRows)(
+        "puts a copy of the array in a collection in its place: %s",
+        (_, path, make, kept) => {
+            const held = make();
+            const list: unknown[] = [held];
+
+            // docs/php-parity/Arr/subclass-all.json, "push-held-list" and each other row of `heldPushRows`
+            expect(pushWithPath(list, `0.${path}`, "b")).toBe(list);
+            expect(list).toStrictEqual([kept]);
+            expect(held).toStrictEqual(make());
+        },
+    );
+
+    it.each(refusedPushRows)(
+        "leaves the collection in the list when it refuses what the path holds: %s",
+        (_, make) => {
+            const held = make();
+            const list: unknown[] = [held];
+
+            // Arr.php::push reads the array before Arr.php::set writes anything.
+            expect(() => pushWithPath(list, "0.tags", "b")).toThrow(
+                InvalidArgumentException,
+            );
+            expect(list[0]).toBe(held);
+        },
+    );
 });
 
 describe("walkedItems", () => {

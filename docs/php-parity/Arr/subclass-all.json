@@ -710,6 +710,337 @@
             "label": "from-all-itself",
             "php": "$c = new Gh201Itself(['a' => 1]); Arr::from($c) === $c",
             "value": true
+        },
+        {
+            "label": "push-held-list",
+            "php": "$held = new Collection(['tags' => ['a'], 'n' => 1]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-list-in-record",
+            "php": "$held = new Collection(['tags' => ['a'], 'n' => 1]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-keyed-array",
+            "php": "$held = new Collection(['tags' => [5 => 'a', 'k' => 'z']]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": {
+                            "5": "a",
+                            "k": "z",
+                            "6": "b"
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-keyed-array-in-record",
+            "php": "$held = new Collection(['tags' => [5 => 'a', 'k' => 'z']]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": {
+                            "5": "a",
+                            "k": "z",
+                            "6": "b"
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-index",
+            "php": "$held = new Collection(['tags' => [0 => 'a', 2 => 'c']]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": {
+                            "0": "a",
+                            "2": "c",
+                            "3": "b"
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-index-in-record",
+            "php": "$held = new Collection(['tags' => [0 => 'a', 2 => 'c']]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": {
+                            "0": "a",
+                            "2": "c",
+                            "3": "b"
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-key",
+            "php": "$held = new Collection(['n' => 1]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": [
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-key-in-record",
+            "php": "$held = new Collection(['n' => 1]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": [
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-integer",
+            "php": "$held = new Collection(['tags' => 5]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [0.tags] must be an array, integer found."
+        },
+        {
+            "label": "push-held-integer-in-record",
+            "php": "$held = new Collection(['tags' => 5]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [held.tags] must be an array, integer found."
+        },
+        {
+            "label": "push-held-null",
+            "php": "$held = new Collection(['tags' => null]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [0.tags] must be an array, NULL found."
+        },
+        {
+            "label": "push-held-null-in-record",
+            "php": "$held = new Collection(['tags' => null]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [held.tags] must be an array, NULL found."
+        },
+        {
+            "label": "push-held-collection",
+            "php": "$held = new Collection(['tags' => new Collection(['a'])]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [0.tags] must be an array, object found."
+        },
+        {
+            "label": "push-held-collection-in-record",
+            "php": "$held = new Collection(['tags' => new Collection(['a'])]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [held.tags] must be an array, object found."
+        },
+        {
+            "label": "push-held-two-deep",
+            "php": "$held = new Collection(['user' => new Collection(['tags' => ['a'], 'n' => 1]), 'n' => 2]); $items = [$held]; Arr::push($items, '0.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-two-deep-in-record",
+            "php": "$held = new Collection(['user' => new Collection(['tags' => ['a'], 'n' => 1]), 'n' => 2]); $items = ['held' => $held]; Arr::push($items, 'held.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-two-deep-missing-key",
+            "php": "$held = new Collection(['user' => new Collection(['n' => 1]), 'n' => 2]); $items = [$held]; Arr::push($items, '0.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "user": {
+                            "tags": [
+                                "b"
+                            ]
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-two-deep-missing-key-in-record",
+            "php": "$held = new Collection(['user' => new Collection(['n' => 1]), 'n' => 2]); $items = ['held' => $held]; Arr::push($items, 'held.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "user": {
+                            "tags": [
+                                "b"
+                            ]
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-below",
+            "php": "$held = new Collection(['user' => ['tags' => ['a'], 'n' => 1], 'n' => 2]); $items = [$held]; Arr::push($items, '0.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-below-in-record",
+            "php": "$held = new Collection(['user' => ['tags' => ['a'], 'n' => 1], 'n' => 2]); $items = ['held' => $held]; Arr::push($items, 'held.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-hidden-key",
+            "php": "$held = new Gh201PublicUser(['id' => 1, 'secret' => ['a']]); $items = [$held]; Arr::push($items, '0.secret', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "secret": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-hidden-key-in-record",
+            "php": "$held = new Gh201PublicUser(['id' => 1, 'secret' => ['a']]); $items = ['held' => $held]; Arr::push($items, 'held.secret', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "secret": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-access",
+            "php": "$held = new ArrayObject(['tags' => ['a'], 'n' => 1]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-access-in-record",
+            "php": "$held = new ArrayObject(['tags' => ['a'], 'n' => 1]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-object-below",
+            "php": "$items = [new Collection(['user' => new Gh201Holder(['a'])])]; Arr::push($items, '0.user.held', 'b'), then $items",
+            "value": [
+                {
+                    "user": {
+                        "held": [
+                            "b"
+                        ]
+                    }
+                }
+            ]
         }
     ]
 }

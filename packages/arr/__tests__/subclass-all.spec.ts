@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import {
     FirstTwoTarget,
+    heldPushRows,
     ItemsTarget,
     PublicUserTarget,
+    refusedPushRows,
     StoredItemsTarget,
 } from "../../path/__tests__/item-rows.js";
+import { trailing } from "./missing-index-rows.js";
 
 /** A collection that hides its secret, which it holds last. */
 const secretLast = () =>
@@ -470,5 +473,99 @@ describe("query", () => {
 
         // JS-only: PHP writes public properties alone, and a JavaScript class shows all of its fields.
         expect(call("query", { p: new Point() })).toBe("p%5Bx%5D=1");
+    });
+});
+
+describe("push", () => {
+    it.each(heldPushRows)(
+        "keeps the array at the path of a collection in the list: %s",
+        (_, path, make, kept) => {
+            const held = make();
+
+            // docs/php-parity/Arr/subclass-all.json, "push-held-list", "push-held-keyed-array", "push-held-hidden-key",
+            // "push-held-missing-index", "push-held-missing-key", "push-held-two-deep", "push-held-array-below",
+            // "push-held-two-deep-missing-key", "push-held-array-access"
+            expect(call("push", [held], `0.${path}`, "b")).toStrictEqual([
+                kept,
+            ]);
+            expect(held).toStrictEqual(make());
+        },
+    );
+
+    it.each(refusedPushRows)(
+        "refuses what is no array at the path of a collection in the list: %s",
+        (_, make, type) => {
+            const list = [make()];
+
+            // docs/php-parity/Arr/subclass-all.json, "push-held-integer", "push-held-null", "push-held-collection"
+            expect(() => call("push", list, "0.tags", "b")).toThrow(
+                `Array value for key [0.tags] must be an array, ${type} found.`,
+            );
+            expect(list).toStrictEqual([make()]);
+        },
+    );
+
+    it("keeps nothing of an object that is no collection", () => {
+        class Holder {
+            held = ["a"];
+        }
+
+        const list = [new StoredItemsTarget([["user", new Holder()]])];
+
+        // docs/php-parity/Arr/subclass-all.json, "push-held-object-below"
+        expect(call("push", list, "0.user.held", "b")).toStrictEqual([
+            { user: { held: ["b"] } },
+        ]);
+    });
+
+    it("pushes onto a copy of a Map that a collection in the list holds", () => {
+        const tags = new Map<unknown, unknown>([
+            [5, "a"],
+            [2, "z"],
+        ]);
+        const list = [new StoredItemsTarget([["tags", tags]])];
+
+        // JS-only: a Map stands for a PHP array whose integer keys are out of order.
+        expect(call("push", list, "0.tags", "b", "c")).toStrictEqual([
+            {
+                tags: new Map<unknown, unknown>([
+                    [5, "a"],
+                    [2, "z"],
+                    [6, "b"],
+                    [7, "c"],
+                ]),
+            },
+        ]);
+        expect([...tags.keys()]).toStrictEqual([5, 2]);
+    });
+
+    it("reads undefined at the path of a collection in the list as a missing key", () => {
+        const list = [new StoredItemsTarget([["tags", undefined]])];
+
+        // JS-only: PHP has no undefined.
+        expect(call("push", list, "0.tags", "b")).toStrictEqual([
+            { tags: ["b"] },
+        ]);
+    });
+
+    it("leaves out a missing index after the last item that a collection in the list holds", () => {
+        const list = [new StoredItemsTarget([["tags", trailing()]])];
+
+        // JS-only: PHP's array has no length of its own, so no index is missing there after the last item.
+        expect(call("push", list, "0.tags", "b")).toStrictEqual([
+            { tags: [1, 3, "b"] },
+        ]);
+    });
+
+    it("refuses Object.prototype at the path of a collection in the list", () => {
+        const list = [new StoredItemsTarget([["tags", Object.prototype]])];
+
+        // JS-only: PHP has no prototypes. push() refuses one that the list holds itself too.
+        expect(() => call("push", list, "0.tags", "b")).toThrow(
+            "Array value for key [0.tags] must be an array, object found.",
+        );
+        expect(() => call("push", [Object.prototype], 0, "b")).toThrow(
+            "Array value for key [0] must be an array, object found.",
+        );
     });
 });

@@ -2,7 +2,9 @@ import * as Data from "@tolki/data";
 import { describe, expect, it } from "vitest";
 
 import {
+    heldPushRows,
     PublicUserTarget,
+    refusedPushRows,
     StoredItemsTarget,
 } from "../../path/__tests__/item-rows.js";
 
@@ -124,4 +126,40 @@ describe("dataMapSpread", () => {
             [3, 1],
         ]);
     });
+});
+
+describe.each<[string, string, (held: unknown) => unknown]>([
+    ["a list", "0", (held) => [held]],
+    ["an object", "held", (held) => ({ held })],
+])("dataPush of %s", (_, key, around) => {
+    /** Push "b" at a path of a collection that the data holds, which the types reject. */
+    const push = (held: unknown, path: string): unknown =>
+        Reflect.apply(Data.dataPush as () => unknown, undefined, [
+            around(held),
+            `${key}.${path}`,
+            "b",
+        ]);
+
+    it.each(heldPushRows)(
+        "keeps the array at the path of a collection: %s",
+        (_, path, make, kept) => {
+            const held = make();
+
+            // docs/php-parity/Arr/subclass-all.json, "push-held-list", "push-held-list-in-record" and each other row of
+            // `heldPushRows`
+            expect(push(held, path)).toStrictEqual(around(kept));
+            expect(held).toStrictEqual(make());
+        },
+    );
+
+    it.each(refusedPushRows)(
+        "refuses what is no array at the path of a collection: %s",
+        (_, make, type) => {
+            // docs/php-parity/Arr/subclass-all.json, "push-held-integer", "push-held-null", "push-held-collection",
+            // "push-held-integer-in-record", "push-held-null-in-record", "push-held-collection-in-record"
+            expect(() => push(make(), "tags")).toThrow(
+                `Array value for key [${key}.tags] must be an array, ${type} found.`,
+            );
+        },
+    );
 });
