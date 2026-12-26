@@ -950,6 +950,29 @@ describe("mapSpread", () => {
         expectTypeOf(Data.dataMapSpread(either(), () => 1).all).toBeNumber();
     });
 
+    it("gives a list for a collection that may be null in data", () => {
+        const rows = (): Collection<[number, string]> | null => null;
+        const either = ():
+            | Collection<[number, string]>
+            | [number, string][]
+            | null => null;
+
+        expectTypeOf(
+            Data.dataMapSpread(rows(), (id, name, index) => {
+                expectTypeOf(id).toEqualTypeOf<number>();
+                expectTypeOf(name).toEqualTypeOf<string>();
+                expectTypeOf(index).toEqualTypeOf<number>();
+
+                return `${name}${id}`;
+            }),
+        ).toEqualTypeOf<string[]>();
+        expectTypeOf(
+            Data.dataMapSpread(either(), (first) => first),
+        ).toEqualTypeOf<number[]>();
+        // @ts-expect-error -- each row starts with a number.
+        Data.dataMapSpread(rows(), (id: string) => id);
+    });
+
     it("gives no list for a union with a Map in data, whose rows are keyed", () => {
         const either = (): Map<string, [number]> | Collection<[number]> =>
             new Map([["a", [1]]]);
@@ -1175,6 +1198,15 @@ describe("mapWithKeys", () => {
             Arr.mapWithKeys([1], () => row);
 
         expectTypeOf(refused).toBeFunction();
+    });
+
+    it("types the items of a collection of a list's own row in data", () => {
+        // A callback that takes no index still reaches the row for a list, whose key is a number.
+        expectTypeOf(
+            Data.dataMapWithKeys([{ id: 1 }], (row) => collect([row.id])),
+        ).toEqualTypeOf<Record<number, number>>();
+        // @ts-expect-error -- the collection holds numbers.
+        Data.dataMapWithKeys([{ id: 1 }], (row) => collect([row.id]))[0]?.at(0);
     });
 
     it("types a record of any values for a callback of type any", () => {
