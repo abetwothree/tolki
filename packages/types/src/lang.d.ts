@@ -114,7 +114,7 @@ type LocaleValues<
 }[keyof TLines];
 
 /** A group's item, or the whole group for none; only a pattern's paths, such as a list's `${number}`, are templates. */
-// Distributed so a JSON line, which leaves no group, reaches nothing: ObjectResolvePath reads `never` as unknown.
+// Distributed to keep the item of each group in a union: read as one, it loses an item that fits another group's.
 type GroupItem<TGroup, TItem extends string | null> = TGroup extends unknown
     ? TItem extends string
         ? Record<never, never> extends Record<TItem, unknown>
