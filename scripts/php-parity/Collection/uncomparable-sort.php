@@ -11,9 +11,6 @@ require __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Collection;
 
-// PHP warns when median() adds a text such as 1a to a number.
-error_reporting(E_ALL & ~E_WARNING);
-
 foreach (gh201ListsToSort() as $label => $items) {
     $list = new Collection($items);
     $rows = new Collection(gh201RowsOf($items));
@@ -35,7 +32,7 @@ foreach (gh201ListsToSort() as $label => $items) {
             'duplicates()' => $list->duplicates()->keys()->all(),
             'min()' => $list->min(),
             'max()' => $list->max(),
-            'median()' => attempt(fn () => $list->median()),
+            'median()' => gh201Noted(fn () => attempt(fn () => $list->median())),
         ],
     );
 }
@@ -88,7 +85,7 @@ foreach ($writes as $suffix => [$code, $items, $change, $write]) {
         function () use ($items, $write): array {
             $c = new Collection($items);
 
-            return gh203WithNotices(fn () => gh201Shown($c->sortBy(function (mixed $value) use ($c, $write): mixed {
+            return gh201Noted(fn () => gh201Shown($c->sortBy(function (mixed $value) use ($c, $write): mixed {
                 $write($c);
 
                 return $value;

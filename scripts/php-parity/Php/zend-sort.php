@@ -47,7 +47,7 @@ $input = gh201Drawn(63, 18, 8);
 probe(
     'uasort-false-answers',
     '$input of uasort-18; $order = range(0, 17); uasort($order, fn ($a, $b) => $input[$a] > $input[$b])',
-    fn () => withDeprecations(
+    fn () => gh201Noted(
         fn () => ['input' => $input, ...gh201Uasorted(18, fn (int $a, int $b) => $input[$a] > $input[$b])],
     ),
 );

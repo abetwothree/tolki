@@ -1505,22 +1505,30 @@ function gh201Uasorted(int $size, Closure $compare): array
     return ['order' => implode(',', $places), 'pairs' => implode(';', $pairs)];
 }
 
+/** What $run answers, or its `result` and its `notices` when PHP raises any: Laravel throws a notice and a warning. */
+function gh201Noted(Closure $run): mixed
+{
+    $noted = gh203WithNotices($run);
+
+    return $noted['notices'] === [] ? $noted['result'] : $noted;
+}
+
 /** What each method that compares with == answers for a collection of $a and the value $b; diff() compares text. */
 function gh201LooselyEqual(mixed $a, mixed $b): array
 {
     $items = new Collection([$a]);
     $rows = new Collection([['v' => $a]]);
 
-    return [
-        'unique()' => (new Collection([$a, $b]))->unique()->keys()->all(),
-        "unique('v')" => (new Collection([['v' => $a], ['v' => $b]]))->unique('v')->keys()->all(),
-        'duplicates()' => (new Collection([$a, $b]))->duplicates()->keys()->all(),
-        'contains($b)' => $items->contains($b),
-        'search($b)' => $items->search($b),
-        "where('v', \$b)" => $rows->where('v', $b)->keys()->all(),
-        "whereIn('v', [\$b])" => $rows->whereIn('v', [$b])->keys()->all(),
-        'diff([$b])' => attempt(fn () => $items->diff([$b])->keys()->all()),
-    ];
+    return array_map(gh201Noted(...), [
+        'unique()' => fn () => (new Collection([$a, $b]))->unique()->keys()->all(),
+        "unique('v')" => fn () => (new Collection([['v' => $a], ['v' => $b]]))->unique('v')->keys()->all(),
+        'duplicates()' => fn () => (new Collection([$a, $b]))->duplicates()->keys()->all(),
+        'contains($b)' => fn () => $items->contains($b),
+        'search($b)' => fn () => $items->search($b),
+        "where('v', \$b)" => fn () => $rows->where('v', $b)->keys()->all(),
+        "whereIn('v', [\$b])" => fn () => $rows->whereIn('v', [$b])->keys()->all(),
+        'diff([$b])' => fn () => attempt(fn () => $items->diff([$b])->keys()->all()),
+    ]);
 }
 
 /** Lists that PHP sorts in its own way: arrays with other keys, arrays among scalars, and text above U+D800. */

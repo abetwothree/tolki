@@ -9,9 +9,6 @@ declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
-// PHP raises a notice when it reads a date as the number 1, and a warning when it reads an array as text.
-error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING);
-
 [$dateCode, $date] = ["new DateTime('@0')", new DateTime('@0')];
 [$arrayCode, $array] = ["['a' => 1, 'b' => 2]", ['a' => 1, 'b' => 2]];
 $pairs = [

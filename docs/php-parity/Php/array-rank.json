@@ -105,8 +105,24 @@
             "label": "rank-stdClass-and-number",
             "php": "[new stdClass() <=> 5, 5 <=> new stdClass()]",
             "value": [
-                -1,
-                1
+                {
+                    "result": -1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class stdClass could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": 1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class stdClass could not be converted to int"
+                        ]
+                    ]
+                }
             ]
         },
         {
@@ -137,8 +153,24 @@
             "label": "rank-DateTime-and-number",
             "php": "[new DateTime('@0') <=> 5, 5 <=> new DateTime('@0')]",
             "value": [
-                -1,
-                1
+                {
+                    "result": -1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": 1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                }
             ]
         },
         {
@@ -219,33 +251,266 @@
             "value": {
                 "stdClass": [
                     [
-                        1,
-                        -1
+                        {
+                            "result": 1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class stdClass could not be converted to int"
+                                ]
+                            ]
+                        },
+                        {
+                            "result": -1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class stdClass could not be converted to int"
+                                ]
+                            ]
+                        }
                     ],
                     [
-                        0,
-                        0
+                        {
+                            "result": 0,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class stdClass could not be converted to int"
+                                ]
+                            ]
+                        },
+                        {
+                            "result": 0,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class stdClass could not be converted to int"
+                                ]
+                            ]
+                        }
                     ],
                     [
-                        -1,
-                        1
+                        {
+                            "result": -1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class stdClass could not be converted to int"
+                                ]
+                            ]
+                        },
+                        {
+                            "result": 1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class stdClass could not be converted to int"
+                                ]
+                            ]
+                        }
                     ]
                 ],
                 "DateTime": [
                     [
-                        1,
-                        -1
+                        {
+                            "result": 1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class DateTime could not be converted to int"
+                                ]
+                            ]
+                        },
+                        {
+                            "result": -1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class DateTime could not be converted to int"
+                                ]
+                            ]
+                        }
                     ],
                     [
-                        0,
-                        0
+                        {
+                            "result": 0,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class DateTime could not be converted to int"
+                                ]
+                            ]
+                        },
+                        {
+                            "result": 0,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class DateTime could not be converted to int"
+                                ]
+                            ]
+                        }
                     ],
                     [
-                        -1,
-                        1
+                        {
+                            "result": -1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class DateTime could not be converted to int"
+                                ]
+                            ]
+                        },
+                        {
+                            "result": 1,
+                            "notices": [
+                                [
+                                    "E_NOTICE",
+                                    "Object of class DateTime could not be converted to int"
+                                ]
+                            ]
+                        }
                     ]
                 ]
             }
+        },
+        {
+            "label": "rank-Carbon-and-text",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> 'z', 'z' <=> $carbon, $carbon == 'z']",
+            "value": [
+                -1,
+                1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-smaller-text",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> '0', '0' <=> $carbon, $carbon == '0']",
+            "value": [
+                1,
+                -1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-own-text",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> (string) $carbon, (string) $carbon <=> $carbon, $carbon == (string) $carbon]",
+            "value": [
+                0,
+                0,
+                true
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-list",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> [1], [1] <=> $carbon, $carbon == [1]]",
+            "value": [
+                1,
+                -1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-array",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> ['a' => 1], ['a' => 1] <=> $carbon, $carbon == ['a' => 1]]",
+            "value": [
+                1,
+                -1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-stdClass",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> (object) ['a' => 1], (object) ['a' => 1] <=> $carbon, $carbon == (object) ['a' => 1]]",
+            "value": [
+                1,
+                1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-later-Carbon",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> Carbon::createFromTimestamp(5, 'UTC'), Carbon::createFromTimestamp(5, 'UTC') <=> $carbon, $carbon == Carbon::createFromTimestamp(5, 'UTC')]",
+            "value": [
+                -1,
+                1,
+                false
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-5",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> 5, 5 <=> $carbon, $carbon == 5]",
+            "value": [
+                {
+                    "result": -1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Illuminate\\Support\\Carbon could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": 1,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Illuminate\\Support\\Carbon could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": false,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Illuminate\\Support\\Carbon could not be converted to int"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "rank-Carbon-and-1",
+            "php": "$carbon = Carbon::createFromTimestamp(0, 'UTC'); [$carbon <=> 1, 1 <=> $carbon, $carbon == 1]",
+            "value": [
+                {
+                    "result": 0,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Illuminate\\Support\\Carbon could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": 0,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Illuminate\\Support\\Carbon could not be converted to int"
+                        ]
+                    ]
+                },
+                {
+                    "result": true,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class Illuminate\\Support\\Carbon could not be converted to int"
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "rank-list-and-NAN",
+            "php": "[[1] <=> NAN, NAN <=> [1]]",
+            "value": [
+                1,
+                -1
+            ]
         },
         {
             "label": "rank-INF-and-text",

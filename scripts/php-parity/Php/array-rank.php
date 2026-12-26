@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
+use Illuminate\Support\Carbon;
+
 $values = [
     'array' => ["['a' => 1]", ['a' => 1]],
     'empty-array' => ['[]', []],
@@ -22,7 +24,6 @@ $values = [
 $recorded = ['empty-array-and-DateTime', 'stdClass-and-DateTime'];
 $labels = array_keys($values);
 
-// The @ hides PHP's notice that an object could not be converted to int: it then counts as 1.
 foreach ($labels as $place => $left) {
     foreach (array_slice($labels, $place + 1) as $right) {
         [[$leftCode, $a], [$rightCode, $b]] = [$values[$left], $values[$right]];
@@ -31,23 +32,53 @@ foreach ($labels as $place => $left) {
             probe(
                 "rank-{$left}-and-{$right}",
                 "[{$leftCode} <=> {$rightCode}, {$rightCode} <=> {$leftCode}]",
-                fn () => [@($a <=> $b), @($b <=> $a)],
+                fn () => [gh201Noted(fn () => $a <=> $b), gh201Noted(fn () => $b <=> $a)],
             );
         }
     }
 }
 
+// PHP reads an object as 1 when it compares it with a number.
 probe(
     'rank-object-and-0-1-2',
     '[$object <=> $number, $number <=> $object] for the numbers 0, 1 and 2',
     fn () => array_map(
         fn (object $object) => array_map(
-            fn (int $number) => [@($object <=> $number), @($number <=> $object)],
+            fn (int $number) => [gh201Noted(fn () => $object <=> $number), gh201Noted(fn () => $number <=> $object)],
             [0, 1, 2],
         ),
         ['stdClass' => new stdClass(), 'DateTime' => new DateTime('@0')],
     ),
 );
+
+// A Carbon has a __toString(), as a Date of JavaScript has, where a DateTime has none.
+$carbon = Carbon::createFromTimestamp(0, 'UTC');
+$others = [
+    'text' => ["'z'", 'z'],
+    'smaller-text' => ["'0'", '0'],
+    'own-text' => ['(string) $carbon', (string) $carbon],
+    'list' => ['[1]', [1]],
+    'array' => ["['a' => 1]", ['a' => 1]],
+    'stdClass' => ["(object) ['a' => 1]", (object) ['a' => 1]],
+    'later-Carbon' => ["Carbon::createFromTimestamp(5, 'UTC')", Carbon::createFromTimestamp(5, 'UTC')],
+    '5' => ['5', 5],
+    '1' => ['1', 1],
+];
+
+foreach ($others as $label => [$code, $other]) {
+    probe(
+        "rank-Carbon-and-{$label}",
+        "\$carbon = Carbon::createFromTimestamp(0, 'UTC'); "
+            . "[\$carbon <=> {$code}, {$code} <=> \$carbon, \$carbon == {$code}]",
+        fn () => [
+            gh201Noted(fn () => $carbon <=> $other),
+            gh201Noted(fn () => $other <=> $carbon),
+            gh201Noted(fn () => $carbon == $other),
+        ],
+    );
+}
+
+probe('rank-list-and-NAN', '[[1] <=> NAN, NAN <=> [1]]', fn () => [[1] <=> NAN, NAN <=> [1]]);
 
 // PHP writes the float as text first: INF, -INF and 1.5E+25, where JavaScript writes Infinity, -Infinity and 1.5e+25.
 $texts = ['INF', 'IZ', 'Infinity', '-INF', '-IZ', '-Infinity', 'NAN', 'NB', '1.5E+25', '1.5F', '5', 'z', ''];

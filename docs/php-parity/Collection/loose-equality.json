@@ -72,7 +72,19 @@
                 "search($b)": false,
                 "where('v', $b)": [],
                 "whereIn('v', [$b])": [],
-                "diff([$b])": []
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
             }
         },
         {
@@ -92,7 +104,19 @@
                 "search($b)": false,
                 "where('v', $b)": [],
                 "whereIn('v', [$b])": [],
-                "diff([$b])": []
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
             }
         },
         {
@@ -116,7 +140,19 @@
                 "whereIn('v', [$b])": [
                     0
                 ],
-                "diff([$b])": []
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
             }
         },
         {
@@ -136,7 +172,19 @@
                 "search($b)": false,
                 "where('v', $b)": [],
                 "whereIn('v', [$b])": [],
-                "diff([$b])": []
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
             }
         },
         {
@@ -189,19 +237,75 @@
             "label": "date-and-5",
             "php": "$a = new DateTime('@0'); $b = 5; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
             "value": {
-                "unique()": [
-                    0,
-                    1
-                ],
-                "unique('v')": [
-                    0,
-                    1
-                ],
-                "duplicates()": [],
-                "contains($b)": false,
-                "search($b)": false,
+                "unique()": {
+                    "result": [
+                        0,
+                        1
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "unique('v')": {
+                    "result": [
+                        0,
+                        1
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "duplicates()": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "contains($b)": {
+                    "result": false,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "search($b)": {
+                    "result": false,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
                 "where('v', $b)": [],
-                "whereIn('v', [$b])": [],
+                "whereIn('v', [$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
                 "diff([$b])": [
                     "Error",
                     "Object of class DateTime could not be converted to string"
@@ -212,21 +316,77 @@
             "label": "date-and-1",
             "php": "$a = new DateTime('@0'); $b = 1; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
             "value": {
-                "unique()": [
-                    0
-                ],
-                "unique('v')": [
-                    0
-                ],
-                "duplicates()": [
-                    1
-                ],
-                "contains($b)": true,
-                "search($b)": 0,
+                "unique()": {
+                    "result": [
+                        0
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "unique('v')": {
+                    "result": [
+                        0
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "duplicates()": {
+                    "result": [
+                        1
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ],
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "contains($b)": {
+                    "result": true,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
+                "search($b)": {
+                    "result": 0,
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
                 "where('v', $b)": [],
-                "whereIn('v', [$b])": [
-                    0
-                ],
+                "whereIn('v', [$b])": {
+                    "result": [
+                        0
+                    ],
+                    "notices": [
+                        [
+                            "E_NOTICE",
+                            "Object of class DateTime could not be converted to int"
+                        ]
+                    ]
+                },
                 "diff([$b])": [
                     "Error",
                     "Object of class DateTime could not be converted to string"
