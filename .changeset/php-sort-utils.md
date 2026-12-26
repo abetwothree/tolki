@@ -15,9 +15,8 @@ New functions sort as PHP's own sort does, and the functions that compare two va
 - `compareValues()` and `looseEqual()` compare an object of a class with its own `toString()` with text by PHP's rule for text. `compareValues()` no longer throws for a symbol.
 - New `phpSortBy()` sorts items by a list of keys, one for each item. `phpSortBy(["a", "b", "c"], [3, 1, 2])` gives `["b", "c", "a"]`. Pass `true` as the third argument for the opposite order.
 - New `phpSortUsing()` sorts with a callback that gets the pairs PHP gives it, in the same order. The callback may give a number or a boolean: `phpSortUsing([3, 1, 2], (a, b) => a > b)` gives `[1, 2, 3]`.
-- New `phpCompareUsing()` asks such a callback about two items and gives -1, 0 or 1, as PHP reads the answer. `phpCompareUsing((a, b) => a - b, 1.5, 1)` gives `0`, because PHP cuts off the fraction.
 - New `phpUniqueIndexes()` gives the indexes of the values that PHP's `array_unique()` keeps: `phpUniqueIndexes([1, "1", 2, 1])` gives `[0, 2]`.
-- New `distinctIndexes()` gives the index of each value that no earlier one equals, for a list where a `Set` can tell. `distinctIndexes(["b", "a", "b"], true)` gives `[0, 1]`. For another list, such as one with numbers and text and `true` for a strict comparison, it gives `undefined`.
+- New `newValueTest()` gives a function that tells whether a value is new among those you gave it before: `[1, "1", 2, 1].filter(newValueTest(false))` gives `[1, 2]`. Pass `true` for a strict comparison, which gives `[1, "1", 2]`.
 - New `hasCustomToString()` tells whether an object has a `toString()` of its own, and `hasHighUnit()` whether a text has an emoji or another character above `U+D7FF`.
 - The new entry `@tolki/utils/php-sort` exports the functions that sort.
 - `phpSortComparator()` is deprecated. Use `phpSortUsing()` instead: JavaScript's own `sort()` compares other pairs than PHP does.

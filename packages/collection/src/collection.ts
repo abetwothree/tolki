@@ -105,7 +105,6 @@ import {
     conditionableUnless,
     conditionableWhen,
     defineKey,
-    distinctIndexes,
     escapeHtml,
     hasGap,
     hasOwnToString,
@@ -140,6 +139,7 @@ import {
     listEntries,
     looseEqual,
     MultipleItemsFoundException,
+    newValueTest,
     operatorMatch,
     phpArrayKey,
     phpComputedKey,
@@ -5381,22 +5381,23 @@ export class Collection<
     ): unknown {
         const { items } = this;
         const entries = this.entriesInOrder();
-        let kept: number[];
 
         if (isNull(key) && strict === false) {
-            kept = phpUniqueIndexes(valuesOf(entries));
-        } else {
-            const retrieve = this.valueRetriever(
-                key as PathKey | ((...args: (TValue | TKey)[]) => unknown),
+            const unique = phpUniqueIndexes(valuesOf(entries)).map(
+                (index) => entries[index] as [TKey, TValue],
             );
 
-            kept = firstIndexes(
-                entries.map(([itemKey, value]) => retrieve(value, itemKey)),
-                strict,
-            );
+            return this.sameInstance(this.sortedItems(unique, items));
         }
 
-        const unique = kept.map((index) => entries[index] as [TKey, TValue]);
+        const retrieve = this.valueRetriever(
+            key as PathKey | ((...args: (TValue | TKey)[]) => unknown),
+        );
+        const isNew = newValueTest(strict);
+        // Laravel compares each answer before it asks for the next one, as the callback may change an earlier item.
+        const unique = entries.filter(([itemKey, value]) => {
+            return isNew(retrieve(value, itemKey));
+        });
 
         return this.sameInstance(this.sortedItems(unique, items));
     }
@@ -8997,34 +8998,6 @@ function valuesInOrder(
  */
 function valuesOf<TValue>(entries: Array<[PropertyKey, TValue]>): TValue[] {
     return entries.map(([, value]) => value);
-}
-
-/**
- * Get the index of each value that no earlier one kept here equals, asked one by one as PHP's `in_array()` does.
- *
- * @param values - The values
- * @param strict - Whether to compare as PHP's `===` does, not its `==`
- * @returns The indexes, ascending
- */
-function firstIndexes(values: readonly unknown[], strict: boolean): number[] {
-    const distinct = distinctIndexes(values, strict);
-
-    if (distinct) {
-        return distinct;
-    }
-
-    const isEqual = strict ? strictEqual : looseEqual;
-    const seen: unknown[] = [];
-    const kept: number[] = [];
-
-    values.forEach((value, index) => {
-        if (!seen.some((other) => isEqual(value, other))) {
-            seen.push(value);
-            kept.push(index);
-        }
-    });
-
-    return kept;
 }
 
 /**

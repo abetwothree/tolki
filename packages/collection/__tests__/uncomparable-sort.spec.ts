@@ -123,6 +123,9 @@ describe("a collection of items that PHP puts in no single order", () => {
             "whereBetween-NAN",
             "unique-class-names",
             "unique-closures",
+            "unique-callback-changes-kept-item",
+            "unique-callback-gives-one-date",
+            "unique-true-among-text",
         ]).toEqual([...recorded.keys()]);
     });
 });
@@ -339,6 +342,76 @@ describe("a callback that writes into the collection", () => {
     });
 });
 
+describe("a callback of unique() that changes an item", () => {
+    class Point {
+        constructor(public x: number) {}
+    }
+
+    // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-item"
+    const rows = recorded.get("unique-callback-changes-kept-item") as {
+        numbers: number[];
+        new: number;
+        points: number[];
+        dates: number[];
+    }[];
+
+    /** The keys that unique() leaves when the callback for the last item changes the first one. */
+    const keptOf = <TItem>(items: TItem[], change: (item: TItem) => void) => {
+        return keysOf(
+            keyed(items).unique((item, key) => {
+                if (key === items.length - 1) {
+                    change(items[0] as TItem);
+                }
+
+                return item;
+            }),
+        );
+    };
+
+    it("undoes no answer that was given before", () => {
+        expect(rows).toHaveLength(3);
+
+        for (const { numbers, new: x, points } of rows) {
+            const items = numbers.map((number) => new Point(number));
+
+            expect(keptOf(items, (item) => Object.assign(item, { x }))).toEqual(
+                points,
+            );
+        }
+    });
+
+    it("never drops a date for the time that another one had", () => {
+        const kept = rows.map(({ numbers, new: time }) => {
+            return keptOf(
+                numbers.map((number) => new Date(number)),
+                (date) => date.setTime(time),
+            );
+        });
+
+        expect(kept.slice(0, 2)).toEqual(
+            rows.slice(0, 2).map(({ dates }) => dates),
+        );
+        // Recorded difference: PHP finds the changed date by its new time, where the port keeps both.
+        expect(rows[2]).toMatchObject({ numbers: [1, 2], new: 2, dates: [0] });
+        expect(kept[2]).toEqual([0, 1]);
+    });
+
+    it("finds one date that it gives for each item", () => {
+        const date = new Date();
+
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-gives-one-date"
+        expect(
+            collect([1, 2, 1])
+                .unique((time) => {
+                    date.setTime(time);
+
+                    return date;
+                })
+                .all(),
+        ).toEqual(recorded.get("unique-callback-gives-one-date"));
+    });
+});
+
 describe("unique", () => {
     const arrays = ["array_unique-arrays", "array_unique-arrays-20"].map(
         (label) => {
@@ -381,6 +454,8 @@ describe("unique", () => {
         ["numbers and numeric text", [10, "1e1", "9", 9, " 10", "9.0"]],
         ["dates", [new Date(5), new Date(6), new Date(5)]],
         ["mixed items", [1, "1", "a", 0, null, "", [1], [1], { a: 1 }]],
+        ["words and null", ["b", null, "a", "", "b", null, "0", 0]],
+        ["dates and null", [new Date(5), null, new Date(5), 5, null]],
         ["arrays", arrays[0]?.input ?? []],
     ])(
         "compares the answers of a key one by one, as in_array() does: %s",
@@ -423,6 +498,19 @@ describe("unique and duplicates", () => {
             "unique()": keysOf(keyed(items).unique()),
             "duplicates()": keysOf(collect(items).duplicates()),
         }).toEqual(row);
+    });
+});
+
+describe("true among text", () => {
+    it("is found by unique() with a callback, and parts two texts without one", () => {
+        const items = ["a", "b", true, "a"];
+
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-true-among-text"
+        expect({
+            "unique()": keysOf(keyed(items).unique()),
+            "duplicates()": keysOf(collect(items).duplicates()),
+            "unique($callback)": keysOf(keyed(items).unique((item) => item)),
+        }).toEqual(recorded.get("unique-true-among-text"));
     });
 });
 

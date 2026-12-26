@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 
 import {
     compareValues,
-    distinctIndexes,
+    looseEqual,
+    newValueTest,
     phpSortBy,
     phpSortComparator,
     phpSortUsing,
     phpUniqueIndexes,
+    strictEqual,
 } from "@tolki/utils";
 import { describe, expect, it } from "vitest";
 
@@ -367,9 +369,25 @@ describe("phpUniqueIndexes", () => {
             phpUniqueIndexes([new Date(5), new Date(6), new Date(5)]),
         ).toEqual([0, 1]);
         // docs/php-parity/Php/spaceship.json, "spaceship on integer strings one apart past 2^53"
-        expect(
-            phpUniqueIndexes(["9007199254740993", "9007199254740992"]),
-        ).toEqual([0, 1]);
+        for (const sign of ["", "-"]) {
+            expect(
+                phpUniqueIndexes([
+                    `${sign}9007199254740993`,
+                    `${sign}9007199254740992`,
+                ]),
+            ).toEqual([0, 1]);
+        }
+    });
+
+    it.each<[string, unknown[], number[]]>([
+        ["numbers and NAN", [1, NaN, 1], [0, 1]],
+        ["a number and a word", [1, "a", 1, "a"], [0, 1]],
+        ["a date and its time", [new Date(5), 5, new Date(5)], [0, 1]],
+        ["words and an emoji", ["a", "\u{1F600}", "\uD83D", "a"], [0, 1, 2]],
+        ["a missing index", Array(1), [0]],
+    ])("compares %s, where a Set cannot tell", (_kind, values, kept) => {
+        // JS-only: PHP sorts every list; these are the ones that the port sorts too.
+        expect(phpUniqueIndexes(values)).toEqual(kept);
     });
 
     it("keeps each NaN, which equals nothing", () => {
@@ -448,18 +466,61 @@ describe("phpUniqueIndexes", () => {
     });
 });
 
-describe("distinctIndexes", () => {
+/** A date that counts how often its time is read. */
+class CountedDate extends Date {
+    static reads = 0;
+
+    override getTime(): number {
+        CountedDate.reads++;
+
+        return super.getTime();
+    }
+}
+
+class Named {
+    constructor(readonly name: string) {}
+
+    toString(): string {
+        return this.name;
+    }
+}
+
+class Point {
+    constructor(public x: number) {}
+}
+
+/** The indexes of the values that a test accepts, given one after the other. */
+function acceptedIndexes(values: readonly unknown[], strict: boolean) {
+    const isNew = newValueTest(strict);
+
+    return places(values).filter((index) => isNew(values[index]));
+}
+
+/** The same indexes, found as `in_array()` finds them: each value is compared with every one kept before it. */
+function comparedIndexes(values: readonly unknown[], strict: boolean) {
+    const isEqual = strict ? strictEqual : looseEqual;
+    const kept: number[] = [];
+
+    for (const [index, value] of values.entries()) {
+        if (!kept.some((other) => isEqual(value, values[other]))) {
+            kept.push(index);
+        }
+    }
+
+    return kept;
+}
+
+describe("newValueTest", () => {
     // JS-only: PHP has no such function; the answers are those that `===` and `==` give for the same values.
     it.each([true, false])(
-        "gives the first index of each number or word, strict: %s",
+        "accepts the first of each number or word, strict: %s",
         (strict) => {
-            expect(distinctIndexes([3, 1, 3, 0, -0, Infinity], strict)).toEqual(
-                [0, 1, 3, 5],
-            );
-            expect(distinctIndexes(["b", "a", "b", "B", ""], strict)).toEqual([
-                0, 1, 3, 4,
-            ]);
-            expect(distinctIndexes([], strict)).toEqual([]);
+            const numbers = [3, 1, 3, 0, -0, Infinity, Infinity];
+            const words = ["b", "a", "b", "B", ""];
+
+            expect(acceptedIndexes(numbers, strict)).toEqual([0, 1, 3, 5]);
+            expect(acceptedIndexes(words, strict)).toEqual([0, 1, 3, 4]);
+            expect(acceptedIndexes([], strict)).toEqual([]);
         },
     );
 
@@ -469,17 +530,17 @@ describe("distinctIndexes", () => {
         const texts = [10, "10", "1e1", "9"];
         const dates = [new Date(5), new Date(5), new Date(6)];
 
-        expect(distinctIndexes(texts, false)).toEqual([0, 3]);
-        expect(distinctIndexes(dates, false)).toEqual([0, 2]);
-        expect(distinctIndexes(texts, true)).toBeUndefined();
-        expect(distinctIndexes(dates, true)).toBeUndefined();
+        expect(acceptedIndexes(texts, false)).toEqual([0, 3]);
+        expect(acceptedIndexes(dates, false)).toEqual([0, 2]);
+        expect(acceptedIndexes(texts, true)).toEqual([0, 1, 2, 3]);
+        expect(acceptedIndexes(dates, true)).toEqual([0, 1, 2]);
     });
 
-    // docs/php-parity/Php/spaceship.json, "spaceship on numeric strings spelled differently": == can equate two texts
-    // that === tells apart
-    it.each<[string, string[]]>([
-        ["numeric text", ["a", "10", "1e1", "10"]],
-        ["an emoji", ["a", "\u{1F600}", "\uD83D", "a"]],
+    // docs/php-parity/Php/spaceship.json, "spaceship on numeric strings spelled differently" and "spaceship on integer
+    // strings one apart past 2^53": == can equate two texts that === tells apart
+    it.each<[string, string[], number[]]>([
+        ["numeric text", ["a", "10", "1e1", "10"], [0, 1]],
+        ["an emoji", ["a", "\u{1F600}", "\uD83D", "a"], [0, 1, 2]],
         [
             "text past 2**53",
             [
@@ -488,6 +549,7 @@ describe("distinctIndexes", () => {
                 "9007199254740992.0",
                 "9007199254740992",
             ],
+            [0, 1],
         ],
         [
             "text below -(2**53)",
@@ -497,25 +559,291 @@ describe("distinctIndexes", () => {
                 "-9007199254740992.0",
                 "-9007199254740992",
             ],
+            [0, 1],
         ],
-    ])("tells %s apart only when strict", (_kind, values) => {
-        expect(distinctIndexes(values, true)).toEqual(
+    ])("finds each %s that is equal", (_kind, values, loose) => {
+        expect(acceptedIndexes(values, true)).toEqual(
             places(values).slice(0, -1),
         );
-        expect(distinctIndexes(values, false)).toBeUndefined();
+        expect(acceptedIndexes(values, false)).toEqual(loose);
     });
 
-    it.each<[string, unknown[]]>([
-        ["NAN, which equals nothing", [1, NaN]],
-        ["a value of another type", [1, "a"]],
-        ["an array", [[1]]],
-        ["a date without a time", [new Date(NaN)]],
-        ["a date and a number", [new Date(5), 5]],
-        ["a missing index", Array(1)],
-    ])("gives nothing for %s", (_kind, values) => {
-        expect(distinctIndexes(values, false)).toBeUndefined();
-        expect(distinctIndexes(values, true)).toBeUndefined();
+    const never = new Date(NaN);
+
+    it.each<[string, unknown[], number[], number[]]>([
+        ["NAN, which equals nothing", [1, NaN, NaN, 1], [0, 1, 2], [0, 1, 2]],
+        ["a number and a word", [1, "a", 1, "a"], [0, 1], [0, 1]],
+        ["an array", [[1], ["1"], [1]], [0], [0, 1]],
+        ["dates without a time", [never, new Date(NaN), never], [0, 1], [0, 1]],
+        ["a date and its time", [new Date(5), 5, "5"], [0, 1], [0, 1, 2]],
+        ["a missing index", Array(1), [0], [0]],
+        ["null, an empty text and 0", [null, "", 0, "0"], [0, 3], [0, 1, 2, 3]],
+        ["infinity and its text", [Infinity, "INF", "1e999"], [0], [0, 1, 2]],
+        ["true after text", ["a", "b", true, "a"], [0, 1], [0, 1, 2]],
+    ])("compares %s", (_kind, values, loose, strict) => {
+        expect(acceptedIndexes(values, false)).toEqual(loose);
+        expect(acceptedIndexes(values, true)).toEqual(strict);
     });
+
+    const [first, second] = [() => 1, () => 1];
+    const mute = {
+        toString: () => {
+            throw new Error("never asked");
+        },
+    };
+    const pools: Record<string, unknown[]> = {
+        numbers: [
+            0,
+            -0,
+            1,
+            1.5,
+            -1,
+            2 ** 53,
+            2 ** 60,
+            Infinity,
+            -Infinity,
+            NaN,
+        ],
+        "numeric text": [
+            "0",
+            "-0",
+            "0.0",
+            "1",
+            "1.0",
+            " 1",
+            "1e0",
+            "1.5",
+            "-1",
+        ],
+        "text of no safe number": [
+            "9007199254740992",
+            "9007199254740993",
+            "9007199254740992.0",
+            "9223372036854775808",
+            "+9223372036854775808",
+            "1e999",
+            "1e1000",
+            "1e-400",
+        ],
+        "plain text": [
+            "",
+            "a",
+            "A",
+            "\u{1F600}",
+            "\uD83D",
+            "INF",
+            "-INF",
+            "NAN",
+        ],
+        "null and booleans": [null, undefined, true, false],
+        dates: [
+            new Date(0),
+            new Date(0),
+            new Date(500),
+            new Date(NaN),
+            new Date(NaN),
+            String(new Date(0)),
+            "Invalid Date",
+        ],
+        bigints: [0n, 1n, -1n, 2n ** 53n, 2n ** 53n + 1n, 10n ** 400n],
+        arrays: [
+            [],
+            [1],
+            ["1"],
+            [NaN],
+            Array(1),
+            {},
+            { a: 1 },
+            { a: "1" },
+            new Map([["a", 1]]),
+            new Set([1]),
+            mute,
+        ],
+        "objects with a text": [
+            ...["", "0", "1", "1.0", "a", "INF", "1e999"].map(
+                (name) => new Named(name),
+            ),
+            /a/,
+            "/a/",
+        ],
+        "other objects": [
+            new Point(1),
+            new Point(1),
+            new Point(2),
+            first,
+            second,
+            Symbol("a"),
+            class A {},
+        ],
+    };
+    const everything = Object.values(pools).flat();
+
+    it.each(Object.keys(pools))(
+        "accepts what in_array() does not find in random lists of %s",
+        (kind) => {
+            const pool = pools[kind] ?? [];
+
+            // JS-only: a Set or a Map answers for most values, and must give what the comparisons give.
+            for (let seed = 1; seed <= 400; seed++) {
+                const others = drawn(-seed, 12, everything.length);
+                const values = drawn(seed, 12, pool.length).map((place, at) => {
+                    return seed % 2 === 0 && at % 3 === 0
+                        ? everything[others[at] ?? 0]
+                        : pool[place];
+                });
+
+                for (const strict of [false, true]) {
+                    expect(acceptedIndexes(values, strict)).toEqual(
+                        comparedIndexes(values, strict),
+                    );
+                }
+            }
+        },
+    );
+
+    it("compares an accepted object as it is by then", () => {
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-item"
+        const [point, name] = [new Point(1), { text: "a" }];
+        const isNew = newValueTest(false);
+        const named = Object.assign(new Point(0), {
+            toString: () => name.text,
+        });
+
+        expect(isNew(point)).toBe(true);
+        expect(isNew(named)).toBe(true);
+
+        point.x = 2;
+        name.text = "b";
+
+        expect(isNew(new Point(1))).toBe(true);
+        expect(isNew(new Point(2))).toBe(false);
+        expect(isNew("a")).toBe(true);
+        expect(isNew("b")).toBe(false);
+    });
+
+    it("finds the last accepted date again, whatever its time is by then", () => {
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-gives-one-date"
+        const date = new Date(1);
+        const isNew = newValueTest(false);
+
+        for (const [time, answer] of [
+            [1, true],
+            [2, false],
+            [NaN, false],
+        ] as const) {
+            date.setTime(time);
+
+            expect(isNew(date)).toBe(answer);
+        }
+    });
+
+    it("finds no accepted date by the time it had before", () => {
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-item"
+        const date = new Date(1);
+        const isNew = newValueTest(false);
+
+        expect(isNew(date)).toBe(true);
+
+        date.setTime(2);
+
+        expect(isNew(new Date(1))).toBe(true);
+        expect(isNew(new Date(1))).toBe(false);
+    });
+
+    it("does not look for an earlier date by the time it has by then", () => {
+        const date = new Date(1);
+        const isNew = newValueTest(false);
+
+        expect([date, new Date(5)].every(isNew)).toBe(true);
+
+        date.setTime(2);
+
+        // Recorded difference: PHP finds the first date for both, where to read every date again takes quadratic time.
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-item"
+        expect(isNew(new Date(2))).toBe(true);
+
+        date.setTime(3);
+
+        expect(isNew(date)).toBe(true);
+    });
+
+    it("asks no object for its text unless there is a text to compare it with", () => {
+        // docs/php-parity/Collection/loose-equality.json, "diff-object-whose-text-throws": PHP raises what it throws
+        const values = [
+            Object.assign(new Point(1), mute),
+            5,
+            null,
+            new Date(5),
+        ];
+
+        expect(acceptedIndexes(values, false)).toEqual([0, 1, 2, 3]);
+        expect(() => acceptedIndexes([...values, "a"], false)).toThrow(
+            "never asked",
+        );
+        expect(() => acceptedIndexes(["a", ...values], false)).toThrow(
+            "never asked",
+        );
+    });
+
+    it("asks no array for its text", () => {
+        // docs/php-parity/Php/array-rank.json, "rank-array-and-text"; JS-only for a toString() that an array holds
+        const arrays = [
+            { ...mute, a: 1 },
+            Object.assign([2], mute),
+            Object.assign(new Map([[0, 3]]), mute),
+            Object.assign(new Set([4]), mute),
+        ];
+
+        expect(acceptedIndexes(["a", ...arrays, "a"], false)).toEqual([
+            0, 1, 2, 3, 4,
+        ]);
+    });
+
+    it("reads the time of each date a few times only", () => {
+        // JS-only: a bound on the work, as to compare each pair reads the times about a million times.
+        const dates = Array.from({ length: 1000 }, (_, index) => {
+            return new CountedDate(index);
+        });
+
+        CountedDate.reads = 0;
+
+        expect(acceptedIndexes([null, ...dates, ...dates], false)).toHaveLength(
+            1001,
+        );
+        expect(CountedDate.reads).toBeLessThan(10_000);
+    });
+
+    it.each<[string, boolean, (index: number) => unknown]>([
+        ["text and one null", false, (at) => (at ? `a${at}` : null)],
+        ["text and one null", true, (at) => (at ? `a${at}` : null)],
+        ["text and one emoji", false, (at) => (at ? `a${at}` : "\u{1F600}")],
+        ["text, half of it numeric", false, (at) => (at % 2 ? at : `a${at}`)],
+        ["text, half of it true", false, (at) => (at % 2 ? true : `a${at}`)],
+        [
+            "text, an empty one and null",
+            false,
+            (at) => (at < 25_000 ? `a${at}` : at === 25_000 ? "" : null),
+        ],
+        [
+            "long integers in text",
+            false,
+            (at) => `${10n ** 18n + BigInt(at) * 4096n}`,
+        ],
+        ["instances of a class", true, (at) => new Point(at)],
+    ])(
+        "tells 50,000 values apart in linear time: %s, strict: %s",
+        (_kind, strict, valueAt) => {
+            const values = Array.from({ length: 50_000 }, (_, at) =>
+                valueAt(at),
+            );
+            const started = performance.now();
+
+            acceptedIndexes(values, strict);
+
+            // JS-only: a bound on the work, as to compare each pair takes several seconds.
+            expect(performance.now() - started).toBeLessThan(1500);
+        },
+    );
 });
 
 describe("phpSortComparator", () => {

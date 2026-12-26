@@ -1,18 +1,39 @@
 import { phpIntCast } from "./cast.js";
-import { compareValues } from "./equality.js";
+import { compareValues, looseEqual, strictEqual } from "./equality.js";
 import {
+    hasCustomToString,
+    isArray,
     isBoolean,
     isClassConstructor,
     isDate,
+    isNull,
     isNumber,
+    isPhpAccessible,
     isPhpNumeric,
+    isPlainObject,
+    isSet,
     isString,
     isSymbol,
+    isUndefined,
 } from "./guards.js";
 import { hasHighUnit } from "./string.js";
 
 /** Whether the item at one place of an order goes after the one at another: all `zend_sort` asks is `cmp(a, b) > 0`. */
 type GoesAfter = (place: number, other: number) => boolean;
+
+/** The values that a test of `newValueTest(false)` has accepted, by how it finds one that equals a later value. */
+interface AcceptedValues {
+    /** The first number, text or bigint of each `scalarKey()`. */
+    readonly scalars: Map<unknown, unknown>;
+    /** Whether one of these is a text. */
+    hasText: boolean;
+    /** The dates that had a time. */
+    readonly dates: Date[];
+    /** The last date accepted with each time. It can have another time by now. */
+    readonly datesByTime: Map<number, Date>;
+    /** The other values, each of which is compared with every later value. */
+    readonly others: unknown[];
+}
 
 /** The most items that `zend_sort` leaves to its insertion sort. */
 const INSERTION_SORT_LIMIT = 16;
@@ -81,7 +102,7 @@ export function phpSortUsing<T>(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function phpUniqueIndexes(values: readonly unknown[]): number[] {
-    const distinct = distinctIndexes(values, false);
+    const distinct = distinctIndexes(values);
 
     if (distinct) {
         return distinct;
@@ -91,11 +112,10 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
     const named = new Set<unknown>();
     const firsts = indexesOf(values).filter((index) => {
         const value = values[index];
-        const { size } = named;
 
         return (
             !(isClassConstructor(value) || isSymbol(value)) ||
-            named.add(value).size > size
+            isAdded(named, value)
         );
     });
     const dropped = new Set<number>();
@@ -117,42 +137,19 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
 }
 
 /**
- * Get the index of each value that no earlier one equals, when a Set can tell, which is faster than to compare them.
+ * Make a test that finds the values no earlier one equals, as Laravel's `unique()` does with `in_array()`.
  *
- * @param values - The values, which stay as they are
  * @param strict - Whether to compare as PHP's `===` does, not its `==`
- * @returns The indexes, ascending, or undefined unless a Set finds the values that are equal. For `===`, all must be
- * numbers other than NAN, or all text. For `==`, all must be dates, or numbers and numeric text up to 2**53 - 1, or
- * text that is not numeric and holds no unit from U+D800 up
+ * @returns A test to give the values one by one. It accepts a value, with true, when no accepted one equals it. An
+ * accepted object that changes is compared as it is by then, except that no other date equals a date that has changed
  *
  * @example
- * distinctIndexes(["b", "a", "b"], true); -> [0, 1]
- * distinctIndexes([1, "1"], false); -> [0]
- * distinctIndexes(["1", "1.0"], true); -> [0, 1]
- * distinctIndexes([1, "1"], true); -> undefined
+ * [1, "1", 2, 1].filter(newValueTest(false)); -> [1, 2]
+ * [1, "1", 2, 1].filter(newValueTest(true)); -> [1, "1", 2]
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function distinctIndexes(
-    values: readonly unknown[],
-    strict: boolean,
-): number[] | undefined {
-    const numbers = strict ? undefined : numbersOf(values);
-    const isTold = strict
-        ? areAll(values, isNumber) || areAll(values, isString)
-        : numbers || arePlainTexts(values);
-
-    if (!isTold) {
-        return undefined;
-    }
-
-    const items = numbers ?? values;
-    const seen = new Set<unknown>();
-
-    return indexesOf(items).filter((index) => {
-        const { size } = seen;
-
-        return seen.add(items[index]).size > size;
-    });
+export function newValueTest(strict: boolean): (value: unknown) => boolean {
+    return strict ? strictValueTest() : looseValueTest();
 }
 
 /**
@@ -242,6 +239,258 @@ function itemsAt<T>(items: readonly T[], order: readonly number[]): T[] {
 }
 
 /**
+ * Add a value to a Set.
+ *
+ * @param seen - The Set, which this writes
+ * @param value - The value
+ * @returns True if the Set did not hold it
+ */
+function isAdded<T>(seen: Set<T>, value: T): boolean {
+    const { size } = seen;
+
+    return seen.add(value).size > size;
+}
+
+/**
+ * Get the index of each value that no earlier one equals, when a Set can tell, which is faster than to sort them.
+ *
+ * @param values - The values
+ * @returns The indexes, ascending, or undefined unless all values are dates with a time, all are numbers other than NAN
+ * or numeric text up to 2**53 - 1, or all are text that is not numeric and holds no unit from U+D800 up
+ */
+function distinctIndexes(values: readonly unknown[]): number[] | undefined {
+    const items =
+        numbersOf(values) ?? (arePlainTexts(values) ? values : undefined);
+    const seen = new Set<unknown>();
+
+    return (
+        items && indexesOf(items).filter((index) => isAdded(seen, items[index]))
+    );
+}
+
+/**
+ * Make the test of `newValueTest()` for PHP's `===`.
+ *
+ * @returns The test
+ */
+function strictValueTest(): (value: unknown) => boolean {
+    const seen = new Set<unknown>();
+    const arrays: unknown[] = [];
+
+    return (value) => {
+        // Only what stands for a PHP array equals another one by its content.
+        if (!isArray(value) && !isPlainObject(value)) {
+            // NAN does not equal itself, but a Set would find it.
+            return Number.isNaN(value) || isAdded(seen, value);
+        }
+
+        if (arrays.some((other) => strictEqual(value, other))) {
+            return false;
+        }
+
+        arrays.push(value);
+
+        return true;
+    };
+}
+
+/**
+ * Make the test of `newValueTest()` for PHP's `==`.
+ *
+ * @returns The test
+ */
+function looseValueTest(): (value: unknown) => boolean {
+    const accepted: AcceptedValues = {
+        scalars: new Map(),
+        hasText: false,
+        dates: [],
+        datesByTime: new Map(),
+        others: [],
+    };
+
+    return (value) => {
+        const key = scalarKey(value);
+
+        return key === undefined
+            ? isNewOther(value, accepted)
+            : isNewScalar(value, key, accepted);
+    };
+}
+
+/**
+ * Get what two numbers, texts or bigints share when PHP's `==` finds them equal.
+ *
+ * @param value - The value
+ * @returns The number that a numeric text or a bigint rounds to, the value itself for a number or another text, or
+ * undefined for NAN, which equals none of them, and for a value of another type
+ */
+function scalarKey(value: unknown): number | string | undefined {
+    if (isNumber(value) || typeof value === "bigint") {
+        return Number(value);
+    }
+
+    if (!isString(value)) {
+        return undefined;
+    }
+
+    if (isPhpNumeric(value)) {
+        return Number(value);
+    }
+
+    // An infinite number equals the text that PHP writes for it.
+    return value === "INF" ? Infinity : value === "-INF" ? -Infinity : value;
+}
+
+/**
+ * Accept a number, a text or a bigint that no accepted value equals.
+ *
+ * @param value - The value
+ * @param key - Its `scalarKey()`
+ * @param accepted - The accepted values, which this writes
+ * @returns True if the value is accepted
+ */
+function isNewScalar(
+    value: unknown,
+    key: number | string,
+    accepted: AcceptedValues,
+): boolean {
+    const { scalars, dates, others } = accepted;
+    const first = scalars.get(key);
+
+    if (
+        (first !== undefined && looseEqual(value, first)) ||
+        equalsAny(value, others) ||
+        (isString(value) && equalsAny(value, dates))
+    ) {
+        return false;
+    }
+
+    // Two long integers in text can differ and share a key, so the second one goes to the others.
+    if (first === undefined) {
+        scalars.set(key, value);
+        accepted.hasText ||= isString(value);
+    } else {
+        others.push(value);
+    }
+
+    return true;
+}
+
+/**
+ * Accept a value that is no number, text or bigint and that no accepted value equals.
+ *
+ * @param value - The value
+ * @param accepted - The accepted values, which this writes
+ * @returns True if the value is accepted
+ */
+function isNewOther(value: unknown, accepted: AcceptedValues): boolean {
+    const { others, dates } = accepted;
+
+    if (equalsAny(value, others) || equalsScalar(value, accepted)) {
+        return false;
+    }
+
+    if (isDate(value)) {
+        return isNewDate(value, accepted);
+    }
+
+    if (value === true && dates.length > 0) {
+        return false;
+    }
+
+    others.push(value);
+
+    return true;
+}
+
+/**
+ * Determine whether a value of another type loosely equals an accepted number, text or bigint.
+ *
+ * @param value - The value
+ * @param accepted - The accepted values
+ * @returns True if it does
+ */
+function equalsScalar(
+    value: unknown,
+    { scalars, hasText }: AcceptedValues,
+): boolean {
+    const equalsAt = (key: number | string | undefined): boolean => {
+        return scalars.has(key) && looseEqual(value, scalars.get(key));
+    };
+
+    if (value === true) {
+        // The walk is short, as true equals every scalar but 0, "0" and "".
+        for (const scalar of scalars.values()) {
+            if (looseEqual(value, scalar)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    if (value === false || isNull(value) || isUndefined(value)) {
+        return equalsAt(0) || equalsAt("");
+    }
+
+    // PHP asks an object for its text only when it meets another text, and an array never.
+    return (
+        hasText &&
+        hasCustomToString(value) &&
+        !isPhpAccessible(value) &&
+        !isSet(value) &&
+        equalsAt(scalarKey(String(value)))
+    );
+}
+
+/**
+ * Accept a date that no accepted one equals.
+ *
+ * @param date - The date
+ * @param accepted - The accepted values, which this writes
+ * @returns True if the date is accepted
+ */
+function isNewDate(
+    date: Date,
+    { dates, datesByTime, others }: AcceptedValues,
+): boolean {
+    const time = date.getTime();
+
+    // A callback may give one date for every item, set to another time for each, and a date equals itself.
+    if (datesByTime.get(time)?.getTime() === time || dates.at(-1) === date) {
+        return false;
+    }
+
+    // A date without a time equals itself only, and its text, so it is one of the values that are compared.
+    if (Number.isNaN(time)) {
+        others.push(date);
+    } else {
+        dates.push(date);
+        datesByTime.set(time, date);
+    }
+
+    return true;
+}
+
+/**
+ * Determine whether a value loosely equals one of others.
+ *
+ * @param value - The value
+ * @param others - The others
+ * @returns True if it does
+ */
+function equalsAny(value: unknown, others: readonly unknown[]): boolean {
+    // Lists only, as V8 runs this loop slower once it has met another kind of iterator.
+    for (const other of others) {
+        if (looseEqual(value, other)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Read each value as a number, when the order of those numbers is the one PHP gives the values.
  *
  * @param values - The values
@@ -291,26 +540,6 @@ function safeNumber(value: unknown): number {
 
     // PHP tells two such integers in text apart where they round to one number, and two infinite ones by their bytes.
     return Math.abs(number) <= Number.MAX_SAFE_INTEGER ? number : NaN;
-}
-
-/**
- * Determine whether each value passes a test, which reads a missing index as `undefined`.
- *
- * @param values - The values
- * @param test - The test
- * @returns True if they do
- */
-function areAll(
-    values: readonly unknown[],
-    test: (value: unknown) => boolean,
-): boolean {
-    for (const value of values) {
-        if (!test(value)) {
-            return false;
-        }
-    }
-
-    return true;
 }
 
 /**
