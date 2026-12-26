@@ -3,8 +3,8 @@
 /**
  * Ground truth for how a Collection sorts items that PHP's <=> or a comparator puts in no single order, two objects of
  * different classes among them, and text by its bytes, for what a sort and unique() give when the callback changes the
- * collection, for which of such items whereBetween() keeps, and for what unique() makes of repeated class names and
- * closures.
+ * collection or an item, for which of such items whereBetween() keeps, and for what unique() makes of repeated class
+ * names and closures and of true among text.
  */
 
 declare(strict_types=1);
@@ -230,5 +230,54 @@ foreach ($repeated as $suffix => [$code, $pool]) {
         ],
     );
 }
+
+// in_array() looks for each answer before the next callback runs, and finds an object as it is at that moment.
+$makers = [
+    'points' => [fn (int $n) => new D4Point($n), fn (D4Point $point, int $n) => $point->x = $n],
+    'dates' => [fn (int $n) => new DateTime("@{$n}"), fn (DateTime $date, int $n) => $date->setTimestamp($n)],
+];
+$keptOf = function (array $numbers, int $new, Closure $make, Closure $change): array {
+    $items = array_map($make, $numbers);
+
+    return (new Collection($items))->unique(function (object $item, int $key) use ($items, $new, $change): object {
+        if ($key === count($items) - 1) {
+            $change($items[0], $new);
+        }
+
+        return $item;
+    })->keys()->all();
+};
+
+probe(
+    'unique-callback-changes-kept-item',
+    'the keys unique($callback) leaves of a new D4Point($n) and of a new DateTime("@{$n}") for each of $numbers, where '
+        . 'the last $callback gives the first object the number $new, and each one answers its item',
+    fn () => array_map(fn (array $case) => [
+        'numbers' => $case[0],
+        'new' => $case[1],
+        ...array_map(fn (array $maker) => $keptOf($case[0], $case[1], ...$maker), $makers),
+    ], [[[1, 1, 3], 2], [[1, 3, 1], 2], [[1, 2], 2]]),
+);
+
+$date = new DateTime();
+
+probe(
+    'unique-callback-gives-one-date',
+    '$date = new DateTime(); the values of collect([1, 2, 1])->unique(fn (int $n) => $date->setTimestamp($n))',
+    fn () => (new Collection([1, 2, 1]))->unique(fn (int $n) => $date->setTimestamp($n))->values()->all(),
+);
+
+// array_unique() compares neighbours in its sort, where true ties with every text, and in_array() asks each kept item.
+$texts = new Collection(['a', 'b', true, 'a']);
+
+probe(
+    'unique-true-among-text',
+    "the keys of unique(), duplicates() and unique(fn (\$item) => \$item) of collect(['a', 'b', true, 'a'])",
+    fn () => [
+        'unique()' => $texts->unique()->keys()->all(),
+        'duplicates()' => $texts->duplicates()->keys()->all(),
+        'unique($callback)' => $texts->unique(fn (mixed $item) => $item)->keys()->all(),
+    ],
+);
 
 emit();
