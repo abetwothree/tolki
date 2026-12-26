@@ -1518,6 +1518,19 @@ describe("Utils", () => {
             expect(Utils.looseEqual(bare, { a: 1 })).toBe(false);
             expect(Utils.compareValues(bare, { a: 1 })).toBe(1);
             expect(Utils.compareValues({ a: 1 }, bare)).toBe(1);
+
+            // The table below only compares the two functions with each other, so these need an answer of their own.
+            const pairs: [unknown, object][] = [
+                [{}, { "[object Object]": 1 }],
+                [symbol, { [symbol]: 1, a: 1 }],
+            ];
+
+            for (const [key, record] of pairs) {
+                const map = new Map([[key, 1]]);
+
+                expect(Utils.looseEqual(map, record)).toBe(false);
+                expect(Utils.compareValues(map, record)).toBe(1);
+            }
         });
 
         it("compares a Set by its values in order", () => {

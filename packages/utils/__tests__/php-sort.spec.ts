@@ -489,6 +489,13 @@ class Point {
     constructor(public x: number) {}
 }
 
+/** A date whose text is a number, as Carbon's is with the format "U". */
+class UnixDate extends Date {
+    override toString(): string {
+        return String(this.getTime() / 1000);
+    }
+}
+
 /** The indexes of the values that a test accepts, given one after the other. */
 function acceptedIndexes(values: readonly unknown[], strict: boolean) {
     const isNew = newValueTest(strict);
@@ -579,6 +586,12 @@ describe("newValueTest", () => {
         ["a missing index", Array(1), [0], [0]],
         ["null, an empty text and 0", [null, "", 0, "0"], [0, 3], [0, 1, 2, 3]],
         ["infinity and its text", [Infinity, "INF", "1e999"], [0], [0, 1, 2]],
+        [
+            "a date with a number as its text",
+            [new UnixDate(5000), "5", "5.0"],
+            [0],
+            [0, 1, 2],
+        ],
         ["true after text", ["a", "b", true, "a"], [0, 1], [0, 1, 2]],
     ])("compares %s", (_kind, values, loose, strict) => {
         expect(acceptedIndexes(values, false)).toEqual(loose);
@@ -777,19 +790,24 @@ describe("newValueTest", () => {
         expect(isNew(String(new Date(1000)))).toBe(false);
     });
 
-    it("finds each accepted date of a text, also after a later one changed", () => {
-        // JS-only: the text of a Date has no milliseconds, so these two share one.
-        const later = new Date(1500);
-        const isNew = newValueTest(false);
+    it.each([
+        ["earlier", 0],
+        ["later", 1],
+    ])(
+        "finds each accepted date of a text, also after the %s one changed",
+        (_kind, changed) => {
+            // JS-only: the text of a Date has no milliseconds, so these two share one.
+            const pair = [new Date(1000), new Date(1500)];
+            const isNew = newValueTest(false);
 
-        expect(isNew(new Date(1000))).toBe(true);
-        expect(isNew(later)).toBe(true);
-        expect(isNew("zzz")).toBe(true);
+            expect(pair.filter(isNew)).toEqual(pair);
+            expect(isNew("zzz")).toBe(true);
 
-        later.setTime(5000);
+            pair[changed]?.setTime(5000);
 
-        expect(isNew(String(new Date(1000)))).toBe(false);
-    });
+            expect(isNew(String(new Date(1000)))).toBe(false);
+        },
+    );
 
     it("takes the old text of a changed date for a new value", () => {
         // JS-only: the text of a Date is that of its own toString().
@@ -818,11 +836,12 @@ describe("newValueTest", () => {
         const values = [
             Object.assign(new Point(1), mute),
             5,
+            Object.assign(new Point(2), mute),
             null,
             new Date(5),
         ];
 
-        expect(acceptedIndexes(values, false)).toEqual([0, 1, 2, 3]);
+        expect(acceptedIndexes(values, false)).toEqual([0, 1, 2, 3, 4]);
         expect(() => acceptedIndexes([...values, "a"], false)).toThrow(
             "never asked",
         );
