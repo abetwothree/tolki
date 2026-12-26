@@ -607,6 +607,15 @@
             ]
         },
         {
+            "label": "rank-two-Closures",
+            "php": "$closure = fn () => 1; $other = fn () => 1; [$closure <=> $other, $other <=> $closure, $closure == $other]",
+            "value": [
+                1,
+                1,
+                false
+            ]
+        },
+        {
             "label": "rank-list-and-NAN",
             "php": "[[1] <=> NAN, NAN <=> [1]]",
             "value": [

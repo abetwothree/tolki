@@ -571,6 +571,52 @@
             }
         },
         {
+            "label": "private-field-equal-values",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('1e1'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": []
+            }
+        },
+        {
+            "label": "private-field-other-values",
+            "php": "$a = new SupportTestToString('1e1'); $b = new SupportTestToString('1e2'); collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": [
+                    0
+                ]
+            }
+        },
+        {
             "label": "where-operators-array",
             "php": "the keys that where('k', $operator, ['a' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
             "value": {

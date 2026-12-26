@@ -2,8 +2,8 @@
 
 /**
  * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with
- * text, and a date against another type, for each operator of where() on an array, on one without the index 0, and on
- * NAN, and for diff() and intersect() of two objects by their text.
+ * text, two objects with a private field, and a date against another type, for each operator of where() on an array, on
+ * one without the index 0, and on NAN, and for diff() and intersect() of two objects by their text.
  */
 
 declare(strict_types=1);
@@ -36,6 +36,10 @@ $pairs = [
     'arrays-missing-index-and-unset' => ['[1 => 1]', [1 => 1], '[5, 1] after unset() of its index 0', $unset],
     'text-object-and-10' => [$textCode, $text, "'10'", '10'],
     'text-object-and-1e1' => [$textCode, $text, "'1e1'", '1e1'],
+    'private-field-equal-values' => [$textCode, $text, $textCode, new SupportTestToString('1e1')],
+    'private-field-other-values' => [
+        $textCode, $text, "new SupportTestToString('1e2')", new SupportTestToString('1e2'),
+    ],
 ];
 
 foreach ($pairs as $label => [$aCode, $a, $bCode, $b]) {

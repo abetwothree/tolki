@@ -94,6 +94,14 @@ foreach ($others as $label => [$code, $other]) {
     );
 }
 
+$other = fn () => 1;
+
+probe(
+    'rank-two-Closures',
+    '$closure = fn () => 1; $other = fn () => 1; [$closure <=> $other, $other <=> $closure, $closure == $other]',
+    fn () => gh201Ranked($closure, $other),
+);
+
 probe('rank-list-and-NAN', '[[1] <=> NAN, NAN <=> [1]]', fn () => [[1] <=> NAN, NAN <=> [1]]);
 
 $lists = ['null' => ['[null, 1]', [null, 1]], 'two-numbers' => ['[5, 6]', [5, 6]], 'one-number' => ['[1]', [1]]];
