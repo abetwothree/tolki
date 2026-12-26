@@ -841,6 +841,8 @@ Laravel: [`duplicates()`](https://laravel.com/docs/collections#method-duplicates
 
 The keys are the positions of the repeated values, as in [chunk](#chunk), because the keys are the answer. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order). Pass a key, or a callback, to check the values it reads from each item; the result holds those values. Values are compared loosely, so `1` and `"1"` are duplicates (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Use [duplicatesStrict](#duplicatesstrict) to compare strictly. With or without a key, it can miss a repeat when the values it compares mix types, or are functions, or objects of one size with other keys.
 
+<!-- docs/php-parity/Collection/uncomparable-sort.json, "duplicates-true-among-text" -->
+
 ```js
 import { collect } from "@tolki/collection";
 
