@@ -23,14 +23,18 @@ type GoesAfter = (place: number, other: number) => boolean;
 
 /** The values that a test of `newValueTest(false)` has accepted, by how it finds one that equals a later value. */
 interface AcceptedValues {
-    /** The first number, text or bigint of each `scalarKey()`. */
-    readonly scalars: Map<number | string, unknown>;
+    /** The numbers, texts and bigints of each `scalarKey()`, as two long integers in text can differ and share one. */
+    readonly scalars: Map<number | string, unknown[]>;
     /** Whether one of these is a text. */
     hasText: boolean;
     /** The dates, each of which equals itself whatever its time is by now. */
     readonly dates: Set<Date>;
     /** The last date accepted with each time. It can have another time by now. */
     readonly datesByTime: Map<number, Date>;
+    /** The last date accepted with each text, by its `textKey()`. It can have another text by now. */
+    readonly datesByText: Map<number | string, Date>;
+    /** The dates that `datesByText` does not hold yet, as only a text needs it. */
+    readonly unreadDates: Date[];
     /** The other values, each of which is compared with every later value. */
     readonly others: unknown[];
 }
@@ -143,8 +147,8 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
  *
  * @param strict - Whether to compare as PHP's `===` does, not its `==`
  * @returns A test to give the values one by one. It accepts a value, with true, when no accepted one equals it. An
- * accepted object that changes is compared as it is by then. A date still equals itself, but another Date may not be
- * found equal to an accepted date that has changed since
+ * accepted object that changes is compared as it is by then. A date still equals itself, but another Date or a text may
+ * not be found equal to an accepted date that has changed since
  *
  * @example
  * [1, "1", 2, 1].filter(newValueTest(false)); -> [1, 2]
@@ -308,6 +312,8 @@ function looseValueTest(): (value: unknown) => boolean {
         hasText: false,
         dates: new Set(),
         datesByTime: new Map(),
+        datesByText: new Map(),
+        unreadDates: [],
         others: [],
     };
 
@@ -363,26 +369,48 @@ function isNewScalar(
     key: number | string,
     accepted: AcceptedValues,
 ): boolean {
-    const { scalars, dates, others } = accepted;
-    const first = scalars.get(key);
+    const { scalars, others } = accepted;
+    const sharing = scalars.get(key);
 
     if (
-        (first !== undefined && looseEqual(value, first)) ||
+        (sharing && equalsAny(value, sharing)) ||
         equalsAny(value, others) ||
-        (isString(value) && equalsAny(value, [...dates]))
+        (isString(value) && equalsDate(value, key, accepted))
     ) {
         return false;
     }
 
-    // Two long integers in text can differ and share a key, so the second one goes to the others.
-    if (first === undefined) {
-        scalars.set(key, value);
-        accepted.hasText ||= isString(value);
+    if (sharing) {
+        sharing.push(value);
     } else {
-        others.push(value);
+        scalars.set(key, [value]);
     }
 
+    accepted.hasText ||= isString(value);
+
     return true;
+}
+
+/**
+ * Determine whether a text loosely equals an accepted date.
+ *
+ * @param text - The text
+ * @param key - Its `scalarKey()`
+ * @param accepted - The accepted values, whose dates this files by their text
+ * @returns True if it does
+ */
+function equalsDate(
+    text: string,
+    key: number | string,
+    { datesByText, unreadDates }: AcceptedValues,
+): boolean {
+    for (const date of unreadDates.splice(0)) {
+        datesByText.set(textKey(String(date)), date);
+    }
+
+    const date = datesByText.get(key);
+
+    return date !== undefined && looseEqual(text, date);
 }
 
 /**
@@ -424,13 +452,13 @@ function equalsScalar(
     { scalars, hasText }: AcceptedValues,
 ): boolean {
     const equalsAt = (key: number | string): boolean => {
-        return scalars.has(key) && looseEqual(value, scalars.get(key));
+        return equalsAny(value, scalars.get(key) ?? []);
     };
 
     if (value === true) {
         // The walk is short, as true equals every scalar but 0, "0" and "".
-        for (const scalar of scalars.values()) {
-            if (looseEqual(value, scalar)) {
+        for (const sharing of scalars.values()) {
+            if (equalsAny(value, sharing)) {
                 return true;
             }
         }
@@ -461,7 +489,7 @@ function equalsScalar(
  */
 function isNewDate(
     date: Date,
-    { dates, datesByTime }: AcceptedValues,
+    { dates, datesByTime, unreadDates }: AcceptedValues,
 ): boolean {
     const time = date.getTime();
 
@@ -471,6 +499,7 @@ function isNewDate(
     }
 
     datesByTime.set(time, date);
+    unreadDates.push(date);
 
     return true;
 }

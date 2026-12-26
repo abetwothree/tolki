@@ -763,6 +763,20 @@ describe("newValueTest", () => {
         expect(isNew(date)).toBe(false);
     });
 
+    it("finds an accepted date by the text it has by then", () => {
+        // JS-only: the text of a Date is that of its own toString().
+        const date = new Date(1000);
+        const isNew = newValueTest(false);
+
+        expect(isNew(date)).toBe(true);
+
+        date.setTime(5000);
+
+        expect(isNew(new Date(1000))).toBe(true);
+        expect(isNew(String(date))).toBe(false);
+        expect(isNew(String(new Date(1000)))).toBe(false);
+    });
+
     it("asks no object for its text unless there is a text to compare it with", () => {
         // docs/php-parity/Collection/loose-equality.json, "diff-object-whose-text-throws": PHP raises what it throws
         const values = [
@@ -824,6 +838,21 @@ describe("newValueTest", () => {
             "long integers in text",
             false,
             (at) => `${10n ** 18n + BigInt(at) * 4096n}`,
+        ],
+        [
+            "ids in text of which eight share one double",
+            false,
+            (at) => `${10n ** 18n + BigInt(at) * 16n}`,
+        ],
+        [
+            "bigints that share one",
+            false,
+            (at) => 10n ** 18n + BigInt(at) * 16n,
+        ],
+        [
+            "dates and text",
+            false,
+            (at) => (at % 2 ? new Date(at * 1000) : `a${at}`),
         ],
         ["instances of a class", true, (at) => new Point(at)],
     ])(
