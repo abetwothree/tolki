@@ -4059,6 +4059,20 @@ describe("Data", () => {
             });
         });
 
+        it.each<[path: string, row: Record<string, unknown>]>([
+            ["0.", { "": "x", a: 1 }],
+            ["0..b", { "": { b: "x" }, a: 1 }],
+        ])(
+            "gives the default and loses no item for the path %s",
+            (path, row) => {
+                // JS-only: Laravel reads the empty segment as the key "", so it gives the item and removes it.
+                expect(Data.dataPull([row], path, "D")).toStrictEqual({
+                    value: "D",
+                    data: [row],
+                });
+            },
+        );
+
         it("gives the default for a field that holds undefined, under either root", () => {
             // JS-only: PHP has no undefined, which a path reads as a key that is not there.
             expect(Data.dataPull([{ a: undefined }], "0.a", 0)).toStrictEqual({

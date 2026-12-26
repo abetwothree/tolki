@@ -3849,6 +3849,20 @@ describe("Arr", () => {
             });
         });
 
+        it.each<[path: string, row: Record<string, unknown>]>([
+            ["0.", { "": "x", a: 1 }],
+            ["0..b", { "": { b: "x" }, a: 1 }],
+        ])(
+            "gives the default and loses no item for the path %s",
+            (path, row) => {
+                // JS-only: Laravel reads the empty segment as the key "", so it gives the item and removes it.
+                expect(Arr.pull([row], path, "D")).toStrictEqual({
+                    value: "D",
+                    data: [row],
+                });
+            },
+        );
+
         it("pulls a key out of a plain-object row", () => {
             // docs/php-parity/Arr/pull.json, "pull-list-of-assoc-rows", "pull-nested-assoc-in-a-row"
             expect(Arr.pull([{ a: 1, b: 2 }], "0.a")).toEqual({
