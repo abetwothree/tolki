@@ -200,8 +200,9 @@ interface OpenPair {
  * of its own, a `Date` too, compares with a text as its text, as one with `__toString` does in PHP. A function is an
  * object without text, as PHP's `Closure` is, and so is a symbol.
  *
- * Two objects compare by their fields, and by the text of each when those tie. A function, a symbol or a `Date` is in
- * no order with an object of another kind, nor a function with another one: the answer is 1 from either side.
+ * Two objects compare by their fields, and by the text of each when those are strictly equal, as `looseEqual()` does. A
+ * function, a symbol or a `Date` is in no order with an object of another kind, nor a function with another one: the
+ * answer is 1 from either side.
  *
  * Faithful to PHP, this order is **not transitive** — `null` ties `0` and `""`,
  * yet `0 > ""`. The answer is 0 exactly where `looseEqual()` is true.
@@ -416,7 +417,8 @@ function scalarOperand(value: unknown, other: unknown): unknown {
 }
 
 /**
- * Compare two objects: two dates by their time, an array below any other object, and any other pair as PHP arrays.
+ * Compare two objects: two dates by their time, two arrays as PHP does, an array below any other object, and two other
+ * objects by their fields and their text.
  *
  * @param a - First operand
  * @param b - Second operand
@@ -435,8 +437,8 @@ function comparePhpObjects(
 
     // PHP compares two DateTime objects chronologically rather than by their
     // property tables, so a Date pair must not fall into the array rule below.
-    // isDate() alone gives the same answer, but instanceof first keeps sorting dates of this realm fast.
-    if ((a instanceof Date && b instanceof Date) || (isDate(a) && isDate(b))) {
+    // compareInstances() gives the same answer, but instanceof first keeps sorting dates of this realm fast.
+    if (a instanceof Date && b instanceof Date) {
         return compareNumbers(a.getTime(), b.getTime());
     }
 
@@ -447,25 +449,36 @@ function comparePhpObjects(
         return isLeftArray ? -1 : 1;
     }
 
-    if (isLeftArray && isRightArray) {
-        return comparePhpArrays({ a, b, outer });
-    }
-
-    if (!hasComparedFields(a) || !hasComparedFields(b)) {
-        return 1;
-    }
-
-    return comparePhpArrays({ a, b, outer }) || compareTexts(a, b);
+    return isLeftArray && isRightArray
+        ? comparePhpArrays({ a, b, outer })
+        : compareInstances(a, b, outer);
 }
 
 /**
- * Determine whether what stands for no array compares with another such object by its fields.
+ * Compare two objects that stand for no array.
  *
- * @param value - The object
- * @returns False for a function, a symbol and a Date, whose class in PHP has no order with any other
+ * @param a - First operand
+ * @param b - Second operand
+ * @param outer - The pair whose items these are
+ * @returns -1 if a < b, 1 if a > b or if PHP has no order for the two, 0 if equal
  */
-function hasComparedFields(value: unknown): value is object {
-    return isObject(value) && !isDate(value);
+function compareInstances(
+    a: unknown,
+    b: unknown,
+    outer: OpenPair | undefined,
+): number {
+    // A function or a symbol equals itself only, which the caller has answered.
+    if (!isObject(a) || !isObject(b)) {
+        return 1;
+    }
+
+    if (isDate(a) || isDate(b)) {
+        return isDate(a) && isDate(b)
+            ? compareNumbers(a.getTime(), b.getTime())
+            : 1;
+    }
+
+    return comparePhpArrays({ a, b, outer }) || compareTexts(a, b);
 }
 
 /**
@@ -677,14 +690,17 @@ function isOpen(pair: OpenPair): boolean {
  * An object with a `toString` of its own compares with a string as that text.
  *
  * An object never equals an array, and a function, a symbol or an invalid `Date`
- * equals itself only. Two objects that stand for no array are equal when their
- * fields are and, if both have a `toString` of their own, their texts, as a text
- * can show a private field, which PHP compares and JavaScript hides.
+ * equals itself only. Two other objects are equal when their fields are. If the
+ * fields are strictly equal and both have a `toString` of their own, the texts
+ * decide, as a text can show a private field, which JavaScript hides. Fields that
+ * are only loosely equal explain two texts: a collection of 1 equals one of "1".
  *
- * Two recorded differences from PHP:
+ * Three recorded differences from PHP:
  * - two class instances with equal fields are equal even when their classes differ;
  * - two objects that show no difference in fields or text are equal, such as two
- *   promises, or two instances with other private fields and no `toString`.
+ *   promises, or two instances with other private fields and no `toString`;
+ * - so are two with other texts when an equal field holds an object of its own in
+ *   each, such as a `Date`, since only one object is strictly equal to itself.
  *
  * @param a - First value to compare
  * @param b - Second value to compare
@@ -860,7 +876,9 @@ function equalEntries(
  */
 function equalObjects(a: unknown, b: unknown): boolean {
     // Two records or two lists are the usual pair, and the checks below would take a good part of their time.
-    if (isPlainObject(a) && isPlainObject(b)) {
+    const isLeftRecord = isPlainObject(a);
+
+    if (isLeftRecord && isPlainObject(b)) {
         return equalFields(a, b);
     }
 
@@ -868,11 +886,18 @@ function equalObjects(a: unknown, b: unknown): boolean {
         return equalLists(a, b, looseEqual);
     }
 
-    const isLeftArray = standsForArray(a);
-    const isRightArray = standsForArray(b);
+    // instanceof alone knows nearly every date, and takes less time than the checks for an array.
+    if (a instanceof Date && b instanceof Date) {
+        return a.getTime() === b.getTime();
+    }
 
-    if (isLeftArray || isRightArray) {
-        return isLeftArray && isRightArray && equalItems(a, b);
+    if (isOtherArray(a) || isOtherArray(b)) {
+        return standsForArray(a) && standsForArray(b) && equalItems(a, b);
+    }
+
+    // An object never equals an array, and each of the two can hold itself, so no field is read.
+    if (isLeftRecord || isPlainObject(b)) {
+        return false;
     }
 
     if (isDate(a) || isDate(b)) {
@@ -885,6 +910,16 @@ function equalObjects(a: unknown, b: unknown): boolean {
         equalFields(a, b) &&
         compareTexts(a, b) === 0
     );
+}
+
+/**
+ * Determine whether a value stands for a PHP array and is no plain object.
+ *
+ * @param value - The value
+ * @returns True for a list, a Map or a Set
+ */
+function isOtherArray(value: unknown): boolean {
+    return isArray(value) || isMap(value) || isSet(value);
 }
 
 /**

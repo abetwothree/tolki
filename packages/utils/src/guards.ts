@@ -54,10 +54,12 @@ export function isPlainObject(
 
     const prototype: unknown = Object.getPrototypeOf(value);
 
+    // An instance's prototype inherits Object.prototype, which instanceof tells faster than Object.getPrototypeOf().
     return (
         prototype === Object.prototype ||
         prototype === null ||
-        isObjectPrototype(prototype as object)
+        (!(prototype instanceof Object) &&
+            isObjectPrototype(prototype as object))
     );
 }
 

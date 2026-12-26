@@ -36,6 +36,9 @@ class Text {
     }
 }
 
+/** An object without a __toString(), as PHP's stdClass. */
+class Fields {}
+
 const pairs: Record<string, [left: unknown, right: unknown]> = {
     "dates-same-instant": [new Date(0), new Date(0)],
     "dates-other-instant": [new Date(0), new Date(1000)],
@@ -59,6 +62,15 @@ const pairs: Record<string, [left: unknown, right: unknown]> = {
     "text-object-and-1e1": [new Text(), "1e1"],
     "private-field-equal-values": [new Hidden("1e1"), new Hidden("1e1")],
     "private-field-other-values": [new Hidden("1e1"), new Hidden("1e2")],
+    "collections-equal-items": [collect([1]), collect(["1"])],
+    "collections-other-order": [
+        collect({ a: 1, b: 2 }),
+        collect({ b: 2, a: 1 }),
+    ],
+    "object-and-its-fields": [
+        Object.assign(new Fields(), { a: 1, b: 2 }),
+        { a: 1, b: 2 },
+    ],
 };
 
 /** PHP raises a notice in all but where() for these, and Laravel throws it. */
@@ -142,8 +154,6 @@ describe("loose equality of two values", () => {
 });
 
 describe("two values that no field tells apart", () => {
-    class Empty {}
-
     // JS-only: PHP compares every property of an object, and has no symbols, so these follow the row of two objects
     // with other private properties: docs/php-parity/Collection/loose-equality.json, "private-field-other-values"
     it.each<[string, unknown, unknown]>([
@@ -152,7 +162,7 @@ describe("two values that no field tells apart", () => {
         ["errors", new Error("a"), new Error("b")],
         ["symbols", Symbol("a"), Symbol("a")],
         ["invalid dates", new Date(NaN), new Date(NaN)],
-        ["a date and an object", new Date(0), new Empty()],
+        ["a date and an object", new Date(0), new Fields()],
     ])("stay two: %s", (_kind, left, right) => {
         expect(answers(left, right)).toEqual(
             laravelAnswers("private-field-other-values"),
@@ -172,7 +182,7 @@ describe("two values that no field tells apart", () => {
             left,
             right,
         ]);
-        expect(collect([left, new Empty()]).unique().count()).toBe(2);
+        expect(collect([left, new Fields()]).unique().count()).toBe(2);
         expect(rows.unique("v").count()).toBe(2);
         expect(rows.whereIn("v", [right]).count()).toBe(1);
         expect(keysOf(collect([left, right, left]).duplicates())).toEqual([2]);
@@ -199,23 +209,18 @@ describe("two values that no field tells apart", () => {
 });
 
 describe("two collections as items", () => {
-    it("are equal when their items are, whatever their text is", () => {
-        // JS-only: PHP compares the items alone, and the text of a collection is their JSON.
-        const pairs = [
-            [collect([1]), collect(["1"])],
-            [collect({ a: 1, b: 2 }), collect({ b: 2, a: 1 })],
-            [collect([1n]), collect([1n])],
-        ];
+    it("are different when their items are", () => {
+        // docs/php-parity/Collection/loose-equality.json, "arrays-other-item"
+        const list = collect([collect([1]), collect([2])]);
 
-        for (const pair of pairs) {
-            expect(collect(pair).unique().count()).toBe(1);
-        }
+        expect(list.unique().count()).toBe(2);
+    });
 
-        expect(
-            collect([collect([1]), collect([2])])
-                .unique()
-                .count(),
-        ).toBe(2);
+    it("are equal when they hold one bigint, which has no JSON", () => {
+        // JS-only: PHP has no bigint, and the text of a collection is its JSON.
+        const list = collect([collect([1n]), collect([1n])]);
+
+        expect(list.unique().count()).toBe(1);
     });
 });
 

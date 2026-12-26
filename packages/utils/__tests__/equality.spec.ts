@@ -1316,6 +1316,22 @@ describe("Utils", () => {
                 new Hidden("1e1"),
                 new Hidden("1e2"),
             ],
+            "collections-equal-items": [
+                Object.assign(new Hidden("[1]"), { items: [1] }),
+                Object.assign(new Hidden('["1"]'), { items: ["1"] }),
+            ],
+            "collections-other-order": [
+                Object.assign(new Hidden('{"a":1,"b":2}'), {
+                    items: { a: 1, b: 2 },
+                }),
+                Object.assign(new Hidden('{"b":2,"a":1}'), {
+                    items: { b: 2, a: 1 },
+                }),
+            ],
+            "object-and-its-fields": [
+                Object.assign(new Textless(), { a: 1, b: 2 }),
+                { a: 1, b: 2 },
+            ],
             "dates-same-instant": [new Date(0), new Date(0)],
             "dates-other-instant": [new Date(0), new Date(1000)],
             "arrays-other-item": [
@@ -1520,13 +1536,24 @@ describe("Utils", () => {
         });
 
         it("equates an object with no array, not even one of its fields", () => {
-            // docs/php-parity/Php/array-rank.json, "rank-Closure-and-array", and
-            // docs/php-parity/Collection/loose-equality.json, "date-and-empty-array"
+            // docs/php-parity/Collection/loose-equality.json, "object-and-its-fields" and "date-and-empty-array"
             const object = Object.assign(new Textless(), { a: 1 });
 
             expect(Utils.looseEqual(object, { a: 1 })).toBe(false);
             expect(Utils.looseEqual({ a: 1 }, object)).toBe(false);
             expect(Utils.looseEqual(textless, {})).toBe(false);
+        });
+
+        it("asks an object and an array for no field, as each can hold itself", () => {
+            // JS-only: PHP raises its Error "Nesting level too deep" only for two of one kind.
+            const ring: Record<string, unknown> = {};
+            const object = Object.assign(new Textless(), { self: {} });
+
+            ring["self"] = ring;
+            object.self = object;
+
+            expect(Utils.looseEqual(ring, object)).toBe(false);
+            expect(Utils.looseEqual(object, ring)).toBe(false);
         });
 
         it("tells two objects whose fields tie apart by the text of each", () => {
@@ -1564,12 +1591,30 @@ describe("Utils", () => {
         });
 
         it("asks no text of two objects whose fields are only loosely equal", () => {
-            // JS-only: PHP compares the properties alone, so it equates two such objects whatever text they give.
+            // docs/php-parity/Collection/loose-equality.json, "collections-equal-items": PHP compares the properties
+            // alone, so it equates two such objects whatever text they give.
             const one = Object.assign(new Hidden("a1"), { n: 1 });
             const text = Object.assign(new Hidden("a1.0"), { n: "1.0" });
 
             expect(Utils.looseEqual(one, text)).toBe(true);
             expect(Utils.compareValues(one, text)).toBe(0);
+        });
+
+        it("asks no text of two objects that each hold an object of their own", () => {
+            // Recorded difference: PHP compares the private text too, "private-field-other-values" in
+            // docs/php-parity/Collection/loose-equality.json. Two that share the Date do differ.
+            const [first, second] = ["a", "b"].map((text) => {
+                return Object.assign(new Hidden(text), { at: new Date(0) });
+            });
+
+            expect(Utils.looseEqual(first, second)).toBe(true);
+            expect(Utils.compareValues(first, second)).toBe(0);
+            expect(
+                Utils.looseEqual(
+                    Object.assign(new Hidden("a"), { at: carbon }),
+                    Object.assign(new Hidden("b"), { at: carbon }),
+                ),
+            ).toBe(false);
         });
 
         it("ties two objects that cannot give their text", () => {
