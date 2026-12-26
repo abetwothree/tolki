@@ -461,7 +461,7 @@ In these places the result differs from Laravel's:
 
 Laravel names a class by a string, such as `Panel::class`, and JavaScript passes the class itself. `@tolki/arr`, `@tolki/obj` and `@tolki/data` never call a class written with `class` where Laravel takes a class name.
 
-In a sort, and with `<` or `>` in `where()`, a class comes after every number, string and list, where PHP reads its name as a string.
+In a sort, and with `<` or `>` in a Collection's `where()`, a class comes after every number, string and list, where PHP reads its name as a string.
 
 <!-- docs/php-parity/Collection/loose-equality.json, "where-component" -->
 
