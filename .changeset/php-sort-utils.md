@@ -1,0 +1,23 @@
+---
+"@tolki/utils": minor
+---
+
+New functions sort as PHP's own sort does, and the functions that compare two values follow PHP for every pair of types.
+
+- **Breaking:** `compareValues()` and `operatorMatch()` put an array above every number and every text. `compareValues([1], 5)` gives `1`, where it gave `-1`, and `operatorMatch([1], ">", 5)` gives `true`, where it gave `false`. A plain object, a `Map` and a `Set` are arrays too, and any other object comes after an array.
+- **Breaking:** `compareValues()` gives 1 for two arrays of the same size with other keys, whichever comes first, as PHP does. `operatorMatch()` gives `false` for them with `<`, `>`, `<=` and `>=`: `operatorMatch({ a: 1 }, ">", { b: 1 })` gave `true`. Do not pass `compareValues()` to JavaScript's own `sort()`: use `phpSortBy()`.
+- **Breaking:** `compareValues()` compares text by the Unicode number of each character, so an emoji comes after the full-width letter `Ａ`. `compareValues("😀", "Ａ")` gives `1`, where it gave `-1`.
+- **Breaking:** `looseEqual()` compares a list, a plain object, a `Map` and a `Set` by their items and keys. `looseEqual([1, 2], { 0: 1, 1: 2 })` and `looseEqual([], {})` give `true`, where they gave `false`. An object of a class no longer equals a plain object with the same fields.
+- **Breaking:** `looseEqual()` and `strictEqual()` do not read a missing index of a list as an item. `strictEqual([1, , 3], [1, undefined, 3])` gives `false`, where it gave `true`.
+- **Breaking:** `isPhpFalsy()` and `isFalsy()` give `true` for a list that has only missing indexes, such as `new Array(3)`, and `isTruthy()` gives `false`, where they gave the opposite. `phpArrayCount()` leaves missing indexes out: `phpArrayCount([1, , 3])` gives `2`, where it gave `3`.
+- **Breaking:** `phpValueMatch()` and `phpValueMatcher()` match an object with a `toString()` of its own by that text. `phpValueMatch(new Date(0), new Date(500))` gives `true`, where it gave `false`, because the text of a date has no milliseconds.
+- `looseEqual()` tells two dates apart by their time, where any two were equal, and two objects that hide what they hold, such as two `URL`s, by their text. `looseEqual(new Date(0), new Date(5))` gives `false`, where it gave `true`.
+- `compareValues()` and `looseEqual()` compare an object with a `toString()` of its own with text by PHP's rule for text. `compareValues()` no longer throws for a symbol.
+- New `phpSortBy()` sorts items by a list of keys, one for each item. `phpSortBy(["a", "b", "c"], [3, 1, 2])` gives `["b", "c", "a"]`. Pass `true` as the third argument for the opposite order.
+- New `phpSortUsing()` sorts with a callback that gets the pairs PHP gives it, in the same order. The callback may give a number or a boolean: `phpSortUsing([3, 1, 2], (a, b) => a > b)` gives `[1, 2, 3]`.
+- New `phpCompareUsing()` asks such a callback about two items and gives -1, 0 or 1, as PHP reads the answer. `phpCompareUsing((a, b) => a - b, 1.5, 1)` gives `0`, because PHP cuts off the fraction.
+- New `phpUniqueIndexes()` gives the indexes of the values that PHP's `array_unique()` keeps: `phpUniqueIndexes([1, "1", 2, 1])` gives `[0, 2]`.
+- New `distinctIndexes()` gives the index of each value that no earlier one equals, for a list where a `Set` can tell. `distinctIndexes(["b", "a", "b"], true)` gives `[0, 1]`. For another list, such as one with numbers and text and `true` for a strict comparison, it gives `undefined`.
+- New `hasCustomToString()` tells whether an object has a `toString()` of its own, and `hasHighUnit()` whether a text has an emoji or another character above `U+D7FF`.
+- The new entry `@tolki/utils/php-sort` exports the functions that sort.
+- `phpSortComparator()` is deprecated. Use `phpSortUsing()` instead: JavaScript's own `sort()` compares other pairs than PHP does.

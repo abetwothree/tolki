@@ -1441,7 +1441,7 @@ dataSome({ a: 1, b: 2 }, (value) => value > 1);
 
 #### sort
 
-Sort an array or object by its values, by a callback, by a "dot" path, or by a list of sort descriptors. It returns a new value and leaves the original unchanged.
+Sort an array or object by its values, by a callback, by a "dot" path, or by a list of sort descriptors. It returns a new value and leaves the original unchanged. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](https://tolki.abe.dev/arrays-objects/php-semantics.html#the-order-of-different-types).
 
 Exported as `sort` from `@tolki/arr` and `@tolki/obj`, and as `dataSort` from `@tolki/data`.
 
@@ -2011,6 +2011,98 @@ rows.where("a", "===", 1).all();
 // => [{ a: 1 }]
 ```
 
+#### Arrays and objects
+
+A list, a plain object, a `Map` and a `Set` each stand for a PHP array. Two of them are equal when they hold equal items under the same keys, in any order. So `[1, 2]` equals `{ 0: 1, 1: 2 }`, and `[]` equals `{}`. A [missing index](#missing-indexes) is not an item, so `[1, , 3]` does not equal `[1, undefined, 3]`.
+
+<!-- docs/php-parity/Collection/loose-equality.json, "arrays-other-order", "arrays-other-key", "arrays-list-and-other-order", "arrays-missing-index-and-null", "arrays-missing-index-and-unset" -->
+
+A date, or an object of a class, does not stand for an array:
+
+- It never equals an array or a plain object, even one with the same fields. To find `new User(1)` in a list, pass a callback or a key, not `{ id: 1 }`. <!-- docs/php-parity/Collection/loose-equality.json, "object-and-its-fields", "date-and-array", "date-and-empty-array" -->
+- Two dates are equal when they hold the same time. <!-- docs/php-parity/Collection/loose-equality.json, "dates-same-instant", "dates-other-instant" -->
+- Two other objects are equal when their fields are equal. Some objects hide what they hold, such as a `URL` or an object with `#private` fields. The text that their own `toString()` gives tells two of those apart. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-equal-values", "private-field-other-values" -->
+- An object with its own `toString()` equals a string when its text does. Two numeric strings are compared as numbers, so an object with the text `"5"` equals `"5.0"`. <!-- docs/php-parity/Collection/loose-equality.json, "text-object-and-10", "text-object-and-1e1" -->
+
+```js
+import { collect } from "@tolki/collection";
+
+class User {
+  constructor(id) {
+    this.id = id;
+  }
+}
+
+collect([[1, 2]]).contains({ 0: 1, 1: 2 });
+// => true
+
+collect([{ a: 1 }]).contains(new Map([["a", 1]]));
+// => true
+
+collect([new Date("2026-01-01")]).contains(new Date("2026-01-02"));
+// => false
+
+const users = collect([new User(1), new User(2)]);
+
+users.contains({ id: 1 });
+// => false
+
+users.contains("id", 1);
+// => true
+
+users.contains((user) => user.id === 1);
+// => true
+```
+
+These results differ from PHP's:
+
+- An object never equals a number. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. <!-- docs/php-parity/Php/array-rank.json, "rank-object-and-0-1-2"; docs/php-parity/Collection/item-keys.json, "handleError-notice" -->
+- Two objects of different classes are equal when their fields are. PHP [compares their classes too](https://www.php.net/manual/en/language.oop5.object-comparison.php).
+- Two objects that differ only in a `#private` field are equal when they have no `toString()` of their own. PHP compares private fields too. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-other-values" -->
+- A strict comparison matches a list with a list only, and a plain object with a plain object only. A `Map`, a `Set` or any other object matches only itself. In PHP, two arrays with the same pairs in the same order match. <!-- docs/php-parity/Collection/contains.json, "r4-strict-operators" -->
+
+#### The order of different types
+
+A sort can meet a number, a string and a list in one collection. So can `min()`, `max()`, `median()`, `whereBetween()`, and `where()` with an operator such as `<` or `>`. They all put the values in PHP's order:
+
+- An array comes after every number and every string. A list, a plain object, a `Map` and a `Set` are arrays here. <!-- docs/php-parity/Php/array-rank.json, "rank-array-and-number", "rank-array-and-text", "rank-empty-array-and-number", "rank-empty-array-and-text" -->
+- An object of a class comes after an array. Beside a string, it takes the place of the text that its own `toString()` gives, or comes last when it has none. In `where()`, `<` and `>` never match such an object with a number or an array. <!-- docs/php-parity/Php/array-rank.json, "rank-Carbon-and-list", "rank-Carbon-and-text", "rank-Carbon-and-smaller-text", "rank-stdClass-and-text", "rank-Closure-and-array"; docs/php-parity/Collection/loose-equality.json, "where-operators-array", "where-operators-5", "where-operators-uncomparable-array" -->
+- Of two arrays, the one with fewer items comes first. Two arrays of one size are compared item by item, up to the first difference. When that is a key that only one of them has, neither array is the smaller one: `<` and `>` are both false, and a sort leaves the two where Laravel leaves them. <!-- docs/php-parity/Php/spaceship.json, "spaceship on arrays of different length, shorter on the left", "spaceship on equal-length arrays differing in the last element", "spaceship on keyed arrays with disjoint keys", "spaceship on keyed arrays with disjoint keys, reversed"; docs/php-parity/Collection/loose-equality.json, "where-operators-uncomparable-array"; docs/php-parity/Collection/uncomparable-sort.json, "two-arrays", "three-arrays" -->
+- A number and a string that is not numeric are compared as strings, with the number as PHP writes it. `Infinity` is `"INF"` and `1.5e25` is `"1.5E+25"`. <!-- docs/php-parity/Php/array-rank.json, "rank-number-and-text", "rank-INF-and-text", "rank-1.5e25-and-text" -->
+- Two strings that are not both numeric are compared by the Unicode number of each character. So `"😀"` comes after `"Ａ"`, a full-width letter, where JavaScript's own `sort()` puts it first. <!-- docs/php-parity/Php/array-rank.json, "rank-1F600-and-E000", "rank-1F600-and-FFFD"; docs/php-parity/Collection/uncomparable-sort.json, "emoji-and-FFFD" -->
+- `null` counts as `""` beside a string and as `false` beside anything else. Beside `true` or `false`, the other value counts as true or false too. `undefined` counts as `null`. <!-- docs/php-parity/Php/spaceship.json, "spaceship on null and a non-numeric string", "spaceship on null and a positive int", "spaceship on null and a one-element array", "spaceship on true and a positive int", "spaceship on false and an empty array" -->
+
+```js [@tolki/data]
+import { dataSort } from "@tolki/data";
+
+dataSort([[1], "z", 5]);
+// => [5, "z", [1]]
+```
+
+So on a `Collection`, `where` with `>` and a number keeps every row that holds an array there. To keep the numbers only, test the type in a callback.
+
+<!-- docs/php-parity/Collection/loose-equality.json, "where-operators-5"; docs/php-parity/Collection/uncomparable-sort.json, "array-and-number" -->
+
+```js
+import { collect } from "@tolki/collection";
+
+const posts = collect([{ tags: ["php"] }, { tags: 7 }, { tags: 3 }]);
+
+posts.where("tags", ">", 5).all();
+// => [{ tags: ["php"] }, { tags: 7 }]
+
+posts.filter(({ tags }) => typeof tags === "number" && tags > 5).all();
+// => [{ tags: 7 }]
+
+collect([[1], 5]).max();
+// => [1]
+```
+
+Two results differ from PHP's:
+
+- PHP reads an object beside a number as 1, with a notice, which a Laravel app turns into an exception. Here the object takes the place of the number that JavaScript makes of it, such as the time of a date in milliseconds. An object that gives no number comes after every number. <!-- docs/php-parity/Php/array-rank.json, "rank-object-and-0-1-2", "rank-Carbon-and-5"; docs/php-parity/Collection/item-keys.json, "handleError-notice" -->
+- PHP throws an error when it compares two arrays that contain themselves. A sort treats such a pair as equal here. <!-- docs/php-parity/Php/spaceship.json, "spaceship on two self-referencing arrays" -->
+
 ### Truthiness
 
 Wherever a callback or a value is tested for being true, PHP's rule applies, not JavaScript's. The tests are `filter()` with no callback, `Collection`'s `reject()` with no argument, `Collection`'s `where` without an operator, and what a callback to `first`, `where`, `reject`, `every`, `some` or `sole` answers.
@@ -2359,6 +2451,7 @@ queue;
 - `query` writes nothing for a collection, or for a subclass of one, also inside other data. Laravel writes the public properties of a subclass: with `public int $page = 2`, `Arr::query(['users' => $users, 'q' => 2])` gives `users%5Bpage%5D=2&q=2`, where `query` gives `q=2`. Pass the fields that you need as an object, as in `query({ users: { page: users.page }, q: 2 })`. <!-- docs/php-parity/Arr/subclass-all.json, "query-public-field-item", "query-no-public-field-item" -->
 - `dataGet` reads a literal key that contains a dot before it splits the path, so `dataGet({ "a.b": 1, a: { b: 2 } }, "a.b")` is `1`, where Laravel's `data_get()` is `2`. When the literal key is the only one, `dataGet` still finds it and `data_get()` returns the default. `get` in `@tolki/obj` does the same. <!-- docs/php-parity/Helpers/data_get.json, "C32-D-data-get-literal-dotted-key" -->
 - `contains` with only a value never matches a number with an object, and `chunkBy` never puts the two in one chunk. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. <!-- docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "chunkBy-number-and-object", "handleError-notice" -->
+- `diff`, `intersect`, and their forms with `Assoc` and `AssocUsing` compare the text of each value. An object with its own `toString()`, such as a date, is compared by that text, so two dates of the same second match. Any other object, and an array, matches only itself, where PHP takes the text `"Array"` for every array: `diff([[1], [2]], [[1]])` keeps both items, and PHP keeps none. <!-- docs/php-parity/Collection/diff.json, "diff-over-array-items-collapses-to-Array"; docs/php-parity/Collection/intersect.json, "intersect-over-array-items-collapses-to-Array"; docs/php-parity/Collection/loose-equality.json, "diff-dates-same-second", "diff-dates-other-milliseconds", "diff-dates-later-second", "diff-two-text-objects" -->
 - A plain object lists integer-like keys first, in ascending order, whatever order you wrote them. Laravel's arrays keep insertion order. A `Map` keeps insertion order, so pass one when the order matters. <!-- docs/php-parity/Arr/divide.json, "divide-mixed" -->
 - With a final glue and a single item, `join` returns that item cast to a string, where Laravel returns the item as it is: `1` stays the number `1`. <!-- docs/php-parity/Arr/join.json, "C32-H-arr-join-pieces" -->
 

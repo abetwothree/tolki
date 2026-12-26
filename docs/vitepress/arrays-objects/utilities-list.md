@@ -3903,7 +3903,7 @@ dataSome({ a: 1, b: 2 }, (value) => value > 1);
 
 ### sort
 
-Sort an array or object by its values, by a callback, by a "dot" path, or by a list of sort descriptors. It returns a new value and leaves the original unchanged.
+Sort an array or object by its values, by a callback, by a "dot" path, or by a list of sort descriptors. It returns a new value and leaves the original unchanged. Values of different types are put in PHP's order, where a list comes after every number: see [The order of different types](./php-semantics.md#the-order-of-different-types).
 
 Exported as `sort` from `@tolki/arr` and `@tolki/obj`, and as `dataSort` from `@tolki/data`.
 
