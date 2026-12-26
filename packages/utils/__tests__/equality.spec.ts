@@ -47,6 +47,13 @@ class Sealed {
     }
 }
 
+/** Shows its text only, and the mark that packages/collection/src/collection.ts puts on a collection. */
+class Marked extends Hidden {
+    get [Symbol.for("@tolki/collection")](): true {
+        return true;
+    }
+}
+
 const symbol = Symbol("a");
 const invalidDate = new Date(NaN);
 
@@ -376,6 +383,19 @@ describe("Utils", () => {
             expect(Utils.compareValues(leftObject, rightObject)).toBe(0);
         });
 
+        it("ties two instances that hold each other through a second one", () => {
+            // JS-only: PHP raises its Error "Nesting level too deep".
+            const [first, second] = [1, 2].map(() => {
+                const parent = Object.assign(new Textless(), { child: {} });
+
+                parent.child = Object.assign(new Textless(), { parent });
+
+                return parent;
+            });
+
+            expect(Utils.compareValues(first, second)).toBe(0);
+        });
+
         it("compares dates of another realm by their time", () => {
             // JS-only: PHP has no realms, so the dates come from Node's vm.
             const [earlier, later] = vm.runInNewContext(
@@ -598,6 +618,20 @@ describe("Utils", () => {
                     expect(Utils.compareValues(object, number)).toBe(1);
                     expect(Utils.compareValues(number, object)).toBe(-1);
                 }
+            }
+        });
+
+        it("ranks an object that refuses to be a number above every number", () => {
+            // JS-only: a Temporal date throws as this one does. PHP asks no object for its number, but counts it as 1.
+            class Refusing {
+                valueOf(): never {
+                    throw new TypeError("no number");
+                }
+            }
+
+            for (const number of [0, 5, Infinity, NaN, 5n]) {
+                expect(Utils.compareValues(new Refusing(), number)).toBe(1);
+                expect(Utils.compareValues(number, new Refusing())).toBe(-1);
             }
         });
 
@@ -848,6 +882,8 @@ describe("Utils", () => {
                     "\u{1F600}\uFFFD",
                     "\u{1F600}\u{1F600}",
                     "\u{1F601}",
+                    "\u{1F7FE}",
+                    "\u{1F7FF}",
                 ],
             ],
             [
@@ -1328,6 +1364,14 @@ describe("Utils", () => {
                     items: { b: 2, a: 1 },
                 }),
             ],
+            "collections-other-order-of-integer-keys": [
+                Object.assign(new Marked('{"5":"a","2":"b"}'), {
+                    items: { 2: "b", 5: "a" },
+                }),
+                Object.assign(new Marked('{"2":"b","5":"a"}'), {
+                    items: { 2: "b", 5: "a" },
+                }),
+            ],
             "object-and-its-fields": [
                 Object.assign(new Textless(), { a: 1, b: 2 }),
                 { a: 1, b: 2 },
@@ -1356,6 +1400,9 @@ describe("Utils", () => {
         const elsewhere = new Set([
             ...operatorRows.map(([label]) => label),
             ...textRows.map(({ label }) => label),
+            "diff-collection-of-a-ring-and-5",
+            "diff-collection-of-a-ring-and-empty-text",
+            "diff-object-whose-text-throws",
         ]);
 
         it("knows each recorded row", () => {
@@ -1435,6 +1482,19 @@ describe("Utils", () => {
             );
             expect(Utils.looseEqual(new Map([[0, "a"]]), ["a"])).toBe(true);
             expect(Utils.looseEqual(["a"], new Map([[0, "a"]]))).toBe(true);
+        });
+
+        it.each<[unknown, string]>([
+            [null, ""],
+            [true, "1"],
+            [false, "0"],
+            [1.5, "1"],
+        ])("reads the Map key %s as the key PHP stores", (key, stored) => {
+            // JS-only: a Map stands for a PHP array, which casts its keys.
+            const map = new Map([[key, "a"]]);
+
+            expect(Utils.compareValues(map, { [stored]: "a" })).toBe(0);
+            expect(Utils.looseEqual({ [stored]: "a" }, map)).toBe(true);
         });
 
         it("compares a Set by its values in order", () => {
@@ -1624,6 +1684,20 @@ describe("Utils", () => {
             ).toBe(false);
         });
 
+        it("asks no text of two collections, which is their JSON", () => {
+            // docs/php-parity/Collection/loose-equality.json, "collections-other-order-of-integer-keys": the JSON has
+            // the order of the keys, which PHP's == ignores.
+            class Extending extends Marked {}
+
+            for (const Kind of [Marked, Extending]) {
+                const first = new Kind("[5, 2]");
+                const second = new Kind("[2, 5]");
+
+                expect(Utils.looseEqual(first, second)).toBe(true);
+                expect(Utils.compareValues(first, second)).toBe(0);
+            }
+        });
+
         it("ties two objects that cannot give their text", () => {
             // JS-only: PHP never asks two objects for a text, so an error of theirs may not reach the caller.
             class Mute {
@@ -1755,9 +1829,15 @@ describe("Utils", () => {
                 [0, 1],
             ]),
             "Map with an object as its key": new Map([[{}, 1]]),
+            "Map with a toString": Object.assign(new Map(), {
+                toString: () => "a",
+            }),
             "Set {}": new Set(),
             "Set { 1 }": new Set([1]),
             "Set { null, 1 }": new Set([null, 1]),
+            "Set with a toString": Object.assign(new Set(), {
+                toString: () => "a",
+            }),
             date: carbon,
             "same date": new Date(0),
             "later date": new Date(1),

@@ -773,8 +773,8 @@ export function isPhpFalsy(value: unknown): boolean {
         return true;
     }
 
-    // A list with a first item holds one, and a count would read all of them.
-    if (isArray(value) && !isGap(value[0], 0, value)) {
+    // A list with a first item holds one, and a count would read all of them. An empty one can still inherit an item.
+    if (isArray(value) && value.length > 0 && !isGap(value[0], 0, value)) {
         return false;
     }
 
@@ -928,9 +928,9 @@ export function isPhpAccessible(value: unknown): value is object {
 /**
  * Cast a value the way PHP's `(string)` operator does, but only for types that
  * have a text in PHP: a scalar, or an object with a `toString()` of its own.
- * Returns `null` (the "no cast" sentinel) for anything else, including
- * NaN/Infinity and floats `String()` would render in exponential notation —
- * PHP's `precision=14` formatting is not ported.
+ * Returns `null` (the "no cast" sentinel) for anything else, including an
+ * object whose `toString()` throws, NaN/Infinity and floats `String()` would
+ * render in exponential notation — PHP's `precision=14` formatting is not ported.
  *
  * @param value - The value to cast.
  * @returns The PHP-style string cast, or null if the value has no text.
@@ -956,16 +956,24 @@ function toPhpScalarString(value: unknown): string | null {
     }
 
     // What stands for an array has no text to compare, whatever it has under "toString".
-    return hasCustomToString(value) && !isPhpAccessible(value) && !isSet(value)
-        ? String(value.toString())
-        : null;
+    if (!hasCustomToString(value) || isPhpAccessible(value) || isSet(value)) {
+        return null;
+    }
+
+    try {
+        return String(value.toString());
+    } catch {
+        // A collection that JSON cannot write, or a proxy of an object with a private text, matches itself only.
+        return null;
+    }
 }
 
 /**
  * Determine whether two values match the way PHP's `array_diff`/`array_intersect`
  * do: `(string) $a === (string) $b`. Only `string`, `boolean`, `null`, plain
  * finite numbers and an object with a text of its own cast this way; everything
- * else falls back to SameValueZero identity. A high-precision float still casts
+ * else falls back to SameValueZero identity, and so does an object whose
+ * `toString()` throws, where PHP throws too. A high-precision float still casts
  * (JS keeps every digit; PHP's `precision=14` rounds) — a real divergence, not a
  * fallback.
  *
@@ -1000,6 +1008,7 @@ export function phpValueMatch(a: unknown, b: unknown): boolean {
  * Build a reusable membership test with the same semantics as `phpValueMatch`,
  * without its O(n) rescan per call: cast operands go into a `Set`, so `diff`/
  * `intersect` can test each item in O(1) instead of scanning `others` per item.
+ * It keeps the text that each object of `others` has now, whatever changes later.
  *
  * @param others - The values to test membership against.
  * @returns A predicate that is true when a value matches any of them.
@@ -1009,13 +1018,13 @@ export function phpValueMatcher(
     others: readonly unknown[],
 ): (value: unknown) => boolean {
     const cast = new Set<string>();
-    const residual: unknown[] = [];
+    const residual = new Set<unknown>();
 
     for (const other of others) {
         const key = toPhpScalarString(other);
 
         if (isNull(key)) {
-            residual.push(other);
+            residual.add(other);
         } else {
             cast.add(key);
         }
@@ -1024,11 +1033,8 @@ export function phpValueMatcher(
     return (value) => {
         const key = toPhpScalarString(value);
 
-        if (!isNull(key)) {
-            return cast.has(key);
-        }
-
-        return residual.some((other) => phpValueMatch(value, other));
+        // Without a text only identity is left, and a Set finds NAN too.
+        return isNull(key) ? residual.has(value) : cast.has(key);
     };
 }
 

@@ -1,8 +1,8 @@
-import { collect } from "@tolki/collection";
+import { collect, Collection } from "@tolki/collection";
 import { describe, expect, it } from "vitest";
 
 import { listOf } from "../../arr/__tests__/missing-index-rows.js";
-import { Hidden, textRows } from "../../utils/__tests__/text-rows.js";
+import { Hidden, mutes, textRows } from "../../utils/__tests__/text-rows.js";
 import { transcript } from "../../utils/__tests__/transcript.js";
 import { operatorRows } from "../../utils/__tests__/where-operator-rows.js";
 import { call } from "./helpers.js";
@@ -45,6 +45,17 @@ class Point {
     constructor(readonly x: number) {}
 }
 
+const users = collect([{ id: 5 }, { id: 2 }]).keyBy("id");
+
+/** A collection of a row that holds itself, which JSON cannot write. */
+const ofRing = () => {
+    const row: Record<string, unknown> = { id: 1 };
+
+    row["self"] = row;
+
+    return collect([row]);
+};
+
 const pairs: Record<string, [left: unknown, right: unknown]> = {
     "dates-same-instant": [new Date(0), new Date(0)],
     "dates-other-instant": [new Date(0), new Date(1000)],
@@ -73,6 +84,7 @@ const pairs: Record<string, [left: unknown, right: unknown]> = {
         collect({ a: 1, b: 2 }),
         collect({ b: 2, a: 1 }),
     ],
+    "collections-other-order-of-integer-keys": [users, users.sortKeys()],
     "object-and-its-fields": [
         Object.assign(new Fields(), { a: 1, b: 2 }),
         { a: 1, b: 2 },
@@ -106,6 +118,9 @@ describe("loose equality of two values", () => {
             [
                 ...Object.keys({ ...pairs, ...raised }),
                 "objects-of-two-classes",
+                "diff-collection-of-a-ring-and-5",
+                "diff-collection-of-a-ring-and-empty-text",
+                "diff-object-whose-text-throws",
                 ...others,
             ].toSorted(),
         ).toEqual([...recorded.keys()].toSorted());
@@ -247,7 +262,57 @@ describe("two collections as items", () => {
     });
 });
 
+describe("two collections with the same integer keys in another order", () => {
+    it("are equal when they are of a class that extends Collection", () => {
+        // docs/php-parity/Collection/loose-equality.json, "collections-other-order-of-integer-keys"
+        class Users extends Collection<unknown, string | number> {}
+
+        const [first, second] = [new Users(users), new Users(users).sortKeys()];
+
+        expect([first, second].map(keysOf)).toEqual([
+            [5, 2],
+            [2, 5],
+        ]);
+        expect(answers(first, second)).toEqual(
+            laravelAnswers("collections-other-order-of-integer-keys"),
+        );
+    });
+
+    it("are different when an item differs", () => {
+        // docs/php-parity/Collection/loose-equality.json, "arrays-other-item"
+        const others = collect([{ id: 5, n: 1 }, { id: 2 }]).keyBy("id");
+
+        expect(answers(users, others.sortKeys())).toEqual(
+            laravelAnswers("arrays-other-item"),
+        );
+    });
+});
+
 describe("diff, diffAssoc, intersect and intersectAssoc", () => {
+    /** The keys each method leaves of a collection, by the name of its row. */
+    const kept = (items: Collection<unknown, number>, other: unknown[]) => ({
+        "diff([$b])": keysOf(items.diff(other)),
+        "diffAssoc([$b])": keysOf(items.diffAssoc(other)),
+        "intersect([$b])": keysOf(items.intersect(other)),
+        "intersectAssoc([$b])": keysOf(items.intersectAssoc(other)),
+    });
+
+    it("compare no text of a collection that JSON cannot write", () => {
+        // docs/php-parity/Collection/loose-equality.json, "diff-collection-of-a-ring-and-5"
+        expect(kept(collect<unknown>([ofRing()]), [5])).toEqual(
+            recorded.get("diff-collection-of-a-ring-and-5"),
+        );
+
+        // Recorded difference: json_encode() gives PHP an empty text there, where JSON throws here.
+        // docs/php-parity/Collection/loose-equality.json, "diff-collection-of-a-ring-and-empty-text"
+        const row = recorded.get("diff-collection-of-a-ring-and-empty-text");
+
+        expect(row).toMatchObject({ "diff([$b])": [] });
+        expect(kept(collect<unknown>([ofRing()]), [""])).toEqual(
+            recorded.get("diff-collection-of-a-ring-and-5"),
+        );
+    });
+
     // docs/php-parity/Collection/loose-equality.json, the row of each label in `textRows`
     it.each(textRows)(
         "compare the text of two objects: $label",
@@ -269,4 +334,40 @@ describe("diff, diffAssoc, intersect and intersectAssoc", () => {
             ]).toEqual(kept);
         },
     );
+});
+
+describe("an item that cannot give its text", () => {
+    // JS-only: Laravel passes on the exception of a __toString(), and PHP has no bigint and no proxy.
+    // docs/php-parity/Collection/loose-equality.json, "diff-object-whose-text-throws"
+    it.each<[string, () => object]>([
+        ...mutes,
+        ["a collection of a bigint", () => collect([1n])],
+        ["a collection of a row that holds itself", ofRing],
+    ])("matches itself only: %s", (_kind, make) => {
+        const [item, another] = [make(), make()];
+        const isSame = (a: unknown, b: unknown) => a === b;
+        const counts = (items: object, other: unknown) => {
+            return [
+                "diff",
+                "diffAssoc",
+                "diffAssocUsing",
+                "intersect",
+                "intersectAssoc",
+                "intersectAssocUsing",
+            ].map((method) => {
+                return (
+                    call(items, method, other, isSame) as Collection
+                ).count();
+            });
+        };
+
+        expect(counts(collect([item]), [item])).toEqual([0, 0, 0, 1, 1, 1]);
+        expect(counts(collect([item]), [another])).toEqual([1, 1, 1, 0, 0, 0]);
+        expect(counts(collect({ a: item }), { a: item })).toEqual([
+            0, 0, 0, 1, 1, 1,
+        ]);
+        expect(counts(collect({ a: item }), { a: another })).toEqual([
+            1, 1, 1, 0, 0, 0,
+        ]);
+    });
 });

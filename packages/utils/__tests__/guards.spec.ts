@@ -1,10 +1,10 @@
 import vm from "node:vm";
 
 import * as Utils from "@tolki/utils";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { farList } from "../../arr/__tests__/missing-index-rows.js";
-import { Text, textRows } from "./text-rows.js";
+import { mutes, Text, textRows } from "./text-rows.js";
 
 describe("Utils", () => {
     describe("isArray", () => {
@@ -800,6 +800,17 @@ describe("Utils", () => {
             expect(Utils.isPhpFalsy([undefined])).toBe(false);
         });
 
+        it("reads an empty list as empty when its class has an item of its own", () => {
+            // JS-only: a PHP array has no class, so none can inherit an item.
+            class Inheriting extends Array {
+                get 0(): string {
+                    return "x";
+                }
+            }
+
+            expect(Utils.isPhpFalsy(new Inheriting())).toBe(true);
+        });
+
         it("reads no more than the first item of a list to find one", () => {
             const list = new Proxy([0, 1, 2], {
                 get: (target, key, receiver): unknown => {
@@ -1066,6 +1077,17 @@ describe("Utils", () => {
             },
         );
 
+        it.each(mutes)("matches %s with itself only", (_kind, make) => {
+            // JS-only: Laravel passes on the exception, docs/php-parity/Collection/loose-equality.json,
+            // "diff-object-whose-text-throws".
+            const value = make();
+
+            expect(Utils.phpValueMatch(value, value)).toBe(true);
+            expect(Utils.phpValueMatch(value, make())).toBe(false);
+            expect(Utils.phpValueMatch(value, "")).toBe(false);
+            expect(Utils.phpValueMatch(5, value)).toBe(false);
+        });
+
         it("matches an object without a text of its own by identity", () => {
             class Textless {}
             const withText = (value: object) =>
@@ -1143,6 +1165,32 @@ describe("Utils", () => {
                 );
             },
         );
+
+        it.each(mutes)("matches %s with itself only", (_kind, make) => {
+            // JS-only: Laravel passes on the exception, docs/php-parity/Collection/loose-equality.json,
+            // "diff-object-whose-text-throws".
+            const value = make();
+            const matches = Utils.phpValueMatcher([value, "", 5]);
+
+            expect(matches(value)).toBe(true);
+            expect(matches(make())).toBe(false);
+            expect(matches("5")).toBe(true);
+            expect(Utils.phpValueMatcher(["", 5])(value)).toBe(false);
+        });
+
+        it("asks no value for its text again when it tests another", () => {
+            // JS-only: PHP sorts the texts, where each pair of objects without one was compared here.
+            const asked = vi.fn();
+            const others = [1, 2, 3].map(() => {
+                return Object.defineProperty(new Text("a"), "toString", {
+                    get: asked,
+                });
+            });
+            const matches = Utils.phpValueMatcher(others);
+
+            expect(others.map(matches)).toEqual([true, true, true]);
+            expect(asked).toHaveBeenCalledTimes(6);
+        });
     });
 
     describe("phpArrayCount", () => {

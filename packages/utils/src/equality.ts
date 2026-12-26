@@ -411,9 +411,14 @@ function scalarOperand(value: unknown, other: unknown): unknown {
         return hasCustomToString(value) ? String(value) : undefined;
     }
 
-    const number = Number(value);
+    try {
+        const number = Number(value);
 
-    return Number.isNaN(number) ? undefined : number;
+        return Number.isNaN(number) ? undefined : number;
+    } catch {
+        // A Temporal date refuses to be a number, so it ranks as an object without one.
+        return undefined;
+    }
 }
 
 /**
@@ -489,14 +494,23 @@ function compareInstances(
  * @returns -1 if a < b, 1 if a > b, 0 if equal or if no text tells them apart
  */
 function compareTexts(a: object, b: object): number {
-    if (!hasCustomToString(a) || !hasCustomToString(b)) {
+    // This is the mark of packages/collection/src/collection.ts, in every copy of it. The text of a collection is its
+    // JSON, whose order of integer keys no field shows and PHP's == ignores.
+    if (
+        !hasCustomToString(a) ||
+        !hasCustomToString(b) ||
+        Symbol.for("@tolki/collection") in a
+    ) {
         return 0;
     }
 
     try {
-        // Fields that are only loosely equal explain two texts: PHP equates a collection of 1 with one of "1".
-        return strictEqual({ ...a }, { ...b })
-            ? compareValues(String(a), String(b))
+        const left = String(a);
+        const right = String(b);
+
+        // Fields that are only loosely equal explain two texts: PHP equates an object of 1 with one of "1".
+        return left !== right && strictEqual({ ...a }, { ...b })
+            ? compareValues(left, right)
             : 0;
     } catch {
         // PHP asks no text of two objects, so one that cannot give it, or a ring in a field, raises nothing here.
@@ -693,7 +707,8 @@ function isOpen(pair: OpenPair): boolean {
  * equals itself only. Two other objects are equal when their fields are. If the
  * fields are strictly equal and both have a `toString` of their own, the texts
  * decide, as a text can show a private field, which JavaScript hides. Fields that
- * are only loosely equal explain two texts: a collection of 1 equals one of "1".
+ * are only loosely equal explain two texts: an object that holds 1 equals one that
+ * holds "1". A collection's text is its JSON, so its fields alone decide.
  *
  * Three recorded differences from PHP:
  * - two class instances with equal fields are equal even when their classes differ;
@@ -774,13 +789,13 @@ export function looseEqual(a: unknown, b: unknown): boolean {
         return false;
     }
 
-    // PHP casts an object with __toString against a string operand. A plain object is excluded: it models
-    // a PHP array here, and an array never casts, even one whose own "toString" key holds a closure. JS
-    // built-ins (Date, RegExp) do carry a platform toString, where PHP's equivalents lacking one would not.
+    // PHP casts an object with __toString against a string operand. What stands for a PHP array is excluded, as
+    // an array never casts, even one whose own "toString" key holds a closure. JS built-ins (Date, RegExp) do
+    // carry a platform toString, where PHP's equivalents lacking one would not.
     if (isString(a) !== isString(b)) {
         const object = isString(a) ? b : a;
 
-        if (!isPlainObject(object) && hasCustomToString(object)) {
+        if (hasCustomToString(object) && !standsForArray(object)) {
             return looseEqual(String(object), isString(a) ? a : b);
         }
     }

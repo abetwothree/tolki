@@ -28,6 +28,20 @@ export class Hidden {
     }
 }
 
+/** An object whose __toString() throws, as `Gh201Mute` of the probes. */
+class Mute {
+    toString(): string {
+        throw new Error("no text");
+    }
+}
+
+/** Objects with a toString() that cannot give a text, each made anew by a call. */
+export const mutes: [kind: string, make: () => object][] = [
+    ["an object whose toString() throws", () => new Mute()],
+    // A private field is no property, so the proxy has none to read, as one of Vue's.
+    ["a proxy of a private text", () => new Proxy(new Hidden("a"), {})],
+];
+
 const recorded = transcript("Collection/loose-equality");
 const epoch = new Date(0);
 
