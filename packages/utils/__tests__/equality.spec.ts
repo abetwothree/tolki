@@ -1612,6 +1612,18 @@ describe("Utils", () => {
             expect(Utils.compareValues(second, first)).toBe(1);
         });
 
+        it("orders no two objects by a toString() that throws as it is read", () => {
+            // JS-only: PHP has no getter, and asks no text of two objects.
+            class Mute {
+                get toString(): never {
+                    throw new Error("read");
+                }
+            }
+
+            expect(Utils.looseEqual(new Mute(), new Mute())).toBe(true);
+            expect(Utils.compareValues(new Mute(), new Mute())).toBe(0);
+        });
+
         it("reads no toString of what stands for an array", () => {
             // JS-only: PHP has no getter, and an array is never asked for a text.
             const record = {

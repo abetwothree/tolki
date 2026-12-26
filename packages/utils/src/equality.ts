@@ -511,10 +511,6 @@ function compareInstances(
  * @returns -1 if a < b, 1 if a > b, 0 if equal or if no text tells them apart
  */
 function compareTexts(a: object, b: object): number {
-    if (!hasCustomToString(a) || !hasCustomToString(b)) {
-        return 0;
-    }
-
     // The mark of packages/collection/src/collection.ts, on each copy and subclass, but not in versions 1.0.0 to 1.0.5.
     // A collection has its fields compared alone, as its JSON has an order of integer keys that PHP's == ignores.
     const mark = Symbol.for("@tolki/collection");
@@ -524,6 +520,11 @@ function compareTexts(a: object, b: object): number {
     }
 
     try {
+        // A getter under "toString" can throw, so it is read inside the try.
+        if (!hasCustomToString(a) || !hasCustomToString(b)) {
+            return 0;
+        }
+
         const left = String(a);
         const right = String(b);
 
