@@ -2,7 +2,7 @@
 
 /**
  * Ground truth for what each Collection method that compares with == makes of two dates, two arrays, an object with text,
- * and a date against another type, and for each operator of where() on an array.
+ * and a date against another type, and for each operator of where() on an array and on NAN.
  */
 
 declare(strict_types=1);
@@ -40,14 +40,24 @@ foreach ($pairs as $label => [$aCode, $a, $bCode, $b]) {
     );
 }
 
+$itemsCode = "['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1";
 $items = [['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1];
+// PHP finds each of the first two greater than the other, and NAN has no order with a number.
+$othersCode = "['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()";
+$others = [['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()];
+$operands = [
+    'array' => [$itemsCode, $items, "['a' => 1]", ['a' => 1]],
+    '5' => [$itemsCode, $items, '5', 5],
+    'uncomparable-array' => [$othersCode, $others, "['a' => 1]", ['a' => 1]],
+    'uncomparable-array-swapped' => [$othersCode, $others, "['b' => 1]", ['b' => 1]],
+    'NAN' => [$othersCode, $others, 'NAN', NAN],
+];
 
-foreach (['array' => ["['a' => 1]", ['a' => 1]], '5' => ['5', 5]] as $label => [$code, $value]) {
+foreach ($operands as $label => [$rowsCode, $rows, $code, $value]) {
     probe(
         "where-operators-{$label}",
-        "the keys that where('k', \$operator, {$code}) leaves of a row ['k' => \$item] for each of "
-            . "['a' => 1], [1, 2], [], 5, 'x', null, fn () => 1",
-        fn () => gh201WhereKeys(gh201RowsOf($items), $value),
+        "the keys that where('k', \$operator, {$code}) leaves of a row ['k' => \$item] for each of {$rowsCode}",
+        fn () => gh201WhereKeys(gh201RowsOf($rows), $value),
     );
 }
 

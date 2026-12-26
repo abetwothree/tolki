@@ -589,6 +589,114 @@
                     5
                 ]
             }
+        },
+        {
+            "label": "where-operators-uncomparable-array",
+            "php": "the keys that where('k', $operator, ['a' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()",
+            "value": {
+                "=": [
+                    0
+                ],
+                "!=": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                "<": [
+                    2,
+                    3,
+                    4
+                ],
+                ">": [],
+                "<=": [
+                    0,
+                    2,
+                    3,
+                    4
+                ],
+                ">=": [
+                    0
+                ],
+                "<=>": [
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "where-operators-uncomparable-array-swapped",
+            "php": "the keys that where('k', $operator, ['b' => 1]) leaves of a row ['k' => $item] for each of ['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()",
+            "value": {
+                "=": [
+                    1
+                ],
+                "!=": [
+                    0,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                "<": [
+                    2,
+                    3,
+                    4
+                ],
+                ">": [],
+                "<=": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                ">=": [
+                    1
+                ],
+                "<=>": [
+                    0,
+                    2,
+                    3,
+                    4
+                ]
+            }
+        },
+        {
+            "label": "where-operators-NAN",
+            "php": "the keys that where('k', $operator, NAN) leaves of a row ['k' => $item] for each of ['a' => 1], ['b' => 1], [], NAN, 5, new stdClass()",
+            "value": {
+                "=": [],
+                "!=": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ],
+                "<": [],
+                ">": [
+                    0,
+                    1,
+                    2
+                ],
+                "<=": [],
+                ">=": [
+                    0,
+                    1,
+                    2
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            }
         }
     ]
 }
