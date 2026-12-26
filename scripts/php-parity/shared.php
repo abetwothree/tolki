@@ -1267,6 +1267,12 @@ class Gh201PublicUser extends Collection
     }
 }
 
+/** A Collection with a public field, which http_build_query() reads off an object. */
+class Gh201PagedCollection extends Collection
+{
+    public int $page = 2;
+}
+
 /** A Collection whose all() gives only its first two items. */
 class Gh201FirstTwo extends Collection
 {

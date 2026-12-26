@@ -435,6 +435,19 @@ describe("query", () => {
         expect(call("query", [[make()], 2])).toBe("1=2");
     });
 
+    it("writes nothing for a collection subclass with a public field", () => {
+        class PagedTarget extends PublicUserTarget {
+            readonly page = 2;
+        }
+
+        // docs/php-parity/Arr/subclass-all.json, "query-no-public-field-item": the answer given here
+        // docs/php-parity/Arr/subclass-all.json, "query-public-field-item": Laravel writes users%5Bpage%5D=2&q=2
+        // JS-only: a JavaScript class does not tell public fields from protected ones, so no field is written.
+        expect(
+            call("query", { users: new PagedTarget([["a", 1]]), q: 2 }),
+        ).toBe("q=2");
+    });
+
     it("writes the fields of any other class", () => {
         class Point {
             x = 1;

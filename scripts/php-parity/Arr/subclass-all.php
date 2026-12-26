@@ -93,6 +93,14 @@ $answers += [
         "Arr::query(['p' => ['c' => {$secretLast}], 'q' => 2])",
         fn () => @Arr::query(['p' => ['c' => $l()], 'q' => 2]),
     ],
+    'query-public-field-item' => [
+        "Arr::query(['users' => new Gh201PagedCollection(['a' => 1]), 'q' => 2])",
+        fn () => @Arr::query(['users' => new Gh201PagedCollection(['a' => 1]), 'q' => 2]),
+    ],
+    'query-no-public-field-item' => [
+        "Arr::query(['users' => {$plain}, 'q' => 2])",
+        fn () => @Arr::query(['users' => $c(), 'q' => 2]),
+    ],
 ];
 
 foreach ($answers as $label => [$call, $run]) {

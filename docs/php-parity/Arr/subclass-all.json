@@ -386,6 +386,16 @@
             "value": "q=2"
         },
         {
+            "label": "query-public-field-item",
+            "php": "Arr::query(['users' => new Gh201PagedCollection(['a' => 1]), 'q' => 2])",
+            "value": "users%5Bpage%5D=2&q=2"
+        },
+        {
+            "label": "query-no-public-field-item",
+            "php": "Arr::query(['users' => new Collection(['a' => 1]), 'q' => 2])",
+            "value": "q=2"
+        },
+        {
             "label": "first-callback",
             "php": "Arr::first(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn ($v) => $v === 'x'), its result and the arguments of each call",
             "value": {
