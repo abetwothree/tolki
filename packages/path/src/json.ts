@@ -34,12 +34,18 @@ interface JsonResult {
     /** Undefined when a walk has to read each own key, as no replacer or a function gets what it gives. */
     readonly keys: ListedKeys | undefined;
 
+    /** The same keys as a set, which is made once, when the first Map or list with a missing index is read. */
+    listed: ReadonlySet<string> | undefined;
+
     /** The stand-in of each object that has one, so that a replacer finds one object for one object. */
     readonly standIns: WeakMap<object, object>;
 
     /** The former copy of each container, which is given again while the container converts to the same. */
     readonly copies: WeakMap<object, object>;
 }
+
+/** The part of a result that tells which keys are written. */
+type Listing = Pick<JsonResult, "keys" | "listed">;
 
 /** The first pass of one walk. */
 interface JsonWalk {
@@ -162,7 +168,9 @@ export function withoutJsonMethods(given: unknown, keys?: ListedKeys): unknown {
         return given;
     }
 
-    return isBoxed(given) ? given.valueOf() : copyOf(given, keys);
+    return isBoxed(given)
+        ? given.valueOf()
+        : copyOf(given, { keys, listed: undefined });
 }
 
 /**
@@ -325,6 +333,7 @@ function resultOf(
     return {
         convertsItself,
         keys,
+        listed: undefined,
         standIns: new WeakMap(),
         copies: new WeakMap(),
     };
@@ -497,7 +506,7 @@ function encodeFields(source: object, result: JsonResult): object {
     const encoded = convertInPasses(source, result, convertContainer);
 
     return hasToJSON(encoded)
-        ? formerOr(source, copyOf(source, result.keys), result)
+        ? formerOr(source, copyOf(source, result), result)
         : encoded;
 }
 
@@ -740,7 +749,7 @@ function endVisit(
  * @returns The list or the record that json_encode() writes
  */
 function convertEntries(source: object, walk: JsonWalk, depth: number): object {
-    const [entries, isList] = arrayEntriesOf(source, walk.result.keys);
+    const [entries, isList] = arrayEntriesOf(source, walk.result);
     const array = jsonArray(entries, isList) as Record<PropertyKey, unknown>;
     const visit = startVisit(source, walk);
 
@@ -945,7 +954,7 @@ function copyGraph(
 
     for (const container of containers) {
         const former = result.copies.get(container.source);
-        copies.set(container, copyOf(container.source, result.keys));
+        copies.set(container, copyOf(container.source, result));
 
         if (former) {
             shown.set(container.source, former);
@@ -1033,7 +1042,7 @@ function readItems(
     const { source } = container;
     let needsCopy = isMap(source) || (isArray(source) && hasGap(source));
 
-    container.items = entriesOf(source, result.keys)
+    container.items = entriesOf(source, result)
         .filter((entry): entry is [PropertyKey, object] =>
             isTruthyObject(entry[1]),
         )
@@ -1071,17 +1080,17 @@ function readItems(
  * Get the entries that JSON.stringify() writes of a container.
  *
  * @param source - The container
- * @param keys - The keys of a replacer that is a list
+ * @param listing - The keys that are written
  * @returns The entries, without a field whose getter throws
  */
-function entriesOf(source: object, keys: ListedKeys | undefined): JsonEntries {
+function entriesOf(source: object, listing: Listing): JsonEntries {
     if (isMap(source) || isArray(source)) {
-        return arrayEntriesOf(source, keys)[0];
+        return arrayEntriesOf(source, listing)[0];
     }
 
     const entries: Array<[string, unknown]> = [];
 
-    for (const key of keys ?? Object.keys(source)) {
+    for (const key of listing.keys ?? Object.keys(source)) {
         try {
             entries.push([key, (source as Record<string, unknown>)[key]]);
         } catch {
@@ -1096,25 +1105,25 @@ function entriesOf(source: object, keys: ListedKeys | undefined): JsonEntries {
  * Get the entries that JSON.stringify() writes of the PHP array that a Map or a list stands for.
  *
  * @param source - The Map or the list
- * @param keys - The keys of a replacer that is a list
+ * @param listing - The keys that are written, which gets their set
  * @returns The entries, and whether they are those of a list. All keys tell that, before the listed ones are picked, as
  * JSON.stringify() writes each item of a list
  */
 function arrayEntriesOf(
     source: object,
-    keys: ListedKeys | undefined,
+    listing: Listing,
 ): [entries: JsonEntries, isList: boolean] {
     const entries = isMap(source)
         ? phpEntries(source)
         : listEntries(source as readonly unknown[]);
     const isList = isListOf(entries);
 
-    if (!keys || isList) {
+    if (!listing.keys || isList) {
         return [entries, isList];
     }
 
-    // The time of includes() would grow with the entries times the keys.
-    const listed = new Set(keys);
+    // The time of includes() would grow with the entries times the keys, and that of a new set with the Maps.
+    const listed = (listing.listed ??= new Set(listing.keys));
 
     return [entries.filter(([key]) => listed.has(String(key))), isList];
 }
@@ -1123,19 +1132,19 @@ function arrayEntriesOf(
  * Copy a container.
  *
  * @param source - The container
- * @param keys - The keys of a replacer that is a list
+ * @param listing - The keys that are written
  * @returns The list or the record that json_encode() writes, or what copyFields() gives for another object
  */
 function copyOf(
     source: object,
-    keys?: ListedKeys,
+    listing: Listing,
 ): Record<PropertyKey, unknown> {
     return isMap(source) || isArray(source)
-        ? (jsonArray(...arrayEntriesOf(source, keys)) as Record<
+        ? (jsonArray(...arrayEntriesOf(source, listing)) as Record<
               PropertyKey,
               unknown
           >)
-        : copyFields(source, keys);
+        : copyFields(source, listing.keys);
 }
 
 /**
