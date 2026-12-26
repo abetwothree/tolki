@@ -130,6 +130,16 @@ describe("forgetKeys", () => {
         ]);
     });
 
+    it("removes the right items when one index has two digits", () => {
+        const items = Array.from({ length: 12 }, (_, index) => index);
+
+        // docs/php-parity/Arr/missing-index.json, "forget-nested-keys-two-digits": PHP keeps the keys of the items that
+        // are left, and this package numbers the list again.
+        expect(Path.forgetKeys({ a: items }, ["a.2", "a.10"])).toStrictEqual({
+            a: [0, 1, 3, 4, 5, 6, 7, 8, 9, 11],
+        });
+    });
+
     it("renumbers no list beside the one that loses items", () => {
         // JS-only: a list that loses no item keeps its missing index, as PHP leaves its keys alone.
         expect(

@@ -592,6 +592,34 @@ describe("encodeJson() with the keys of a replacer's list", () => {
         );
     });
 
+    it("writes data under a listed toJSON that is no function", () => {
+        const data = () => ({ user: new User(), toJSON: 5 });
+        const keys = ["toJSON", "user", "id"];
+
+        // JS-only: PHP has no toJSON(), and JSON.stringify() asks a function only.
+        expect(listed([data()], keys)).toBe('[{"toJSON":5,"user":{"id":1}}]');
+        expect(listedInCircle(data(), keys)).toBe(
+            '{"toJSON":5,"user":{"id":1}}',
+        );
+    });
+
+    it("goes once into an object that is held twice at each level", () => {
+        const id = vi.fn(() => 1);
+        let held: unknown = Object.defineProperty({}, "id", {
+            get: id,
+            enumerable: true,
+        });
+
+        for (let level = 0; level < 12; level++) {
+            held = { left: held, right: held };
+        }
+
+        encodeJson(held, never, ["left", "right", "id"]);
+
+        // JS-only: PHP has no getters. A flat object is read at each of its two places, not on each of 2 ** 12 ways.
+        expect(id).toHaveBeenCalledTimes(2);
+    });
+
     it("keeps one copy of a container, so that a listed circle is refused", () => {
         const shared = { id: 1, user: new User() };
         const comments = Array.from(

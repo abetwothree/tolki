@@ -1692,6 +1692,46 @@
             }
         },
         {
+            "label": "forget-nested-keys-two-digits",
+            "php": "$items = ['a' => range(0, 11)]; Arr::forget($items, ['a.2', 'a.10']), its result and what is left",
+            "value": {
+                "returned": null,
+                "after": {
+                    "all": {
+                        "a": {
+                            "0": 0,
+                            "1": 1,
+                            "3": 3,
+                            "4": 4,
+                            "5": 5,
+                            "6": 6,
+                            "7": 7,
+                            "8": 8,
+                            "9": 9,
+                            "11": 11
+                        }
+                    },
+                    "values": [
+                        {
+                            "0": 0,
+                            "1": 1,
+                            "3": 3,
+                            "4": 4,
+                            "5": 5,
+                            "6": 6,
+                            "7": 7,
+                            "8": 8,
+                            "9": 9,
+                            "11": 11
+                        }
+                    ],
+                    "keys": [
+                        "a"
+                    ]
+                }
+            }
+        },
+        {
             "label": "forget-nested-key-twice",
             "php": "$items = ['a' => ['x', 'b', 'c']]; Arr::forget($items, ['a.1', 'a.1']), its result and what is left",
             "value": {

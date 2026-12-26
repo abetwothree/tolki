@@ -1321,6 +1321,38 @@ describe("Path Item Functions", () => {
             expect(Path.isKeyedCollection(new AccessTarget({}))).toBe(false);
         });
 
+        it("refuses a class without an offsetExists()", () => {
+            class Shelf {
+                all() {
+                    return [1];
+                }
+
+                offsetGet() {
+                    return 1;
+                }
+            }
+
+            // JS-only: PHP's ArrayAccess promises both methods, where JavaScript has to look for each.
+            expect(Path.isKeyedCollection(new Shelf())).toBe(false);
+        });
+
+        it("refuses a class with data under the name of offsetGet()", () => {
+            class Numbered {
+                offsetGet = 5;
+
+                all() {
+                    return [1];
+                }
+
+                offsetExists() {
+                    return true;
+                }
+            }
+
+            // JS-only: a PHP property and a method of one name do not meet, where JavaScript keeps one of the two.
+            expect(Path.isKeyedCollection(new Numbered())).toBe(false);
+        });
+
         it("refuses a plain object, whose members are data", () => {
             // docs/php-parity/Collection/collapse.json, "C32-E-array-item-all-member-is-data"
             expect(

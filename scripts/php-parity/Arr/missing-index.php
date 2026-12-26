@@ -219,6 +219,7 @@ foreach ($mutators as $label => [$call, $mutate]) {
 // Each key names what it named before the call, as unset() leaves the other keys of an array alone.
 $letters = ["['x', 'b', 'c']", ['x', 'b', 'c']];
 $gapFirst = ["[1 => 'b', 2 => 'c']", [1 => 'b', 2 => 'c']];
+$twelve = ['range(0, 11)', range(0, 11)];
 $rows = ["[['b' => 1], ['b' => 2, 'c' => 3]]", [['b' => 1], ['b' => 2, 'c' => 3]]];
 
 $forgets = [
@@ -227,6 +228,7 @@ $forgets = [
     'forget-nested-keys-missing-index' => [$gapFirst, ['a.1', 'a.2']],
     'forget-nested-keys-missing-index-last-first' => [$gapFirst, ['a.2', 'a.1']],
     'forget-nested-keys-below' => [$rows, ['a.0', 'a.1.b']],
+    'forget-nested-keys-two-digits' => [$twelve, ['a.2', 'a.10']],
     'forget-nested-key-twice' => [$letters, ['a.1', 'a.1']],
 ];
 
