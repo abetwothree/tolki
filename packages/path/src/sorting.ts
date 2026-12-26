@@ -3,14 +3,14 @@ import {
     compareValues,
     isArray,
     isUndefined,
-    phpSortComparator,
+    phpCompareUsing,
     useAsCallable,
 } from "@tolki/utils";
 
 import { itemPathReader } from "./item.js";
 
 /**
- * Get the comparator of a sort list, as `sortByMany` builds it, for `Array.prototype.sort`.
+ * Get the comparator of a sort list, as `sortByMany` builds it, for `phpSortUsing()`.
  *
  * @param specs - The descriptors, each a path, a `[path, direction]` pair or a comparator of two items
  * @param forceDescending - Sort every path descending, whatever its direction says; a comparator stays as it is
@@ -19,7 +19,7 @@ import { itemPathReader } from "./item.js";
  * that is not an instance's field.
  *
  * @example
- * [{ a: 1 }, { a: 2 }].sort(sortSpecsComparator([["a", "desc"]])); -> [{ a: 2 }, { a: 1 }]
+ * phpSortUsing([{ a: 1 }, { a: 2 }], sortSpecsComparator([["a", "desc"]])); -> [{ a: 2 }, { a: 1 }]
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function sortSpecsComparator<TValue>(
@@ -30,7 +30,7 @@ export function sortSpecsComparator<TValue>(
         return specComparator(spec, forceDescending);
     });
 
-    return phpSortComparator((a: TValue, b: TValue) => {
+    const compareAll = (a: TValue, b: TValue) => {
         for (const compare of comparators) {
             const answer = compare(a, b);
 
@@ -40,7 +40,11 @@ export function sortSpecsComparator<TValue>(
         }
 
         return 0;
-    });
+    };
+
+    return (a, b) => {
+        return phpCompareUsing(compareAll, a, b);
+    };
 }
 
 /**

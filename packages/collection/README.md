@@ -5161,15 +5161,6 @@ c.all().a;
 
 - `all()` hands back the collection's own items, not a copy, so writing to them writes to the collection, where PHP's `all()` returns a copy of its array. `toArray()` and `collect()` return copies. A method that changes the collection, such as `shift()`, `unshift()` or `splice()`, can give it a new array or object for its items, so call `all()` again after it. A new key that you add through `all()` can end up after a key that `put()` adds later, so add keys with `put()`. <!-- docs/php-parity/Collection/all.json, "C32-A-all-returns-a-copy" -->
 - Truthiness is PHP's, not JavaScript's: see [Truthiness](https://tolki.abe.dev/arrays-objects/php-semantics.html#truthiness). So `reject(false)` rejects `null` and `{}` too but keeps `'0.0'`, a callback answering `NaN` counts as true, and an ArrayAccess-style item whose `offsetExists()` answers `'0'` or `[]` reads as absent. <!-- docs/php-parity/Collection/callback-truthiness.json, "C32-C-collection-callback-php-truthiness"; docs/php-parity/Collection/reject.json, "C32-D-reject-none-php-falsy", "C32-D-reject-none-empty-objects"; docs/php-parity/Php/truthiness.json, "truthiness-NAN"; docs/php-parity/Collection/where.json, "where-arrayaccess-item-offsetexists-answers" -->
-- `unique()` and `duplicates()` keep the first of each loosely equal run in one walk (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Where `==` is not transitive across mixed types, PHP's answer can differ: `collect(['abc', '0', false, '']).unique()` keeps `''`, which PHP drops. <!-- docs/php-parity/Collection/unique.json, "C32-D-unique-non-transitive-loose"; docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-non-transitive-loose" -->
-
-  ```js
-  import { collect } from "@tolki/collection";
-
-  collect(["abc", "0", false, ""]).unique().all();
-  // => ["abc", "0", ""]
-  ```
-
 - `contains()` with only a value, `whereIn()`, `unique()` and `chunkBy()` never match a number with an object. In PHP, `1 == $object` is true and raises a notice, which a Laravel app turns into an exception. `where()` does not match the two in Laravel either. <!-- docs/php-parity/Collection/item-keys.json, "contains-number-in-objects", "whereIn-number-object", "chunkBy-number-and-object", "unique-number-and-object", "where-number-object", "handleError-notice" -->
 - `diff()`, `diffAssoc()`, `intersect()` and `intersectAssoc()` match an array or object item by identity, where PHP compares string casts: every array casts to `"Array"`, so `collect([[1], [2]]).diff([[1]])` keeps both items where PHP's keeps none, and an object casts through its `__toString()`, or throws without one. <!-- docs/php-parity/Collection/diff.json, "diff-over-array-items-collapses-to-Array", "diff-object-items-cast-through-tostring", "diff-object-items-without-tostring-throw"; docs/php-parity/Collection/intersect.json, "intersect-over-array-items-collapses-to-Array"; docs/php-parity/Collection/diffAssoc.json, "diffAssoc-over-array-items-collapses-to-Array"; docs/php-parity/Collection/intersectAssoc.json, "intersectAssoc-over-array-items-collapses-to-Array" -->
 

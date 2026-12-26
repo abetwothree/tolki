@@ -1,6 +1,12 @@
 import { phpIntCast } from "./cast.js";
 import { compareValues } from "./equality.js";
-import { isBoolean, isNumber, isPhpNumeric, isString } from "./guards.js";
+import {
+    isBoolean,
+    isDate,
+    isNumber,
+    isPhpNumeric,
+    isString,
+} from "./guards.js";
 import { hasHighUnit } from "./string.js";
 
 /** Whether the item at one place of an order goes after the one at another: all `zend_sort` asks is `cmp(a, b) > 0`. */
@@ -55,7 +61,7 @@ export function phpSortUsing<T>(
 
     return itemsAt(
         held,
-        stableOrder(held, (a, b) => askComparator(compare, a, b)),
+        stableOrder(held, (a, b) => phpCompareUsing(compare, a, b)),
     );
 }
 
@@ -73,16 +79,10 @@ export function phpSortUsing<T>(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function phpUniqueIndexes(values: readonly unknown[]): number[] {
-    const indexes = indexesOf(values);
+    const distinct = distinctIndexes(values, false);
 
-    if (areNumbers(values) || arePlainTexts(values)) {
-        const seen = new Set<unknown>();
-
-        return indexes.filter((index) => {
-            const { size } = seen;
-
-            return seen.add(values[index]).size > size;
-        });
+    if (distinct) {
+        return distinct;
     }
 
     const dropped = new Set<number>();
@@ -100,14 +100,75 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
         }
     }
 
-    return indexes.filter((index) => !dropped.has(index));
+    return indexesOf(values).filter((index) => !dropped.has(index));
 }
 
 /**
- * Read a comparator's answers as PHP's `usort()`, `uasort()` and `uksort()` read them, for `Array.prototype.sort`.
+ * Get the index of each value that no earlier one equals, when a Set can tell, which is faster than to compare them.
+ *
+ * @param values - The values, which stay as they are
+ * @param strict - Whether to compare as PHP's `===` does, not its `==`
+ * @returns The indexes, ascending, or undefined unless all values are numbers other than NAN, or all are text that is
+ * not numeric and holds no unit from U+D800 up. For `==`, all may also be dates, or numbers and numeric text up to
+ * 2**53 - 1
+ *
+ * @example
+ * distinctIndexes(["b", "a", "b"], true); -> [0, 1]
+ * distinctIndexes([1, "1"], false); -> [0]
+ * distinctIndexes([1, "1"], true); -> undefined
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function distinctIndexes(
+    values: readonly unknown[],
+    strict: boolean,
+): number[] | undefined {
+    const numbers = strict ? undefined : numbersOf(values);
+
+    if (!numbers && !areNumbers(values) && !arePlainTexts(values)) {
+        return undefined;
+    }
+
+    const items = numbers ?? values;
+    const seen = new Set<unknown>();
+
+    return indexesOf(items).filter((index) => {
+        const { size } = seen;
+
+        return seen.add(items[index]).size > size;
+    });
+}
+
+/**
+ * Ask a comparator for the order of two items, and read its answer as PHP's `usort()`, `uasort()` and `uksort()` do.
  *
  * A number is cast to an int, so a fraction below 1 ties. A bool is deprecated in PHP 8 but still sorts: `true` is 1,
- * and `false` asks again with the operands swapped, where `true` is -1.
+ * and `false` asks again with the two swapped, where `true` is -1.
+ *
+ * @param compare - The comparator
+ * @param a - The first item
+ * @param b - The second item
+ * @returns Its answer as -1, 0 or 1
+ *
+ * @example
+ * phpCompareUsing((a, b) => a > b, 1, 2); -> -1
+ * phpCompareUsing((a, b) => a - b, 1.5, 1); -> 0
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function phpCompareUsing<T>(
+    compare: (a: T, b: T) => unknown,
+    a: T,
+    b: T,
+): number {
+    const answer = compare(a, b);
+
+    // Subtracted, as negating the 0 of a tie gives -0.
+    return answer === false
+        ? 0 - answerSign(compare(b, a))
+        : answerSign(answer);
+}
+
+/**
+ * Read a comparator's answers as `phpCompareUsing()` does, for `Array.prototype.sort`.
  *
  * @deprecated `phpSortUsing()` replaces it, as `Array.prototype.sort` compares other pairs than PHP; released 1.0 arr,
  * obj and collection import it.
@@ -123,26 +184,8 @@ export function phpSortComparator<TValue>(
     compare: (a: TValue, b: TValue) => unknown,
 ): (a: TValue, b: TValue) => number {
     return (a, b) => {
-        return askComparator(compare, a, b);
+        return phpCompareUsing(compare, a, b);
     };
-}
-
-/**
- * Ask a comparator for the order of two items, as PHP's `usort()` does: once more with the two swapped after a false.
- *
- * @param compare - The comparator
- * @param a - The first item
- * @param b - The second item
- * @returns Its answer as -1, 0 or 1
- */
-function askComparator<T>(
-    compare: (a: T, b: T) => unknown,
-    a: T,
-    b: T,
-): number {
-    const answer = compare(a, b);
-
-    return answer === false ? -answerSign(compare(b, a)) : answerSign(answer);
 }
 
 /**
@@ -166,7 +209,13 @@ function answerSign(answer: unknown): number {
  * @returns Each index in order
  */
 function indexesOf(list: readonly unknown[]): number[] {
-    return [...list.keys()];
+    const indexes: number[] = [];
+
+    for (let index = 0; index < list.length; index++) {
+        indexes.push(index);
+    }
+
+    return indexes;
 }
 
 /**
@@ -181,12 +230,64 @@ function itemsAt<T>(items: readonly T[], order: readonly number[]): T[] {
 }
 
 /**
- * Determine whether each value is a number other than NAN, which JavaScript orders as PHP does.
+ * Read each value as a number, when the order of those numbers is the one PHP gives the values.
  *
  * @param values - The values
- * @returns True if they are; PHP finds a NAN greater from either side, so one leaves the order to the steps of its sort
+ * @returns The numbers, or undefined unless all values are dates with a time, or all are numbers other than NAN or
+ * numeric text up to 2**53 - 1
  */
-function areNumbers(values: readonly unknown[]): values is readonly number[] {
+function numbersOf(values: readonly unknown[]): number[] | undefined {
+    const areDates = isDate(values[0]);
+    const numbers: number[] = [];
+
+    for (const value of values) {
+        const number = areDates ? timeOf(value) : safeNumber(value);
+
+        // PHP finds a NAN greater from either side, so one leaves the order to the steps of its sort.
+        if (Number.isNaN(number)) {
+            return undefined;
+        }
+
+        numbers.push(number);
+    }
+
+    return numbers;
+}
+
+/**
+ * Get the time of a date.
+ *
+ * @param value - The value
+ * @returns Its time in milliseconds, or NaN when it is no date or has no time
+ */
+function timeOf(value: unknown): number {
+    return isDate(value) ? value.getTime() : NaN;
+}
+
+/**
+ * Read a number, or a numeric text that PHP compares as that number.
+ *
+ * @param value - The value
+ * @returns The number, or NaN for any other value and for text past 2**53 - 1
+ */
+function safeNumber(value: unknown): number {
+    if (!isString(value)) {
+        return isNumber(value) ? value : NaN;
+    }
+
+    const number = isPhpNumeric(value) ? Number(value) : NaN;
+
+    // PHP tells two such integers in text apart where they round to one number, and two infinite ones by their bytes.
+    return Math.abs(number) <= Number.MAX_SAFE_INTEGER ? number : NaN;
+}
+
+/**
+ * Determine whether each value is a number other than NAN.
+ *
+ * @param values - The values
+ * @returns True if they are
+ */
+function areNumbers(values: readonly unknown[]): boolean {
     for (const value of values) {
         if (!isNumber(value)) {
             return false;
@@ -223,9 +324,15 @@ function arePlainTexts(
  */
 function keyOrder(keys: readonly unknown[], direction: 1 | -1): number[] {
     // PHP's order of these keys has no contradiction, so every stable sort gives it, and the built-in one is faster.
-    if (areNumbers(keys)) {
+    // Numbers and text have a comparator each, as V8 runs one that meets both up to a third slower.
+    const numbers = numbersOf(keys);
+
+    if (numbers) {
         return indexesOf(keys).sort((a, b) => {
-            return direction * ((keys[a] as number) - (keys[b] as number));
+            const left = numbers[a] as number;
+            const right = numbers[b] as number;
+
+            return left < right ? -direction : left > right ? direction : 0;
         });
     }
 
@@ -433,7 +540,11 @@ function insertionSort(
                 : placeByTwos(start, from, isAfter);
         const item = order[from] as number;
 
-        order.copyWithin(to + 1, to, from);
+        // A loop, as a call of copyWithin() costs more than to move the few items there are.
+        for (let place = from; place > to; place--) {
+            order[place] = order[place - 1] as number;
+        }
+
         order[to] = item;
     }
 }

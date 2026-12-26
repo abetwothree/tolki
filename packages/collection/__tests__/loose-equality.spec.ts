@@ -2,8 +2,8 @@ import { collect } from "@tolki/collection";
 import { describe, expect, it } from "vitest";
 
 import { listOf } from "../../arr/__tests__/missing-index-rows.js";
-import { transcript } from "../../utils/__tests__/transcript.js";
 import { textRows } from "../../utils/__tests__/text-rows.js";
+import { transcript } from "../../utils/__tests__/transcript.js";
 import { operatorRows } from "../../utils/__tests__/where-operator-rows.js";
 import { call } from "./helpers.js";
 

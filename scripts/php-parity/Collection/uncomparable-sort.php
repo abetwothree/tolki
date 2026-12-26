@@ -1,14 +1,15 @@
 <?php
 
 /**
- * Ground truth for how a Collection sorts items that PHP's <=> puts in no single order, and text by its bytes, and for
- * what sortBy() gives when its callback changes the collection.
+ * Ground truth for how a Collection sorts items that PHP's <=> puts in no single order, and text by its bytes, for what
+ * a sort and unique() give when the callback changes the collection, and for which of such items whereBetween() keeps.
  */
 
 declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 foreach (gh201ListsToSort() as $label => $items) {
@@ -91,6 +92,80 @@ foreach ($writes as $suffix => [$code, $items, $change, $write]) {
                 return $value;
             })));
         },
+    );
+}
+
+// The same circle of keys that are all text, and what Arr::sortRecursive() gives for them.
+probe(
+    'sortKeys-text-cycle',
+    'the keys of $items = array_flip($keys) after collect($items)->sortKeys() and ->sortKeysDesc(), and after '
+        . 'Arr::sortRecursive($items) and Arr::sortRecursiveDesc($items), for each $keys',
+    fn () => array_map(function (array $order): array {
+        $items = array_flip($order);
+
+        return [
+            'keys' => $order,
+            'sortKeys()' => (new Collection($items))->sortKeys()->keys()->all(),
+            'sortKeysDesc()' => (new Collection($items))->sortKeysDesc()->keys()->all(),
+            'sortRecursive()' => array_keys(Arr::sortRecursive($items)),
+            'sortRecursiveDesc()' => array_keys(Arr::sortRecursiveDesc($items)),
+        ];
+    }, [
+        ['9.5', '10.5', '1a'], ['9.5', '1a', '10.5'], ['10.5', '9.5', '1a'],
+        ['10.5', '1a', '9.5'], ['1a', '9.5', '10.5'], ['1a', '10.5', '9.5'],
+    ]),
+);
+
+// Unlike sortBy(), these read no item again after the callback.
+$compare = fn (Collection $c) => function (int $a, int $b) use ($c): int {
+    $c->put(2, 9);
+
+    return $a <=> $b;
+};
+$identify = fn (Collection $c) => function (int $value) use ($c): int {
+    $c->put(2, 9);
+
+    return $value;
+};
+
+probe(
+    'sort-and-unique-callback-writes',
+    '$c = collect([3, 1, 3]) for each call, whose callback runs $c->put(2, 9) and then answers $a <=> $b or $value',
+    fn () => array_map(fn (Closure $call) => gh201Shown($call(new Collection([3, 1, 3]))), [
+        'sort($compare)' => fn (Collection $c) => $c->sort($compare($c)),
+        'sortBy([$compare])' => fn (Collection $c) => $c->sortBy([$compare($c)]),
+        'unique($identify)' => fn (Collection $c) => $c->unique($identify($c)),
+        'uniqueStrict($identify)' => fn (Collection $c) => $c->uniqueStrict($identify($c)),
+    ]),
+);
+
+// PHP evaluates `$a > $b` as `$b < $a`, so neither method has to keep an item that <=> finds greater from either side.
+$ranges = [
+    'arrays' => [
+        "[['a' => 1], ['b' => 1], ['a' => 3], ['a' => 1, 'b' => 1], []]",
+        [['a' => 1], ['b' => 1], ['a' => 3], ['a' => 1, 'b' => 1], []],
+        [["[['a' => 1], ['a' => 2]]", [['a' => 1], ['a' => 2]]], ["[['a' => 1], ['b' => 1]]", [['a' => 1], ['b' => 1]]]],
+    ],
+    'mixed' => [
+        "[5, 10, '9', '1a', 'z', [1], ['a' => 1]]",
+        [5, 10, '9', '1a', 'z', [1], ['a' => 1]],
+        [['[6, [1]]', [6, [1]]], ["['9', 'a']", ['9', 'a']]],
+    ],
+    'NAN' => ['[1, NAN, 5, [1]]', [1, NAN, 5, [1]], [['[0, 3]', [0, 3]], ['[NAN, NAN]', [NAN, NAN]]]],
+];
+
+foreach ($ranges as $suffix => [$code, $items, $bounds]) {
+    $rows = new Collection(gh201RowsOf($items));
+
+    probe(
+        "whereBetween-{$suffix}",
+        "the keys whereBetween('k', \$values) and whereNotBetween('k', \$values) leave of a row ['k' => \$item] for each "
+            . "of {$code}, by the code of \$values",
+        fn () => array_map(fn (array $bound) => [
+            'values' => $bound[0],
+            'whereBetween()' => $rows->whereBetween('k', $bound[1])->keys()->all(),
+            'whereNotBetween()' => $rows->whereNotBetween('k', $bound[1])->keys()->all(),
+        ], $bounds),
     );
 }
 

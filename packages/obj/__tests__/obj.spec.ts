@@ -9876,12 +9876,10 @@ describe("Obj", () => {
             });
 
             it("should handle a few values are falsy", () => {
-                // An empty container coerces to 0 against a number, so it
-                // leads; PHP disagrees ([] <=> 1 is 1 in empty_array_vs_one),
-                // a compareValues divergence both backings share.
+                // docs/php-parity/Php/array-rank.json, "rank-empty-array-and-number"
                 const obj = { x: 1000, b: 1, c: 2, d: [], y: 1000 };
                 const result = Obj.sort(obj);
-                expect(Object.values(result)).toEqual([[], 1, 2, 1000, 1000]);
+                expect(Object.values(result)).toEqual([1, 2, 1000, 1000, []]);
                 expect(Object.values(result)).toEqual(
                     Arr.sort(Object.values(obj)),
                 );
@@ -9958,16 +9956,16 @@ describe("Obj", () => {
                     user6: { name: "Jane", age: 100 },
                 };
                 const result = Obj.sort(obj, "age");
-                // PHP ties null with [] (docs/php-parity/Php/spaceship.json, "spaceship on
-                // null and an empty array"), but ranks [] above every number,
-                // which this port does not - see compareValues' docblock.
+                // PHP ties null with [] but ranks [] above every number, so where an item ends depends on the steps
+                // of the sort: docs/php-parity/Php/asort.json, "asort ties null and an empty array, keeping insertion
+                // order"
                 expect(Object.keys(result)).toEqual([
                     "user2",
-                    "user4",
-                    "user5",
                     "user3",
                     "user1",
                     "user0",
+                    "user4",
+                    "user5",
                     "user6",
                 ]);
                 expect(Object.keys(result)).toEqual(
@@ -10481,9 +10479,7 @@ describe("Obj", () => {
                     user6: { name: "Jane", age: 100 },
                 };
                 const result = Obj.sortDesc(obj, "age");
-                // The descending mirror of "should handle when some values are
-                // falsy": null, [] and undefined tie, so they keep their
-                // insertion order behind the numbers.
+                // docs/php-parity/Php/arsort.json, "arsort over the same null and empty-array fixture"
                 expect(Object.keys(result)).toEqual([
                     "user0",
                     "user6",
@@ -10495,9 +10491,7 @@ describe("Obj", () => {
                 ]);
             });
 
-            // docs/php-parity/Php/arsort.json, "arsort over the same null and empty-array
-            // fixture" - this port matches PHP's permutation exactly here, which
-            // the asort row it mirrors does not (see compareValues' docblock).
+            // docs/php-parity/Php/arsort.json, "arsort over the same null and empty-array fixture"
             it("matches PHP's arsort over a null and empty-array fixture", () => {
                 const obj = {
                     user0: 100,

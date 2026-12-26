@@ -286,6 +286,8 @@ When using generics in parameter types, make sure to use the correct syntax for 
   - `phpSortBy(items, keys, descending)` - sorts items by the key of each one in the order PHP's `asort()` gives, or `arsort()` when descending, and returns a new list; `Array.prototype.sort` with `compareValues` compares other pairs, so it gives another order for keys that PHP finds uncomparable
   - `phpSortUsing(items, compare)` - sorts items by a comparator that gets the pairs PHP's `uasort()` gives it, in the same order, and returns a new list; an answer is read as PHP reads it: a fraction below 1 ties, and a bool still sorts
   - `phpUniqueIndexes(values)` - gives the indexes that PHP's `array_unique()` keeps with `SORT_REGULAR`
+  - `distinctIndexes(values, strict)` - gives the index of each first occurrence when a Set finds equal values as PHP's `===` does, or `==` when not strict: all numbers without NAN, all text that is not numeric and has no high unit, and for `==` also dates, or numbers with numeric text; `undefined` for any other list, whose values you compare one by one
+  - `phpCompareUsing(compare, a, b)` - asks a comparator for two items and reads its answer as PHP's `usort()` does, as -1, 0 or 1; to sort a list, use `phpSortUsing`
   - `phpSortComparator(compare)` - deprecated, use `phpSortUsing`: it wraps a comparator for `Array.prototype.sort` so its answers are read as PHP's `usort()` reads them
   - `conditionableWhen(target, value, callback, defaultCallback)` and `conditionableUnless(…)` - apply `Conditionable::when` and `::unless` for a class that ports the trait
   - `InvalidArgumentException`, `UnexpectedValueException`, `ItemNotFoundException` and `MultipleItemsFoundException` - the exceptions Laravel's collections and `Arr` throw; throw each where Laravel throws it, so a caller can tell them apart with `instanceof`
@@ -536,7 +538,7 @@ export function dataCollapse(data: unknown): unknown {
 ### @tolki/path
 
 - Path helpers for working with paths in objects and arrays
-- Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)`; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
+- Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)` and pass it to `phpSortUsing()`; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
 - Read the items of a collection that is given to a function or held inside other data the way Laravel does, as a subclass may leave items out of its own `all()`. The functions below keep the stored order, which `all()` loses for integer keys:
   - `enumerableItems(value)` where Laravel calls `all()`: the items a subclass shows
   - `storedItems(value)` where Laravel loops (`foreach`, `...$chunk`): the items it holds, hidden ones too

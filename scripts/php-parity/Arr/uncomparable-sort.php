@@ -60,4 +60,13 @@ probe(
     ],
 );
 
+probe(
+    'nested-list-with-null',
+    "Arr::sortRecursive(['a' => [1, null, 3]]) and Arr::sortRecursiveDesc() of the same",
+    fn () => [
+        'sortRecursive($items)' => Arr::sortRecursive(['a' => [1, null, 3]]),
+        'sortRecursiveDesc($items)' => Arr::sortRecursiveDesc(['a' => [1, null, 3]]),
+    ],
+);
+
 emit();

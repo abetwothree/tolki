@@ -2953,16 +2953,17 @@ describe("Collection", () => {
             ]);
         });
 
-        it("walks mixed types once, keeping the first of each loosely equal run", () => {
+        it("counts the items that array_unique() drops from mixed types", () => {
             const duplicates = collect(["abc", "0", false, ""]).duplicates();
 
-            // JS-only: PHP's == is not transitive; array_unique's sorted walk keeps only 'abc' and '0', so PHP also
-            // counts false a duplicate
             // docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-non-transitive-loose"
             expect([
                 duplicates.keys().all(),
                 duplicates.values().all(),
-            ]).toEqual([[3], [""]]);
+            ]).toEqual([
+                [2, 3],
+                [false, ""],
+            ]);
         });
 
         it("never counts an object as a duplicate of a number", () => {
@@ -15780,13 +15781,11 @@ describe("Collection", () => {
             ).toEqual([{ a: { b: 1 } }, { a: { b: 2 } }]);
         });
 
-        it("walks mixed types once, keeping the first of each loosely equal run", () => {
-            // JS-only: PHP's == is not transitive, and array_unique's sort then drops '' as well
+        it("keeps the items that array_unique() keeps of mixed types", () => {
             // docs/php-parity/Collection/unique.json, "C32-D-unique-non-transitive-loose"
             expect(collect(["abc", "0", false, ""]).unique().all()).toEqual([
                 "abc",
                 "0",
-                "",
             ]);
         });
 

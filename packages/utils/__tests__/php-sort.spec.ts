@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 
 import {
     compareValues,
+    distinctIndexes,
+    phpCompareUsing,
     phpSortBy,
     phpSortComparator,
     phpSortUsing,
@@ -223,6 +225,7 @@ describe("phpSortBy", () => {
         Array.from({ length: 2 }, () => pick([..."aAbBzZ é日"])).join("");
     const listOf = (draw: () => unknown): unknown[] =>
         Array.from({ length: 200 }, draw);
+    const date = (): Date => new Date(pick([below(50), below(50), NaN]));
 
     // JS-only: PHP has one sort, where the port takes JavaScript's for a list that it orders alike.
     it.each([
@@ -240,6 +243,16 @@ describe("phpSortBy", () => {
             listOf(() => pick([below(20), word(), `${below(20)}`, null])),
         ],
         ["missing items", [...Array(20), 1, 0]],
+        ["dates", listOf(() => new Date(below(50) - 25))],
+        ["dates and one without a time", listOf(date)],
+        ["dates and numbers", listOf(() => pick([date(), below(50)]))],
+        [
+            "numbers and numeric text",
+            listOf(() => pick([below(20), `${below(20)}.0`, " -1e1 "])),
+        ],
+        ["integers past 2**53", listOf(() => `900719925474099${below(9)}`)],
+        ["past PHP's int range", listOf(() => `1844674407370955${below(4e3)}`)],
+        ["text past every number", listOf(() => pick(["1e999", "2e999", 1]))],
     ])("orders %s as the sort without a shortcut does", (_name, keys) => {
         const before = [...keys];
         const items = places(keys);
@@ -252,6 +265,13 @@ describe("phpSortBy", () => {
         );
         expect(keys).toEqual(before);
         expect(items).toEqual(places(keys));
+    });
+
+    // docs/php-parity/Php/spaceship.json, "spaceship on integer strings one apart past 2^53"
+    it("tells apart two integers that round to one number", () => {
+        const keys = ["9007199254740993", "9007199254740992"];
+
+        expect(phpSortBy([0, 1], keys)).toEqual([1, 0]);
     });
 
     const lists = [...uncomparable].filter(([, row]) => {
@@ -331,6 +351,21 @@ describe("phpUniqueIndexes", () => {
         expect(phpUniqueIndexes([undefined])).toEqual([0]);
     });
 
+    it("finds equal numeric text and equal dates by their number", () => {
+        // docs/php-parity/Php/spaceship.json, "spaceship on numeric strings spelled differently" and "spaceship on two
+        // DateTime objects of the same instant"
+        expect(phpUniqueIndexes(["10", "1e1", "9", " 10", "9.0"])).toEqual([
+            0, 2,
+        ]);
+        expect(
+            phpUniqueIndexes([new Date(5), new Date(6), new Date(5)]),
+        ).toEqual([0, 1]);
+        // docs/php-parity/Php/spaceship.json, "spaceship on integer strings one apart past 2^53"
+        expect(
+            phpUniqueIndexes(["9007199254740993", "9007199254740992"]),
+        ).toEqual([0, 1]);
+    });
+
     it("keeps each NaN, which equals nothing", () => {
         // docs/php-parity/Php/spaceship.json, "spaceship on NAN and NAN"
         expect(phpUniqueIndexes([NaN, NaN])).toEqual([0, 1]);
@@ -358,6 +393,82 @@ describe("phpUniqueIndexes", () => {
         const values = Object.freeze(["1", 1, "a"]);
 
         expect(phpUniqueIndexes(values)).toEqual([0, 2]);
+    });
+});
+
+describe("distinctIndexes", () => {
+    // JS-only: PHP has no such function; the answers are those that `===` and `==` give for the same values.
+    it.each([true, false])(
+        "gives the first index of each number or word, strict: %s",
+        (strict) => {
+            expect(distinctIndexes([3, 1, 3, 0, -0, Infinity], strict)).toEqual(
+                [0, 1, 3, 5],
+            );
+            expect(distinctIndexes(["b", "a", "b", "B", ""], strict)).toEqual([
+                0, 1, 3, 4,
+            ]);
+            expect(distinctIndexes([], strict)).toEqual([]);
+        },
+    );
+
+    it("reads numeric text and dates as numbers unless strict", () => {
+        // docs/php-parity/Php/spaceship.json, "spaceship on numeric strings spelled differently" and "spaceship on two
+        // DateTime objects of the same instant"
+        const texts = [10, "10", "1e1", "9"];
+        const dates = [new Date(5), new Date(5), new Date(6)];
+
+        expect(distinctIndexes(texts, false)).toEqual([0, 3]);
+        expect(distinctIndexes(dates, false)).toEqual([0, 2]);
+        expect(distinctIndexes(texts, true)).toBeUndefined();
+        expect(distinctIndexes(dates, true)).toBeUndefined();
+    });
+
+    it.each<[string, unknown[]]>([
+        ["NAN, which equals nothing", [1, NaN]],
+        ["numeric text, which can equal other text", ["a", "10", "1e1"]],
+        ["an emoji, whose order is not that of its bytes", ["a", "\u{1F600}"]],
+        ["a value of another type", [1, "a"]],
+        ["an array", [[1]]],
+        ["a date without a time", [new Date(NaN)]],
+        ["a date and a number", [new Date(5), 5]],
+        ["text past 2**53, which can round", ["9007199254740992"]],
+        ["a missing index", Array(1)],
+    ])("gives nothing for %s", (_kind, values) => {
+        expect(distinctIndexes(values, false)).toBeUndefined();
+        expect(distinctIndexes(values, true)).toBeUndefined();
+    });
+});
+
+describe("phpCompareUsing", () => {
+    it("reads a number as PHP casts it to an int", () => {
+        // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-int-cast" and
+        // "C32-G-sort-comparator-past-int-range"
+        expect(phpCompareUsing((a, b) => a - b, 5, 2)).toBe(1);
+        expect(phpCompareUsing((a, b) => a - b, 2, 5)).toBe(-1);
+        expect(phpCompareUsing((a, b) => (a - b) / 10, 5, 2)).toBe(0);
+        expect(phpCompareUsing(() => 1e19, 5, 2)).toBe(-1);
+        expect(phpCompareUsing(() => "1", 5, 2)).toBe(0);
+    });
+
+    it("asks again with the two swapped after a false", () => {
+        const pairs: [number, number][] = [];
+        const isGreater = (a: number, b: number) => {
+            pairs.push([a, b]);
+
+            return a > b;
+        };
+
+        // docs/php-parity/Collection/sort.json, "C32-G-sort-bool-comparator"
+        expect(phpCompareUsing(isGreater, 2, 1)).toBe(1);
+        expect(phpCompareUsing(isGreater, 1, 2)).toBe(-1);
+        expect(phpCompareUsing(isGreater, 1, 1)).toBe(0);
+        expect(pairs).toEqual([
+            [2, 1],
+            [1, 2],
+            [2, 1],
+            [1, 1],
+            [1, 1],
+        ]);
     });
 });
 

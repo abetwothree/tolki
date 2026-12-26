@@ -74,7 +74,6 @@ import {
     arrayKeyExistsError,
     arrayValueMessage,
     className,
-    compareValues,
     cssListItemToString,
     defineKey,
     dropTrailingGaps,
@@ -114,6 +113,8 @@ import {
     phpArrayKey,
     phpComputedKey,
     phpItemKey,
+    phpSortBy,
+    phpSortUsing,
     phpStringCast,
     phpTypeName,
     phpValueMatch,
@@ -5233,10 +5234,51 @@ export function sole<TValue, TKey extends PropertyKey = PropertyKey>(
 }
 
 /**
+ * Sort the items of an object or a Map as Laravel's `sortBy()` does, or `sortByDesc()`, and renumber the integer keys.
+ *
+ * @param data - The object or Map to sort. A Map's ties keep its own order.
+ * @param callback - Gets the sort key of a value from it and its key, a path to that key, sort descriptors, or nullish
+ * for the values themselves.
+ * @param descending - Whether to sort in descending order, which each path of the descriptors then follows.
+ * @returns A new object with sorted entries.
+ * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
+ */
+function sortItems(
+    data: object,
+    callback: unknown,
+    descending: boolean,
+): Record<string, unknown> {
+    const entries = keyedEntries(data);
+    let sorted: [string, unknown][];
+
+    if (isArray<SortSpec<unknown>>(callback)) {
+        const compare = sortSpecsComparator(callback, descending);
+
+        sorted = phpSortUsing(entries, ([, a], [, b]) => compare(a, b));
+    } else {
+        // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
+        const read = itemReader(callback);
+        const keys = entries.map(([key, value]) => {
+            return read(value, phpArrayKey(key));
+        });
+
+        sorted = phpSortBy(entries, keys, descending);
+    }
+
+    const result: Record<string, unknown> = {};
+
+    for (const [key, value] of reindexIntegerKeys(sorted)) {
+        defineKey(result, key, value);
+    }
+
+    return result;
+}
+
+/**
  * Sort the object using the given callback, "dot" notation, or an array of sort descriptors for multi-key sorting.
  *
- * Values are ordered by `compareValues`, never by falsiness (PHP's `asort` puts
- * `-1` before `0`). Integer-like keys are renumbered over the sorted sequence.
+ * Values are ordered as PHP's `asort()` orders them, never by falsiness (it puts `-1` before `0`). Integer-like keys
+ * are renumbered over the sorted sequence.
  *
  * A Map's ties keep its insertion order, and keys PHP stores as one (`1` and `"1"`) are one item, with the last value.
  *
@@ -5310,36 +5352,7 @@ export function sort<TValue, TKey extends PropertyKey = PropertyKey>(
         return {} as Record<TKey, TValue>;
     }
 
-    // Both branches below sort stably, so a tie keeps the order read here: a Map's own order.
-    let entries = keyedEntries(data);
-
-    if (isArray(callback)) {
-        // Mirrors Collection.php::sortByMany, where each descriptor keeps its own direction.
-        const compare = sortSpecsComparator(
-            callback as readonly SortSpec<TValue>[],
-        );
-
-        entries.sort(([, a], [, b]) => compare(a as TValue, b as TValue));
-    } else {
-        // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
-        const read = itemReader(callback);
-
-        entries = entries
-            .map(([key, value]) => ({
-                key,
-                value,
-                sortKey: read(value, phpArrayKey(key)),
-            }))
-            .sort((a, b) => compareValues(a.sortKey, b.sortKey))
-            .map(({ key, value }) => [key, value] as [string, unknown]);
-    }
-
-    const result: Record<string, TValue> = {};
-    for (const [key, value] of reindexIntegerKeys(entries)) {
-        defineKey(result, key, value as TValue);
-    }
-
-    return result as Record<TKey, TValue>;
+    return sortItems(data, callback, false) as Record<TKey, TValue>;
 }
 
 /**
@@ -5420,37 +5433,7 @@ export function sortDesc<TValue, TKey extends PropertyKey = PropertyKey>(
         return {} as Record<TKey, TValue>;
     }
 
-    // Both branches below sort stably, so a tie keeps the order read here: a Map's own order.
-    let entries = keyedEntries(data);
-
-    if (isArray(callback)) {
-        // Every path sorts descending, whatever its direction says; a comparator stays as it is.
-        const compare = sortSpecsComparator(
-            callback as readonly SortSpec<TValue>[],
-            true,
-        );
-
-        entries.sort(([, a], [, b]) => compare(a as TValue, b as TValue));
-    } else {
-        // Each key is read once, as Laravel does, not once per comparison. No callback reads the item itself.
-        const read = itemReader(callback);
-
-        entries = entries
-            .map(([key, value]) => ({
-                key,
-                value,
-                sortKey: read(value, phpArrayKey(key)),
-            }))
-            .sort((a, b) => compareValues(b.sortKey, a.sortKey))
-            .map(({ key, value }) => [key, value] as [string, unknown]);
-    }
-
-    const result: Record<TKey, TValue> = {} as Record<TKey, TValue>;
-    for (const [key, value] of reindexIntegerKeys(entries)) {
-        defineKey(result as Record<string, TValue>, key, value as TValue);
-    }
-
-    return result;
+    return sortItems(data, callback, true) as Record<TKey, TValue>;
 }
 
 /**
@@ -5505,8 +5488,6 @@ export function sortRecursive<T extends Record<PropertyKey, unknown>>(
         return {} as T;
     }
 
-    const direction = (comparison: number): number =>
-        isDesc ? -comparison : comparison;
     // Arr::sortRecursive sorts every list by value and every other array by key, recursing first.
     const sortNested = (value: unknown): unknown => {
         if (isArray(value)) {
@@ -5519,7 +5500,7 @@ export function sortRecursive<T extends Record<PropertyKey, unknown>>(
                 return isDesc ? items.reverse() : items;
             }
 
-            return sorted.sort((a, b) => direction(compareValues(a, b)));
+            return phpSortBy(sorted, sorted, isDesc);
         }
 
         return isPlainObject(value) ? sortRecursive(value, isDesc) : value;
@@ -5534,20 +5515,18 @@ export function sortRecursive<T extends Record<PropertyKey, unknown>>(
     const result: Record<string, unknown> = {};
 
     if (isList) {
-        entries.sort(([, a], [, b]) => direction(compareValues(a, b)));
+        const values = entries.map(([, value]) => value);
 
-        entries.forEach(([, value], index) => {
+        phpSortBy(values, values, isDesc).forEach((value, index) => {
             defineKey(result, String(index), value);
         });
 
         return result as T;
     }
 
-    entries.sort(([keyA], [keyB]) =>
-        direction(compareValues(phpArrayKey(keyA), phpArrayKey(keyB))),
-    );
+    const keys = entries.map(([key]) => key);
 
-    for (const [key, value] of entries) {
+    for (const [key, value] of phpSortBy(entries, keys, isDesc)) {
         defineKey(result, key, value);
     }
 

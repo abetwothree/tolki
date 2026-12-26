@@ -1240,6 +1240,323 @@
                     ]
                 ]
             }
+        },
+        {
+            "label": "sortKeys-text-cycle",
+            "php": "the keys of $items = array_flip($keys) after collect($items)->sortKeys() and ->sortKeysDesc(), and after Arr::sortRecursive($items) and Arr::sortRecursiveDesc($items), for each $keys",
+            "value": [
+                {
+                    "keys": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortKeys()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortKeysDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ],
+                    "sortRecursive()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ]
+                },
+                {
+                    "keys": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ],
+                    "sortKeys()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ],
+                    "sortRecursive()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ]
+                },
+                {
+                    "keys": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ],
+                    "sortKeys()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ],
+                    "sortRecursive()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ]
+                },
+                {
+                    "keys": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortKeys()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ],
+                    "sortRecursive()": [
+                        "10.5",
+                        "1a",
+                        "9.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "9.5",
+                        "1a",
+                        "10.5"
+                    ]
+                },
+                {
+                    "keys": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortKeys()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortKeysDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ],
+                    "sortRecursive()": [
+                        "1a",
+                        "9.5",
+                        "10.5"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "10.5",
+                        "9.5",
+                        "1a"
+                    ]
+                },
+                {
+                    "keys": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ],
+                    "sortKeys()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortKeysDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ],
+                    "sortRecursive()": [
+                        "9.5",
+                        "10.5",
+                        "1a"
+                    ],
+                    "sortRecursiveDesc()": [
+                        "1a",
+                        "10.5",
+                        "9.5"
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "sort-and-unique-callback-writes",
+            "php": "$c = collect([3, 1, 3]) for each call, whose callback runs $c->put(2, 9) and then answers $a <=> $b or $value",
+            "value": {
+                "sort($compare)": {
+                    "all": {
+                        "1": 1,
+                        "0": 3,
+                        "2": 3
+                    },
+                    "values": [
+                        1,
+                        3,
+                        3
+                    ],
+                    "keys": [
+                        1,
+                        0,
+                        2
+                    ]
+                },
+                "sortBy([$compare])": {
+                    "all": {
+                        "1": 1,
+                        "0": 3,
+                        "2": 3
+                    },
+                    "values": [
+                        1,
+                        3,
+                        3
+                    ],
+                    "keys": [
+                        1,
+                        0,
+                        2
+                    ]
+                },
+                "unique($identify)": {
+                    "all": [
+                        3,
+                        1
+                    ],
+                    "values": [
+                        3,
+                        1
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                },
+                "uniqueStrict($identify)": {
+                    "all": [
+                        3,
+                        1
+                    ],
+                    "values": [
+                        3,
+                        1
+                    ],
+                    "keys": [
+                        0,
+                        1
+                    ]
+                }
+            }
+        },
+        {
+            "label": "whereBetween-arrays",
+            "php": "the keys whereBetween('k', $values) and whereNotBetween('k', $values) leave of a row ['k' => $item] for each of [['a' => 1], ['b' => 1], ['a' => 3], ['a' => 1, 'b' => 1], []], by the code of $values",
+            "value": [
+                {
+                    "values": "[['a' => 1], ['a' => 2]]",
+                    "whereBetween()": [
+                        0
+                    ],
+                    "whereNotBetween()": [
+                        2,
+                        3,
+                        4
+                    ]
+                },
+                {
+                    "values": "[['a' => 1], ['b' => 1]]",
+                    "whereBetween()": [],
+                    "whereNotBetween()": [
+                        3,
+                        4
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "whereBetween-mixed",
+            "php": "the keys whereBetween('k', $values) and whereNotBetween('k', $values) leave of a row ['k' => $item] for each of [5, 10, '9', '1a', 'z', [1], ['a' => 1]], by the code of $values",
+            "value": [
+                {
+                    "values": "[6, [1]]",
+                    "whereBetween()": [
+                        1,
+                        2,
+                        4,
+                        5
+                    ],
+                    "whereNotBetween()": [
+                        0,
+                        3
+                    ]
+                },
+                {
+                    "values": "['9', 'a']",
+                    "whereBetween()": [
+                        1,
+                        2
+                    ],
+                    "whereNotBetween()": [
+                        0,
+                        3,
+                        4,
+                        5,
+                        6
+                    ]
+                }
+            ]
+        },
+        {
+            "label": "whereBetween-NAN",
+            "php": "the keys whereBetween('k', $values) and whereNotBetween('k', $values) leave of a row ['k' => $item] for each of [1, NAN, 5, [1]], by the code of $values",
+            "value": [
+                {
+                    "values": "[0, 3]",
+                    "whereBetween()": [
+                        0
+                    ],
+                    "whereNotBetween()": [
+                        2,
+                        3
+                    ]
+                },
+                {
+                    "values": "[NAN, NAN]",
+                    "whereBetween()": [],
+                    "whereNotBetween()": [
+                        3
+                    ]
+                }
+            ]
         }
     ]
 }
