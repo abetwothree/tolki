@@ -900,6 +900,20 @@ describe("constructor", () => {
         expect(order(collect(source))).toStrictEqual(order(source));
     });
 
+    it("stores no order in a copy whose record lists the items in it", () => {
+        const source = outOfOrder().forget(2).put(7, "z").put(9, "y");
+        delete (source.all() as Record<number, string>)[7];
+        const copy = collect(source);
+
+        // JS-only: a PHP array holds its own order. The order is not enumerable, and makes each later read slower.
+        expect(order(copy)).toStrictEqual({
+            keys: [0, 1, 9],
+            values: ["a", "b", "y"],
+        });
+        expect(Object.hasOwn(source, "keyOrder")).toBe(true);
+        expect(Object.hasOwn(copy, "keyOrder")).toBe(false);
+    });
+
     it("carries the order into a subclass and back", () => {
         class Named extends Collection<string, number, "keyed"> {}
         const named = new Named(outOfOrder());
