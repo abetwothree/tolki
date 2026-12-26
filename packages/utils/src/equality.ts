@@ -37,8 +37,8 @@ function isNullish(value: unknown): value is null | undefined {
 /** The units of two texts that are walked before anything else is done with them. */
 const WALK_LENGTH = 8;
 
-/** The units of two long texts that are compared before the whole of each. */
-const PREFIX_LENGTH = 64;
+/** The units in the first part of two long texts, which are compared part by part. */
+const PREFIX_LENGTH = 256;
 
 /**
  * Order two strings by their bytes, which is PHP's non-numeric string comparison and the order of their code points.
@@ -59,10 +59,14 @@ function compareStrings(a: string, b: string): number {
         return order;
     }
 
-    // Most long texts differ near their start, which spares a search through all of both.
-    if (a.length > PREFIX_LENGTH && b.length > PREFIX_LENGTH) {
-        const left = a.slice(0, PREFIX_LENGTH);
-        const right = b.slice(0, PREFIX_LENGTH);
+    // Long texts are compared part by part, so that a search goes little further than the start they share.
+    for (
+        let start = 0, end = PREFIX_LENGTH;
+        end < a.length && end < b.length;
+        start = end, end *= 4
+    ) {
+        const left = a.slice(start, end);
+        const right = b.slice(start, end);
 
         if (left !== right) {
             return compareStrings(left, right);

@@ -1602,16 +1602,44 @@ describe("Utils", () => {
                 "a".repeat(70) + "\uFF21",
                 "a".repeat(70) + "\u{1F600}",
             ],
+            ["after unit 256", "a".repeat(260) + "b", "a".repeat(260) + "c"],
+            [
+                "at a pair that unit 256 cuts",
+                "a".repeat(255) + "\uFF21",
+                "a".repeat(255) + "\u{1F600}",
+            ],
+            [
+                "at two pairs that share a half at unit 256",
+                "a".repeat(255) + "\u{1F600}",
+                "a".repeat(255) + "\u{1F601}",
+            ],
         ])("orders two long texts that differ %s", (_kind, lower, higher) => {
             // docs/php-parity/Php/array-rank.json, "rank-1F600-and-FFFD"
             const [first, second] = [
-                lower + "x".repeat(70),
-                higher + "x".repeat(70),
+                lower + "x".repeat(1100),
+                higher + "x".repeat(1100),
             ];
 
             expect(Utils.compareValues(first, second)).toBe(-1);
             expect(Utils.compareValues(second, first)).toBe(1);
         });
+
+        it.each([20, 100, 300])(
+            "reads little more than the %i units that two texts share",
+            (shared) => {
+                const [first, second] = ["b", "c"].map((unit) => {
+                    return `${"a".repeat(shared)}${unit}${"a".repeat(1_000_000)}\u{1F600}`;
+                });
+                const started = performance.now();
+
+                for (let round = 0; round < 5000; round++) {
+                    Utils.compareValues(first, second);
+                }
+
+                // JS-only: a bound on the work, as a search through all of both takes several seconds.
+                expect(performance.now() - started).toBeLessThan(1500);
+            },
+        );
 
         it.each<[string, string, string]>([
             ["before unit 8", "abc1defghijk", "abc2defghijk"],
