@@ -6,7 +6,7 @@ A missing index of a list inside an object, such as index 1 of `[1, , 3]`, is no
 
 - **Breaking:** `flatten()` and `from()` leave a missing index out. `flatten({ a: [1, , 3] })` gives `[1, 3]`, where it gave `[1, undefined, 3]`. An index that holds `undefined` is still an item.
 - **Breaking:** `mapSpread()` does not pass a missing index of a row to the callback, so the arguments after it move up. `mapSpread({ a: [1, , 3] }, (x, y) => y)` gives `{ a: 3 }`, where it gave `{ a: undefined }`.
-- **Breaking:** `forget()` closes every gap of a list that loses an item. `forget({ a: [1, , 3] }, "a.0")` gives `{ a: [3] }`, where it gave `{ a: [, 3] }`. The key of a missing index, such as `"a.1"` there, no longer closes the gap, in `forget()` and in `except()`.
+- **Breaking:** `forget()`, `pull()` and `except()` close every gap of a list that loses an item. `forget({ a: [1, , 3] }, "a.0")` gives `{ a: [3] }`, where it gave `{ a: [, 3] }`. The key of a missing index, such as `"a.1"` there, no longer closes the gap, in `forget()` and in `except()`.
 - **Breaking:** `forget()` and `except()` with several keys of one list remove the items that the keys named before the call. `forget({ a: ["x", "b", "c"] }, ["a.1", "a.2"])` gives `{ a: ["x"] }`, where it gave `{ a: ["x", "c"] }`.
 - **Breaking:** `set()` and `push()` keep a missing index between items, and leave out one after the last item. `push({ a: [1, , 3] }, "a", 4)` gives `{ a: [1, , 3, 4] }`, where it gave `{ a: [1, undefined, 3, 4] }`.
 - **Breaking:** `sortRecursive()` and `sortRecursiveDesc()` sort a list with a missing index by its keys, as Laravel does. `sortRecursive({ a: [3, , 1] })` gives `{ a: [3, 1] }`, where it gave `{ a: [1, 3, , ] }`. To sort by value, close the gaps of the list first.
