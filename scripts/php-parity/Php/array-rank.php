@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Ground truth for how PHP's <=> ranks an array against every other type, a float against text, and text by its bytes.
+ * Ground truth for how PHP's <=> ranks an array against every other type, an array without the index 0 against a list, a
+ * float against text, and text by its bytes.
  */
 
 declare(strict_types=1);
@@ -94,6 +95,16 @@ foreach ($others as $label => [$code, $other]) {
 }
 
 probe('rank-list-and-NAN', '[[1] <=> NAN, NAN <=> [1]]', fn () => [[1] <=> NAN, NAN <=> [1]]);
+
+$lists = ['null' => ['[null, 1]', [null, 1]], 'two-numbers' => ['[5, 6]', [5, 6]], 'one-number' => ['[1]', [1]]];
+
+foreach ($lists as $label => [$code, $list]) {
+    probe(
+        "rank-missing-index-and-{$label}",
+        "[[1 => 1] <=> {$code}, {$code} <=> [1 => 1], [1 => 1] == {$code}]",
+        fn () => gh201Ranked([1 => 1], $list),
+    );
+}
 
 // PHP writes the float as text first: INF, -INF and 1.5E+25, where JavaScript writes Infinity, -Infinity and 1.5e+25.
 $texts = ['INF', 'IZ', 'Infinity', '-INF', '-IZ', '-Infinity', 'NAN', 'NB', '1.5E+25', '1.5F', '5', 'z', ''];

@@ -1566,10 +1566,10 @@ function gh201RowsOf(array $items): array
     return array_map(fn (mixed $item) => ['k' => $item], $items);
 }
 
-/** The keys that where('k', $operator, $value) leaves of $rows, for each operator but === and !==. */
-function gh201WhereKeys(array $rows, mixed $value): array
+/** The keys that where('k', $operator, $value) leaves of $rows, for each operator, === and !== only when $strict. */
+function gh201WhereKeys(array $rows, mixed $value, bool $strict = false): array
 {
-    $operators = ['=', '!=', '<', '>', '<=', '>=', '<=>'];
+    $operators = ['=', '!=', '<', '>', '<=', '>=', '<=>', ...($strict ? ['===', '!=='] : [])];
 
     return array_combine($operators, array_map(
         fn (string $operator) => gh201Noted(

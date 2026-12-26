@@ -453,6 +453,74 @@
             }
         },
         {
+            "label": "arrays-missing-index-and-null",
+            "php": "$a = [1 => 1]; $b = [null, 1]; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0,
+                    1
+                ],
+                "unique('v')": [
+                    0,
+                    1
+                ],
+                "duplicates()": [],
+                "contains($b)": false,
+                "search($b)": false,
+                "where('v', $b)": [],
+                "whereIn('v', [$b])": [],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
+            "label": "arrays-missing-index-and-unset",
+            "php": "$a = [1 => 1]; $b = [5, 1] after unset() of its index 0; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
+            "value": {
+                "unique()": [
+                    0
+                ],
+                "unique('v')": [
+                    0
+                ],
+                "duplicates()": [
+                    1
+                ],
+                "contains($b)": true,
+                "search($b)": 0,
+                "where('v', $b)": [
+                    0
+                ],
+                "whereIn('v', [$b])": [
+                    0
+                ],
+                "diff([$b])": {
+                    "result": [],
+                    "notices": [
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ],
+                        [
+                            "E_WARNING",
+                            "Array to string conversion"
+                        ]
+                    ]
+                }
+            }
+        },
+        {
             "label": "text-object-and-10",
             "php": "$a = new SupportTestToString('1e1'); $b = '10'; collect([$a, $b])->unique() and ->duplicates(), collect([['v' => $a], ['v' => $b]])->unique('v'), collect([$a])->contains($b), ->search($b) and ->diff([$b]), collect([['v' => $a]])->where('v', $b) and ->whereIn('v', [$b])",
             "value": {
@@ -695,6 +763,70 @@
                     2,
                     3,
                     4
+                ]
+            }
+        },
+        {
+            "label": "where-operators-missing-index",
+            "php": "the keys that where('k', $operator, [1 => 1]) leaves of a row ['k' => $item] for each of [1 => 1], [null, 1]",
+            "value": {
+                "=": [
+                    0
+                ],
+                "!=": [
+                    1
+                ],
+                "<": [],
+                ">": [
+                    1
+                ],
+                "<=": [
+                    0
+                ],
+                ">=": [
+                    0,
+                    1
+                ],
+                "<=>": [
+                    1
+                ],
+                "===": [
+                    0
+                ],
+                "!==": [
+                    1
+                ]
+            }
+        },
+        {
+            "label": "where-operators-null",
+            "php": "the keys that where('k', $operator, [null, 1]) leaves of a row ['k' => $item] for each of [1 => 1], [null, 1]",
+            "value": {
+                "=": [
+                    1
+                ],
+                "!=": [
+                    0
+                ],
+                "<": [
+                    0
+                ],
+                ">": [],
+                "<=": [
+                    0,
+                    1
+                ],
+                ">=": [
+                    1
+                ],
+                "<=>": [
+                    0
+                ],
+                "===": [
+                    1
+                ],
+                "!==": [
+                    0
                 ]
             }
         }

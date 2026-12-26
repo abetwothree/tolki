@@ -615,6 +615,33 @@
             ]
         },
         {
+            "label": "rank-missing-index-and-null",
+            "php": "[[1 => 1] <=> [null, 1], [null, 1] <=> [1 => 1], [1 => 1] == [null, 1]]",
+            "value": [
+                -1,
+                1,
+                false
+            ]
+        },
+        {
+            "label": "rank-missing-index-and-two-numbers",
+            "php": "[[1 => 1] <=> [5, 6], [5, 6] <=> [1 => 1], [1 => 1] == [5, 6]]",
+            "value": [
+                -1,
+                1,
+                false
+            ]
+        },
+        {
+            "label": "rank-missing-index-and-one-number",
+            "php": "[[1 => 1] <=> [1], [1] <=> [1 => 1], [1 => 1] == [1]]",
+            "value": [
+                1,
+                1,
+                false
+            ]
+        },
+        {
             "label": "rank-INF-and-text",
             "php": "[$text, INF <=> $text, $text <=> INF] for each $text",
             "value": [
