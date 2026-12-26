@@ -158,9 +158,12 @@ describe("forgetKeys", () => {
 
         // docs/php-parity/Arr/missing-index.json, "forget-nested-keys-two-digits": PHP keeps the keys of the items that
         // are left, and this package numbers the list again.
+        const left = [0, 1, 3, 4, 5, 6, 7, 8, 9, 11];
+
         expect(Path.forgetKeys({ a: items }, ["a.2", "a.10"])).toStrictEqual({
-            a: [0, 1, 3, 4, 5, 6, 7, 8, 9, 11],
+            a: left,
         });
+        expect(Path.forgetKeys([items], ["0.2", "0.10"])).toStrictEqual([left]);
     });
 
     it("renumbers no list beside the one that loses items", () => {
