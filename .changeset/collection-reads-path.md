@@ -5,6 +5,7 @@
 A missing index of a list, such as index 1 of `[1, , 3]`, is no longer an item, and a path reads a collection by its keys. A collection is an object of a class with `all()`, `offsetExists()` and `offsetGet()`.
 
 - **Breaking:** `hasPath()` and `hasMixed()` give `false` for a missing index, and `getRaw()` does not find it. `getMixedValue([1, , 3], 1, "none")` gives `"none"`, where it gave `undefined`.
+- **Breaking:** `getMixedValue()` gives the default when a path of numbers only, such as `"0.0"`, ends at `undefined`, as it does for any other path with a dot. `getMixedValue([[undefined, 1]], "0.0", "none")` gives `"none"`, where it gave `undefined`.
 - **Breaking:** `dotFlattenArray()` leaves a missing index out. `dotFlattenArray([1, , 3])` gives `{ 0: 1, 2: 3 }`, where it gave `{ 0: 1, 1: undefined, 2: 3 }`.
 - **Breaking:** `forgetKeysArray()` and `forgetKeysObject()` close every gap of a list that loses an item. `forgetKeysArray([1, 2, , 4], 0)` gives `[2, 4]`, where it gave `[2, , 4]`. In any other list they keep a missing index between items, and leave out one after the last item.
 - **Breaking:** `forgetKeysObject()` with several keys of one list removes the items that the keys named before the call. `forgetKeysObject({ a: ["x", "b", "c"] }, ["a.1", "a.2"])` gives `{ a: ["x"] }`, where it gave `{ a: ["x", "c"] }`.
