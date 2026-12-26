@@ -1696,8 +1696,8 @@ interface CollectionMapSpread {
             >
         ) => TReturn,
     ): TReturn[];
-    // A union of a list and a collection, which obj's rows would type with the methods of a collection. A Map is left to
-    // them, as it gives a record.
+    // A union of a list and a collection, which obj's rows would type with the methods of a collection. A Map is left
+    // to them, as it gives a record.
     <TItems, TReturn>(
         data: TItems &
             (readonly unknown[] | (Iterable<unknown> & KeyedCollection)) &
