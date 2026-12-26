@@ -8712,8 +8712,14 @@ export class Collection<
               ? source.keyOrder
               : undefined;
 
-        // A list holds its own order, and so does a record whose integer keys come first, ascending.
-        if (order && !isArray(adopted) && reordersKeys(order)) {
+        // A list holds its own order, and so does a record that lists its keys in the order of the source. A Map lacks
+        // none of them, so its own keys tell that, where a collection's all() may have added one.
+        if (
+            order &&
+            !isArray(adopted) &&
+            (reordersKeys(order) ||
+                (!isMap(source) && !listsInOrder(adopted, order)))
+        ) {
             const keys = new Set(order as Iterable<TKey>);
 
             // A key that the source lacks has no place in its order, so a later put() would land before it.
@@ -9121,6 +9127,28 @@ function reordersKeys(keys: Iterable<PropertyKey>): boolean {
     }
 
     return false;
+}
+
+/**
+ * Whether a record lists the keys of a stored order in that order, ahead of any key that the order lacks.
+ *
+ * @param record - The record to look at
+ * @param order - The keys, each as PHP stores it; one that the record lacks is passed over
+ * @returns True when the record needs no stored order, as a key that the order lacks comes last
+ */
+function listsInOrder(record: object, order: Iterable<PropertyKey>): boolean {
+    const listed = Object.keys(record);
+    let index = 0;
+
+    for (const key of order) {
+        if (listed[index] === String(key)) {
+            index++;
+        } else if (Object.hasOwn(record, key)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**

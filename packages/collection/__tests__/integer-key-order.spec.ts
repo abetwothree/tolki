@@ -835,6 +835,71 @@ describe("constructor", () => {
         expect(order(source).keys).toStrictEqual([2, 0, 1, 9]);
     });
 
+    it.each([
+        [
+            "collect(x)",
+            (source: Collection<string, number, "keyed">) => collect(source),
+        ],
+        [
+            "x.toBase()",
+            (source: Collection<string, number, "keyed">) => source.toBase(),
+        ],
+    ])(
+        "keeps an item written through all() after a larger index in %s",
+        (_, copy) => {
+            const source: Collection<string, number, "keyed"> = collect(
+                new Map([
+                    [5, "a"],
+                    [3, "b"],
+                ]),
+            );
+            source.forget(3);
+            source.all()[3] = "x";
+
+            // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+            expect(order(source)).toStrictEqual({
+                keys: [5, 3],
+                values: ["a", "x"],
+            });
+            expect(order(copy(source))).toStrictEqual(order(source));
+            expect(copy(source).first()).toBe("a");
+        },
+    );
+
+    it("keeps the order of the names in a copy, when one was written through all()", () => {
+        const source: Collection<string, string | number, "keyed"> = collect(
+            new Map<string | number, string>([
+                [5, "a"],
+                [3, "b"],
+            ]),
+        );
+        source.forget(3);
+        source.all()["late"] = "x";
+        source.put("new", "y");
+
+        // JS-only: put() does not look for a key that all() added, so this one stays last.
+        expect(order(source)).toStrictEqual({
+            keys: [5, "new", "late"],
+            values: ["a", "y", "x"],
+        });
+        expect(order(collect(source))).toStrictEqual(order(source));
+    });
+
+    it("keeps the order in a copy, when a key was deleted through all() and another one was written", () => {
+        const source: Collection<string, number, "keyed"> = outOfOrder();
+        source.forget([0, 1]).put(7, "z");
+        const items = source.all() as Record<number, string>;
+        delete items[2];
+        items[3] = "x";
+
+        // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+        expect(order(source)).toStrictEqual({
+            keys: [7, 3],
+            values: ["z", "x"],
+        });
+        expect(order(collect(source))).toStrictEqual(order(source));
+    });
+
     it("carries the order into a subclass and back", () => {
         class Named extends Collection<string, number, "keyed"> {}
         const named = new Named(outOfOrder());
