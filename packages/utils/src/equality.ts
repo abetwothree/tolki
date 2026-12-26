@@ -722,6 +722,18 @@ function isOpen(pair: OpenPair): boolean {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function looseEqual(a: unknown, b: unknown): boolean {
+    return equalValues(a, b);
+}
+
+/**
+ * Determine whether two values are loosely equal, for `looseEqual()` and the helpers it recurses through.
+ *
+ * @param a - First value
+ * @param b - Second value
+ * @returns True if they are
+ */
+// Apart from the export: Rspack keeps an unused looseEqual() that equalFields() calls back.
+function equalValues(a: unknown, b: unknown): boolean {
     if (a === b) {
         return true;
     }
@@ -781,7 +793,7 @@ export function looseEqual(a: unknown, b: unknown): boolean {
         const object = isString(a) ? b : a;
 
         if (!isPlainObject(object) && hasCustomToString(object)) {
-            return looseEqual(String(object), isString(a) ? a : b);
+            return equalValues(String(object), isString(a) ? a : b);
         }
     }
 
@@ -947,7 +959,7 @@ function equalFields(
         // Two records mostly have one order of keys, which spares the lookup.
         if (
             (others[index] !== key && !Object.hasOwn(b, key)) ||
-            !looseEqual(a[key], b[key])
+            !equalValues(a[key], b[key])
         ) {
             return false;
         }
