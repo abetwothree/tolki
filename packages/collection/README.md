@@ -839,7 +839,7 @@ Laravel: [`duplicates()`](https://laravel.com/docs/collections#method-duplicates
 
 <!-- docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-list-first-key" -->
 
-The keys are the positions of the repeated values, as in [chunk](#chunk), because the keys are the answer. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order). Pass a key, or a callback, to check the values it reads from each item; the result holds those values. Values are compared loosely, so `1` and `"1"` are duplicates (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Use [duplicatesStrict](#duplicatesstrict) to compare strictly. Without a key, it can miss a repeat in the same lists as [unique](#unique).
+The keys are the positions of the repeated values, as in [chunk](#chunk), because the keys are the answer. See [Keys and order](https://tolki.abe.dev/collections/differences.html#keys-and-order). Pass a key, or a callback, to check the values it reads from each item; the result holds those values. Values are compared loosely, so `1` and `"1"` are duplicates (see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison)). Use [duplicatesStrict](#duplicatesstrict) to compare strictly. With or without a key, it can miss a repeat when the values it compares mix types, or are functions, or objects of one size with other keys.
 
 ```js
 import { collect } from "@tolki/collection";
@@ -4248,7 +4248,7 @@ Get the items that are not repeated, keeping the first of each.
 
 Laravel: [`unique()`](https://laravel.com/docs/collections#method-unique)
 
-Without a key, two equal items can both stay in a list that mixes types, or holds functions, or objects of one size with other keys. To keep the first of each there, pass a callback that returns the item: `unique((item) => item)`.
+Without a key, two equal items can both stay in a list that mixes types, or holds functions, or objects of one size with other keys. To keep the first of each there, pass a callback that returns the item: `unique((item) => item)`. A callback or a key that gives a list or an object compares each pair, as Laravel does. For a long list of records, give a number or a text, such as an id.
 
 <!-- docs/php-parity/Collection/uncomparable-sort.json, "unique-true-among-text" -->
 
@@ -4294,7 +4294,7 @@ Get the items that are not repeated, comparing values strictly.
 
 Laravel: [`uniqueStrict()`](https://laravel.com/docs/collections#method-uniquestrict)
 
-It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison).
+It takes the same arguments as [unique](#unique), but `1` and `"1"` are different values: see [Loose and strict comparison](https://tolki.abe.dev/arrays-objects/php-semantics.html#loose-and-strict-comparison). It compares lists and objects pair by pair, so for a long list of records, pass a key such as an id.
 
 <!-- docs/php-parity/Collection/uniqueStrict.json, "uniqueStrict-list-gap-keys" -->
 
