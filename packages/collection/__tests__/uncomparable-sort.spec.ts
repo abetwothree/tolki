@@ -121,6 +121,8 @@ describe("a collection of items that PHP puts in no single order", () => {
             "whereBetween-arrays",
             "whereBetween-mixed",
             "whereBetween-NAN",
+            "unique-class-names",
+            "unique-closures",
         ]).toEqual([...recorded.keys()]);
     });
 });
@@ -402,6 +404,26 @@ describe("unique", () => {
             }
         },
     );
+});
+
+describe("unique and duplicates", () => {
+    // docs/php-parity/Collection/uncomparable-sort.json, the row that each case names
+    it.each<[string, unknown[]]>([
+        [
+            "unique-class-names",
+            [class A {}, class B {}, class C {}, class D {}],
+        ],
+        ["unique-closures", [() => 0, () => 1, () => 2, () => 3]],
+    ])("find the repeats that Laravel finds: %s", (label, pool) => {
+        const row = recorded.get(label) as { places: number[] };
+        const items = row.places.map((place) => pool[place]);
+
+        expect({
+            places: row.places,
+            "unique()": keysOf(keyed(items).unique()),
+            "duplicates()": keysOf(collect(items).duplicates()),
+        }).toEqual(row);
+    });
 });
 
 describe("whereBetween and whereNotBetween", () => {

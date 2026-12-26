@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import {
     compareValues,
     distinctIndexes,
-    phpCompareUsing,
     phpSortBy,
     phpSortComparator,
     phpSortUsing,
@@ -30,6 +29,9 @@ type SortedKeys = {
     "sortKeys()": (number | string)[];
     "sortKeysDesc()": (number | string)[];
 }[];
+
+/** The places of repeated items in a pool of four, and the indexes that unique() keeps of them. */
+type Repeated = { places: number[]; "unique()": number[] };
 
 const zendSort = transcript("Php/zend-sort");
 const uncomparable = transcript("Collection/uncomparable-sort");
@@ -253,6 +255,10 @@ describe("phpSortBy", () => {
         ["integers past 2**53", listOf(() => `900719925474099${below(9)}`)],
         ["past PHP's int range", listOf(() => `1844674407370955${below(4e3)}`)],
         ["text past every number", listOf(() => pick(["1e999", "2e999", 1]))],
+        [
+            "integers below -(2**53)",
+            listOf(() => `-900719925474099${below(9)}`),
+        ],
     ])("orders %s as the sort without a shortcut does", (_name, keys) => {
         const before = [...keys];
         const items = places(keys);
@@ -408,6 +414,33 @@ describe("phpUniqueIndexes", () => {
         ]);
     });
 
+    it("drops each repeat of a class and of a symbol", () => {
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-class-names"; JS-only for symbols
+        const row = uncomparable.get("unique-class-names") as Repeated;
+        const kept = row["unique()"];
+        const symbols = ["a", "b", "c", "d"].map(Symbol);
+        const classes = [class A {}, class B {}, class C {}, class D {}];
+
+        for (const pool of [classes, symbols]) {
+            const items = row.places.map((place) => pool[place]);
+
+            expect(phpUniqueIndexes(items)).toEqual(kept);
+            expect(phpUniqueIndexes([5, ...items, "5"])).toEqual([
+                0,
+                ...kept.map((index) => index + 1),
+            ]);
+        }
+    });
+
+    it("keeps the repeats of a function that the sort leaves apart", () => {
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-closures"
+        const row = uncomparable.get("unique-closures") as Repeated;
+        const pool = [() => 0, () => 1, () => 2, () => 3];
+        const items = row.places.map((place) => pool[place]);
+
+        expect(phpUniqueIndexes(items)).toEqual(row["unique()"]);
+    });
+
     it("leaves the list as it is", () => {
         const values = Object.freeze(["1", 1, "a"]);
 
@@ -456,6 +489,15 @@ describe("distinctIndexes", () => {
                 "9007199254740992",
             ],
         ],
+        [
+            "text below -(2**53)",
+            [
+                "-9007199254740992",
+                "-9007199254740993",
+                "-9007199254740992.0",
+                "-9007199254740992",
+            ],
+        ],
     ])("tells %s apart only when strict", (_kind, values) => {
         expect(distinctIndexes(values, true)).toEqual(
             places(values).slice(0, -1),
@@ -476,29 +518,32 @@ describe("distinctIndexes", () => {
     });
 });
 
-describe("phpCompareUsing", () => {
+describe("phpSortComparator", () => {
     it("reads a number as PHP casts it to an int", () => {
         // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-int-cast" and
         // "C32-G-sort-comparator-past-int-range"
-        expect(phpCompareUsing((a, b) => a - b, 5, 2)).toBe(1);
-        expect(phpCompareUsing((a, b) => a - b, 2, 5)).toBe(-1);
-        expect(phpCompareUsing((a, b) => (a - b) / 10, 5, 2)).toBe(0);
-        expect(phpCompareUsing(() => 1e19, 5, 2)).toBe(-1);
-        expect(phpCompareUsing(() => "1", 5, 2)).toBe(0);
+        const difference = phpSortComparator((a: number, b: number) => a - b);
+        const tenth = phpSortComparator((a: number, b: number) => (a - b) / 10);
+
+        expect(difference(5, 2)).toBe(1);
+        expect(difference(2, 5)).toBe(-1);
+        expect(tenth(5, 2)).toBe(0);
+        expect(phpSortComparator(() => 1e19)(5, 2)).toBe(-1);
+        expect(phpSortComparator(() => "1")(5, 2)).toBe(0);
     });
 
     it("asks again with the two swapped after a false", () => {
         const pairs: [number, number][] = [];
-        const isGreater = (a: number, b: number) => {
+        const isGreater = phpSortComparator((a: number, b: number) => {
             pairs.push([a, b]);
 
             return a > b;
-        };
+        });
 
         // docs/php-parity/Collection/sort.json, "C32-G-sort-bool-comparator"
-        expect(phpCompareUsing(isGreater, 2, 1)).toBe(1);
-        expect(phpCompareUsing(isGreater, 1, 2)).toBe(-1);
-        expect(phpCompareUsing(isGreater, 1, 1)).toBe(0);
+        expect(isGreater(2, 1)).toBe(1);
+        expect(isGreater(1, 2)).toBe(-1);
+        expect(isGreater(1, 1)).toBe(0);
         expect(pairs).toEqual([
             [2, 1],
             [1, 2],
@@ -507,9 +552,7 @@ describe("phpCompareUsing", () => {
             [1, 1],
         ]);
     });
-});
 
-describe("phpSortComparator", () => {
     it("casts a number past PHP's int range to its low 64 bits, so 1e19 sorts backwards and 2**64 ties", () => {
         // docs/php-parity/Collection/sort.json, "C32-G-sort-comparator-past-int-range"
         expect(

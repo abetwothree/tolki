@@ -2,10 +2,12 @@ import { phpIntCast } from "./cast.js";
 import { compareValues } from "./equality.js";
 import {
     isBoolean,
+    isClassConstructor,
     isDate,
     isNumber,
     isPhpNumeric,
     isString,
+    isSymbol,
 } from "./guards.js";
 import { hasHighUnit } from "./string.js";
 
@@ -85,10 +87,21 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
         return distinct;
     }
 
+    // A class stands for the text Panel::class, which array_unique() always finds again. A symbol has no PHP rule.
+    const named = new Set<unknown>();
+    const firsts = indexesOf(values).filter((index) => {
+        const value = values[index];
+        const { size } = named;
+
+        return (
+            !(isClassConstructor(value) || isSymbol(value)) ||
+            named.add(value).size > size
+        );
+    });
     const dropped = new Set<number>();
     let kept: number | undefined;
 
-    for (const index of unstableOrder(values)) {
+    for (const index of unstableOrder(values, firsts)) {
         if (
             kept === undefined ||
             compareValues(values[kept], values[index]) !== 0
@@ -100,7 +113,7 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
         }
     }
 
-    return indexesOf(values).filter((index) => !dropped.has(index));
+    return firsts.filter((index) => !dropped.has(index));
 }
 
 /**
@@ -152,13 +165,8 @@ export function distinctIndexes(
  * @param a - The first item
  * @param b - The second item
  * @returns Its answer as -1, 0 or 1
- *
- * @example
- * phpCompareUsing((a, b) => a > b, 1, 2); -> -1
- * phpCompareUsing((a, b) => a - b, 1.5, 1); -> 0
  */
-/* @__NO_SIDE_EFFECTS__ */
-export function phpCompareUsing<T>(
+function phpCompareUsing<T>(
     compare: (a: T, b: T) => unknown,
     a: T,
     b: T,
@@ -172,7 +180,7 @@ export function phpCompareUsing<T>(
 }
 
 /**
- * Read a comparator's answers as `phpCompareUsing()` does, for `Array.prototype.sort`.
+ * Read a comparator's answers as PHP's `usort()` does, for `Array.prototype.sort`.
  *
  * @deprecated `phpSortUsing()` replaces it, as `Array.prototype.sort` compares other pairs than PHP; released 1.0 arr,
  * obj and collection import it.
@@ -379,10 +387,14 @@ function stableOrder<T>(
  * Get the order `array_unique()` sorts values in, where two that tie can end up either way round.
  *
  * @param values - The values
- * @returns The index of each value, sorted
+ * @param indexes - The indexes of the values to sort, which stay as they are
+ * @returns Those indexes, sorted
  */
-function unstableOrder(values: readonly unknown[]): number[] {
-    return zendSort(indexesOf(values), (left, right) => {
+function unstableOrder(
+    values: readonly unknown[],
+    indexes: readonly number[],
+): number[] {
+    return zendSort([...indexes], (left, right) => {
         return compareValues(values[left], values[right]) > 0;
     });
 }
