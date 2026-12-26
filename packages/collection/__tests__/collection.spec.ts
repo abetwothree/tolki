@@ -10039,6 +10039,74 @@ describe("Collection", () => {
             expect(c.get("a")).toEqual(new Map([["b", {}]]));
         });
 
+        // JS-only: PHP has no undefined. Arr.pull() and Arr.get() give the default at the end of a path too.
+        it.each<[string, () => unknown, string, unknown]>([
+            ["a list", () => [[undefined, 1]], "0.0", [[1]]],
+            ["a record", () => [{ b: undefined, c: 1 }], "0.b", [{ c: 1 }]],
+            [
+                "a Map",
+                () => ({
+                    a: new Map([
+                        ["b", undefined],
+                        ["c", 1],
+                    ]),
+                }),
+                "a.b",
+                { a: new Map([["c", 1]]) },
+            ],
+            [
+                "a record below a list",
+                () => ({ a: [{ b: undefined, c: 1 }] }),
+                "a.0.b",
+                { a: [{ c: 1 }] },
+            ],
+        ])(
+            "gives the default for undefined at the end of a path in %s",
+            (_, items, path, left) => {
+                const held = collect(items() as unknown[]);
+                const makeDefault = vi.fn(() => "none");
+
+                expect(held.pull(path, makeDefault)).toBe("none");
+                expect(makeDefault).toHaveBeenCalledTimes(1);
+                expect(held.all()).toStrictEqual(left);
+                expect(collect(items() as unknown[]).pull(path, 0)).toBe(0);
+                expect(collect(items() as unknown[]).pull(path)).toBeNull();
+            },
+        );
+
+        it("gives the default for undefined in a collection it holds, and removes the key there", () => {
+            const user = collect({ a: undefined, b: 1 });
+            const makeDefault = vi.fn(() => "none");
+
+            // JS-only: PHP has no undefined.
+            expect(collect({ user }).pull("user.a", makeDefault)).toBe("none");
+            expect(makeDefault).toHaveBeenCalledTimes(1);
+            expect(user.all()).toStrictEqual({ b: 1 });
+        });
+
+        it("gives a stored null at the end of a path, whatever the default is", () => {
+            const c = collect({ bar: { baz: null } });
+
+            // docs/php-parity/Arr/get.json, "get-nested-null-value", as Arr::pull() reads with Arr::get()
+            expect(c.pull("bar.baz", "default")).toBeNull();
+            expect(c.all()).toStrictEqual({ bar: {} });
+        });
+
+        it("gives an undefined item of its own as it is, as get() does", () => {
+            const makeDefault = vi.fn(() => "none");
+
+            // JS-only: PHP has no undefined.
+            expect(
+                collect([undefined, 1]).pull(0, makeDefault),
+            ).toBeUndefined();
+            expect(
+                collect({ a: undefined }).pull("a", makeDefault),
+            ).toBeUndefined();
+            expect(makeDefault).not.toHaveBeenCalled();
+            expect(collect([undefined, 1]).get(0, "none")).toBeUndefined();
+            expect(collect({ a: undefined }).get("a", "none")).toBeUndefined();
+        });
+
         it("ignores __proto__ as final segment in nested pull path", () => {
             // JS-only: a path segment is an own key, so "__proto__" never reaches Object.prototype
             const c = collect({ a: { b: "value" } });

@@ -202,6 +202,21 @@ describe("a collection from another copy of the package", () => {
         expect(user.all()).toStrictEqual({ b: 2 });
     });
 
+    it.each(copies)(
+        "gives the default for undefined at the end of a path in %s, and removes the key",
+        (_, other) => {
+            const user = other({ a: undefined, b: 1 });
+            const makeDefault = vi.fn(() => "none");
+
+            expect(collect({ user }).pull("user.a", makeDefault)).toBe("none");
+            expect(makeDefault).toHaveBeenCalledTimes(1);
+            expect(user.all()).toStrictEqual({ b: 1 });
+            expect(
+                collect({ user: other({ a: undefined }) }).pull("user.a"),
+            ).toBeNull();
+        },
+    );
+
     it("knows a copy whose protected methods have other names by its mark", () => {
         class Renamed {
             get [mark]() {

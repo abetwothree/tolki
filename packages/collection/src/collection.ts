@@ -3876,7 +3876,8 @@ export class Collection<
      * so does this; the receiver's variable keeps its declared type, removed keys included.
      *
      * @param key - The key or dot path of the item to pull, or null for every item, which it leaves in place
-     * @param defaultValue - The default value to return if the key does not exist, or a callback that returns it
+     * @param defaultValue - The default value to return if the key does not exist or if a path ends at `undefined`, or
+     * a callback that returns it. An item of the collection itself that is `undefined` is returned as it is
      * @returns The value at the specified key, or the default value; every item for a null key
      * @throws TypeError for an array, object or function key, as array_key_exists() refuses one
      *
@@ -3922,11 +3923,9 @@ export class Collection<
         }
 
         const item = (this.items as Record<PropertyKey, TValue>)[itemKey];
-        const [value, pulled] = pullPath(
-            item,
-            path as [string, ...string[]],
-            defaultValue,
-        );
+        const [held, pulled] = pullPath(item, path as [string, ...string[]]);
+        // As Arr.pull() does: PHP has no undefined, so at the end of a path it is no value.
+        const value = isUndefined(held) ? resolveDefault(defaultValue) : held;
 
         if (pulled !== item) {
             this.putKey(itemKey, pulled);
@@ -10003,20 +10002,18 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
  *
  * @param target - The item the path is read in
  * @param path - The path's segments, each read as a literal key
- * @param defaultValue - What to answer when the path holds nothing, resolved if it is a callback
- * @returns What the path held, or the default, and the target with that removed: a changed copy of an array, a
- * plain object or a Map, or the same collection, changed in place
+ * @returns What the path held, or undefined, and the target with that removed: a changed copy of an array, a plain
+ * object or a Map, or the same collection, changed in place
  */
 function pullPath(
     target: unknown,
     path: readonly [string, ...string[]],
-    defaultValue: unknown,
 ): [unknown, unknown] {
     const [segment, ...rest] = path;
 
     if (isCollection(target)) {
         if (!target.has(segment)) {
-            return [resolveDefault(defaultValue), target];
+            return [undefined, target];
         }
 
         const child: unknown = target.offsetGet(segment);
@@ -10028,10 +10025,7 @@ function pullPath(
         }
 
         // PHP writes below an ArrayAccess element on a copy it discards, so only a collection further down changes.
-        return [
-            pullPath(child, rest as [string, ...string[]], defaultValue)[0],
-            target,
-        ];
+        return [pullPath(child, rest as [string, ...string[]])[0], target];
     }
 
     // A Map stands in for a PHP array: its keys are read as PHP casts them, and a change lands on a copy.
@@ -10039,7 +10033,7 @@ function pullPath(
         const [found, child] = readItemKey(target, segment);
 
         if (!found) {
-            return [resolveDefault(defaultValue), target];
+            return [undefined, target];
         }
 
         const phpKey = String(phpArrayKey(segment));
@@ -10056,11 +10050,7 @@ function pullPath(
             return [child, copy];
         }
 
-        const [value, pulled] = pullPath(
-            child,
-            rest as [string, ...string[]],
-            defaultValue,
-        );
+        const [value, pulled] = pullPath(child, rest as [string, ...string[]]);
 
         if (pulled === child) {
             return [value, target];
@@ -10080,17 +10070,13 @@ function pullPath(
         : isPlainObject(target) && Object.hasOwn(target, key);
 
     if (!found) {
-        return [resolveDefault(defaultValue), target];
+        return [undefined, target];
     }
 
     const child = (target as Record<PropertyKey, unknown>)[key];
 
     if (rest.length > 0) {
-        const [value, pulled] = pullPath(
-            child,
-            rest as [string, ...string[]],
-            defaultValue,
-        );
+        const [value, pulled] = pullPath(child, rest as [string, ...string[]]);
 
         if (pulled === child) {
             return [value, target];
