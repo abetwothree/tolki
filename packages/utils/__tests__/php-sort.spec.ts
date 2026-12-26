@@ -336,6 +336,14 @@ describe("phpUniqueIndexes", () => {
         expect(phpUniqueIndexes([NaN, NaN])).toEqual([0, 1]);
     });
 
+    it("drops one array the second time, whatever it holds", () => {
+        // docs/php-parity/Php/array-rank.json, "rank-Closure-and-itself"; PHP has the same rule for one array
+        const list = [NaN];
+
+        expect(phpUniqueIndexes([list, list, 1])).toEqual([0, 2]);
+        expect(phpUniqueIndexes([[NaN], [NaN]])).toEqual([0, 1]);
+    });
+
     it("leaves the list as it is", () => {
         const values = Object.freeze(["1", 1, "a"]);
 
