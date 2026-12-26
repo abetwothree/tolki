@@ -4090,7 +4090,7 @@ Get the items as a JSON string.
 
 Laravel: [`toJson()`](https://laravel.com/docs/collections#method-tojson)
 
-It takes the arguments of `JSON.stringify()` in place of PHP's flags: a replacer, which is a function or a list of keys, and a number or string to indent with (see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions)). An object with a `jsonSerialize()` method is written through that method, at any depth. `/` and non-ASCII characters are written as they are. See [JSON](https://tolki.abe.dev/collections/differences.html#json) for these rules. For a pretty-printed string, use [toPrettyJson](#toprettyjson). To give `JSON.stringify()` the items yourself, see [toJSON](#tojson-1).
+It takes the arguments of `JSON.stringify()` in place of PHP's flags: a replacer, which is a function or a list of keys, and a number or string to indent with (see [JavaScript-only additions](https://tolki.abe.dev/collections/differences.html#javascript-only-additions)). An object with a `jsonSerialize()` method is written through that method, at any depth. `/` and non-ASCII characters are written as they are. A list of keys reads only the fields that it names, so it is faster than a function on large data. See [JSON](https://tolki.abe.dev/collections/differences.html#json) for these rules. For a pretty-printed string, use [toPrettyJson](#toprettyjson). To give `JSON.stringify()` the items yourself, see [toJSON](#tojson-1).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -5240,10 +5240,10 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
 
 ### JSON
 
-`toJson()`, `toPrettyJson()`, `JSON.stringify(collection)` and the string cast write what is inside the collection as PHP's `json_encode()` does, at any depth. These rules are special to JavaScript, or differ from Laravel.
+`toJson()`, `toPrettyJson()`, `JSON.stringify(collection)` and the string cast write three things as PHP's `json_encode()` does, at any depth: an object with a `jsonSerialize()`, a `Map`, and a list with a missing index. A `Date` becomes an ISO text, where PHP writes the fields of a `DateTime`. These rules are special to JavaScript, or differ from Laravel. <!-- docs/php-parity/Collection/json-nested.json, "toJson-date-in-item" -->
 
 - An object of your own class with a `jsonSerialize()` method is written through that method at any depth, as in Laravel. A field that it leaves out, such as a password, does not reach the text. In a plain object, a function with that name is data and is not called. <!-- docs/php-parity/Collection/json-nested.json, "toJson-user-item", "toJson-user-in-item", "toJson-user-three-levels-down" -->
-- JavaScript also has `toJSON()`. When an object has both methods, the one that is nearer to the object's own class writes it: a method of the class itself comes before a method of its parent class. When one class defines both, `jsonSerialize()` writes the object.
+- JavaScript also has `toJSON()`. When an object has both methods, the one that is nearer to the object's own class writes it: a method of the class itself comes before a method of its parent class. When one class defines both, `jsonSerialize()` writes the object. The same rule picks the method of your own subclass of `Collection` when it is inside another collection.
 
   ```js
   import { collect } from "@tolki/collection";
@@ -5365,8 +5365,10 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
 - Laravel's `toJson()` gives `false` for data of more than 512 levels, where the collection itself is the first level. This package writes the text. It throws a `RangeError` for thousands of collections inside each other. <!-- docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels" -->
 - Data that leads back to itself, such as a comment and its author that hold each other, makes `toJson()` throw a `TypeError` or a `RangeError`. Laravel's gives `false`. Leave out the way back in `jsonSerialize()`: give an `author_id`, not the author. <!-- docs/php-parity/Collection/json-nested.json, "toJson-circular-objects" -->
   - A replacer can leave it out by its key. One that skips the objects it has seen, with a `WeakSet`, can still end in a `RangeError`.
-  - A replacer can be slow here. When 3,000 comments share an author who leads back to them, the author is converted again for each comment, which can take seconds.
-- A replacer gets the converted values: what `jsonSerialize()` gives and not the object, and a list or an object and not the `Map`. So look at the key, and not for your own objects with `===` or `instanceof`. Inside an item, use `this[key]`, as in any replacer: `this[key] instanceof Date` and `this[key] instanceof User` both work. An item itself, such as the `Date` in `collect({ day })`, is already converted there.
+- Data without an end, such as a getter that makes the next page at each read, makes `toJson()` throw a `RangeError`. Pass a list of keys without that field. A replacer function cannot leave the field out, because `toJson()` reads each field before it calls the function.
+- A list of keys, as in `toJson(["id", "title"])`, is the quick way to leave fields out, because `toJson()` reads only the fields that it names. It does not reach a collection inside an item. `JSON.stringify(collection, keys)` still reads every field, so call `collection.toJson(keys)`.
+- A replacer function can be slow when many objects with a `jsonSerialize()`, inside your items, share one large object. When 3,000 such comments share a post that holds 3,000 viewers, the post is converted again for each comment. That can take a second or more, even when the function leaves the post out. Pass a list of keys instead.
+- A replacer function gets the converted values: what `jsonSerialize()` gives and not the object, and a list or an object and not the `Map`. So look at the key, or test `this[key]`, not `value`. Inside an item, `this[key] instanceof Date` and `this[key] instanceof User` both work, but `this[key] === user` does not. A `Map` is already converted there. So is an item itself, such as the `Date` in `collect({ day })`.
 
   ```js
   import { collect } from "@tolki/collection";
@@ -5379,7 +5381,39 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
   // => '[{"day":"a date"}]'
   ```
 
-- `toJson()` can read a getter in your data twice, so a getter should give the same value each time.
+- A replacer function, and a `toJSON()` of yours that reads `super.toJSON()`, find a copy of an object of your own class when something in the object is converted, such as a `Map` or an object with a `jsonSerialize()`. A getter or a method of the class runs on that copy. It throws a `TypeError` for a private field, does not find a field that is not enumerable, and finds a list or an object where the class has a `Map`. Give the class a `jsonSerialize()` that returns the value, or pass a list of keys that names the getter. The list reads it on the object itself.
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  class Cart {
+    #cents = 500;
+    sizes = new Map([["s", 1]]);
+
+    get total() {
+      return this.#cents / 100;
+    }
+  }
+
+  const carts = collect([{ cart: new Cart() }]);
+
+  carts.toJson((key, value) => (key === "cart" ? value.total : value));
+  // => throws TypeError
+
+  carts.toJson(["cart", "total"]);
+  // => '[{"cart":{"total":5}}]'
+
+  class SafeCart extends Cart {
+    jsonSerialize() {
+      return { total: this.total };
+    }
+  }
+
+  collect([{ cart: new SafeCart() }]).toJson();
+  // => '[{"cart":{"total":5}}]'
+  ```
+
+- `toJson()` can read a getter in your data twice, so a getter should give the same value each time. When a getter makes a text itself, as with `JSON.stringify(this.user)`, the text holds every field of the user, such as the password. Let the getter give `this.user`, or call `collect([this.user]).toJson()` in it.
 - `toJson()` writes `/` and non-ASCII characters as they are, where PHP's `json_encode()` escapes them (`\/`, `\u00e9`); both decode to the same value. <!-- docs/php-parity/Collection/toJson.json, "C32-A-toJson-escapes-slash-and-unicode" -->
 
   ```js

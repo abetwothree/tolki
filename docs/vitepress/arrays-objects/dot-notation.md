@@ -4,7 +4,7 @@ A dot path is a string such as `"user.address.city"` that reaches into nested ar
 
 ## Path syntax
 
-Each segment between the dots is an object key or an array index. A number segment picks that position of an array. A path that leads nowhere gives the default, which is `null` when you leave it out.
+Each segment between the dots is an object key or an array index. A number segment picks that position of an array. A path that leads nowhere gives the default, which is `null` when you leave it out. A path also reads a collection inside the data by its keys: `get({ user: collect({ name: "Ana" }) }, "user.name")` gives `"Ana"`. It finds an item that your own subclass of `Collection` leaves out in its `all()`, so do not take the path from outside, such as from a URL. <!-- docs/php-parity/Arr/subclass-all.json, "get-item", "has-item" -->
 
 ::: code-group
 
