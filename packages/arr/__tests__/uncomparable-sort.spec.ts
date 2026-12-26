@@ -49,6 +49,18 @@ describe("a list that PHP puts in no single order", () => {
                 row["sortRecursiveDesc($items)"],
             );
         });
+
+        it("is sorted recursively when it is a record with the keys of a list", () => {
+            const [sorted] = sortRecursive([{ ...items }]) as object[];
+            const [reversed] = sortRecursiveDesc([{ ...items }]) as object[];
+
+            expect(Object.values(sorted as object)).toEqual(
+                row["sortRecursive($items)"],
+            );
+            expect(Object.values(reversed as object)).toEqual(
+                row["sortRecursiveDesc($items)"],
+            );
+        });
     });
 });
 
