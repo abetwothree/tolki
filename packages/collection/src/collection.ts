@@ -56,15 +56,22 @@ import {
 } from "@tolki/data";
 import type { SortDirection } from "@tolki/enum";
 import {
+    encodeJson,
+    encodeJsonAnswer,
     enumerableItems,
     isEnumerable,
     isNestedArray,
     itemHasPath,
     itemPathReader,
     itemReader,
+    jsonArray,
+    jsonSerialized,
     readItemKey,
     readItemPath,
     sortSpecsComparator,
+    storedItems,
+    usesJsonSerialize,
+    withoutJsonMethods,
 } from "@tolki/path";
 import type {
     CaseValue,
@@ -92,12 +99,14 @@ import type {
     UnionToIntersection,
 } from "@tolki/types";
 import {
+    arrayableValues,
     arrayKeyExistsError,
     compareValues,
     conditionableUnless,
     conditionableWhen,
     defineKey,
     escapeHtml,
+    hasGap,
     hasOwnToString,
     InvalidArgumentException,
     isArray,
@@ -127,6 +136,7 @@ import {
     isUndefined,
     ItemNotFoundException,
     keyedEntries,
+    listEntries,
     looseEqual,
     MultipleItemsFoundException,
     operatorMatch,
@@ -956,6 +966,12 @@ export function collect(items?: unknown): unknown {
     return new (Collection as CollectionClass<unknown, PropertyKey>)(items);
 }
 
+/** How many indexes of a list a collection copies before it asks whether the list misses one. */
+const longList = 10_000;
+
+/** The key under which every copy of the package marks its collections, which another copy's instanceof misses. */
+const COLLECTION_MARK = /* @__PURE__ */ Symbol.for("@tolki/collection");
+
 /**
  * Laravel-style Collection class for JavaScript/TypeScript.
  * Provides a fluent interface for working with arrays and objects.
@@ -1033,6 +1049,16 @@ export class Collection<
     );
     constructor(items?: unknown) {
         this.items = this.adoptRawItems(items);
+    }
+
+    /**
+     * Mark this as a collection for another copy of the package.
+     *
+     * @returns Always true
+     */
+    // The key is cast to never and the getter protected, so that no type and no list of members shows it.
+    protected get [COLLECTION_MARK as never](): true {
+        return true;
     }
 
     /**
@@ -1209,13 +1235,18 @@ export class Collection<
             0,
         );
 
-        return [...counts]
+        const modes = [...counts]
             .filter(([, count]) => count === highestCount)
             .map(([countKey]) =>
                 isString(countKey)
                     ? (floats.get(countKey) ?? countKey)
                     : countKey,
             );
+
+        // Laravel ends on the all() of a new instance, whose class may leave out some of them.
+        return this.newInstance<string | number, number, "list">(
+            handOver(modes),
+        ).visibleValues();
     }
 
     /**
@@ -1249,7 +1280,7 @@ export class Collection<
 
             nested.push(held);
 
-            if (item instanceof Collection) {
+            if (isCollection(item)) {
                 parts.push(renumberedItems(held));
             } else {
                 // dataCollapse() would skip this Map, as it skips any item that is itself one. A record lists integer
@@ -1325,14 +1356,19 @@ export class Collection<
         const merged = new Map<PropertyKey, unknown>();
 
         for (const held of nested) {
-            for (const [key, value] of keyedEntries(held)) {
+            const entries = isArray(held)
+                ? listEntries(held)
+                : keyedEntries(held);
+
+            for (const [key, value] of entries) {
                 merged.set(phpArrayKey(key), value);
             }
         }
 
-        // array_replace() of lists fills every index up to the longest one's, so the result is a list too.
+        // array_replace() of lists fills every index up to the longest one's, so the result is a list too, unless an
+        // index that one of them misses stays out or comes last.
         if (nested.every((held) => isArray(held))) {
-            return this.newInstance(handOver([...merged.values()]));
+            return this.newInstance(inPhpOrder(merged));
         }
 
         return this.newInstance(merged);
@@ -1804,8 +1840,9 @@ export class Collection<
             ),
         );
 
-        // Get unique items and reset keys to 0, 1, 2, ... for proper iteration
-        let uniqueItems = items.unique(null, strict).values();
+        // Laravel reads these through all(), so an item that a subclass leaves out of it counts as a duplicate.
+        const uniqueItems = items.unique(null, strict).visibleValues();
+        let index = 0;
 
         const compare = this.duplicateComparator(strict);
 
@@ -1813,12 +1850,10 @@ export class Collection<
 
         for (const [key, value] of items.entriesInOrder()) {
             if (
-                uniqueItems.isNotEmpty() &&
-                compare(value as TValue, uniqueItems.first() as TValue)
+                index < uniqueItems.length &&
+                compare(value as TValue, uniqueItems[index] as TValue)
             ) {
-                // Skip the first item (equivalent to shift() in PHP which mutates)
-                // Don't call .values() again as it would reset keys unnecessarily
-                uniqueItems = uniqueItems.skip(1);
+                index++;
             } else {
                 duplicatesItems.set(key, value);
             }
@@ -2573,14 +2608,16 @@ export class Collection<
             items.map(phpStringCast).join(separator ?? "");
 
         if (this.useAsCallable(value)) {
-            const ordered = this.orderedEntries();
+            const ordered = this.showsAllItems()
+                ? this.orderedEntries()
+                : undefined;
 
-            // `map` answers from the plain object, which re-sorts integer keys ascending;
-            // implode is positional, so a Map-built backing is read through its own pairs.
+            // Laravel joins what all() of the mapped items shows. The pairs of ordered items need no collection for
+            // that, as only a subclass's own all() can leave out one of them.
             return joinItems(
                 ordered
                     ? ordered.map(([key, item]) => value(item, key))
-                    : Object.values(this.map(value).all()),
+                    : arrayableValues(enumerableItems(this.map(value))),
                 glue,
             );
         }
@@ -2591,10 +2628,12 @@ export class Collection<
             // PHP plucks here, and Arr::pluck asks no override of useAsCallable().
             const readPiece = itemReader(value);
 
-            return joinItems(
-                this.orderedValues().map((item) => readPiece(item)),
-                glue,
+            // As pluck() gives them in a new instance, whose all() may leave out some.
+            const pieces = this.newInstance<unknown, number, "list">(
+                handOver(this.orderedValues().map((item) => readPiece(item))),
             );
+
+            return joinItems(pieces.visibleValues(), glue);
         }
 
         return joinItems(this.orderedValues(), value as string | null);
@@ -3234,15 +3273,18 @@ export class Collection<
         for (const [key, value] of this.entriesInOrder()) {
             const result = callback(value, key);
             // PHP's foreach walks a collection by its items, never by its own fields; a Map stands for an array.
-            const pairs: Array<[unknown, unknown]> =
-                result instanceof Collection
-                    ? result.entriesInOrder()
-                    : isMap(result)
-                      ? [...result]
-                      : Object.entries(result);
+            const pairs: Array<[unknown, unknown]> = isCollection(result)
+                ? collectionEntries(result)
+                : isMap(result)
+                  ? [...result]
+                  : Object.entries(result);
 
             for (const [newKey, newValue] of pairs) {
-                map.set(newKey as PropertyKey, newValue);
+                // A record lists its key 1 as "1", where a collection gives the number: PHP holds one key for both.
+                map.set(
+                    isSymbol(newKey) ? newKey : phpArrayKey(newKey),
+                    newValue,
+                );
             }
         }
 
@@ -3362,7 +3404,7 @@ export class Collection<
         "list" | ItemKeyedShape<CombinedKey<TValue>>
     >;
     combine(values: Operand): unknown {
-        const keys = this.orderedValues();
+        const keys = this.visibleValues();
         const combined = dataCombine(
             keys,
             this.operandValues(values),
@@ -3813,14 +3855,19 @@ export class Collection<
         source: TOperand,
     ): Collection<TValue | OperandValue<TOperand>, TKey | number, TShape>;
     concat(source: NonNullable<Operand>): unknown {
-        // PHP's `new static($this)` copies the array, because an array is a value there.
+        // PHP's `new static($this)` copies what all() shows, because an array is a value there.
         // A JS backing is a reference, so without a copy every `push` below would append
         // to this collection as well as to the result.
-        const result = this.detachedCopy();
+        const result = this.showsAllItems()
+            ? this.detachedCopy()
+            : this.sameInstance(this);
 
-        result.appendItems(
-            this.operandEntries(source).map(([, value]) => value),
-        );
+        // Laravel loops over the operand, so a collection's all() leaves nothing out here.
+        const added = isCollection(source)
+            ? collectionEntries(source)
+            : this.operandEntries(source);
+
+        result.appendItems(added.map(([, value]) => value));
 
         return result;
     }
@@ -3833,7 +3880,8 @@ export class Collection<
      * so does this; the receiver's variable keeps its declared type, removed keys included.
      *
      * @param key - The key or dot path of the item to pull, or null for every item, which it leaves in place
-     * @param defaultValue - The default value to return if the key does not exist, or a callback that returns it
+     * @param defaultValue - The default value to return if the key does not exist or if a path ends at `undefined`, or
+     * a callback that returns it. An item of the collection itself that is `undefined` is returned as it is
      * @returns The value at the specified key, or the default value; every item for a null key
      * @throws TypeError for an array, object or function key, as array_key_exists() refuses one
      *
@@ -3864,29 +3912,39 @@ export class Collection<
         }
 
         // Arr::exists checks a float key as its string form; the read and the unset that follow cast it to an integer.
-        if (!isUndefined(this.existingKey(isFloat(key) ? String(key) : key))) {
+        const literalKey = isFloat(key) ? String(key) : key;
+
+        if (!isUndefined(this.existingKey(literalKey))) {
             const value = this.offsetGet(key);
             this.offsetUnset(key);
 
             return value;
         }
 
-        const [segment, ...path] = String(key).split(".");
+        const segments = String(key).split(".");
+        const held = readHeldPath(this.items, segments);
+        // As Arr.pull() does: PHP has no undefined, so at the end of a path it is no value.
+        const value = isUndefined(held) ? resolveDefault(defaultValue) : held;
+
+        // Arr.php::pull removes last, so the key is looked up again here: the default may have changed the items.
+        if (!isUndefined(this.existingKey(literalKey))) {
+            this.offsetUnset(key);
+
+            return value;
+        }
+
+        const [segment, ...path] = segments;
         const itemKey = this.ownKey(segment);
 
         if (path.length === 0 || isUndefined(itemKey)) {
-            return resolveDefault(defaultValue);
+            return value;
         }
 
         const item = (this.items as Record<PropertyKey, TValue>)[itemKey];
-        const [value, pulled] = pullPath(
-            item,
-            path as [string, ...string[]],
-            defaultValue,
-        );
+        const left = forgetHeldPath(item, path as [string, ...string[]]);
 
-        if (pulled !== item) {
-            this.putKey(itemKey, pulled);
+        if (left !== item) {
+            this.putKey(itemKey, left);
         }
 
         return value;
@@ -5248,22 +5306,22 @@ export class Collection<
      */
     dot(depth?: number): Collection<DotReach<TValue>, string | number, "keyed">;
     dot(depth: number = Infinity): unknown {
-        const dotted = dataDot(this.orderedItems(), "", depth);
+        const shown = this.visibleItems();
+        const dotted = dataDot(shown, "", depth);
 
         // Without a stored order the keys came in ascending, so integer keys alone are in order as well.
         if (
             !listsIndexFirst(dotted) ||
-            (!this.keyOrder && listsOnlyIndexes(dotted))
+            (!isMap(shown) && listsOnlyIndexes(dotted))
         ) {
             return this.newInstance(handOver(dotted));
         }
 
         // Only an item that dot() leaves whole has an integer path, its own key, so each item's paths come in order.
-        const paths = this.entriesInOrder().flatMap(
-            ([key, value]): PropertyKey[] =>
-                isNumber(key) && Object.hasOwn(dotted, key)
-                    ? [key]
-                    : Object.keys(dataDot({ [key]: value }, "", depth)),
+        const paths = entriesOf(shown).flatMap(([key, value]): PropertyKey[] =>
+            isNumber(key) && Object.hasOwn(dotted, key)
+                ? [key]
+                : Object.keys(dataDot({ [key]: value }, "", depth)),
         );
 
         return this.newInstance(handOver(valuesInOrder(dotted, paths)));
@@ -5286,17 +5344,15 @@ export class Collection<
         TShape extends "list" ? "list" : "keyed"
     >;
     undot(): unknown {
-        const expanded = dataUndot(this.orderedItems()) as Record<
-            PropertyKey,
-            unknown
-        >;
+        const shown = this.visibleItems();
+        const expanded = dataUndot(shown) as Record<PropertyKey, unknown>;
 
         if (isArray(expanded) || !listsIndexFirst(expanded)) {
             return this.newInstance(handOver(expanded));
         }
 
         // Arr::undot adds each item when it meets the first key that starts with the item's own.
-        const keys = this.entriesInOrder().map(([key]) =>
+        const keys = entriesOf(shown).map(([key]) =>
             phpArrayKey(String(key).split(".", 1)[0]),
         );
 
@@ -5920,7 +5976,7 @@ export class Collection<
 
         // Arr::wrap leaves an array as it is and makes null empty; a plain object and a Map stand in for arrays.
         if (
-            value instanceof Collection ||
+            isCollection(value) ||
             isPhpAccessible(value) ||
             isNull(value) ||
             isUndefined(value)
@@ -5953,7 +6009,7 @@ export class Collection<
     ): CollectionItems<TUnwrapValue, TUnwrapKey, TUnwrapShape>;
     static unwrap<TUnwrapValue>(value: TUnwrapValue): Unwrapped<TUnwrapValue>;
     static unwrap(value: unknown): unknown {
-        if (value instanceof Collection) {
+        if (isCollection(value)) {
             return value.all();
         }
 
@@ -7425,8 +7481,11 @@ export class Collection<
     /**
      * Convert the object into something JSON serializable.
      *
-     * @returns The items, each converted to a JSON-serializable form: a list when the keys are 0..n-1 in order or
-     * there are none, else a record that lists its keys in this collection's order
+     * @returns What each item serializes as: a list when the keys are 0..n-1 in order or there are none, else a record
+     * that lists its keys in this collection's order. A Map and a list with a missing index are converted the same way
+     * at any depth, an object below an item is left as it is, and a circular structure stays circular
+     * @throws What a method of an item throws, and a RangeError for data without an end, which an override that calls
+     * super.jsonSerialize() gets even with a list of keys, so read this.all() there
      *
      * @example
      *
@@ -7435,40 +7494,48 @@ export class Collection<
      */
     jsonSerialize(): unknown[] | CollectionItems<unknown, TKey, TShape>;
     jsonSerialize(): unknown {
-        const entries = this.entriesInOrder().map(
-            ([key, value]): [TKey, unknown] => [key, jsonSerializeItem(value)],
-        );
-        const keys = entries.map(([key]) => key);
-
-        // json_encode writes a list only for keys 0..n-1 in order, whichever backing holds them.
-        if (isListOrder(keys)) {
-            return entries.map(([, value]) => value);
-        }
-
-        return listInOrder(Object.fromEntries(entries), keys);
+        return encodeJson(this.jsonItems());
     }
 
     /**
      * Get the collection of items as JSON.
      *
-     * @param replacer - The replacer function or array for JSON.stringify
+     * @param replacer - The replacer function or list of keys for JSON.stringify. The fields of an object are read
+     * before a function is asked for them, but a field that a list leaves out is not read. Only a nested collection and
+     * a jsonSerialize() do not know the list: they read each field, and JSON.stringify() leaves out what is not listed
      * @param space - The number of spaces or string to use for indentation in the JSON string
-     * @returns A JSON string representing the collection's items
+     * @returns A JSON string representing the collection's items, each object at any depth written through its
+     * jsonSerialize(), or through a toJSON() that is nearer on its prototype chain or that its jsonSerialize() leaves
+     * it to by giving the object itself; also past 512 levels, where Laravel gives false
+     * @throws What a method of an object throws, the error of JSON.stringify() for a structure that is circular or too
+     * deep, and a RangeError for data without an end, as a getter can give it. A list of keys can leave each of them
+     * out, a function all but the last. Neither can leave out what a method of an item itself throws
      */
     toJson(
         replacer?:
-            | ((this: unknown, key: string, value: unknown) => unknown)
+            | ((
+                  this: Record<string, unknown>,
+                  key: string,
+                  value: unknown,
+              ) => unknown)
             | (number | string)[]
             | null,
         space?: string | number,
     ): string {
-        if (isArray(replacer)) {
-            return JSON.stringify(this.jsonSerialize(), replacer, space);
+        if (!isArray(replacer)) {
+            return JSON.stringify(
+                this.jsonEncodableItems(false),
+                replacer ?? undefined,
+                space,
+            );
         }
 
+        // One read of the list, so that no field is written for a key that the conversion has not seen.
+        const keys = replacerKeys(replacer);
+
         return JSON.stringify(
-            this.jsonSerialize(),
-            replacer ?? undefined,
+            this.jsonEncodableItems(false, keys),
+            keys,
             space,
         );
     }
@@ -7476,7 +7543,11 @@ export class Collection<
     /**
      * Give JSON.stringify the items to encode, as json_encode reads a JsonSerializable's jsonSerialize().
      *
-     * @returns What jsonSerialize() returns
+     * @returns What jsonSerialize() returns, where a Proxy stands in for each object that JSON.stringify() would not
+     * ask for its jsonSerialize(). An override reads and changes the object itself through it, but it is not `===` the
+     * object, so compare the two by a field
+     * @throws What a method of an item throws, and a RangeError for data without an end, which an override that calls
+     * super.jsonSerialize() gets even with a list of keys, so read this.all() there
      *
      * @example
      *
@@ -7485,7 +7556,7 @@ export class Collection<
      */
     toJSON(): unknown {
         // Typed unknown so an argument with a toJSON of its own infers no item type through this one.
-        return this.jsonSerialize();
+        return this.jsonEncodableItems(true);
     }
 
     /**
@@ -7493,11 +7564,16 @@ export class Collection<
      *
      * @param replacer - The replacer function or array for JSON.stringify
      * @param space - The number of spaces or string to use for indentation in the JSON string
-     * @returns A pretty-printed JSON string representing the collection's items
+     * @returns A pretty-printed JSON string representing the collection's items, as toJson() writes them
+     * @throws What toJson() throws
      */
     toPrettyJson(
         replacer?:
-            | ((this: unknown, key: string, value: unknown) => unknown)
+            | ((
+                  this: Record<string, unknown>,
+                  key: string,
+                  value: unknown,
+              ) => unknown)
             | (number | string)[]
             | null,
         space: string | number = 4,
@@ -7701,7 +7777,7 @@ export class Collection<
      * Read the keys except, only and select take, as each reads its `$keys` argument.
      *
      * @param keys - The arguments: an array or a collection of keys first, else the keys themselves
-     * @returns The keys, a collection's values among them, or null when the first argument is null
+     * @returns The keys, a collection's as its `all()` shows them, or null when the first argument is null
      */
     protected keysArgument(keys: readonly unknown[]): PathKey[] | null {
         const [first] = keys;
@@ -7710,8 +7786,9 @@ export class Collection<
             return null;
         }
 
-        if (first instanceof Collection) {
-            return first.values().all() as PathKey[];
+        // Laravel asks the collection for all(), so a key that it leaves out is no key to look for.
+        if (isCollection(first)) {
+            return arrayableValues<PathKey>(enumerableItems(first));
         }
 
         return (isArray(first) ? first : keys) as PathKey[];
@@ -8033,22 +8110,9 @@ export class Collection<
                 : undefined,
         );
 
-        if (!reordered) {
-            return Object.fromEntries(entries) as Record<TKey, TValue>;
-        }
-
-        const names: Array<[PropertyKey, TValue]> = [];
-        const indexes: Array<[PropertyKey, TValue]> = [];
-
-        for (const entry of entries) {
-            (isArrayIndex(entry[0]) ? indexes : names).push(entry);
-        }
-
-        // V8 is slow at writing an index between other keys, and a record lists its indexes first either way.
-        return Object.fromEntries([...names, ...indexes]) as Record<
-            TKey,
-            TValue
-        >;
+        return reordered
+            ? recordOf(entries)
+            : (Object.fromEntries(entries) as Record<TKey, TValue>);
     }
 
     /**
@@ -8099,7 +8163,7 @@ export class Collection<
      *
      * @returns The ordered entries, or undefined when the items hold the order themselves
      */
-    // @tolki/path and readInOrder() know a collection by this name, so a rename must change it in both places too.
+    // @tolki/path and isCollection() know a collection by this name, so a rename must change it in both places too.
     protected orderedEntries(): Array<[TKey, TValue]> | undefined {
         // A list holds its own order; a subclass may assign one to the items after an order was stored.
         if (!this.keyOrder || isArray(this.items)) {
@@ -8163,14 +8227,115 @@ export class Collection<
      *
      * @returns The ordered view's entries, or the backing's own entries with their keys cast
      */
-    // readInOrder() knows another copy's Collection by this name, so a rename must change it there too.
+    // isCollection() knows a published copy's collection by this name, so a rename must change it there too.
     protected entriesInOrder(): Array<[TKey, TValue]> {
-        return (
-            this.orderedEntries() ??
-            Object.entries(this.items).map(
-                ([key, value]) => [phpArrayKey(key), value] as [TKey, TValue],
-            )
-        );
+        return this.orderedEntries() ?? entriesOf(this.items);
+    }
+
+    /**
+     * Whether all() gives every stored item, as no subclass has one of its own.
+     *
+     * @returns True when all() is the base class's, so that there is no need to call it
+     */
+    protected showsAllItems(): boolean {
+        return this.all === Collection.prototype.all;
+    }
+
+    /**
+     * The entries that all() shows, in the stored order, each key as PHP stores it.
+     *
+     * Laravel hands a collection out through all(), where a subclass may hide an item, and walks it by its stored
+     * items: read these where Laravel calls `$this->all()`, and entriesInOrder() where it loops.
+     *
+     * @returns The entries of entriesInOrder(), without those that a subclass's own all() leaves out
+     */
+    protected visibleEntries(): Array<[TKey, TValue]> {
+        return this.showsAllItems()
+            ? this.entriesInOrder()
+            : entriesOf(this.visibleItems());
+    }
+
+    /**
+     * The items that all() shows, in the stored order, for a function that only reads them.
+     *
+     * @returns What orderedItems() gives, or for a subclass's own all() a copy of its items: a new Map when all() gives
+     * one or an order is stored, without any symbol key
+     */
+    protected visibleItems(): DataItems<TValue, TKey> | Map<TKey, TValue> {
+        if (this.showsAllItems()) {
+            return this.orderedItems();
+        }
+
+        const shown = enumerableItems(this);
+
+        return isMap(shown)
+            ? new Map(this.mapEntries(shown).filter(([key]) => !isSymbol(key)))
+            : this.castToItems(shown);
+    }
+
+    /**
+     * The values that all() shows, in the stored order.
+     *
+     * @returns The values of visibleItems(), as a list to read only
+     */
+    protected visibleValues(): TValue[] {
+        const shown = this.visibleItems();
+
+        return isMap(shown) ? [...shown.values()] : this.getItemValues(shown);
+    }
+
+    /**
+     * What json_encode() writes of this collection.
+     *
+     * @param isToJSON - Whether toJSON() asks, which is not asked again for a jsonSerialize() that gives the collection
+     * @param keys - The keys of a replacer that is a list, so that no other key of an object is read
+     * @returns What jsonSerialize() gives, in a form that JSON.stringify() writes as json_encode() does
+     */
+    protected jsonEncodableItems(
+        isToJSON: boolean,
+        keys?: readonly string[],
+    ): unknown {
+        // Without an override the items are walked once, where jsonSerialize() would walk them too.
+        return serializesItems(this)
+            ? encodeJson(this.jsonItems(keys), convertsItself, keys)
+            : encodeJsonAnswer(
+                  this.jsonSerialize(),
+                  this,
+                  convertsItself,
+                  isToJSON,
+                  keys,
+              );
+    }
+
+    /**
+     * The items that all() shows, each asked for its JSON.
+     *
+     * @param keys - The keys of a replacer that is a list, so that no other key of an object is read
+     * @returns A list when the keys are 0..n-1 in order, else a record that lists them in this collection's order
+     */
+    protected jsonItems(keys?: readonly string[]): object {
+        // Faster than the entries, which a list needs only for a key that code has added to it.
+        if (
+            isArray(this.items) &&
+            this.showsAllItems() &&
+            holdsOnlyIndexes(this.items)
+        ) {
+            return serializeList(this.items, keys);
+        }
+
+        const entries = this.visibleEntries();
+        const items = jsonArray(entries) as Record<PropertyKey, unknown>;
+
+        for (const [key, item] of entries) {
+            const given = serializeItem(item, key, keys);
+
+            if (given !== item) {
+                // The items hold every key themselves, so this runs no setter, not even that of __proto__.
+                items[key] = given;
+            }
+        }
+
+        return items;
     }
 
     /**
@@ -8531,39 +8696,55 @@ export class Collection<
      */
     protected adoptRawItems(items: unknown): DataItems<TValue, TKey> {
         // A builder's fresh items need no copy; anything a caller can still reach is copied, as PHP copies an array.
-        const handedOver = isTruthyObject(items) && owned.delete(items);
-
-        if (!handedOver) {
-            items = readInOrder(items);
+        if (isTruthyObject(items) && owned.delete(items)) {
+            return isMap<PropertyKey, TValue>(items)
+                ? this.adoptEntries(items)
+                : (items as DataItems<TValue, TKey>);
         }
 
-        if (isMap<PropertyKey, TValue>(items)) {
-            return this.adoptEntries(
-                handedOver ? items : new Map(this.mapEntries(items)),
-            );
-        }
+        const source = readInOrder(items);
 
-        if (handedOver) {
-            return items as DataItems<TValue, TKey>;
-        }
-
-        const adopted = this.getRawItems(items);
-
-        // A list holds its own order, whether a subclass's all() hands it back or a subclass assigned it to the items.
+        // Most collections are made of a short list, which slice() copies faster without the end that castToItems()
+        // gives it.
         if (
-            items instanceof Collection &&
-            items.keyOrder &&
-            !isArray(adopted) &&
-            !isArray(items.items)
+            isArray<TValue>(source) &&
+            source.length <= longList &&
+            this.getRawItems === Collection.prototype.getRawItems &&
+            this.castToItems === Collection.prototype.castToItems
         ) {
-            const order = new Set(items.keyOrder);
+            const copy = source.slice();
 
-            // A key that all() added has no place in the source's order, so a later put() would land before it.
+            if (!hasGap(copy)) {
+                return copy;
+            }
+        }
+
+        // Laravel's constructor calls getArrayableItems(), which a subclass may override.
+        const adopted = this.getRawItems(source);
+        const order = isMap<PropertyKey, unknown>(source)
+            ? Array.from(source.keys())
+                  .filter((key) => !isSymbol(key))
+                  .map((key) => phpArrayKey(key))
+            : isOwnCollection(source) && !isArray(source.items)
+              ? source.keyOrder
+              : undefined;
+
+        // A list holds its own order, and so does a record that lists its keys in the order of the source. A Map lacks
+        // none of them, so its own keys tell that, where a collection's all() may have added one.
+        if (
+            order &&
+            !isArray(adopted) &&
+            (reordersKeys(order) ||
+                (!isMap(source) && !listsInOrder(adopted, order)))
+        ) {
+            const keys = new Set(order as Iterable<TKey>);
+
+            // A key that the source lacks has no place in its order, so a later put() would land before it.
             for (const key of Object.keys(adopted)) {
-                order.add(phpArrayKey(key) as TKey);
+                keys.add(phpArrayKey(key) as TKey);
             }
 
-            this.setKeyOrder(order);
+            this.setKeyOrder(keys);
         }
 
         return adopted;
@@ -8578,23 +8759,13 @@ export class Collection<
     protected getRawItems(items: unknown): DataItems<TValue, TKey> {
         items = readInOrder(items);
 
-        if (items instanceof Collection) {
+        // readInOrder() has read any other collection than one of this copy without an all() of its own.
+        if (isOwnCollection(items)) {
             return this.castToItems(items.all());
         }
 
-        // If it's a Map, convert to an object; `adoptEntries` keeps the order a caller owns
-        if (isMap(items)) {
-            const obj = {} as Record<TKey, TValue>;
-
-            for (const [key, value] of this.mapEntries(items)) {
-                defineKey(obj as Record<string, TValue>, key, value);
-            }
-
-            return obj;
-        }
-
         // A plain object models a PHP array, so a toArray, toJson or jsonSerialize member on one is data.
-        if (isPlainObject(items) || !isObject(items)) {
+        if (isPlainObject(items) || isMap(items) || !isObject(items)) {
             return this.castToItems(items);
         }
 
@@ -8609,16 +8780,17 @@ export class Collection<
     /**
      * An operand's entries in the order PHP's array holds them, each key cast as PHP casts an array key.
      *
-     * @param items - The operand, read once: a collection past its `all()`, so with every item it holds, and anything
-     * else the way getRawItems reads it
-     * @returns A collection's or a Map's entries in their insertion order, otherwise the operand's own entries
+     * @param items - The operand, read once, the way getRawItems reads it: a collection of any copy of the package
+     * through its `all()`
+     * @returns A collection's or a Map's entries in their insertion order, without those that the `all()` of a
+     * collection leaves out; otherwise the operand's own entries
      */
     protected operandEntries(items: unknown): Array<[PropertyKey, unknown]> {
-        items = readInOrder(items);
-
-        if (items instanceof Collection) {
-            return items.entriesInOrder();
+        if (isCollection(items)) {
+            return collectionEntries(items, true);
         }
+
+        items = readInOrder(items);
 
         // getRawItems reads a Map into a record, which lists its integer keys ascending; PHP has no symbol key.
         if (isMap(items)) {
@@ -8639,10 +8811,9 @@ export class Collection<
      */
     protected operandValues(items: unknown): unknown[] {
         // PHP reads a collection through all(), which a subclass may override; its entriesInOrder() would not follow.
-        const held =
-            items instanceof Collection
-                ? enumerableItems(items)
-                : readInOrder(items);
+        const held = isCollection(items)
+            ? enumerableItems(items)
+            : readInOrder(items);
 
         return isMap(held)
             ? this.operandEntries(held).map(([, value]) => value)
@@ -8719,15 +8890,41 @@ export class Collection<
      * Read a value as items the way PHP's `(array)` cast does.
      *
      * @param value - The value to cast
-     * @returns No items for null, a copy of an array or of an object's own fields, else the value wrapped
+     * @returns No items for null, a copy of an array or of an object's own fields, else the value wrapped; a record of
+     * the items for a Map, which stands for an array, and for a list with a missing index before one of them
      */
     protected castToItems(value: unknown): DataItems<TValue, TKey> {
         if (isNull(value) || isUndefined(value)) {
             return [];
         }
 
-        if (isArray(value)) {
-            return value.slice() as TValue[];
+        if (isArray<TValue>(value)) {
+            // slice() visits each index, which takes seconds when the last one is far away. So only a short list is
+            // copied at once, which reads it once, and a longer one is asked for a missing index first.
+            const start =
+                longList in value ? value : value.slice(0, longList + 1);
+            const list = start.length > longList ? value : start;
+
+            if (!hasGap(list)) {
+                return list === value ? value.slice() : list;
+            }
+
+            // A missing index is not an item, as in a PHP array. The keys left are a list's own unless one is skipped.
+            const entries = listEntries(list);
+
+            return isListOrder(entries.map(([index]) => index))
+                ? entries.map(([, item]) => item)
+                : (Object.fromEntries(entries) as Record<TKey, TValue>);
+        }
+
+        if (isMap(value)) {
+            return recordOf(this.mapEntries(value));
+        }
+
+        if (isCollection(value)) {
+            throw new TypeError(
+                "The all() of a collection must return its items, not a collection.",
+            );
         }
 
         // A spread defines each own key, "__proto__" included, where an assignment would run a setter.
@@ -8950,6 +9147,28 @@ function reordersKeys(keys: Iterable<PropertyKey>): boolean {
 }
 
 /**
+ * Whether a record lists the keys of a stored order in that order, ahead of any key that the order lacks.
+ *
+ * @param record - The record to look at
+ * @param order - The keys, each as PHP stores it; one that the record lacks is passed over
+ * @returns True when the record needs no stored order, as a key that the order lacks comes last
+ */
+function listsInOrder(record: object, order: Iterable<PropertyKey>): boolean {
+    const listed = Object.keys(record);
+    let index = 0;
+
+    for (const key of order) {
+        if (listed[index] === String(key)) {
+            index++;
+        } else if (Object.hasOwn(record, key)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/**
  * Whether keys run 0..n-1 in order, as a PHP list's keys do.
  *
  * @param keys - The keys, each as PHP stores it, in the order PHP's array holds them
@@ -8973,32 +9192,6 @@ function inPhpOrder<TValue>(
     }
 
     return entries;
-}
-
-/**
- * Make a record list its keys in PHP's order, which a plain object cannot do for every order.
- *
- * @param record - The record, which a Proxy may keep
- * @param keys - The record's keys in PHP's order, each as PHP stores it
- * @returns The record itself when it lists them in that order already, otherwise a Proxy around it
- */
-function listInOrder(
-    record: Record<PropertyKey, unknown>,
-    keys: PropertyKey[],
-): Record<PropertyKey, unknown> {
-    if (!reordersKeys(keys)) {
-        return record;
-    }
-
-    const ordered = keys.map((key) => String(key));
-
-    return new Proxy(record, {
-        // The keys the record holds now: a list fixed above would lose an added key and make Object.freeze() throw.
-        ownKeys: (target) =>
-            [...new Set([...ordered, ...Reflect.ownKeys(target)])].filter(
-                (key) => Object.hasOwn(target, key),
-            ),
-    });
 }
 
 /**
@@ -9384,12 +9577,109 @@ function topLevelKeys(json: string): string[] {
 }
 
 /**
- * Read a value whose items come from a method, in the order the method lists them: another copy's collection through
- * all(), an Arrayable through toArray(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(),
- * each as Arr::from() does.
+ * Build a record from entries that it may list in another order.
+ *
+ * @param entries - The entries, one for each key
+ * @returns A new record that holds them
+ */
+function recordOf<TValue, TKey extends PropertyKey>(
+    entries: Iterable<readonly [PropertyKey, TValue]>,
+): Record<TKey, TValue> {
+    const names: Array<readonly [PropertyKey, TValue]> = [];
+    const indexes: Array<readonly [PropertyKey, TValue]> = [];
+
+    for (const entry of entries) {
+        (isArrayIndex(entry[0]) ? indexes : names).push(entry);
+    }
+
+    // V8 is slow at writing an index between other keys, and a record lists its indexes first either way.
+    return Object.fromEntries([...names, ...indexes]) as Record<TKey, TValue>;
+}
+
+/**
+ * Determine whether a value is a collection of this copy of the package, whose protected members can be read.
+ *
+ * @param value - The value to test
+ * @returns True for an instance of this copy's Collection or of a subclass, behind a proxy too
+ */
+function isOwnCollection(
+    value: unknown,
+): value is Collection<unknown, PropertyKey> {
+    return value instanceof Collection;
+}
+
+/**
+ * Determine whether a value is a collection, from this copy of the package or from another one the app has loaded.
+ *
+ * @param value - The value to test
+ * @returns True for a collection of any copy, of which only the public methods can be called; a plain object is data
+ */
+function isCollection(
+    value: unknown,
+): value is Collection<unknown, PropertyKey> {
+    if (isOwnCollection(value)) {
+        return true;
+    }
+
+    // Every collection has a toArray() and few other values do, so `in` looks for it first. Versions 1.0.0 to 1.0.5
+    // carry no mark, so two method names tell them: both, as a class of another kind may use one.
+    return (
+        isObject(value) &&
+        "toArray" in value &&
+        isEnumerable(value) &&
+        (COLLECTION_MARK in value ||
+            ("orderedEntries" in value && "entriesInOrder" in value))
+    );
+}
+
+/**
+ * Get the entries of a collection in the order it holds them: those that a loop sees, or those that its all() shows.
+ *
+ * @param value - A collection of any copy of the package
+ * @param shown - Whether Laravel reads the collection through all(), as it reads an operand, and does not loop over it
+ * @returns The entries, each key cast as PHP casts an array key, without those that all() leaves out when `shown`
+ */
+function collectionEntries(
+    value: Collection<unknown, PropertyKey>,
+    shown: boolean = false,
+): Array<[PropertyKey, unknown]> {
+    if (isOwnCollection(value)) {
+        return shown ? value["visibleEntries"]() : value["entriesInOrder"]();
+    }
+
+    const items = shown ? enumerableItems(value) : storedItems(value);
+
+    // PHP has no symbol key, and entriesOf() would make a text of one.
+    return entriesOf(
+        (isMap(items)
+            ? new Map([...items].filter(([key]) => !isSymbol(key)))
+            : items) as Record<PropertyKey, unknown>,
+    );
+}
+
+/**
+ * Get the entries of items in the order they hold them, each key cast as PHP casts an array key.
+ *
+ * @param items - A list, a record, or a Map, whose keys that PHP stores as one give one entry
+ * @returns The entries; a list's without its missing indexes
+ */
+function entriesOf<TValue, TKey extends PropertyKey>(
+    items: DataItems<TValue, TKey> | Map<TKey, TValue>,
+): Array<[TKey, TValue]> {
+    return keyedEntries<TValue>(items).map(([key, value]) => [
+        phpArrayKey(key) as TKey,
+        value,
+    ]);
+}
+
+/**
+ * Read a value whose items come from a method, in the order the method lists them: a collection through all(), an
+ * Arrayable through toArray(), a Jsonable through toJson() and a JsonSerializable through jsonSerialize(), each as
+ * Arr::from() does.
  *
  * @param items - The value a collection is given
- * @returns What the method gives, or a Map when a plain object lists its keys in another order; any other value as is
+ * @returns What the method gives, or a Map when a plain object lists its keys in another order; any other value as is,
+ * and so is a collection of this copy without an all() of its own, whose items need no call
  */
 function readInOrder(items: unknown): unknown {
     // Few values have one of these members, so `in` looks for them first, which runs no getter. On a plain object,
@@ -9402,17 +9692,12 @@ function readInOrder(items: unknown): unknown {
             "jsonSerialize" in items
         ) ||
         isPlainObject(items as unknown) ||
-        items instanceof Collection
+        (isOwnCollection(items) && items["showsAllItems"]())
     ) {
         return items;
     }
 
-    // Another copy's Collection fails instanceof. Both names are asked for, as a class of another kind may use one.
-    if (
-        "orderedEntries" in items &&
-        "entriesInOrder" in items &&
-        isEnumerable(items)
-    ) {
+    if (isCollection(items)) {
         return enumerableItems(items);
     }
 
@@ -9471,43 +9756,134 @@ function decodeJsonItem(json: string): unknown {
     const decoded = decodeJsonItems(json);
 
     return isMap<PropertyKey, unknown>(decoded)
-        ? listInOrder(Object.fromEntries(decoded), [...decoded.keys()])
+        ? jsonArray([...decoded])
         : decoded;
 }
 
 /**
- * Convert one item as `jsonSerialize()` does: JsonSerializable first, then Jsonable, then Arrayable.
+ * Whether a collection's jsonSerialize() gives its items, as no subclass has one of its own.
  *
- * @param value - The item to convert
+ * @param collection - The collection
+ * @returns True when jsonSerialize() is the base class's, so that jsonItems() gives the same
+ */
+function serializesItems(collection: { jsonSerialize: unknown }): boolean {
+    return collection.jsonSerialize === Collection.prototype.jsonSerialize;
+}
+
+/**
+ * Determine whether an object is written through the toJSON() of this class, which converts all that it holds.
+ *
+ * @param value - The object
+ * @returns False for a collection with another toJSON(), as its jsonSerialize() may be the nearer one of the two
+ */
+function convertsItself(
+    value: object,
+): value is Collection<unknown, PropertyKey> {
+    return (
+        isOwnCollection(value) && value.toJSON === Collection.prototype.toJSON
+    );
+}
+
+/**
+ * Get the keys that JSON.stringify() takes from a replacer that is a list.
+ *
+ * @param list - The list
+ * @returns Each text and each number in it as a text, boxed ones too, and each of them once; JSON.stringify() ignores
+ * all else
+ */
+function replacerKeys(list: readonly unknown[]): string[] {
+    const keys = list.filter((key) => {
+        return [String, Number].some((Box) => Object(key) instanceof Box);
+    });
+
+    // A walk reads each key, so a double one would double its work at each level.
+    return [...new Set(keys.map(String))];
+}
+
+/**
+ * Whether a list has no key but its indexes, as code can add another one to what all() gives.
+ *
+ * @param list - The list
+ * @returns False for an empty list too, and for one that misses its last index
+ */
+function holdsOnlyIndexes(list: readonly unknown[]): boolean {
+    // Object.keys() lists any other key after the indexes.
+    return Object.keys(list).at(-1) === String(list.length - 1);
+}
+
+/**
+ * Ask each item of a list for its JSON.
+ *
+ * @param list - The list
+ * @param keys - The keys of a replacer that is a list
+ * @returns What the items serialize as, which misses the indexes that the list misses
+ */
+function serializeList(
+    list: readonly unknown[],
+    keys: readonly string[] | undefined,
+): unknown[] {
+    const given: unknown[] = [];
+
+    // map() would make a list of the same class, whose toJSON() would then write it.
+    list.forEach((item, index) => {
+        given[index] = serializeItem(item, index, keys);
+    });
+
+    return given;
+}
+
+/**
+ * Ask one item for its JSON as `jsonSerialize()` does: JsonSerializable first, then Jsonable, then Arrayable.
+ *
+ * @param item - The item
+ * @param key - The key of the item
+ * @param keys - The keys of a replacer that is a list
  * @returns What the item serializes as, or the item itself when it converts through none of them
  */
-function jsonSerializeItem(value: unknown): unknown {
+function serializeItem(
+    item: unknown,
+    key: PropertyKey,
+    keys: readonly string[] | undefined,
+): unknown {
     // A plain object is data, as a PHP array is, whatever conversion members it holds.
-    if (isPlainObject(value) || !isObject(value)) {
-        return value;
+    if (!isTruthyObject(item) || isPlainObject(item)) {
+        return item;
     }
 
-    if (toJsonSerializable(value)) {
-        return value.jsonSerialize();
+    if (convertsItself(item) && serializesItems(item)) {
+        // Its jsonSerialize() would walk the items, which the collection around it does anyway.
+        return item["jsonItems"](keys);
     }
 
-    if (isFunction(value["toJson"])) {
-        const json = value["toJson"]();
+    if (usesJsonSerialize(item)) {
+        return jsonSerialized(item);
+    }
+
+    // A list is a PHP array, and JSON.stringify() asks one of a class for its toJSON().
+    if (!isObject(item)) {
+        return item;
+    }
+
+    const toJSON = item["toJSON"];
+
+    // A toJSON() that is nearer than the jsonSerialize() writes the object, and what it gives is asked for nothing.
+    if (toJsonSerializable(item) && isFunction(toJSON)) {
+        return withoutJsonMethods(toJSON.call(item, String(key)), keys);
+    }
+
+    if (isFunction(item["toJson"])) {
+        const json = item["toJson"]();
 
         // PHP's toJson() must answer a string; any other answer is taken as already decoded.
         return isString(json) ? decodeJsonItem(json) : json;
     }
 
-    if (toArrayable(value)) {
-        return value.toArray();
+    if (toArrayable(item)) {
+        return item.toArray();
     }
 
     // JavaScript's own toJSON hook comes last, so it never overrides one of PHP's interfaces.
-    if (isFunction(value["toJSON"])) {
-        return decodeJsonItem(JSON.stringify(value));
-    }
-
-    return value;
+    return isFunction(toJSON) ? decodeJsonItem(JSON.stringify(item)) : item;
 }
 
 /**
@@ -9638,39 +10014,53 @@ function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
 }
 
 /**
- * Pull a dot path out of an item, the way `Arr::pull` reads and removes one below the collection's own keys.
+ * Read a dot path in the items, the way `Arr::get` does once no key is the whole path.
+ *
+ * @param items - The items the path is read in
+ * @param path - The path's segments, each read as a literal key
+ * @returns What the path holds, or undefined when a key is missing
+ */
+function readHeldPath(items: unknown, path: readonly string[]): unknown {
+    // Any other object is no array to PHP, so its fields are no keys.
+    return path.reduce(
+        (held, segment) =>
+            isPhpAccessible(held) || isCollection(held)
+                ? readItemKey(held, segment)[1]
+                : undefined,
+        items,
+    );
+}
+
+/**
+ * Remove what a dot path holds from an item, the way `Arr::forget` does below the collection's own keys.
  *
  * @param target - The item the path is read in
  * @param path - The path's segments, each read as a literal key
- * @param defaultValue - What to answer when the path holds nothing, resolved if it is a callback
- * @returns What the path held, or the default, and the target with that removed: a changed copy of an array, a
- * plain object or a Map, or the same collection, changed in place
+ * @returns The target without it: a changed copy of an array, a plain object or a Map, or the same collection, changed
+ * in place; the target itself when a key is missing
  */
-function pullPath(
+function forgetHeldPath(
     target: unknown,
     path: readonly [string, ...string[]],
-    defaultValue: unknown,
-): [unknown, unknown] {
+): unknown {
     const [segment, ...rest] = path;
 
-    if (target instanceof Collection) {
+    if (isCollection(target)) {
         if (!target.has(segment)) {
-            return [resolveDefault(defaultValue), target];
+            return target;
         }
-
-        const child: unknown = target.offsetGet(segment);
 
         if (rest.length === 0) {
             target.offsetUnset(segment);
-
-            return [child, target];
+        } else {
+            // PHP writes below an ArrayAccess element on a copy it discards, so only a collection further down changes.
+            forgetHeldPath(
+                target.offsetGet(segment),
+                rest as [string, ...string[]],
+            );
         }
 
-        // PHP writes below an ArrayAccess element on a copy it discards, so only a collection further down changes.
-        return [
-            pullPath(child, rest as [string, ...string[]], defaultValue)[0],
-            target,
-        ];
+        return target;
     }
 
     // A Map stands in for a PHP array: its keys are read as PHP casts them, and a change lands on a copy.
@@ -9678,7 +10068,7 @@ function pullPath(
         const [found, child] = readItemKey(target, segment);
 
         if (!found) {
-            return [resolveDefault(defaultValue), target];
+            return target;
         }
 
         const phpKey = String(phpArrayKey(segment));
@@ -9692,24 +10082,20 @@ function pullPath(
                 copy.delete(key);
             }
 
-            return [child, copy];
+            return copy;
         }
 
-        const [value, pulled] = pullPath(
-            child,
-            rest as [string, ...string[]],
-            defaultValue,
-        );
+        const left = forgetHeldPath(child, rest as [string, ...string[]]);
 
-        if (pulled === child) {
-            return [value, target];
+        if (left === child) {
+            return target;
         }
 
         for (const key of keys) {
-            copy.set(key, pulled);
+            copy.set(key, left);
         }
 
-        return [value, copy];
+        return copy;
     }
 
     const key = isArray(target) ? phpArrayKey(segment) : segment;
@@ -9719,37 +10105,32 @@ function pullPath(
         : isPlainObject(target) && Object.hasOwn(target, key);
 
     if (!found) {
-        return [resolveDefault(defaultValue), target];
+        return target;
     }
 
-    const child = (target as Record<PropertyKey, unknown>)[key];
-
     if (rest.length > 0) {
-        const [value, pulled] = pullPath(
-            child,
-            rest as [string, ...string[]],
-            defaultValue,
-        );
+        const child = (target as Record<PropertyKey, unknown>)[key];
+        const left = forgetHeldPath(child, rest as [string, ...string[]]);
 
-        if (pulled === child) {
-            return [value, target];
+        if (left === child) {
+            return target;
         }
 
         // An array and a plain object are PHP arrays, which are values, so the change lands on a copy.
         const copy = isArray(target)
             ? target.slice()
             : { ...(target as Record<PropertyKey, unknown>) };
-        defineKey(copy as Record<PropertyKey, unknown>, key, pulled);
+        defineKey(copy as Record<PropertyKey, unknown>, key, left);
 
-        return [value, copy];
+        return copy;
     }
 
     if (isArray(target)) {
-        return [child, target.filter((_, index) => index !== key)];
+        return target.filter((_, index) => index !== key);
     }
 
     const copy = { ...(target as Record<PropertyKey, unknown>) };
     delete copy[key];
 
-    return [child, copy];
+    return copy;
 }

@@ -3,18 +3,23 @@ import {
     dotFlatten,
     enumerableItems,
     forgetKeys,
+    getNestedValue,
     getObjectValue,
     hasMixed,
     isArrayAccess,
     isEnumerable,
+    isKeyedCollection,
     isNestedArray,
     itemPathReader,
     itemReader,
     readItemKey,
+    readLiteralKey,
     rejectIllegalKey,
     setObjectValue,
     sortSpecsComparator,
+    storedItems,
     undotExpandObject,
+    walkedItems,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
 import type {
@@ -23,11 +28,14 @@ import type {
     CollapsedObject,
     DeepMergeObjects,
     EnsureObject,
+    EnumerableItems,
+    EnumerableRecord,
     FlattenReach,
     FlipObject,
     IsBareObject,
     ItemKeyObject,
     ItemPathValue,
+    KeyedCollection,
     MapArrayKey,
     MapData,
     MapEntryKey,
@@ -36,6 +44,7 @@ import type {
     NonKeyedItems,
     NonNullableObject,
     NonObjectItems,
+    NotAny,
     ObjectDeepPartial,
     ObjectFlatValue,
     ObjectKey,
@@ -57,6 +66,7 @@ import type {
     SpreadObjects,
     TruthyObject,
     UndotObjectValue,
+    WithCollection,
 } from "@tolki/types";
 import {
     arrayableItems,
@@ -67,11 +77,14 @@ import {
     compareValues,
     cssListItemToString,
     defineKey,
+    dropTrailingGaps,
+    hasGap,
     InvalidArgumentException,
     isArray,
     isBoolean,
     isClassConstructor,
     isFunction,
+    isGap,
     isIllegalOffset,
     isInteger,
     isIterable,
@@ -92,6 +105,8 @@ import {
     isWeakMap,
     ItemNotFoundException,
     keyedEntries,
+    listEntries,
+    listItems,
     looseEqual,
     MultipleItemsFoundException,
     nextIntegerKey,
@@ -103,7 +118,6 @@ import {
     phpTypeName,
     phpValueMatch,
     phpValueMatcher,
-    readMapKey,
     reindexIntegerKeys,
     renumberPhpIntegerKeys,
     resolveDefault,
@@ -266,6 +280,44 @@ type BareObjectKey<T> =
 type MapWithKeysList<T extends readonly unknown[]> = number extends T["length"]
     ? Record<number, T[number]>
     : { [I in keyof T & `${number}`]: T[I] };
+// The functions with a KeyedCollection row read a collection by its items, where any other class or a plain object with
+// an all() is read by its own entries. EnumerableValue asks T itself first, and none tests for `unknown`, or TypeScript
+// could not read a type parameter by its constraint.
+type EnumerableValue<T> =
+    T extends Iterable<infer V> ? V : ShownValue<EnumerableItems<T>>;
+type EnumerableKey<T> = ShownKey<EnumerableItems<T>>;
+// A value and a key of what all() gives. A record of any key shows its values without undefined. A key is any one
+// unless the items are a list, as a subclass may hold items that its all() leaves out.
+type ShownValue<I> = I extends readonly (infer E)[]
+    ? E
+    : I extends object
+      ? ObjectValue<Required<I>>
+      : unknown;
+type ShownKey<I> = I extends readonly unknown[] ? number : string | number;
+// mapSpread gives a record for a collection. Another type gets here only when a caller names it for data of type any.
+type SpreadResult<T, R> = T extends KeyedCollection
+    ? Record<string, R>
+    : { -readonly [K in keyof T]: R };
+// from copies the items of a collection in a union, the entries of a Map, or the own entries of any other member.
+type FromItems<T> = T extends KeyedCollection
+    ? EnumerableRecord<T>
+    : T extends ReadonlyMap<unknown, infer V>
+      ? Record<string, V>
+      : SpreadItems<T>;
+// collapse merges the items V of a collection. Lists alone give keys that are numbers, which is true of a list too, as
+// dataCollapse() has this type and gives one. A list beside a plain object gives keys that no type names, and items of
+// type any give any value.
+type CollapsedItems<V, I = EnumerableItems<V>> = 0 extends 1 & V
+    ? Record<string, V>
+    : [Extract<I, readonly unknown[]>] extends [never]
+      ? CollapsedObject<Record<string, V>>
+      :
+            | Record<number, Extract<I, readonly unknown[]>[number]>
+            | ([Exclude<I, readonly unknown[] | null | undefined>] extends [
+                  never,
+              ]
+                  ? never
+                  : Record<string | number, unknown>);
 // filter without a callback keeps a Map's non-falsy values, narrowed as TruthyObject narrows a record's per key.
 type TruthyValue<V> = Exclude<V, null | undefined | false | 0 | "">;
 // What a keyBy callback may answer as an item's key, less the arrays, dates, Maps and Sets that throw.
@@ -418,22 +470,44 @@ function entriesOf<TValue, TKey extends PropertyKey = PropertyKey>(
 }
 
 /**
- * Get the key/value pairs first and last search, reading a collection's items through `all()`.
+ * Determine whether has(), hasAll() and hasAny() look for keys in a value.
+ *
+ * @param data - The value to test.
+ * @returns True for an object, a Map or a collection, which Arr::exists() asks through its has().
+ */
+function holdsKeys(data: unknown): data is object {
+    return accessible(data) || isKeyedCollection(data);
+}
+
+/**
+ * Determine whether a function walks the items it read from its data.
+ *
+ * @param data - The data the function was given.
+ * @param items - What storedItems() or enumerableItems() gave for it: the data itself, or a collection's items.
+ * @returns True for an object, a Map or a collection's items, which may be a list; a list on its own is arr's to read.
+ */
+function isWalked(data: unknown, items: unknown): items is object {
+    return accessible(items) || (isEnumerable(data) && isArray(items));
+}
+
+/**
+ * Get the key/value pairs that first, last, every and some search.
  *
  * @param data - The object, Map or collection to read.
+ * @param items - Its items: a loop's from storedItems(), or those that `all()` shows from enumerableItems().
  * @returns The pairs in order, a list's keyed by position, or null when there is no array to read.
  */
 function searchedEntries<TValue, TKey extends PropertyKey = PropertyKey>(
     data: unknown,
+    items: unknown,
 ): [TKey, TValue][] | null {
-    // Arr::first and Arr::last read a Collection's items, not the instance, and its items may be a list.
-    const source = enumerableItems(data);
-
-    if (isEnumerable(data) && isArray(source)) {
-        return [...source.entries()] as [TKey, TValue][];
+    if (!isWalked(data, items)) {
+        return null;
     }
 
-    return accessible(source) ? entriesOf<TValue, TKey>(source) : null;
+    return isArray(items)
+        ? (listEntries(items) as [TKey, TValue][])
+        : entriesOf<TValue, TKey>(items);
 }
 
 /**
@@ -1036,6 +1110,9 @@ export function collapse(data: NonKeyedItems): Record<string, never>;
 export function collapse(
     data: NonObjectItems,
 ): Record<string | number, unknown>;
+export function collapse<T>(
+    data: NotAny<T> & KeyedCollection,
+): CollapsedItems<EnumerableValue<T>>;
 export function collapse<T extends object>(data: T): CollapsedObject<T>;
 export function collapse(data: unknown): Record<string | number, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
@@ -1047,14 +1124,17 @@ export function collapse<
 >(object: TValue): Record<string, TValue[keyof TValue]> {
     const out: Record<string, TValue[keyof TValue]> = {};
 
+    // Arr::collapse() loops over a collection it is given, and reads only an item through all().
+    const groups = walkedItems(object);
+
     // Every other set-operation helper here returns {} for null/undefined; Object.values(null) would throw.
-    if (isNull(object) || isUndefined(object)) {
+    if (isNull(groups) || isUndefined(groups)) {
         return out;
     }
 
     let nextIndex = 0;
 
-    for (const [, group] of keyedEntries(object)) {
+    for (const [, group] of keyedEntries(groups)) {
         // Arr::collapse merges a Collection item's items, never the Collection's own fields; a plain
         // object models a PHP array, so an `all` member on one is data.
         const item = enumerableItems(group);
@@ -1208,7 +1288,7 @@ export function crossJoin<TValues, TCombineValue = TValues>(
  */
 function foreachValues(value: unknown): unknown[] {
     if (isArray(value)) {
-        return value;
+        return listItems(value);
     }
 
     // A Map's iterator yields [key, value] pairs, where `foreach ($map as $value)` reads only the values.
@@ -1703,7 +1783,8 @@ export function first<
     callback?: ((value: TValue, key: TKey) => unknown) | null,
     defaultValue?: TFirstDefault | (() => TFirstDefault),
 ): TValue | TFirstDefault | null {
-    const entries = searchedEntries<TValue, TKey>(data);
+    // Arr::first() loops over a collection, so it finds an item that a subclass's own all() leaves out.
+    const entries = searchedEntries<TValue, TKey>(data, storedItems(data));
 
     if (isNull(entries)) {
         return resolveDefault(defaultValue);
@@ -1799,7 +1880,8 @@ export function last<
     callback?: ((value: TValue, key: TKey) => unknown) | null,
     defaultValue?: TDefault | (() => TDefault),
 ): TValue | TDefault | null {
-    const entries = searchedEntries<TValue, TKey>(data);
+    // Arr::last() starts with Arr::from(), which asks a collection for all().
+    const entries = searchedEntries<TValue, TKey>(data, enumerableItems(data));
 
     if (isNull(entries)) {
         return resolveDefault(defaultValue);
@@ -1943,6 +2025,13 @@ export function flatten<TMap>(
 ): FlattenReach<MapEntryValue<TMap>>[];
 export function flatten(data: NonKeyedItems, depth?: number): unknown[];
 export function flatten(data: NonObjectItems, depth?: number): unknown[];
+export function flatten<T>(
+    data: NotAny<T> & KeyedCollection,
+): ObjectFlatValue<EnumerableValue<T>>[];
+export function flatten<T>(
+    data: NotAny<T> & KeyedCollection,
+    depth: number,
+): FlattenReach<EnumerableValue<T>>[];
 export function flatten<T extends object>(
     data: T,
 ): ObjectFlatValue<ObjectValue<T>>[];
@@ -1956,7 +2045,10 @@ export function flatten<TValue>(
     data: Record<PropertyKey, TValue> | TValue,
     depth: number = Infinity,
 ): unknown[] {
-    if (!accessible(data)) {
+    // Arr::flatten() loops over a collection it is given, and reads only an item through all().
+    const source = walkedItems(data);
+
+    if (!isWalked(data, source)) {
         return [];
     }
 
@@ -1978,7 +2070,7 @@ export function flatten<TValue>(
             }
 
             const nested: readonly unknown[] = isArray(item)
-                ? item
+                ? listItems(item)
                 : values(item);
 
             if (currentDepth === 1) {
@@ -1993,7 +2085,10 @@ export function flatten<TValue>(
         }
     };
 
-    flattenRecursive(values(data), depth);
+    flattenRecursive(
+        keyedEntries(source).map(([, value]) => value),
+        depth,
+    );
 
     return result;
 }
@@ -2078,11 +2173,13 @@ export function flattenDot<TValue, TKey extends PropertyKey = PropertyKey>(
 
         if (isArr) {
             for (let i = 0; i < (node as unknown[]).length; i++) {
-                walk(
-                    (node as unknown[])[i],
-                    [...pathParts, String(i)],
-                    maxSegments,
-                );
+                const item = (node as unknown[])[i];
+
+                if (isGap(item, i, node as unknown[])) {
+                    continue;
+                }
+
+                walk(item, [...pathParts, String(i)], maxSegments);
             }
             return;
         }
@@ -2296,10 +2393,26 @@ export function from(
         | ((...args: never[]) => unknown),
 ): never;
 export function from(items: NonObjectItems): Record<string, unknown>;
+export function from<T>(
+    items: NotAny<T> & KeyedCollection,
+): EnumerableRecord<T>;
+export function from<T extends object>(
+    items: T & WithCollection<T>,
+): FromItems<T>;
 export function from<T extends object>(items: T): SpreadItems<T>;
 export function from(items: unknown): Record<string, unknown>;
 /* @__NO_SIDE_EFFECTS__ */
 export function from(items: unknown): Record<string, unknown> {
+    // Arr::from() asks a collection for all(): the fields of its class are no items.
+    if (isKeyedCollection(items)) {
+        const shown = enumerableItems(items);
+
+        // An all() that gives a collection, itself perhaps, is not asked again.
+        return isKeyedCollection(shown)
+            ? (shown as unknown as Record<string, unknown>)
+            : from(shown);
+    }
+
     if (isMap(items)) {
         const out: Record<string, unknown> = {};
 
@@ -2320,7 +2433,11 @@ export function from(items: unknown): Record<string, unknown> {
         const result: Record<string, unknown> = {};
 
         for (let i = 0; i < items.length; i++) {
-            result[i] = items[i];
+            const item: unknown = items[i];
+
+            if (!isGap(item, i, items)) {
+                result[i] = item;
+            }
         }
 
         return result;
@@ -2428,16 +2545,7 @@ export function get<
     // The literal key wins even when it contains dots. Presence, not
     // definedness, decides: a literal key whose value is `undefined` is
     // still "found" and does not fall through to dot-path traversal.
-    const keyStr = String(key);
-    // A Map stands for a PHP array, so it is read by the key PHP stores and its `size` is never a key.
-    const literal = isMap(object)
-        ? readMapKey(object, keyStr)
-        : Object.hasOwn(object as object, keyStr)
-          ? {
-                found: true,
-                value: (object as Record<string, unknown>)[keyStr],
-            }
-          : { found: false };
+    const literal = readLiteralKey(object, String(key));
 
     if (literal.found) {
         return !isUndefined(literal.value)
@@ -2451,38 +2559,10 @@ export function get<
         return resolveValue(defaultValue);
     }
 
-    // Handle dot notation for nested object access
-    const segments = String(key).split(".");
-    let current: unknown = object;
+    const value = getNestedValue(object, key);
 
-    for (const segment of segments) {
-        if (isMap(current)) {
-            // A key the Map lacks reads undefined, which the walk answers with the default as it answers any miss.
-            current = readMapKey(current, segment).value;
-
-            continue;
-        }
-
-        if (!isObject(current) && !isArray(current)) {
-            return resolveValue(defaultValue);
-        }
-
-        // A list only has canonical numeric indices; every JS array also owns
-        // "length", so a raw Object.hasOwn(current, "length") would wrongly hit.
-        const segmentKey = isArray(current) ? phpArrayKey(segment) : segment;
-
-        if (
-            (isArray(current) && !isNumber(segmentKey)) ||
-            !Object.hasOwn(current as object, segmentKey)
-        ) {
-            return resolveValue(defaultValue);
-        }
-
-        current = (current as Record<string | number, unknown>)[segmentKey];
-    }
-
-    return !isUndefined(current)
-        ? (current as TDefault)
+    return !isUndefined(value)
+        ? (value as TDefault)
         : resolveValue(defaultValue);
 }
 
@@ -2513,7 +2593,7 @@ export function has<TValue extends Record<PropertyKey, unknown>>(
     // isArray's guard rejects a readonly list, so the branches are typed together instead.
     const keyList = (isArray(keys) ? keys : [keys]) as readonly PathKey[];
 
-    if (!accessible(data) || keyList.length === 0) {
+    if (!holdsKeys(data) || keyList.length === 0) {
         return false;
     }
 
@@ -2548,7 +2628,7 @@ export function hasAll<TValue extends Record<PropertyKey, unknown>>(
     // isArray's guard rejects a readonly list, so the branches are typed together instead.
     const keyList = (isArray(keys) ? keys : [keys]) as readonly PathKey[];
 
-    if (!accessible(data) || keyList.length === 0) {
+    if (!holdsKeys(data) || keyList.length === 0) {
         return false;
     }
 
@@ -2589,7 +2669,7 @@ export function hasAny<TValue extends Record<PropertyKey, unknown>>(
         return false;
     }
 
-    if (!accessible(data)) {
+    if (!holdsKeys(data)) {
         return false;
     }
 
@@ -2634,6 +2714,10 @@ export function every(
     data: NonObjectItems,
     callback: (value: unknown, key: string | number) => unknown,
 ): boolean;
+export function every<T>(
+    data: NotAny<T> & KeyedCollection,
+    callback: (value: EnumerableValue<T>, key: EnumerableKey<T>) => unknown,
+): boolean;
 export function every<T extends object>(
     data: T,
     callback: (value: ObjectValue<T>, key: ObjectKey<T>) => unknown,
@@ -2647,11 +2731,13 @@ export function every<TValue, TKey extends PropertyKey = PropertyKey>(
     data: Record<TKey, TValue> | unknown,
     callback: (value: TValue, key: TKey) => unknown,
 ): boolean {
-    if (!accessible(data)) {
+    const entries = searchedEntries<TValue, TKey>(data, walkedItems(data));
+
+    if (isNull(entries)) {
         return false;
     }
 
-    for (const [key, value] of entriesOf<TValue, TKey>(data)) {
+    for (const [key, value] of entries) {
         if (isPhpFalsy(callback(value, key))) {
             return false;
         }
@@ -2692,6 +2778,10 @@ export function some(
     data: NonObjectItems,
     callback: (value: unknown, key: string | number) => unknown,
 ): boolean;
+export function some<T>(
+    data: NotAny<T> & KeyedCollection,
+    callback: (value: EnumerableValue<T>, key: EnumerableKey<T>) => unknown,
+): boolean;
 export function some<T extends object>(
     data: T,
     callback: (value: ObjectValue<T>, key: ObjectKey<T>) => unknown,
@@ -2705,11 +2795,13 @@ export function some<TValue, TKey extends PropertyKey = PropertyKey>(
     data: Record<TKey, TValue> | unknown,
     callback: (value: TValue, key: TKey) => unknown,
 ): boolean {
-    if (!accessible(data)) {
+    const entries = searchedEntries<TValue, TKey>(data, walkedItems(data));
+
+    if (isNull(entries)) {
         return false;
     }
 
-    for (const [key, value] of entriesOf<TValue, TKey>(data)) {
+    for (const [key, value] of entries) {
         if (!isPhpFalsy(callback(value, key))) {
             return true;
         }
@@ -3382,6 +3474,60 @@ export function pluck(
         | undefined,
     key?: PluckKey<unknown> | null,
 ): unknown[] | Record<string | number, unknown>;
+// A collection's own rows. One without a key for a path of segments is typed by the rows after them.
+export function pluck<T, const P extends string>(
+    data: NotAny<T> & KeyedCollection,
+    value: P,
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, ItemPathValue<EnumerableValue<T>, P>>;
+export function pluck<T, const P extends string>(
+    data: NotAny<T> & KeyedCollection,
+    value: P,
+    key?: null | undefined,
+): ItemPathValue<EnumerableValue<T>, P>[];
+export function pluck<T, R>(
+    data: NotAny<T> & KeyedCollection,
+    value: (item: EnumerableValue<T>) => R,
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, R>;
+export function pluck<T, R>(
+    data: NotAny<T> & KeyedCollection,
+    value: (item: EnumerableValue<T>) => R,
+    key?: null | undefined,
+): R[];
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: null | undefined,
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, EnumerableValue<T>>;
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: null | undefined,
+    key?: null | undefined,
+): EnumerableValue<T>[];
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: readonly (string | number)[],
+    key: PluckKey<EnumerableValue<T>>,
+): Record<string | number, unknown>;
+// A forwarded nullable key answers the union of the keyed row and the nullish one, as for a Map.
+export function pluck<T, const P extends string>(
+    data: NotAny<T> & KeyedCollection,
+    value: P,
+    key: PluckKey<EnumerableValue<T>> | null | undefined,
+):
+    | Record<string | number, ItemPathValue<EnumerableValue<T>, P>>
+    | ItemPathValue<EnumerableValue<T>, P>[];
+export function pluck<T, R>(
+    data: NotAny<T> & KeyedCollection,
+    value: (item: EnumerableValue<T>) => R,
+    key: PluckKey<EnumerableValue<T>> | null | undefined,
+): Record<string | number, R> | R[];
+export function pluck<T>(
+    data: NotAny<T> & KeyedCollection,
+    value: null | undefined,
+    key: PluckKey<EnumerableValue<T>> | null | undefined,
+): Record<string | number, EnumerableValue<T>> | EnumerableValue<T>[];
 export function pluck<T extends object, const P extends string>(
     data: T,
     value: P,
@@ -3468,8 +3614,10 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
         | unknown = null,
 ): unknown[] | Record<PropertyKey, unknown> {
     const valuePath = isUndefined(value) ? null : value;
+    // Arr::pluck() loops over a collection, so it reads an item that a subclass's own all() leaves out.
+    const items = walkedItems(data);
 
-    if (!accessible(data)) {
+    if (!isWalked(data, items)) {
         return isNull(key) || isUndefined(key) ? [] : {};
     }
 
@@ -3479,11 +3627,11 @@ export function pluck<TValue, TKey extends PropertyKey = PropertyKey>(
         isNull(key) || isUndefined(key) ? [] : {};
 
     // A class check reads a property descriptor, so each reader is chosen once, not per item.
-    const readValue = itemReader(valuePath);
+    const readItemValue = itemReader(valuePath);
     const readKey = itemReader(key);
 
-    for (const [, item] of keyedEntries<TValue>(data)) {
-        const itemValue = readValue(item);
+    for (const [, item] of keyedEntries<TValue>(items)) {
+        const itemValue = readItemValue(item);
 
         if (isNull(key) || isUndefined(key)) {
             (results as unknown[]).push(itemValue);
@@ -3733,6 +3881,13 @@ export function mapWithKeys<TValue, TKey, TMapped extends readonly unknown[]>(
     data: ReadonlyMap<TKey, TValue>,
     callback: (value: TValue, key: MapArrayKey<TKey>) => readonly [...TMapped],
 ): MapWithKeysList<TMapped>;
+export function mapWithKeys<TValue, TKey, TMapped extends KeyedCollection>(
+    data: ReadonlyMap<TKey, TValue>,
+    callback: (
+        value: TValue,
+        key: MapArrayKey<TKey>,
+    ) => NotAny<TMapped> & KeyedCollection,
+): EnumerableRecord<TMapped>;
 export function mapWithKeys<
     TValue,
     TKey,
@@ -3752,6 +3907,13 @@ export function mapWithKeys<TMap, TMapped extends readonly unknown[]>(
         key: MapEntryKey<TMap>,
     ) => readonly [...TMapped],
 ): MapWithKeysList<TMapped>;
+export function mapWithKeys<TMap, TMapped extends KeyedCollection>(
+    data: MapData<TMap>,
+    callback: (
+        value: MapEntryValue<TMap>,
+        key: MapEntryKey<TMap>,
+    ) => NotAny<TMapped> & KeyedCollection,
+): EnumerableRecord<TMapped>;
 export function mapWithKeys<TMap, TMapKey extends PropertyKey, TMapValue>(
     data: MapData<TMap>,
     callback: (
@@ -3792,6 +3954,13 @@ export function mapWithKeys<
         key: ObjectKey<T>,
     ) => readonly [...TMapped],
 ): MapWithKeysList<TMapped>;
+export function mapWithKeys<T extends object, TMapped extends KeyedCollection>(
+    data: T,
+    callback: (
+        value: ObjectValue<T>,
+        key: ObjectKey<T>,
+    ) => NotAny<TMapped> & KeyedCollection,
+): EnumerableRecord<TMapped>;
 export function mapWithKeys<
     T extends object,
     TMapKey extends PropertyKey,
@@ -3835,7 +4004,12 @@ export function mapWithKeys<
     for (const [key, value] of keyedEntries<TValue>(data)) {
         const mappedObject = callback(value, phpArrayKey(key) as TKey);
 
-        for (const [mapKey, mapValue] of Object.entries(mappedObject)) {
+        // Laravel loops over what the callback returned, a collection too.
+        const entries = isKeyedCollection(mappedObject)
+            ? keyedEntries(storedItems(mappedObject) as object)
+            : Object.entries(mappedObject);
+
+        for (const [mapKey, mapValue] of entries) {
             defineKey(
                 result as Record<string, TMapWithKeysValue>,
                 mapKey,
@@ -3881,6 +4055,10 @@ export function mapSpread<R>(
     data: NonObjectItems,
     callback: (...args: unknown[]) => R,
 ): Record<string, R>;
+export function mapSpread<T, R>(
+    data: NotAny<T> & KeyedCollection,
+    callback: (...args: SpreadArgs<EnumerableValue<T>, EnumerableKey<T>>) => R,
+): SpreadResult<T, R>;
 export function mapSpread<T extends object, R>(
     data: T,
     callback: (...args: SpreadArgs<ObjectValue<T>, ObjectKey<T>>) => R,
@@ -3897,21 +4075,23 @@ export function mapSpread<
     data: Record<PropertyKey, TValue> | unknown,
     callback: (...args: unknown[]) => TMapSpreadValue,
 ): Record<PropertyKey, TMapSpreadValue> {
-    if (!accessible(data)) {
+    // JS-only: PHP's mapSpread() takes no collection; here one is walked by its stored items, as each row is.
+    const rows = walkedItems(data);
+
+    if (!isWalked(data, rows)) {
         return {} as Record<PropertyKey, TMapSpreadValue>;
     }
 
     const result: Record<PropertyKey, TMapSpreadValue> = {};
 
-    for (const [key, item] of keyedEntries<unknown>(data)) {
-        // A Collection row carries its items behind all(): PHP's `...$chunk` walks the
-        // Traversable, where spreading the instance would hand over its own fields. A plain
-        // object models a PHP array, so an `all` member on one is data.
-        const row = enumerableItems(item);
+    for (const [key, item] of keyedEntries<unknown>(rows)) {
+        // PHP's `...$chunk` walks a Collection row's stored items, whatever its all() leaves out, where spreading the
+        // instance would hand over its own fields. A plain object models a PHP array, so an `all` member is data.
+        const row = storedItems(item);
 
         // PHP appends the key to the row: a null row becomes an array and a plain object or a Map stands for one, so
         // wrap() holds each as its values; any other row, which PHP rejects, stays whole as JS leniency.
-        const args = isArray(row) ? row : values(wrap(row));
+        const args = isArray(row) ? listItems(row) : values(wrap(row));
 
         defineKey(
             result as Record<string, TMapSpreadValue>,
@@ -4185,6 +4365,9 @@ export function query(data: unknown): string {
                     }
                 }
             }
+        } else if (isKeyedCollection(obj)) {
+            // http_build_query() reads an object's public properties, and a collection has none.
+            return parts;
         } else if (isObject(obj) && !isNull(obj)) {
             // keyedEntries reads a Map, top-level or nested, which Object.entries would see as empty.
             for (const [objKey, value] of keyedEntries(obj)) {
@@ -4693,7 +4876,8 @@ export function push<TValue, TKey extends PropertyKey = PropertyKey>(
     const existingValue = getObjectValue(obj, key);
 
     if (isArray(existingValue)) {
-        const newArray = [...existingValue, ...values];
+        // slice() keeps the list's own gaps, which a spread fills with undefined.
+        const newArray = dropTrailingGaps(existingValue.slice()).concat(values);
         return setObjectValue(obj, key, newArray) as Record<TKey, TValue>;
     }
 
@@ -5326,9 +5510,16 @@ export function sortRecursive<T extends Record<PropertyKey, unknown>>(
     // Arr::sortRecursive sorts every list by value and every other array by key, recursing first.
     const sortNested = (value: unknown): unknown => {
         if (isArray(value)) {
-            return value
-                .map(sortNested)
-                .sort((a, b) => direction(compareValues(a, b)));
+            const sorted = dropTrailingGaps(value.map(sortNested));
+
+            // PHP sorts an array that misses an index before an item by key, and the items are in that order already.
+            if (hasGap(sorted)) {
+                const items = listItems(sorted);
+
+                return isDesc ? items.reverse() : items;
+            }
+
+            return sorted.sort((a, b) => direction(compareValues(a, b)));
         }
 
         return isPlainObject(value) ? sortRecursive(value, isDesc) : value;

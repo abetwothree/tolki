@@ -17,6 +17,7 @@ import {
     isString,
     isUndefined,
     keyedEntries,
+    listItems,
     phpArrayKey,
     phpStringCast,
     readMapKey,
@@ -192,6 +193,33 @@ export function isEnumerable(value: unknown): value is { all(): unknown } {
 }
 
 /**
+ * Determine whether a value is a collection, an Enumerable with an ArrayAccess, which Arr::get() reads by key.
+ *
+ * @param value - The value to test
+ * @returns True for a collection, whose keys readItemKey() finds; its class's own fields are no keys
+ *
+ * @example
+ * isKeyedCollection(collect({ x: 1 })); -> true
+ * isKeyedCollection({ x: 1 }); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isKeyedCollection(value: unknown): value is {
+    all(): unknown;
+    offsetExists(offset: unknown): unknown;
+    offsetGet(offset: unknown): unknown;
+} {
+    // Most values are plain data, for which `in` costs less than a look at the prototype, and it runs no getter.
+    return (
+        isObject(value) &&
+        "offsetGet" in value &&
+        !isPlainObject(value) &&
+        isFunction(value["all"]) &&
+        isFunction(value["offsetExists"]) &&
+        isFunction(value["offsetGet"])
+    );
+}
+
+/**
  * Split a path into its segments.
  *
  * @param path - A dot-separated path, its segments, or null for no path
@@ -321,6 +349,11 @@ function expandedValues(target: unknown): unknown[] | null {
         return Object.values(target);
     }
 
+    if (isArray(target)) {
+        // A copy, as PHP walks one: a getter of an item may shorten the list while the wildcard reads it.
+        return listItems(target).slice();
+    }
+
     return isIterable(target) ? Array.from(target) : null;
 }
 
@@ -337,14 +370,120 @@ function expandedValues(target: unknown): unknown[] | null {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function enumerableItems(value: unknown): unknown {
-    if (!isEnumerable(value)) {
-        return value;
-    }
+    return isEnumerable(value) ? shownItems(value) : value;
+}
 
-    const items = value.all();
-    const entries = storedEntries(value, items);
+/**
+ * Get what the `all()` of an Enumerable gives, in the stored order.
+ *
+ * @param collection - The Enumerable to read
+ * @returns What `all()` gives, or a Map in stored order when `all()` gives a plain object with an array index for a key
+ */
+function shownItems(collection: { all(): unknown }): unknown {
+    const items = collection.all();
+    const entries = storedEntries(collection, items);
 
     return isNull(entries) ? items : new Map(entries);
+}
+
+/**
+ * Get the items that a loop over a collection sees, with those that a subclass's own `all()` leaves out.
+ *
+ * Laravel walks a collection by its stored items and hands it out through `all()`: use this one for a `foreach`, and
+ * enumerableItems() where Laravel calls `all()`.
+ *
+ * @param value - The value to read; anything but an Enumerable is its own items
+ * @returns The stored items: a list when their keys run from 0, else a Map. When no class has an `all()` of its own, or
+ * the collection does not list its entries, what enumerableItems() gives, which copies less
+ *
+ * @example
+ * storedItems(collect(["a"])); -> ["a"]
+ * storedItems(new PublicUser({ id: 1, secret: "x" })); -> Map { "id" => 1, "secret" => "x" }
+ * storedItems({ x: 1 }); -> { x: 1 }
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function storedItems(value: unknown): unknown {
+    return isKeyedCollection(value)
+        ? loopedItems(value)
+        : enumerableItems(value);
+}
+
+/**
+ * Get what a loop over the data of a function walks.
+ *
+ * Another class may have an `all()` that has nothing to do with Laravel's, so only that of a collection is asked.
+ *
+ * @param data - The data the function was given
+ * @returns What storedItems() gives for a collection, or any other data as it is
+ *
+ * @example
+ * walkedItems(collect(["a"])); -> ["a"]
+ * walkedItems({ x: 1 }); -> { x: 1 }
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function walkedItems(data: unknown): unknown {
+    return isKeyedCollection(data) ? loopedItems(data) : data;
+}
+
+/**
+ * Get the items that a loop over a collection sees.
+ *
+ * @param collection - The collection to read
+ * @returns Its stored items, or what its `all()` gives when that is the same or the collection does not list them
+ */
+function loopedItems(collection: { all(): unknown }): unknown {
+    if (
+        !("entriesInOrder" in collection) ||
+        !isFunction(collection.entriesInOrder) ||
+        !hasOwnAll(collection)
+    ) {
+        return shownItems(collection);
+    }
+
+    const stored: unknown = collection.entriesInOrder();
+
+    // A class of another kind may use the name for data of its own.
+    if (!isPairList(stored)) {
+        return shownItems(collection);
+    }
+
+    return stored.every(([key], index) => key === index)
+        ? stored.map(([, item]) => item)
+        : new Map(stored);
+}
+
+/**
+ * Determine whether a collection's `all()` is another one than that of the class that lists its stored entries.
+ *
+ * @param collection - A collection of any copy of the package, with an `entriesInOrder()`
+ * @returns True when a subclass, or the instance itself, has an `all()` that may show other items than the stored ones
+ */
+function hasOwnAll(collection: { all(): unknown }): boolean {
+    let base: unknown;
+    let link: unknown = collection;
+
+    // The class is found by its method, as a collection may come from another copy of the package. The last one found
+    // is the collection's own, where a class nearer by may wrap that method for a subclass.
+    while (isObject(link)) {
+        if (Object.hasOwn(link, "entriesInOrder")) {
+            base = link;
+        }
+
+        link = Object.getPrototypeOf(link);
+    }
+
+    return !isObject(base) || base["all"] !== collection.all;
+}
+
+/**
+ * Determine whether a value lists entries, as a collection's `orderedEntries()` and `entriesInOrder()` do.
+ *
+ * @param value - What the method gave
+ * @returns True for a list that holds nothing but lists and misses no index
+ */
+function isPairList(value: unknown): value is [key: unknown, item: unknown][] {
+    // findIndex() reads a missing index as undefined, where every() would pass over it.
+    return isArray(value) && value.findIndex((entry) => !isArray(entry)) === -1;
 }
 
 /**
@@ -395,7 +534,7 @@ function storedEntries(
     const stored: unknown = target.orderedEntries();
 
     // A Collection gives undefined when its items hold the order, and a class of another kind may give anything.
-    if (!isArray(stored) || !stored.every((entry) => isArray(entry))) {
+    if (!isPairList(stored)) {
         return null;
     }
 

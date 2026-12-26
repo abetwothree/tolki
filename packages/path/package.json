@@ -47,6 +47,10 @@
                 "types": "./dist/item.d.ts",
                 "default": "./dist/item.js"
             },
+            "./json": {
+                "types": "./dist/json.d.ts",
+                "default": "./dist/json.js"
+            },
             "./path": {
                 "types": "./dist/path.d.ts",
                 "default": "./dist/path.js"

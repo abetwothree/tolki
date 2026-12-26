@@ -290,6 +290,26 @@ describe("obj write type tests", () => {
             >();
         });
 
+        it("names no type for a key that a caller's own type of object does not declare", () => {
+            const named = <T extends { id: number }>(row: T) => {
+                const name = Obj.pull(row, "name").value;
+
+                return name as string;
+            };
+            const size = <T extends { id: number }>(row: T): number => {
+                const name = Obj.pull(row, "name").value;
+
+                return typeof name === "string" ? name.length : 0;
+            };
+
+            expectTypeOf(named({ id: 1 })).toEqualTypeOf<string>();
+            expectTypeOf(size({ id: 1 })).toEqualTypeOf<number>();
+            const wrong = <T extends { id: number }>(row: T): string =>
+                // @ts-expect-error -- the object may hold anything there.
+                Obj.pull(row, "name").value;
+            expectTypeOf(wrong).toBeFunction();
+        });
+
         it("answers an untyped value and a record for a Map given as the data", () => {
             // JS-only: a Map given as the whole data becomes the record from() builds.
             expectTypeOf(

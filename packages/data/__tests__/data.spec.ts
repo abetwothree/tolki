@@ -1721,33 +1721,24 @@ describe("Data", () => {
             });
         });
 
-        it("keeps a sparse list backing's hole, interior or trailing", () => {
-            // JS-only: PHP has no array hole. `arr.union` fills one with `undefined`, so
-            // a sparse backing must answer exactly like the dense list it stands for —
-            // and a TRAILING hole declares no own key, so it needs materializing first.
-            expect(Data.dataUnion(sparseList(), {})).toStrictEqual([
-                "a",
-                undefined,
-                "c",
-            ]);
-            expect(Data.dataUnion(trailingHoleList(), {})).toStrictEqual([
-                "a",
-                undefined,
-                undefined,
-            ]);
-            expect(Data.dataUnion(trailingHoleList(), {})).toStrictEqual(
-                Data.dataUnion(["a", undefined, undefined], {}),
-            );
-            // The three siblings that also fill a hole answer the same way for both shapes.
+        it("takes no item from a sparse list backing's hole, interior or trailing", () => {
+            // docs/php-parity/Arr/missing-index.json, "from": a hole is a key the PHP array does not have.
+            expect(Data.dataUnion(sparseList(), {})).toStrictEqual({
+                0: "a",
+                2: "c",
+            });
+            // JS-only: PHP has no hole after the last item, so what is left is a list.
+            expect(Data.dataUnion(trailingHoleList(), {})).toStrictEqual(["a"]);
+            // The three siblings that also write by key read the hole the same way.
             expect(
                 Data.dataPrepend(trailingHoleList(), "z", "k"),
-            ).toStrictEqual({ 0: "a", 1: undefined, 2: undefined, k: "z" });
+            ).toStrictEqual({ 0: "a", k: "z" });
             expect(
                 Data.dataReplace(trailingHoleList(), { 0: "x" }),
-            ).toStrictEqual(["x", undefined, undefined]);
+            ).toStrictEqual(["x"]);
             expect(
                 Data.dataReplaceRecursive(trailingHoleList(), { 0: "x" }),
-            ).toStrictEqual(["x", undefined, undefined]);
+            ).toStrictEqual(["x"]);
             // The keyed backing has no hole to fill: a genuine gap stays a gap.
             expect(Data.dataUnion({ 0: "a" }, { 9: "z" })).toStrictEqual({
                 0: "a",
@@ -2536,6 +2527,14 @@ describe("Data", () => {
             expect(
                 Reflect.apply(Data.dataGet, null, [data, Panel, "default"]),
             ).toBe("default");
+        });
+
+        it("gives the default for an undefined value below the data itself, under either root", () => {
+            // JS-only: PHP has no undefined.
+            expect(Data.dataGet([[undefined, 1]], "0.0", "d")).toBe("d");
+            expect(Data.dataGet([[undefined, 1]], "0.0")).toBeNull();
+            expect(Data.dataGet({ a: [undefined, 1] }, "a.0", "d")).toBe("d");
+            expect(Data.dataGet([undefined, 1], 0, "d")).toBeUndefined();
         });
 
         it("is object", () => {
@@ -3918,25 +3917,18 @@ describe("Data", () => {
             });
         });
 
-        it("keeps a sparse list backing's hole, as dataUnion already does", () => {
-            // JS-only: PHP has no array hole. `arr.union` fills one with `undefined`, so
-            // a sparse backing must answer exactly like the dense list it stands for.
+        it("takes no item from a sparse list backing's hole, as dataUnion does", () => {
+            // docs/php-parity/Arr/missing-index.json, "from": a hole is a key the PHP array does not have.
             const sparse = sparseList();
-            expect(Data.dataPrepend(sparse, "z", 0)).toStrictEqual([
-                "z",
-                undefined,
-                "c",
-            ]);
-            expect(Data.dataPrepend(sparse, "z", 0)).toStrictEqual(
-                Data.dataPrepend(["a", undefined, "c"], "z", 0),
-            );
+            // docs/php-parity/Arr/missing-index.json, "prepend-key-held". JS-only: the type for the key 0 is a list,
+            // unlike dataUnion's, so the items are numbered again, where PHP keeps the keys 0 and 2.
+            expect(Data.dataPrepend(sparse, "z", 0)).toStrictEqual(["z", "c"]);
             expect(Data.dataPrepend(sparse, "z", "k")).toStrictEqual({
                 0: "a",
-                1: undefined,
                 2: "c",
                 k: "z",
             });
-            // The keyed backing has no hole to fill: a genuine gap stays a gap.
+            // The keyed backing that holds the same keys answers alike.
             expect(
                 Data.dataPrepend({ 0: "a", 2: "c" }, "z", "k"),
             ).toStrictEqual({ 0: "a", 2: "c", k: "z" });
@@ -4065,6 +4057,36 @@ describe("Data", () => {
                 value: 1,
                 data: [{ b: 2 }],
             });
+        });
+
+        it.each<[path: string, row: Record<string, unknown>]>([
+            ["0.", { "": "x", a: 1 }],
+            ["0..b", { "": { b: "x" }, a: 1 }],
+        ])(
+            "gives the default and loses no item for the path %s",
+            (path, row) => {
+                // JS-only: Laravel reads the empty segment as the key "", so it gives the item and removes it.
+                expect(Data.dataPull([row], path, "D")).toStrictEqual({
+                    value: "D",
+                    data: [row],
+                });
+            },
+        );
+
+        it("gives the default for a field that holds undefined, under either root", () => {
+            // JS-only: PHP has no undefined, which a path reads as a key that is not there.
+            expect(Data.dataPull([{ a: undefined }], "0.a", 0)).toStrictEqual({
+                value: 0,
+                data: [{}],
+            });
+            expect(Data.dataPull([{ a: undefined }], "0.a").value).toBeNull();
+            expect(Data.dataPull([[undefined, 1]], "0.0", 0)).toStrictEqual({
+                value: 0,
+                data: [[1]],
+            });
+            expect(Data.dataPull({ x: { a: undefined } }, "x.a", 0).value).toBe(
+                0,
+            );
         });
 
         it("pulls a first-level key that contains dots, through the object backing", () => {
@@ -7248,19 +7270,14 @@ describe("Data", () => {
             ).toEqual({ name: "taylor", family: "otwell", age: 26 });
         });
 
-        it("keeps a sparse list backing's hole, as dataUnion already does", () => {
-            // JS-only: PHP has no array hole. `arr.union` fills one with `undefined`, so
-            // a sparse backing must answer exactly like the dense list it stands for.
+        it("takes no item from a sparse list backing's hole, as dataUnion does", () => {
+            // docs/php-parity/Arr/missing-index.json, "from": a hole is a key the PHP array does not have.
             const sparse = sparseList();
-            expect(Data.dataReplace(sparse, { 0: "x" })).toStrictEqual([
-                "x",
-                undefined,
-                "c",
-            ]);
-            expect(Data.dataReplace(sparse, { 0: "x" })).toStrictEqual(
-                Data.dataReplace(["a", undefined, "c"], { 0: "x" }),
-            );
-            // The keyed backing has no hole to fill: a genuine gap stays a gap.
+            expect(Data.dataReplace(sparse, { 0: "x" })).toStrictEqual({
+                0: "x",
+                2: "c",
+            });
+            // The keyed backing that holds the same keys answers alike.
             expect(
                 Data.dataReplace({ 0: "a", 2: "c" }, { 0: "x" }),
             ).toStrictEqual({ 0: "x", 2: "c" });
@@ -7409,17 +7426,13 @@ describe("Data", () => {
             expect(result).toEqual([{ a: 99 }, { b: 2 }]);
         });
 
-        it("keeps a sparse list backing's hole, as dataUnion already does", () => {
-            // JS-only: PHP has no array hole. `arr.union` fills one with `undefined`, so
-            // a sparse backing must answer exactly like the dense list it stands for.
+        it("takes no item from a sparse list backing's hole, as dataUnion does", () => {
+            // docs/php-parity/Arr/missing-index.json, "from": a hole is a key the PHP array does not have.
             const sparse = sparseList();
             expect(Data.dataReplaceRecursive(sparse, { 0: "x" })).toStrictEqual(
-                ["x", undefined, "c"],
+                { 0: "x", 2: "c" },
             );
-            expect(Data.dataReplaceRecursive(sparse, { 0: "x" })).toStrictEqual(
-                Data.dataReplaceRecursive(["a", undefined, "c"], { 0: "x" }),
-            );
-            // The keyed backing has no hole to fill: a genuine gap stays a gap. Typed as a
+            // The keyed backing that holds the same keys answers alike. Typed as a
             // record because the replacer shares `data`'s own TKey on this signature.
             const gapped: Record<string, string> = { 0: "a", 2: "c" };
             expect(Data.dataReplaceRecursive(gapped, { 0: "x" })).toStrictEqual(

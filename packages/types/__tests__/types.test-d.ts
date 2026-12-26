@@ -1254,8 +1254,10 @@ test("ProxyTarget", () => {
 // -------------------------------------------------
 
 import type {
+    ArrayResolvePath,
     ArrayResolvePathOrDefault,
     ArrayResolvePathOrNull,
+    EnsureArray,
 } from "../src/path-resolve.js";
 
 type OptionalIntermediate = { a?: { b: string } }[];
@@ -1289,6 +1291,38 @@ test("ArrayResolvePathOrNull answers null through an optional segment", () => {
     >().toEqualTypeOf<string>();
 
     expectTypeOf<ArrayResolvePathOrNull<string[], 0>>().toEqualTypeOf<string>();
+});
+
+test("ArrayResolvePath gives any for a path that ends at any", () => {
+    expectTypeOf<ArrayResolvePath<{ a: any }[], "0.a", "D">>().toBeAny();
+    expectTypeOf<ArrayResolvePath<any[], 0, "D">>().toBeAny();
+    expectTypeOf<ArrayResolvePathOrNull<{ a: any }[], "0.a">>().toBeAny();
+    expectTypeOf<ArrayResolvePath<{ a: unknown }[], "0.a">>().toBeUnknown();
+    // @ts-expect-error -- it is not the fallback of a path that the types do not follow.
+    expectTypeOf<ArrayResolvePath<{ a: any }[], "0.a">>().toBeUnknown();
+});
+
+test("ArrayResolvePathOrDefault gives the type of the default for a path that ends at any", () => {
+    type Rows = { a: any }[];
+
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.a", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<any[], 0, "D">
+    >().toEqualTypeOf<"D">();
+    // Null says nothing of the value.
+    expectTypeOf<ArrayResolvePathOrDefault<Rows, "0.a", null>>().toBeAny();
+    // @ts-expect-error -- any would hide the type that the caller gives.
+    expectTypeOf<ArrayResolvePathOrDefault<Rows, "0.a", "D">>().toBeAny();
+});
+
+test("EnsureArray gives a list of any for any", () => {
+    expectTypeOf<EnsureArray<any>>().toEqualTypeOf<any[]>();
+    expectTypeOf<EnsureArray<string[]>>().toEqualTypeOf<string[]>();
+    expectTypeOf<EnsureArray<never>>().toEqualTypeOf<unknown[]>();
+    // @ts-expect-error -- a helper that throws for anything but a list never gives another value.
+    expectTypeOf<EnsureArray<any>>().toBeAny();
 });
 
 // -------------------------------------------------
@@ -1343,6 +1377,263 @@ test("ItemPathValue collapses two wildcards in a row", () => {
     expectTypeOf<number[][]>().not.toExtend<Last>();
     expectTypeOf<Field>().toEqualTypeOf<number[]>();
     expectTypeOf<number[][]>().not.toExtend<Field>();
+});
+
+// -------------------------------------------------
+// A path through a collection reads its items, never a member of its class
+// -------------------------------------------------
+
+import type { EnumerableRecord, MappedItems } from "../src/objects.js";
+import type {
+    KeyedCollection,
+    ObjectPathValue,
+    ObjectResolvePath,
+    ResolveKey,
+    WithCollection,
+    WithoutCollection,
+} from "../src/path-resolve.js";
+
+/** A collection of strings, with the members that a path must not reach. */
+interface Names {
+    all(): Record<string, string>;
+    count(): number;
+    offsetExists(key: PropertyKey): boolean;
+    offsetGet(key: PropertyKey): string | undefined;
+}
+
+/** A class that shows its items, but gives none by key: a path reads its own fields. */
+interface Shown {
+    all(): Record<string, string>;
+    name: number;
+}
+
+test("KeyedCollection takes a collection, and no other class with an all()", () => {
+    expectTypeOf<Names>().toExtend<KeyedCollection<string | undefined>>();
+    expectTypeOf<Names>().not.toExtend<KeyedCollection<number>>();
+    expectTypeOf<Shown>().not.toExtend<KeyedCollection>();
+});
+
+test("WithCollection takes data that may be a collection, and nothing else", () => {
+    expectTypeOf<WithCollection<Names>>().toBeUnknown();
+    expectTypeOf<WithCollection<Names | string[]>>().toBeUnknown();
+    expectTypeOf<WithCollection<string[]>>().toBeNever();
+    expectTypeOf<WithCollection<Shown>>().toBeNever();
+    expectTypeOf<WithCollection<any>>().toBeNever();
+    // @ts-expect-error -- one member of the union is a collection.
+    expectTypeOf<WithCollection<Names | string[]>>().toBeNever();
+});
+
+test("WithoutCollection refuses the members of a collection, and nothing else", () => {
+    type Member = "all" | "offsetExists" | "offsetGet" | "size";
+
+    expectTypeOf<WithoutCollection<Member, number | (() => 1)>>().toBeNever();
+    expectTypeOf<WithoutCollection<Member, any>>().toBeNever();
+    expectTypeOf<WithoutCollection<string, any>>().toBeNever();
+    expectTypeOf<WithoutCollection<Member, number>>().toBeUnknown();
+    expectTypeOf<WithoutCollection<"all", () => 1>>().toBeUnknown();
+    expectTypeOf<WithoutCollection<"all", any>>().toBeUnknown();
+    expectTypeOf<WithoutCollection<string, () => 1>>().toBeUnknown();
+    // @ts-expect-error -- a record of these keys that holds functions is a collection.
+    expectTypeOf<WithoutCollection<Member, () => 1>>().toBeUnknown();
+});
+
+test("EnumerableRecord is the record of the items that all() gives", () => {
+    expectTypeOf<EnumerableRecord<{ all(): { x: number } }>>().toEqualTypeOf<{
+        x: number;
+    }>();
+    expectTypeOf<EnumerableRecord<{ all(): number[] }>>().toEqualTypeOf<
+        Record<number, number>
+    >();
+    expectTypeOf<EnumerableRecord<{ all(): unknown }>>().toEqualTypeOf<
+        Record<string, unknown>
+    >();
+    expectTypeOf<EnumerableRecord<{ all(): any }>>().toEqualTypeOf<
+        Record<string, any>
+    >();
+    // @ts-expect-error -- it is no list.
+    expectTypeOf<EnumerableRecord<{ all(): number[] }>>().toBeArray();
+});
+
+test("MappedItems is the record of a collection's items, or of the value that a caller names", () => {
+    expectTypeOf<MappedItems<Names>>().toEqualTypeOf<Record<string, string>>();
+    expectTypeOf<MappedItems<number>>().toEqualTypeOf<Record<string, number>>();
+    // @ts-expect-error -- it holds the items, and count() is a method of the collection.
+    expectTypeOf<MappedItems<Names>["count"]>().toBeFunction();
+});
+
+test("ResolveKey reads an item of a collection", () => {
+    expectTypeOf<ResolveKey<Names, "count">>().toEqualTypeOf<
+        string | undefined
+    >();
+    expectTypeOf<ResolveKey<Names | { count: 1 }, "count">>().toEqualTypeOf<
+        string | 1 | undefined
+    >();
+    expectTypeOf<ResolveKey<Shown, "name">>().toEqualTypeOf<number>();
+    expectTypeOf<() => number>().not.toExtend<ResolveKey<Names, "count">>();
+});
+
+test("ObjectResolvePath reads an item of a collection, which may be missing", () => {
+    type Name = ObjectResolvePath<{ user: Names }, "user.name">;
+    type Maybe = ObjectResolvePath<{ user?: Names | null }, "user.name", 0>;
+    type Dotted = ObjectResolvePath<Names, "first.name">;
+
+    expectTypeOf<Name>().toEqualTypeOf<string | null>();
+    expectTypeOf<Maybe>().toEqualTypeOf<string | 0>();
+    expectTypeOf<Dotted>().toEqualTypeOf<string | null>();
+    expectTypeOf<
+        ObjectResolvePath<{ user: Names }, "user.count">
+    >().toEqualTypeOf<string | null>();
+    expectTypeOf<
+        ObjectResolvePath<{ user: Shown }, "user.name">
+    >().toEqualTypeOf<number>();
+    expectTypeOf<null>().not.toEqualTypeOf<Name>();
+});
+
+test("ObjectResolvePath gives the type of the default for an item of a collection that has no type", () => {
+    type Loose = KeyedCollection<any>;
+    type Unknown = KeyedCollection<unknown>;
+    type Tagged = KeyedCollection<{ tags: any }>;
+
+    expectTypeOf<ObjectResolvePath<Loose, 0, string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<ObjectResolvePath<Unknown, 0, string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<ObjectResolvePath<Tagged, "0.tags", string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<
+        ObjectResolvePath<Tagged, "0.tags.0", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Loose | any[], "a", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<ObjectResolvePath<Loose, 0>>().toBeAny();
+    expectTypeOf<ObjectResolvePath<Unknown, 0>>().toBeUnknown();
+    // @ts-expect-error -- any would hide the type that the caller gives.
+    expectTypeOf<ObjectResolvePath<Loose, 0, string[]>>().toBeAny();
+});
+
+test("ObjectResolvePath gives the type of the default for such an item of a collection inside an object", () => {
+    type Loose = { rows: KeyedCollection<any> };
+    type Unknown = { rows?: KeyedCollection<unknown> | null };
+    type Tagged = { rows: KeyedCollection<{ tags: any }>[] };
+    type Either = { rows: KeyedCollection<any> | { tags: number }[] };
+
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0", string[]>>().toEqualTypeOf<
+        string[]
+    >();
+    expectTypeOf<
+        ObjectResolvePath<Loose, "rows.0.tags", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Unknown, "rows.0.tags", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Tagged, "rows.0.0.tags", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ObjectResolvePath<Either, "rows.0.tags", string[]>
+    >().toEqualTypeOf<string[] | number>();
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0">>().toBeAny();
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0.tags">>().toBeUnknown();
+    // A field of a plain object keeps its own type.
+    expectTypeOf<
+        ObjectResolvePath<{ row: { tags: unknown } }, "row.tags", string[]>
+    >().toBeUnknown();
+    expectTypeOf<
+        ObjectResolvePath<{ row: { tags: any } }, "row.tags", string[]>
+    >().toBeAny();
+    // @ts-expect-error -- unknown would hide the type that the caller gives.
+    expectTypeOf<ObjectResolvePath<Loose, "rows.0", string[]>>().toBeUnknown();
+});
+
+test("ObjectResolvePath reads no dotted key of a collection that is a list, or that has number keys", () => {
+    type Row = { name: string };
+    type List = KeyedCollection<Row> & { all(): Row[] };
+    type Numbered = KeyedCollection<Row> & { all(): Record<number, Row> };
+    type Named = KeyedCollection<Row> & { all(): Record<string, Row> };
+    type Either = KeyedCollection<Row> & {
+        all(): Row[] | Record<string, Row>;
+    };
+    type Loose = KeyedCollection<Row> & { all(): any };
+
+    expectTypeOf<
+        ObjectResolvePath<List, "0.name", "">
+    >().toEqualTypeOf<string>();
+    expectTypeOf<
+        ObjectResolvePath<Numbered, "7.name", "">
+    >().toEqualTypeOf<string>();
+    // Text keys may have a dot, so the item under the whole key is among the values.
+    expectTypeOf<ObjectResolvePath<Named, "0.name", "">>().toEqualTypeOf<
+        string | Row
+    >();
+    expectTypeOf<ObjectResolvePath<Either, "0.name", "">>().toEqualTypeOf<
+        string | Row
+    >();
+    expectTypeOf<ObjectResolvePath<Loose, "0.name", "">>().toEqualTypeOf<
+        string | Row
+    >();
+    expectTypeOf<
+        ObjectResolvePath<KeyedCollection<Row>, "0.name", "">
+    >().toEqualTypeOf<string | Row>();
+    // An item of type any stays any at each path below it.
+    expectTypeOf<
+        ObjectResolvePath<KeyedCollection<any> & { all(): any[] }, "0.name">
+    >().toBeAny();
+    // @ts-expect-error -- a list has no key "0.name".
+    expectTypeOf<Row>().toExtend<ObjectResolvePath<List, "0.name", "">>();
+});
+
+test("ObjectResolvePath gives any for data or a record of type any, whatever the default", () => {
+    expectTypeOf<ObjectResolvePath<any, "a", string[]>>().toBeAny();
+    expectTypeOf<
+        ObjectResolvePath<Record<string, any>, "a", string[]>
+    >().toBeAny();
+    // @ts-expect-error -- the default is one of the values that it may give.
+    expectTypeOf<ObjectResolvePath<any, "a", 0>>().toEqualTypeOf<0>();
+});
+
+test("ObjectPathValue lists the items of a collection for a path of any text", () => {
+    type Values = ObjectPathValue<{ user: Names }>;
+
+    expectTypeOf<Values>().toEqualTypeOf<Names | string>();
+    expectTypeOf<() => number>().not.toExtend<Values>();
+});
+
+test("ArrayResolvePathOrDefault gives the type of the default for an untyped item of a collection in a list", () => {
+    type Rows = { rows: KeyedCollection<unknown>; note: unknown }[];
+
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.rows.0", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<KeyedCollection<unknown>[], "0.0", string[]>
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.rows.0", null>
+    >().toBeUnknown();
+    // A field of a plain object, and a default of type unknown, keep their own type.
+    expectTypeOf<
+        ArrayResolvePathOrDefault<{ note: any }[], "0.note", unknown>
+    >().toBeUnknown();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.note", string[]>
+    >().toBeUnknown();
+    expectTypeOf<
+        ArrayResolvePathOrDefault<Rows, "0.missing", unknown>
+    >().toBeUnknown();
+    type Given = ArrayResolvePathOrDefault<Rows, "0.rows.0", 7>;
+    // @ts-expect-error -- unknown would hide the type that the caller gives.
+    expectTypeOf<Given>().toBeUnknown();
+});
+
+test("ArrayResolvePathOrNull reads an item of a collection in a list", () => {
+    type Name = ArrayResolvePathOrNull<Names[], "0.name">;
+
+    expectTypeOf<Name>().toEqualTypeOf<string | null>();
+    expectTypeOf<Names>().not.toExtend<Name>();
 });
 
 // -------------------------------------------------

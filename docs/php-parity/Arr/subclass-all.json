@@ -1,0 +1,1046 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "first",
+            "php": "Arr::first(new Gh201PublicUser(['secret' => 'x', 'id' => 1]))",
+            "value": "x"
+        },
+        {
+            "label": "first-first-two",
+            "php": "Arr::first(new Gh201FirstTwo([1, 2, 3]))",
+            "value": 1
+        },
+        {
+            "label": "last-subclass",
+            "php": "Arr::last(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": 1
+        },
+        {
+            "label": "last-first-two",
+            "php": "Arr::last(new Gh201FirstTwo([1, 2, 3]))",
+            "value": 2
+        },
+        {
+            "label": "get",
+            "php": "Arr::get(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), 'secret', 'default')",
+            "value": "x"
+        },
+        {
+            "label": "get-first-two",
+            "php": "Arr::get(new Gh201FirstTwo([1, 2, 3]), 2, 'default')",
+            "value": 3
+        },
+        {
+            "label": "get-missing-key",
+            "php": "Arr::get(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), 'none', 'default')",
+            "value": "default"
+        },
+        {
+            "label": "get-first-two-missing-key",
+            "php": "Arr::get(new Gh201FirstTwo([1, 2, 3]), 3, 'default')",
+            "value": "default"
+        },
+        {
+            "label": "get-item",
+            "php": "Arr::get(['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])], 'user.secret', 'default')",
+            "value": "x"
+        },
+        {
+            "label": "has",
+            "php": "Arr::has(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), 'secret')",
+            "value": true
+        },
+        {
+            "label": "has-first-two",
+            "php": "Arr::has(new Gh201FirstTwo([1, 2, 3]), 2)",
+            "value": true
+        },
+        {
+            "label": "has-item",
+            "php": "Arr::has(['user' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])], 'user.secret')",
+            "value": true
+        },
+        {
+            "label": "flatten",
+            "php": "Arr::flatten(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": [
+                    1,
+                    "x"
+                ],
+                "values": [
+                    1,
+                    "x"
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "flatten-first-two",
+            "php": "Arr::flatten(new Gh201FirstTwo([1, 2, 3]))",
+            "value": {
+                "all": [
+                    1,
+                    2,
+                    3
+                ],
+                "values": [
+                    1,
+                    2,
+                    3
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "flatten-item",
+            "php": "Arr::flatten([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])",
+            "value": {
+                "all": [
+                    1
+                ],
+                "values": [
+                    1
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "flatten-item-first-two",
+            "php": "Arr::flatten([new Gh201FirstTwo([1, 2, 3])])",
+            "value": {
+                "all": [
+                    1,
+                    2
+                ],
+                "values": [
+                    1,
+                    2
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "collapse",
+            "php": "Arr::collapse(new Gh201PublicUser(['id' => [1], 'secret' => ['x']]))",
+            "value": {
+                "all": [
+                    1,
+                    "x"
+                ],
+                "values": [
+                    1,
+                    "x"
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "collapse-first-two",
+            "php": "Arr::collapse(new Gh201FirstTwo([[1], [2], [3]]))",
+            "value": {
+                "all": [
+                    1,
+                    2,
+                    3
+                ],
+                "values": [
+                    1,
+                    2,
+                    3
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "collapse-item",
+            "php": "Arr::collapse([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])])",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "collapse-item-first-two",
+            "php": "Arr::collapse([new Gh201FirstTwo([1, 2, 3])])",
+            "value": {
+                "all": [
+                    1,
+                    2
+                ],
+                "values": [
+                    1,
+                    2
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "from",
+            "php": "Arr::from(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "id"
+                ]
+            }
+        },
+        {
+            "label": "from-first-two",
+            "php": "Arr::from(new Gh201FirstTwo([1, 2, 3]))",
+            "value": {
+                "all": [
+                    1,
+                    2
+                ],
+                "values": [
+                    1,
+                    2
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "pluck",
+            "php": "Arr::pluck(new Gh201PublicUser(['id' => ['v' => 1], 'secret' => ['v' => 'x']]), 'v')",
+            "value": {
+                "all": [
+                    1,
+                    "x"
+                ],
+                "values": [
+                    1,
+                    "x"
+                ],
+                "keys": [
+                    0,
+                    1
+                ]
+            }
+        },
+        {
+            "label": "pluck-first-two",
+            "php": "Arr::pluck(new Gh201FirstTwo([['v' => 1], ['v' => 2], ['v' => 3]]), 'v')",
+            "value": {
+                "all": [
+                    1,
+                    2,
+                    3
+                ],
+                "values": [
+                    1,
+                    2,
+                    3
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "pluck-item",
+            "php": "Arr::pluck([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])], 'secret')",
+            "value": {
+                "all": [
+                    "x"
+                ],
+                "values": [
+                    "x"
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "pluck-item-first-two",
+            "php": "Arr::pluck([new Gh201FirstTwo([1, 2, 3])], '2')",
+            "value": {
+                "all": [
+                    3
+                ],
+                "values": [
+                    3
+                ],
+                "keys": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "mapWithKeys-collection",
+            "php": "Arr::mapWithKeys([1], fn () => new Collection(['a' => 1]))",
+            "value": {
+                "all": {
+                    "a": 1
+                },
+                "values": [
+                    1
+                ],
+                "keys": [
+                    "a"
+                ]
+            }
+        },
+        {
+            "label": "mapWithKeys-subclass",
+            "php": "Arr::mapWithKeys([1], fn () => new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": {
+                "all": {
+                    "id": 1,
+                    "secret": "x"
+                },
+                "values": [
+                    1,
+                    "x"
+                ],
+                "keys": [
+                    "id",
+                    "secret"
+                ]
+            }
+        },
+        {
+            "label": "mapWithKeys-first-two",
+            "php": "Arr::mapWithKeys([1], fn () => new Gh201FirstTwo([1, 2, 3]))",
+            "value": {
+                "all": [
+                    1,
+                    2,
+                    3
+                ],
+                "values": [
+                    1,
+                    2,
+                    3
+                ],
+                "keys": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "query-collection",
+            "php": "Arr::query(new Collection(['a' => 1]))",
+            "value": ""
+        },
+        {
+            "label": "query-collection-item",
+            "php": "Arr::query(['p' => new Collection(['a' => 1]), 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "query-collection-nested",
+            "php": "Arr::query(['p' => ['c' => new Collection(['a' => 1])], 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "query-subclass",
+            "php": "Arr::query(new Gh201PublicUser(['id' => 1, 'secret' => 'x']))",
+            "value": ""
+        },
+        {
+            "label": "query-subclass-item",
+            "php": "Arr::query(['p' => new Gh201PublicUser(['id' => 1, 'secret' => 'x']), 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "query-subclass-nested",
+            "php": "Arr::query(['p' => ['c' => new Gh201PublicUser(['id' => 1, 'secret' => 'x'])], 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "query-public-field-item",
+            "php": "Arr::query(['users' => new Gh201PagedCollection(['a' => 1]), 'q' => 2])",
+            "value": "users%5Bpage%5D=2&q=2"
+        },
+        {
+            "label": "query-no-public-field-item",
+            "php": "Arr::query(['users' => new Collection(['a' => 1]), 'q' => 2])",
+            "value": "q=2"
+        },
+        {
+            "label": "first-callback",
+            "php": "Arr::first(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn ($v) => $v === 'x'), its result and the arguments of each call",
+            "value": {
+                "result": "x",
+                "calls": [
+                    [
+                        1,
+                        "id"
+                    ],
+                    [
+                        "x",
+                        "secret"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "first-callback-first-two",
+            "php": "Arr::first(new Gh201FirstTwo([1, 2, 3]), fn ($v) => $v === 3), its result and the arguments of each call",
+            "value": {
+                "result": 3,
+                "calls": [
+                    [
+                        1,
+                        0
+                    ],
+                    [
+                        2,
+                        1
+                    ],
+                    [
+                        3,
+                        2
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "last-callback",
+            "php": "Arr::last(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn ($v) => $v === 'x'), its result and the arguments of each call",
+            "value": {
+                "result": null,
+                "calls": [
+                    [
+                        1,
+                        "id"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "last-callback-first-two",
+            "php": "Arr::last(new Gh201FirstTwo([1, 2, 3]), fn ($v) => $v === 3), its result and the arguments of each call",
+            "value": {
+                "result": null,
+                "calls": [
+                    [
+                        2,
+                        1
+                    ],
+                    [
+                        1,
+                        0
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "every",
+            "php": "Arr::every(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn ($v) => $v === 1), its result and the arguments of each call",
+            "value": {
+                "result": false,
+                "calls": [
+                    [
+                        1,
+                        "id"
+                    ],
+                    [
+                        "x",
+                        "secret"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "every-first-two",
+            "php": "Arr::every(new Gh201FirstTwo([1, 2, 3]), fn ($v) => $v < 3), its result and the arguments of each call",
+            "value": {
+                "result": false,
+                "calls": [
+                    [
+                        1,
+                        0
+                    ],
+                    [
+                        2,
+                        1
+                    ],
+                    [
+                        3,
+                        2
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "some",
+            "php": "Arr::some(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn ($v) => $v === 'x'), its result and the arguments of each call",
+            "value": {
+                "result": true,
+                "calls": [
+                    [
+                        1,
+                        "id"
+                    ],
+                    [
+                        "x",
+                        "secret"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "some-first-two",
+            "php": "Arr::some(new Gh201FirstTwo([1, 2, 3]), fn ($v) => $v === 3), its result and the arguments of each call",
+            "value": {
+                "result": true,
+                "calls": [
+                    [
+                        1,
+                        0
+                    ],
+                    [
+                        2,
+                        1
+                    ],
+                    [
+                        3,
+                        2
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "mapSpread-item",
+            "php": "Arr::mapSpread([new Gh201PublicUser(['id' => 1, 'secret' => 'x'])], fn (...$args) => count($args)), its result and the arguments of each call",
+            "threw": "Error",
+            "message": "Cannot use positional argument after named argument during unpacking"
+        },
+        {
+            "label": "mapSpread-item-first-two",
+            "php": "Arr::mapSpread([new Gh201FirstTwo([1, 2, 3])], fn (...$args) => count($args)), its result and the arguments of each call",
+            "value": {
+                "result": {
+                    "all": [
+                        4
+                    ],
+                    "values": [
+                        4
+                    ],
+                    "keys": [
+                        0
+                    ]
+                },
+                "calls": [
+                    [
+                        1,
+                        2,
+                        3,
+                        0
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "mapSpread",
+            "php": "Arr::mapSpread(new Gh201PublicUser(['id' => 1, 'secret' => 'x']), fn (...$args) => count($args))",
+            "threw": "TypeError",
+            "message": "Illuminate\\Support\\Arr::mapSpread(): Argument #1 ($array) must be of type array, Gh201PublicUser given"
+        },
+        {
+            "label": "get-null-key",
+            "php": "$c = new Gh201FirstTwo([1, 2, 3]); Arr::get($c, null, 'default') === $c",
+            "value": true
+        },
+        {
+            "label": "string-found",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'secret')",
+            "value": "x"
+        },
+        {
+            "label": "string-missing",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', 'none')",
+            "value": "none"
+        },
+        {
+            "label": "string-missing-no-default",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be a string, NULL found."
+        },
+        {
+            "label": "string-wrong-type",
+            "php": "Arr::string(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n', 'none')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [n] must be a string, integer found."
+        },
+        {
+            "label": "integer-found",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n')",
+            "value": 1
+        },
+        {
+            "label": "integer-missing",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', 7)",
+            "value": 7
+        },
+        {
+            "label": "integer-missing-no-default",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be an integer, NULL found."
+        },
+        {
+            "label": "integer-wrong-type",
+            "php": "Arr::integer(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'f', 7)",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [f] must be an integer, double found."
+        },
+        {
+            "label": "float-found",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'f')",
+            "value": 1.5
+        },
+        {
+            "label": "float-missing",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', 2.5)",
+            "value": 2.5
+        },
+        {
+            "label": "float-missing-no-default",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be a float, NULL found."
+        },
+        {
+            "label": "float-wrong-type",
+            "php": "Arr::float(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'secret', 2.5)",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [secret] must be a float, string found."
+        },
+        {
+            "label": "boolean-found",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 't')",
+            "value": true
+        },
+        {
+            "label": "boolean-missing",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', false)",
+            "value": false
+        },
+        {
+            "label": "boolean-missing-no-default",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be a boolean, NULL found."
+        },
+        {
+            "label": "boolean-wrong-type",
+            "php": "Arr::boolean(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n', false)",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [n] must be a boolean, integer found."
+        },
+        {
+            "label": "array-found",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'l')",
+            "value": [
+                1,
+                2
+            ]
+        },
+        {
+            "label": "array-missing",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing', ['none'])",
+            "value": [
+                "none"
+            ]
+        },
+        {
+            "label": "array-missing-no-default",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'missing')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [missing] must be an array, NULL found."
+        },
+        {
+            "label": "array-wrong-type",
+            "php": "Arr::array(new Gh201PublicUser(['secret' => 'x', 'n' => 1, 'f' => 1.5, 't' => true, 'l' => [1, 2]]), 'n', ['none'])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [n] must be an array, integer found."
+        },
+        {
+            "label": "from-all-itself",
+            "php": "$c = new Gh201Itself(['a' => 1]); Arr::from($c) === $c",
+            "value": true
+        },
+        {
+            "label": "push-held-list",
+            "php": "$held = new Collection(['tags' => ['a'], 'n' => 1]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-list-in-record",
+            "php": "$held = new Collection(['tags' => ['a'], 'n' => 1]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-keyed-array",
+            "php": "$held = new Collection(['tags' => [5 => 'a', 'k' => 'z']]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": {
+                            "5": "a",
+                            "k": "z",
+                            "6": "b"
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-keyed-array-in-record",
+            "php": "$held = new Collection(['tags' => [5 => 'a', 'k' => 'z']]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": {
+                            "5": "a",
+                            "k": "z",
+                            "6": "b"
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-index",
+            "php": "$held = new Collection(['tags' => [0 => 'a', 2 => 'c']]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": {
+                            "0": "a",
+                            "2": "c",
+                            "3": "b"
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-index-in-record",
+            "php": "$held = new Collection(['tags' => [0 => 'a', 2 => 'c']]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": {
+                            "0": "a",
+                            "2": "c",
+                            "3": "b"
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-key",
+            "php": "$held = new Collection(['n' => 1]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": [
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-missing-key-in-record",
+            "php": "$held = new Collection(['n' => 1]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": [
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-integer",
+            "php": "$held = new Collection(['tags' => 5]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [0.tags] must be an array, integer found."
+        },
+        {
+            "label": "push-held-integer-in-record",
+            "php": "$held = new Collection(['tags' => 5]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [held.tags] must be an array, integer found."
+        },
+        {
+            "label": "push-held-null",
+            "php": "$held = new Collection(['tags' => null]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [0.tags] must be an array, NULL found."
+        },
+        {
+            "label": "push-held-null-in-record",
+            "php": "$held = new Collection(['tags' => null]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [held.tags] must be an array, NULL found."
+        },
+        {
+            "label": "push-held-collection",
+            "php": "$held = new Collection(['tags' => new Collection(['a'])]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [0.tags] must be an array, object found."
+        },
+        {
+            "label": "push-held-collection-in-record",
+            "php": "$held = new Collection(['tags' => new Collection(['a'])]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [held.tags] must be an array, object found."
+        },
+        {
+            "label": "push-held-two-deep",
+            "php": "$held = new Collection(['user' => new Collection(['tags' => ['a'], 'n' => 1]), 'n' => 2]); $items = [$held]; Arr::push($items, '0.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-two-deep-in-record",
+            "php": "$held = new Collection(['user' => new Collection(['tags' => ['a'], 'n' => 1]), 'n' => 2]); $items = ['held' => $held]; Arr::push($items, 'held.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-two-deep-missing-key",
+            "php": "$held = new Collection(['user' => new Collection(['n' => 1]), 'n' => 2]); $items = [$held]; Arr::push($items, '0.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "user": {
+                            "tags": [
+                                "b"
+                            ]
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-two-deep-missing-key-in-record",
+            "php": "$held = new Collection(['user' => new Collection(['n' => 1]), 'n' => 2]); $items = ['held' => $held]; Arr::push($items, 'held.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "user": {
+                            "tags": [
+                                "b"
+                            ]
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-below",
+            "php": "$held = new Collection(['user' => ['tags' => ['a'], 'n' => 1], 'n' => 2]); $items = [$held]; Arr::push($items, '0.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-below-in-record",
+            "php": "$held = new Collection(['user' => ['tags' => ['a'], 'n' => 1], 'n' => 2]); $items = ['held' => $held]; Arr::push($items, 'held.user.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "user": {
+                            "tags": [
+                                "a",
+                                "b"
+                            ]
+                        }
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-hidden-key",
+            "php": "$held = new Gh201PublicUser(['id' => 1, 'secret' => ['a']]); $items = [$held]; Arr::push($items, '0.secret', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "secret": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-hidden-key-in-record",
+            "php": "$held = new Gh201PublicUser(['id' => 1, 'secret' => ['a']]); $items = ['held' => $held]; Arr::push($items, 'held.secret', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "secret": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-access",
+            "php": "$held = new ArrayObject(['tags' => ['a'], 'n' => 1]); $items = [$held]; Arr::push($items, '0.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": [
+                    {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                ],
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-array-access-in-record",
+            "php": "$held = new ArrayObject(['tags' => ['a'], 'n' => 1]); $items = ['held' => $held]; Arr::push($items, 'held.tags', 'b'), then $items, and whether $held is as it was",
+            "value": {
+                "items": {
+                    "held": {
+                        "tags": [
+                            "a",
+                            "b"
+                        ]
+                    }
+                },
+                "unchanged": true
+            }
+        },
+        {
+            "label": "push-held-object-below",
+            "php": "$items = [new Collection(['user' => new Gh201Holder(['a'])])]; Arr::push($items, '0.user.held', 'b'), then $items",
+            "value": [
+                {
+                    "user": {
+                        "held": [
+                            "b"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

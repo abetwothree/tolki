@@ -11,13 +11,16 @@ import {
     arrayKeyExistsError,
     arrayValueMessage,
     castableToArray,
+    closeGaps,
     defineKey,
     deleteMapKey,
+    dropTrailingGaps,
     hasOwnToString,
     InvalidArgumentException,
     isArray,
     isFloat,
     isFunction,
+    isGap,
     isIllegalOffset,
     isInteger,
     isIntegerLikeKey,
@@ -40,6 +43,11 @@ import {
     value as resolveValue,
     writeMapKey,
 } from "@tolki/utils";
+
+import { isKeyedCollection, readItemKey } from "./item.js";
+
+/** Stands in a list for an item that a key of forgetKeysObject() removed, until its last key. */
+const removedItem = /* @__PURE__ */ Symbol("removed");
 
 /**
  * Parse a key into segments for mixed array/object path traversal.
@@ -134,7 +142,7 @@ export function hasPath<TValue, TKey extends PropertyKey = PropertyKey>(
 
     if (isNumber(key)) {
         if (isArray(root)) {
-            return isInteger(key) && key >= 0 && key < root.length;
+            return isInteger(key) && key >= 0 && !isGap(root[key], key, root);
         }
 
         // For objects, numeric keys are treated as string keys
@@ -154,24 +162,28 @@ export function hasPath<TValue, TKey extends PropertyKey = PropertyKey>(
     for (const s of segs) {
         if (isArray(cursor)) {
             // A list holds only its indices, so a string segment never names one of its items.
-            if (!isNumber(s) || s >= cursor.length) {
+            if (!isNumber(s)) {
                 return false;
             }
 
-            cursor = cursor[s];
-        } else if (isMap(cursor)) {
-            const entry = readMapKey(cursor, s);
+            const item: unknown = cursor[s];
+
+            if (isGap(item, s, cursor)) {
+                return false;
+            }
+
+            cursor = item;
+        } else {
+            // An object stores an integer key as a string, so an index segment finds it as Arr::has does.
+            const entry = isObject(cursor)
+                ? readLiteralKey(cursor, String(s))
+                : { found: false };
 
             if (!entry.found) {
                 return false;
             }
 
             cursor = entry.value;
-        } else if (isObject(cursor) && Object.hasOwn(cursor, String(s))) {
-            // An object stores an integer key as a string, so an index segment finds it as Arr::has does.
-            cursor = cursor[String(s)];
-        } else {
-            return false;
         }
     }
     return true;
@@ -215,10 +227,11 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
 
     if (isNumber(key)) {
         if (isArray(root)) {
-            if (!isInteger(key) || key < 0 || key >= root.length) {
-                return { found: false };
-            }
-            return { found: true, value: root[key] };
+            const item: unknown = root[key];
+
+            return isInteger(key) && key >= 0 && !isGap(item, key, root)
+                ? { found: true, value: item }
+                : { found: false };
         } else if (!isNull(root) && isObject(root)) {
             // For objects, numeric keys are treated as string keys
             return readLiteralKey(root, String(key));
@@ -235,24 +248,28 @@ export function getRaw<TValue, TKey extends PropertyKey = PropertyKey>(
     for (const s of segs) {
         if (isArray(cursor)) {
             // A list holds only its indices, so a string segment never names one of its items.
-            if (!isNumber(s) || s >= cursor.length) {
+            if (!isNumber(s)) {
                 return { found: false };
             }
 
-            cursor = cursor[s];
-        } else if (isMap(cursor)) {
-            const entry = readMapKey(cursor, s);
+            const item: unknown = cursor[s];
+
+            if (isGap(item, s, cursor)) {
+                return { found: false };
+            }
+
+            cursor = item;
+        } else {
+            // An object stores an integer key as a string, so an index segment finds it as Arr::get does.
+            const entry = isObject(cursor)
+                ? readLiteralKey(cursor, String(s))
+                : { found: false };
 
             if (!entry.found) {
                 return { found: false };
             }
 
             cursor = entry.value;
-        } else if (isObject(cursor) && Object.hasOwn(cursor, String(s))) {
-            // An object stores an integer key as a string, so an index segment finds it as Arr::get does.
-            cursor = cursor[String(s)];
-        } else {
-            return { found: false };
         }
     }
     return { found: true, value: cursor };
@@ -332,6 +349,10 @@ export function forgetKeysObject<
     const keyList =
         isNull(keys) || isUndefined(keys) ? [] : isArray(keys) ? keys : [keys];
     const result = { ...data };
+    // Each list copied for several keys, with the places it lost an item at. They are taken out after the last key, so
+    // that each key names what it did before the call.
+    const copies =
+        keyList.length > 1 ? new Map<unknown[], number[]>() : undefined;
 
     /**
      * Check whether a path segment is a valid array index for the given array.
@@ -340,11 +361,16 @@ export function forgetKeysObject<
      *
      * @param segment - The path segment to validate.
      * @param arr - The array the segment would index into.
-     * @returns The integer index, or null if the segment is not a valid index.
+     * @returns The integer index, or null if the array has no item at the segment.
      */
     const toArrayIndex = (segment: string, arr: unknown[]): number | null => {
         const index = phpArrayKey(segment);
-        if (!isInteger(index) || index < 0 || index >= arr.length) {
+        if (
+            !isInteger(index) ||
+            index < 0 ||
+            arr[index] === removedItem ||
+            isGap(arr[index], index, arr)
+        ) {
             return null;
         }
 
@@ -359,13 +385,20 @@ export function forgetKeysObject<
      * a plain object that drops their contents.
      *
      * @param child - The value the path would descend into.
-     * @returns A shallow clone of the container, or null if it is not traversable.
+     * @returns A shallow clone of the container, a list's from an earlier key again, or null if it is not traversable.
      */
     const cloneTraversable = (
         child: unknown,
     ): Record<string, unknown> | unknown[] | Map<unknown, unknown> | null => {
         if (isArray(child)) {
-            return child.slice();
+            if (copies?.has(child)) {
+                return child;
+            }
+
+            const copy = dropTrailingGaps(child.slice());
+            copies?.set(copy, []);
+
+            return copy;
         }
 
         if (isMap(child)) {
@@ -453,8 +486,19 @@ export function forgetKeysObject<
 
         if (isArray(current)) {
             const index = toArrayIndex(leaf, current);
-            if (!isNull(index)) {
+            if (isNull(index)) {
+                return;
+            }
+
+            const places = copies?.get(current);
+
+            if (isUndefined(places)) {
                 current.splice(index, 1);
+                closeGaps(current);
+            } else {
+                // A missing index would mark the place too, but engines are slow to delete one.
+                current[index] = removedItem;
+                places.push(index);
             }
 
             return;
@@ -475,6 +519,19 @@ export function forgetKeysObject<
         // unset casts a float to its integer part, so a float that names a literal key removes that part instead.
         forgetOne(name, isFloat(key) ? String(phpArrayKey(key)) : name);
     }
+
+    copies?.forEach((places, list) => {
+        // closeGaps() then takes the gaps from before the call. One walk over the list would do both, but takes half as
+        // long again for a list of 100 items.
+        for (const index of places.sort((a, b) => b - a)) {
+            list.splice(index, 1);
+        }
+
+        // Only a list that loses an item is numbered again, so any other keeps its gaps.
+        if (places.length > 0) {
+            closeGaps(list);
+        }
+    });
 
     return result;
 }
@@ -504,7 +561,7 @@ export function forgetKeysArray<TValue>(
         | Record<string, unknown>
         | Map<unknown, unknown>;
 
-    const result = data.slice() as unknown[];
+    const result = dropTrailingGaps(data.slice() as unknown[]);
 
     if (isNull(keys)) {
         return result as TValue[];
@@ -544,7 +601,7 @@ export function forgetKeysArray<TValue>(
             }
 
             const copy: Container = isArray(child)
-                ? child.slice()
+                ? dropTrailingGaps(child.slice())
                 : isMap(child)
                   ? new Map(child)
                   : { ...child };
@@ -593,11 +650,21 @@ export function forgetKeysArray<TValue>(
 
         if (isArray(container)) {
             const indices = [...leaves]
-                .filter((leaf): leaf is number => isNumber(leaf) && leaf >= 0)
+                .filter(
+                    (leaf): leaf is number =>
+                        isNumber(leaf) &&
+                        leaf >= 0 &&
+                        !isGap(container[leaf], leaf, container),
+                )
                 .sort((a, b) => b - a);
 
             for (const index of indices) {
                 container.splice(index, 1);
+            }
+
+            // Only a list that loses an item is numbered again, so any other keeps its gaps.
+            if (indices.length > 0) {
+                closeGaps(container);
             }
         } else if (isMap(container)) {
             for (const leaf of leaves) {
@@ -728,8 +795,50 @@ export function setImmutable<TValue>(
 }
 
 /**
+ * Copy the array at a path in a collection, as `Arr::push` reads it before `Arr::set` replaces the collection.
+ *
+ * @param collection - The collection that the path has reached.
+ * @param path - The segments below the collection.
+ * @param key - The whole key, which the message names.
+ * @returns A copy of the list, plain object or Map at the path, or an empty list when a key is missing.
+ * @throws InvalidArgumentException if the path holds anything else.
+ */
+function copyHeldArray(
+    collection: object,
+    path: readonly (number | string)[],
+    key: PathKey,
+): unknown {
+    // Any other object is no array to Arr::get, so its fields are no keys.
+    const held = path.reduce<unknown>(
+        (container, segment) =>
+            isWritableContainer(container) || isKeyedCollection(container)
+                ? readItemKey(container, String(segment))[1]
+                : undefined,
+        collection,
+    );
+
+    if (isUndefined(held)) {
+        return [];
+    }
+
+    if (isArray(held)) {
+        return dropTrailingGaps(held.slice());
+    }
+
+    if (isMap(held)) {
+        return new Map(held);
+    }
+
+    if (isPlainObject(held) && !isPrototypeObject(held)) {
+        return { ...held };
+    }
+
+    throw new InvalidArgumentException(arrayValueMessage(held, key));
+}
+
+/**
  * Push an item into an array using "dot" notation, walking lists, plain objects and Maps and replacing anything else
- * along the path, as Arr::set does.
+ * along the path, as Arr::set does. The array that a collection on the path holds at the key is copied first.
  *
  * @sideEffects mutates - Pushes onto the given array and writes missing containers into it.
  * @param data - The array to push values into.
@@ -797,9 +906,11 @@ export function pushWithPath<TValue>(
 
             const slot = Math.min(segment, container.length);
 
-            return slot < container.length
-                ? { slot, found: true, value: container[slot] }
-                : { slot, found: false };
+            const value = container[slot];
+
+            return isGap(value, slot, container)
+                ? { slot, found: false }
+                : { slot, found: true, value };
         }
 
         if (isMap(container)) {
@@ -835,6 +946,8 @@ export function pushWithPath<TValue>(
     };
 
     let cursor: Container = root;
+    // What the values go onto when no container on the path holds the key.
+    let start: unknown = [];
 
     for (const [depth, segment] of segs.slice(0, -1).entries()) {
         const step = locate(cursor, segment);
@@ -854,6 +967,10 @@ export function pushWithPath<TValue>(
             continue;
         }
 
+        if (isKeyedCollection(next)) {
+            start = copyHeldArray(next, segs.slice(depth + 1), key);
+        }
+
         // Arr::set swaps anything that is no array for a fresh one, shaped by the segment it holds next.
         const fresh: Container = isNumber(segs[depth + 1]) ? [] : {};
 
@@ -869,7 +986,7 @@ export function pushWithPath<TValue>(
     // `Arr::push` appends into the array AT the key, never beside it; an existing
     // value there must itself be an array (PHP's `Arr::array()` rule), and an
     // absent one becomes a fresh array first.
-    const target = leaf.found ? leaf.value : [];
+    const target = leaf.found ? leaf.value : start;
 
     if (!leaf.found) {
         place(cursor, leaf.slot, target);
@@ -946,6 +1063,17 @@ export function dotFlatten<TValue, TKey extends PropertyKey = PropertyKey>(
 }
 
 /**
+ * Check if a list has an item, which one of only missing indexes does not.
+ *
+ * @param list - The list to check
+ * @returns True when at least one index is there
+ */
+function hasItem(list: readonly unknown[]): boolean {
+    // some() passes over a missing index and stops at the first item, but it reads that item.
+    return 0 in list || list.some(() => true);
+}
+
+/**
  * Flatten a nested object structure into a flat object with dot notation keys.
  * Converts nested objects into a single-level object with path-based keys. A Map, at the root
  * or nested, is read in its insertion order.
@@ -988,7 +1116,7 @@ export function dotFlattenObject<
             // Arr::dot builds `$prefix.$key`, so a caller's prepend is used exactly as given.
             const newKey = `${prefix}${String(key)}`;
 
-            if (currentDepth < depth && isArray(value) && value.length > 0) {
+            if (currentDepth < depth && isArray(value) && hasItem(value)) {
                 walk(
                     value as unknown as Record<TKey, TValue>,
                     `${newKey}.`,
@@ -1045,9 +1173,14 @@ export function dotFlattenArray<TValue>(
     const walk = (arr: unknown[], path: string, currentDepth: number): void => {
         for (let i = 0; i < arr.length; i++) {
             const item = arr[i];
+
+            if (isGap(item, i, arr)) {
+                continue;
+            }
+
             const nextPath = `${path}${i}`;
 
-            if (currentDepth < depth && isArray(item) && item.length > 0) {
+            if (currentDepth < depth && isArray(item) && hasItem(item)) {
                 walk(item, `${nextPath}.`, currentDepth + 1);
             } else if (
                 currentDepth < depth &&
@@ -1434,20 +1567,14 @@ export function getNestedValue<TReturn>(
                 return undefined;
             }
             current = current[index];
-        } else if (isMap(current)) {
-            const entry = readMapKey(current, segment);
+        } else {
+            const entry = readLiteralKey(current, segment);
 
             if (!entry.found) {
                 return undefined;
             }
 
             current = entry.value;
-        } else {
-            // Handle object property access
-            if (!Object.hasOwn(current as object, segment)) {
-                return undefined;
-            }
-            current = (current as Record<string, unknown>)[segment];
         }
     }
 
@@ -1462,7 +1589,7 @@ export function getNestedValue<TReturn>(
  *
  * @param data - The data to search in.
  * @param key - The dot-notation key.
- * @param defaultValue - Default value if not found.
+ * @param defaultValue - Default value if not found, or if a path with a dot ends at `undefined`.
  * @returns The found value or default.
  *
  * @example
@@ -1527,8 +1654,10 @@ export function getMixedValue<TValue, TDefault = null>(
             return resolveDefault();
         }
         const root = castableToArray(data)!;
-        const { found, value } = getRaw(root, key);
-        return found ? (value as TValue) : resolveDefault();
+        // A path that finds nothing gives undefined too, and both take the default, as for mixed notation.
+        const { value } = getRaw(root, key);
+
+        return isUndefined(value) ? resolveDefault() : (value as TValue);
     }
 
     // For mixed notation, use our helper
@@ -1703,7 +1832,7 @@ export function setMixed<TValue>(
                     obj,
                     property,
                     (isArray(nextValue)
-                        ? [...(nextValue as unknown[])]
+                        ? dropTrailingGaps((nextValue as unknown[]).slice())
                         : isMap(nextValue)
                           ? new Map(nextValue)
                           : {
@@ -1908,7 +2037,8 @@ export function setMixedImmutable<TValue>(
         }
 
         if (isArray(obj)) {
-            return obj.map(deepCopy);
+            // map() keeps a missing index, so the write below leaves the list's own gaps alone.
+            return dropTrailingGaps(obj.map(deepCopy));
         }
 
         if (isMap(obj)) {
@@ -1984,7 +2114,10 @@ export function hasMixed(data: unknown, key: PathKey): boolean {
 
     if (isNumber(key)) {
         if (isArray(data)) {
-            return key >= 0 && key < data.length;
+            // A fraction still answers for the index below it.
+            const index = Math.trunc(key);
+
+            return key >= 0 && !isGap(data[index], index, data);
         }
 
         return isObject(data) && readLiteralKey(data, String(key)).found;
@@ -2146,7 +2279,7 @@ export function setObjectValue<TValue, TKey extends PropertyKey = PropertyKey>(
         const next = !isWritableContainer(existing)
             ? {}
             : isArray(existing)
-              ? [...existing]
+              ? dropTrailingGaps(existing.slice())
               : isMap(existing)
                 ? new Map(existing)
                 : { ...(existing as Record<string, unknown>) };
@@ -2219,9 +2352,10 @@ function forgetName(key: unknown): string {
 /**
  * Read one literal key of an object, telling a key that holds `undefined` from a missing one.
  *
- * A Map stands for a PHP array, so it is read by the key PHP stores and its own members such as `size` are never keys.
+ * A Map stands for a PHP array, so it is read by the key PHP stores and its own members such as `size` are never keys,
+ * and nor are the fields of a collection's class.
  *
- * @param data - The object or Map to read.
+ * @param data - The object, Map or collection to read.
  * @param key - The key, read whole even when it contains dots.
  * @returns Whether the key exists, and its value when it does.
  *
@@ -2229,12 +2363,20 @@ function forgetName(key: unknown): string {
  * readLiteralKey({ "a.b": 1 }, "a.b"); -> { found: true, value: 1 }
  * readLiteralKey(new Map([[2, "c"]]), "2"); -> { found: true, value: "c" }
  */
-function readLiteralKey(
+/* @__NO_SIDE_EFFECTS__ */
+export function readLiteralKey(
     data: object,
     key: string,
 ): { found: boolean; value?: unknown } {
     if (isMap(data)) {
         return readMapKey(data, key);
+    }
+
+    // Arr::exists() asks a collection's has(), which finds an item that a subclass's own all() leaves out.
+    if (isKeyedCollection(data)) {
+        const [found, value] = readItemKey(data, key);
+
+        return { found, value };
     }
 
     return Object.hasOwn(data, key)

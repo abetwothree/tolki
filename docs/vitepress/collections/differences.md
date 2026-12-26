@@ -5,6 +5,7 @@
 ## Reading items
 
 - `$c['a']` is `c.offsetGet('a')`, `$c->get('a', 0)` is `c.get('a', 0)`, and `$c->all()['a']` is `c.all().a` or `const { a } = c.all()`. There is no `c.a` or `c[0]`, and `$c->a` throws in Laravel too. <!-- docs/php-parity/Collection/__get.json, "__get-unknown-property-throws" -->
+- `offsetGet()` gives `undefined` for a key that is not there, where PHP gives `null` with a warning. `get()` gives `null`, or the default that you pass. <!-- docs/php-parity/Collection/missing-index.json, "offsetGet-missing", "get-missing", "get-missing-default" -->
 
 ```js
 import { collect } from "@tolki/collection";
@@ -13,6 +14,9 @@ const c = collect({ a: 1 });
 
 c.offsetGet("a");
 // => 1
+
+c.offsetGet("b");
+// => undefined
 
 c.get("b", 0);
 // => 0
@@ -23,7 +27,7 @@ c.all().a;
 
 ## Keys and order
 
-- A list stays a list, since a JavaScript array cannot hold sparse keys: where PHP would leave a gap in a list's integer keys, the collection renumbers them, so `collect([1, 2, 3]).filter((v) => v !== 2).all()` is `[1, 3]`, where PHP keeps the keys `0` and `2`. The sort methods and `reverse()` also number a list again from 0: `collect([3, 1, 2]).sort().toJson()` is `[1,2,3]`, where PHP keeps the keys `1`, `2` and `0` and writes `{"1":1,"2":2,"0":3}`. A keyed write such as `put(5, 'x')` keeps PHP's keys, and the list becomes keyed. <!-- docs/php-parity/Collection/filter.json, "filter-list-gap-keys"; docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order"; docs/php-parity/Collection/sortBy.json, "sortBy-keeps-every-key"; docs/php-parity/Collection/sortByDesc.json, "sortByDesc-keeps-every-key"; docs/php-parity/Collection/put.json, "C32-B-put-gap-int-key-on-list" -->
+- A list stays a list. Where PHP would leave a gap in a list's integer keys, the collection numbers the items again, so `collect([1, 2, 3]).filter((v) => v !== 2).all()` is `[1, 3]`, where PHP keeps the keys `0` and `2`. The sort methods and `reverse()` also number a list again from 0: `collect([3, 1, 2]).sort().toJson()` is `[1,2,3]`, where PHP keeps the keys `1`, `2` and `0` and writes `{"1":1,"2":2,"0":3}`. A keyed write such as `put(5, 'x')` keeps PHP's keys, and the list becomes keyed. <!-- docs/php-parity/Collection/filter.json, "filter-list-gap-keys"; docs/php-parity/Collection/sort.json, "sort/sortDesc/reverse preserve integer keys and their order"; docs/php-parity/Collection/sortBy.json, "sortBy-keeps-every-key"; docs/php-parity/Collection/sortByDesc.json, "sortByDesc-keeps-every-key"; docs/php-parity/Collection/put.json, "C32-B-put-gap-int-key-on-list" -->
 
   ```js
   import { collect } from "@tolki/collection";
@@ -39,6 +43,34 @@ c.all().a;
   collect([1, 2]).put(5, "x").all();
   // => { 0: 1, 1: 2, 5: "x" }
   ```
+
+- A missing index is not an item. `[1, , 3]` holds nothing at index 1, so it stands for PHP's `[0 => 1, 2 => 3]`. `collect()` makes a keyed collection of it, with the keys `0` and `2`, so `all()` gives an object. Call `values()` to get a list. `[1, undefined, 3]` holds an item at every index, so it stays a list. <!-- docs/php-parity/Collection/missing-index.json, "__construct", "all", "values", "toJson" -->
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  collect([1, , 3]).all();
+  // => { 0: 1, 2: 3 }
+
+  collect([1, undefined, 3]).all();
+  // => [1, undefined, 3]
+
+  collect([1, , 3]).toJson();
+  // => '{"0":1,"2":3}'
+
+  collect([1, undefined, 3]).toJson();
+  // => "[1,null,3]"
+
+  collect([1, , 3]).values().all();
+  // => [1, 3]
+
+  collect(new Array(3)).all();
+  // => []
+  ```
+
+  - When only the last indexes are missing, the collection is a list without them, because PHP has no key there: `collect([1, , ])` holds `[1]`, and `collect(new Array(3))` is empty. To call a function for each of three places, use `Collection.times(3, callback)`.
+  - A write into the list that `all()` gives can leave a missing index in the collection, as `delete c.all()[1]` does. The collection then still holds a list. `collect(c)` makes a keyed collection of it.
+  - The functions for plain lists follow the same rule: see [Missing indexes](../arrays-objects/php-semantics.md#missing-indexes).
 
 - `duplicates()` and `chunk()` keep PHP's positional keys, because the keys are the answer, and so do `groupBy(key, true)` and `random(n, true)`, which ask for them. <!-- docs/php-parity/Collection/duplicates.json, "C32-D-duplicates-list-first-key"; docs/php-parity/Collection/chunk.json, "collection-chunk-last-chunk-keys"; docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-preserve-keys-list-backing"; docs/php-parity/Collection/random.json, "C32-C-random-preserved-string-keys" -->
 - `chunkBy()` and `chunkWhile()` do not follow `chunk()`: the chunks of a list are lists, so each one counts from 0 again, where PHP's later chunks keep the keys their items had. A keyed collection keeps its keys in each chunk. <!-- docs/php-parity/Collection/chunkBy.json, "chunkBy with a callback"; docs/php-parity/Collection/chunkWhile.json, "chunkWhile on equal adjacent elements"; docs/php-parity/Collection/integer-key-order.json, "chunkBy-keys", "chunkWhile-keys" -->
@@ -98,10 +130,11 @@ c.all().a;
   ```
 
   `toJSON()` and `jsonSerialize()` keep the collection's own order: `7`, then `3` here. When one of those integer keys comes after a larger one, or after a negative or string key, their result is not an ordinary object:
-  - `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, throw on it. They also throw when an item of the collection gives such keys: another collection, or an object whose own `toJson()`, `toJSON()`, `jsonSerialize()` or `toArray()` gives them.
-  - Pass them `JSON.parse(collection.toJson())` instead. This copy holds plain objects, so it lists those keys from low to high: `3`, then `7` here. To keep the order, send the text from `collection.toJson()` and read it with `Collection.fromJson()` on the other side. That keeps the order of the top-level keys.
-  - As in any JSON, a `Date` becomes text, a `Map` becomes `{}`, and an `undefined` field is left out. A `BigInt` makes `toJson()` throw.
-  - `toArray()` keeps those values, but it also keeps a field that an item's `jsonSerialize()` leaves out, such as a password. It leaves a collection inside a plain array or object as it is, and `structuredClone()` then copies that collection's internal fields, with no error. `structuredClone()` still throws on the result when an item's own `toArray()` returns the `jsonSerialize()` of a collection with such keys.
+  - `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, throw on it. They also throw when something inside the collection gives such keys: a `Map` in arrays and plain objects at any depth, an item that is a collection, or an item whose own `toJson()`, `toJSON()`, `jsonSerialize()` or `toArray()` gives them. For `toJSON()`, the `Map` can also be in a public field of your own class.
+  - They throw on the result of `toJSON()`, whatever its keys are, when it holds an object that is written through its `jsonSerialize()` inside an item. In the result of `jsonSerialize()`, they copy such an object with all its fields, such as a password. They copy a collection inside an item with its internal fields, and with no error.
+  - Pass them `JSON.parse(collection.toJson())` instead. This copy holds plain objects, so it lists those keys from low to high: `3`, then `7` here. To keep the order, send the text from `collection.toJson()` and read it with `Collection.fromJson()` on the other side. That keeps the order of the top-level keys. For data that leads back to itself, `toJson()` throws too: see [JSON](#json).
+  - As in any JSON, a `Date` becomes text, a `Set` becomes `{}`, and an `undefined` field is left out. A `BigInt` makes `toJson()` throw. [JSON](#json) tells what a `Map` becomes.
+  - `toArray()` keeps those values, but it also keeps a field that an item's `jsonSerialize()` leaves out, such as a password. `structuredClone()` still throws on the result when an item's own `toArray()` returns the `jsonSerialize()` of a collection with such keys.
   - A copy of it, such as `{ ...collection.toJSON() }`, is a plain object again, with those keys from low to high. A copy of the collection made field by field, as lodash's `cloneDeep()` or `Object.assign()` makes one, lists them from low to high too. Copy with `collect(collection)` to keep the order. The new collection holds the same item objects, not copies of them.
 
 - A plain object lists those integer keys from low to high, whatever order you write them in. This applies to an object you pass to `collect()`, an object held as an item, and an object nested in the text that `fromJson()` reads. `fromJson()` keeps the text's order at the top level only, where PHP keeps it in nested objects too. A `Map` passed to `collect()` and a collection held as an item keep their order. <!-- docs/php-parity/Collection/integer-key-order.json, "fromJson-order", "fromJson-nested-object" -->
@@ -132,43 +165,32 @@ c.all().a;
   // => [[1], [2]]
   ```
 
-- `toJson()` writes `/` and non-ASCII characters as they are, where PHP's `json_encode()` escapes them (`\/`, `\u00e9`); both decode to the same value. <!-- docs/php-parity/Collection/toJson.json, "C32-A-toJson-escapes-slash-and-unicode" -->
+- Your own subclass can leave items out in its `all()` method, and Laravel's rule for it holds here too. `toJson()`, `dot()`, `undot()` and `combine()` show only what `all()` gives, and so does a method that takes the collection as its argument, such as `merge()` or `diff()`. A `for...of` loop, `each()`, `map()` and `count()` read every item that the collection holds. `concat()` loops over its argument, so it adds the items that `all()` leaves out. Pass it `user.all()` to keep them out. `get()` and `has()` find every item by its key, and so does a path in `@tolki/obj`, such as `get({ user }, "user.password")`. Do not pass them a key or a path from outside, such as from a URL. <!-- docs/php-parity/Collection/subclass-all.json, "toJson", "dot-subclass", "undot", "combine", "merge", "diff", "each", "map-subclass", "count", "concat"; docs/php-parity/Arr/subclass-all.json, "get", "has", "get-item", "has-item" -->
 
   ```js
-  import { collect } from "@tolki/collection";
+  import { Collection, collect } from "@tolki/collection";
 
-  collect(["a/b", "é"]).toJson();
-  // => '["a/b","é"]'
-  ```
+  class PublicUser extends Collection {
+    all() {
+      const { password, ...shown } = super.all();
 
-- `toJson()` calls the `jsonSerialize()` of an item, but not of an object inside an item, where Laravel calls both. So the JSON of `collect([{ user }])` holds a field that the user's `jsonSerialize()` leaves out, such as a password. Give the class a `toJSON()` method as well, which is called inside an item too. <!-- docs/php-parity/Collection/integer-key-order.json, "toJson-nested-serializable" -->
-
-  ```js
-  import { collect } from "@tolki/collection";
-
-  class User {
-    id = 1;
-    password = "secret";
-
-    jsonSerialize() {
-      return { id: this.id };
+      return shown;
     }
   }
 
-  collect([new User()]).toJson();
-  // => '[{"id":1}]'
+  const user = new PublicUser({ id: 1, password: "secret" });
 
-  collect([{ user: new User() }]).toJson();
-  // => '[{"user":{"id":1,"password":"secret"}}]'
+  user.toJson();
+  // => '{"id":1}'
 
-  class SafeUser extends User {
-    toJSON() {
-      return this.jsonSerialize();
-    }
-  }
+  collect({ role: "admin" }).merge(user).all();
+  // => { role: "admin", id: 1 }
 
-  collect([{ user: new SafeUser() }]).toJson();
-  // => '[{"user":{"id":1}}]'
+  collect(["admin"]).concat(user).all();
+  // => ["admin", 1, "secret"]
+
+  collect(["admin"]).concat(user.all()).all();
+  // => ["admin", 1]
   ```
 
 - Laravel names a class by a string, `Panel::class`, and JavaScript passes the class itself. Where Laravel takes a class name as a value, as in `contains()`, `search()`, `reject()` and `skipUntil()`, a class written with the `class` keyword is compared like any other value and is never called. The port matches the class itself, not a string of its name. PHP's class name is a string, so its `contains(Panel::class)` finds the string `"Panel"`. Where Laravel also accepts a callback, as in `contains()`, `where()`, `sortBy()`, `pluck()` and `keyBy()`, a built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws. A method whose PHP parameter is typed `callable`, such as `filter()` or `map()`, throws a `TypeError` when it calls the class. A method that calls it once per item makes no call when there is no item, so `collect([]).filter(Panel)` gives an empty collection, but PHP throws for a class name even then. <!-- docs/php-parity/Collection/class-values.json, "contains-class-value", "toJson-class-item", "search-class-value", "reject-class-value", "skipUntil-class-value", "filter-class-callable", "map-class-callable", "filter-class-callable-empty" -->
@@ -199,6 +221,192 @@ c.all().a;
 
 A `Map` or `Set` from another frame, such as an iframe, is not read as one: `collect(other)` makes a list of pairs from such a `Map`, and `filter()` keeps an empty one among the items. Copy it first, with `new Map(other)` or `new Set(other)`.
 
+## JSON
+
+`toJson()`, `toPrettyJson()`, `JSON.stringify(collection)` and the string cast write three things as PHP's `json_encode()` does, at any depth: an object with a `jsonSerialize()`, a `Map`, and a list with a missing index. A `Date` becomes an ISO text, where PHP writes the fields of a `DateTime`. These rules are special to JavaScript, or differ from Laravel. <!-- docs/php-parity/Collection/json-nested.json, "toJson-date-in-item" -->
+
+- An object of your own class with a `jsonSerialize()` method is written through that method at any depth, as in Laravel. A field that it leaves out, such as a password, does not reach the text. In a plain object, a function with that name is data and is not called. <!-- docs/php-parity/Collection/json-nested.json, "toJson-user-item", "toJson-user-in-item", "toJson-user-three-levels-down" -->
+- JavaScript also has `toJSON()`. When an object has both methods, the one that is nearer to the object's own class writes it: a method of the class itself comes before a method of its parent class. When one class defines both, `jsonSerialize()` writes the object. The same rule picks the method of your own subclass of `Collection` when it is inside another collection.
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  class User {
+    id = 1;
+    password = "secret";
+
+    jsonSerialize() {
+      return { id: this.id };
+    }
+  }
+
+  collect([{ user: new User() }]).toJson();
+  // => '[{"user":{"id":1}}]'
+
+  class Guest extends User {
+    toJSON() {
+      return { guest: true };
+    }
+  }
+
+  collect([{ user: new Guest() }]).toJson();
+  // => '[{"user":{"guest":true}}]'
+  ```
+
+- What a `toJSON()` or a replacer of yours gives is not converted. `JSON.stringify()` does not call a `jsonSerialize()` in it, so a password does reach the text. It writes a `Map` in it as `{}`, and a missing index as `null`. Let a collection convert what you give:
+  - In a `toJSON()`, write `return collect({ user: this.user }).toJSON()`, not `return { user: this.user }`.
+  - In a replacer, do the same with each object that you give, for example when you turn a `Set` into a list: `value instanceof Set ? collect([...value]).toJSON() : value`. Without a replacer, a `Set` is written as `{}`.
+  - In a `jsonSerialize()`, you do not need this, because a collection converts what that method gives. Give your objects and collections as they are, as in `{ replies: this.replies }`. A call to `toJSON()` there gives the same text, but makes deep data much slower to write.
+
+- In your own subclass of `Collection`, override `jsonSerialize()` to change its JSON, and build the answer from `super.jsonSerialize()`. `toJson()`, `toPrettyJson()`, `JSON.stringify(collection)` and the string cast all use it, and convert the objects in your answer.
+
+  ```js
+  import { Collection } from "@tolki/collection";
+
+  class User {
+    id = 1;
+    password = "secret";
+
+    jsonSerialize() {
+      return { id: this.id };
+    }
+  }
+
+  class Page extends Collection {
+    jsonSerialize() {
+      return { data: super.jsonSerialize() };
+    }
+  }
+
+  const page = new Page([{ user: new User() }]);
+
+  page.toJson();
+  // => '{"data":[{"user":{"id":1}}]}'
+
+  JSON.stringify(page);
+  // => '{"data":[{"user":{"id":1}}]}'
+  ```
+
+- `toJson()` of a collection does not call an overridden `toJSON()`, but `JSON.stringify(collection)` does. It writes the objects that your `toJSON()` gives with all their fields, such as a password. If you need a `toJSON()`, build its answer from `super.toJSON()`.
+
+  ```js
+  import { Collection } from "@tolki/collection";
+
+  class User {
+    id = 1;
+    password = "secret";
+
+    jsonSerialize() {
+      return { id: this.id };
+    }
+  }
+
+  class Unsafe extends Collection {
+    toJSON() {
+      return { data: this.all() };
+    }
+  }
+
+  JSON.stringify(new Unsafe([new User()]));
+  // => '{"data":[{"id":1,"password":"secret"}]}'
+
+  class Safe extends Collection {
+    toJSON() {
+      return { data: super.toJSON() };
+    }
+  }
+
+  JSON.stringify(new Safe([new User()]));
+  // => '{"data":[{"id":1}]}'
+
+  new Safe([new User()]).toJson();
+  // => '[{"id":1}]'
+  ```
+
+  In `super.toJSON()`, an object with a `jsonSerialize()` inside an item is a stand-in for your own object. It reads and changes your object, but it is not `===` it, and a `Set` of your objects does not find it. Compare by a field, such as `id`. The stand-in still has every field, such as the password, so do not copy its fields into your answer.
+
+- `jsonSerialize()` called on its own converts each item that is a collection, or that has a method such as `jsonSerialize()` or `toArray()`. It also converts a `Map` in arrays and plain objects at any depth. It leaves an object of your own class further down as it is, as in Laravel. PHP's `json_encode()` converts such an object later, but `JSON.stringify()` writes every field of it. Pass `JSON.stringify()` the collection itself, or the result of `toJSON()`. <!-- docs/php-parity/Collection/json-nested.json, "jsonSerialize-user-item", "jsonSerialize-user-in-item" -->
+- A `Map` at any depth is written as the PHP array that it stands for. It is a list when its keys are 0, 1, 2 and so on, in that order, and when it is empty. Any other `Map` is an object, with its keys in the order of the `Map`. A list with a missing index is an object too. What a `toJSON()` or a replacer gives is not converted, as said above. <!-- docs/php-parity/Collection/json-nested.json, "toJson-array-in-item", "toJson-list-item", "toJson-empty-in-item", "toJson-out-of-order-in-item", "toJson-missing-index-in-item" -->
+- A plain object inside the collection is always written as an object. When it is empty, or its keys are 0, 1, 2 and so on, PHP writes a list. Use an array, a `Map` or a collection where you need a list. <!-- docs/php-parity/Collection/json-nested.json, "toJson-empty-in-item", "toJson-list-item" -->
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  collect([{ sizes: new Map([["s", 1]]) }]).toJson();
+  // => '[{"sizes":{"s":1}}]'
+
+  collect([{ sizes: new Map() }]).toJson();
+  // => '[{"sizes":[]}]'
+
+  collect([{ sizes: {} }]).toJson();
+  // => '[{"sizes":{}}]'
+
+  collect([{ sizes: [1, , 3] }]).toJson();
+  // => '[{"sizes":{"0":1,"2":3}}]'
+  ```
+
+- Laravel's `toJson()` gives `false` for data of more than 512 levels, where the collection itself is the first level. This package writes the text. It throws a `RangeError` for thousands of collections inside each other. <!-- docs/php-parity/Collection/json-nested.json, "toJson-512-levels", "toJson-513-levels" -->
+- Data that leads back to itself, such as a comment and its author that hold each other, makes `toJson()` throw a `TypeError` or a `RangeError`. Laravel's gives `false`. Leave out the way back in `jsonSerialize()`: give an `author_id`, not the author. <!-- docs/php-parity/Collection/json-nested.json, "toJson-circular-objects" -->
+  - A replacer can leave it out by its key. One that skips the objects it has seen, with a `WeakSet`, can still end in a `RangeError`.
+- Data without an end, such as a getter that makes the next page at each read, makes `toJson()` throw a `RangeError`. Pass a list of keys without that field. A replacer function cannot leave the field out, because `toJson()` reads each field before it calls the function. The list does not help when the data is in a collection inside an item: give the `all()` of that collection there, as in `{ pages: pages.all() }`.
+  - `jsonSerialize()` and `toJSON()` read every field too, so an override that calls `super.jsonSerialize()` throws, also with a list of keys. Read `this.all()` in it instead.
+- A short list of keys, as in `toJson(["id", "title"])`, is the quick way to leave fields out, because `toJson()` reads only the fields that it names. It also leaves them out of a collection inside an item, but there every field is still read. `JSON.stringify(collection, keys)` reads every field too, so call `collection.toJson(keys)`.
+- A replacer function can be slow when many objects with a `jsonSerialize()`, inside your items, share one large object. When 3,000 such comments share a post that holds 3,000 viewers, the post is converted again for each comment. That can take a second or more, even when the function leaves the post out. Pass a list of keys instead.
+- A replacer function gets the converted values: what `jsonSerialize()` gives and not the object, and a list or an object and not the `Map`. So look at the key, or test `this[key]`, not `value`. Inside an item, `this[key] instanceof Date` and `this[key] instanceof User` both work, but `this[key] === user` does not. A `Map` is already converted there. So is an item itself, such as the `Date` in `collect({ day })`.
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  const day = new Date(0);
+
+  collect([{ day }]).toJson(function (key, value) {
+    return this[key] instanceof Date ? "a date" : value;
+  });
+  // => '[{"day":"a date"}]'
+  ```
+
+- A replacer function, and a `toJSON()` of yours that reads `super.toJSON()`, find a copy of an object of your own class when something in the object is converted, such as a `Map` or an object with a `jsonSerialize()`. A getter or a method of the class runs on that copy. It throws a `TypeError` for a private field, does not find a field that is not enumerable, and finds a list or an object where the class has a `Map`. Give the class a `jsonSerialize()` that returns the value, or pass a list of keys that names the getter. The list reads it on the object itself, but not in a collection inside an item: give the `all()` of that collection there.
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  class Cart {
+    #cents = 500;
+    sizes = new Map([["s", 1]]);
+
+    get total() {
+      return this.#cents / 100;
+    }
+  }
+
+  const carts = collect([{ cart: new Cart() }]);
+
+  carts.toJson((key, value) => (key === "cart" ? value.total : value));
+  // => throws TypeError
+
+  carts.toJson(["cart", "total"]);
+  // => '[{"cart":{"total":5}}]'
+
+  class SafeCart extends Cart {
+    jsonSerialize() {
+      return { total: this.total };
+    }
+  }
+
+  collect([{ cart: new SafeCart() }]).toJson();
+  // => '[{"cart":{"total":5}}]'
+  ```
+
+- `toJson()` can read a getter in your data twice, so a getter should give the same value each time. When a getter makes a text itself, as with `JSON.stringify(this.user)`, the text holds every field of the user, such as the password. When the user has a `jsonSerialize()`, let the getter give `this.user`. For a text, let it give `collect({ user: this.user }).toJson()`, which is `{"user":{"id":1}}`.
+- `toJson()` writes `/` and non-ASCII characters as they are, where PHP's `json_encode()` escapes them (`\/`, `\u00e9`); both decode to the same value. <!-- docs/php-parity/Collection/toJson.json, "C32-A-toJson-escapes-slash-and-unicode" -->
+
+  ```js
+  import { collect } from "@tolki/collection";
+
+  collect(["a/b", "é"]).toJson();
+  // => '["a/b","é"]'
+  ```
+
 ## JavaScript-only additions
 
 - `length`, `[Symbol.iterator]` (so `for...of` and spreading work), `toJSON()` (so `JSON.stringify(c)` encodes the items) and `[Symbol.toPrimitive]` (the count for `+c`, and the JSON for `` `${c}` ``, as PHP's string cast gives). <!-- docs/php-parity/Collection/__toString.json, "C32-A-string-concat-is-json" -->
@@ -206,8 +414,8 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
 - `reduceInto()`'s callback may return the new accumulator, since JavaScript cannot pass a primitive by reference.
 - `avg()` and `average()` hand their callback the key as well.
 - `keyBy()`, `groupBy()` and `countBy()` read an `@tolki/enum` case as its value, as PHP's `enum_value()` does. <!-- docs/php-parity/Collection/keyBy.json, "C32-E-keyBy-enum-keys"; docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-backed-enum-key"; docs/php-parity/Collection/countBy.json, "C32-E-countBy-key-backed-enum" -->
-- `eachSpread()` and `mapSpread()` hand the callback a scalar row whole, where PHP throws. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-scalar-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-scalar-row" -->
-- `eachSpread()` and `mapSpread()` spread a string-keyed row (a plain object, a `Map` or a collection) by its values, where PHP throws `Cannot use positional argument after named argument during unpacking`. Both read a nested collection through its `all()`, where PHP walks its items, so an item that a subclass's `all()` hides reaches the callback in PHP and not here. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-string-keyed-row", "C32-E-eachSpread-string-keyed-collection-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-string-keyed-row", "C32-E-mapSpread-string-keyed-collection-row"; docs/php-parity/Collection/integer-key-order.json, "mapSpread-subclass-hiding", "eachSpread-subclass-hiding" -->
+- `eachSpread()` and `mapSpread()` hand the callback a scalar row whole, and only the key for a `null` row. Laravel throws for both. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-scalar-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-scalar-row"; docs/php-parity/Collection/spread-null-row.json, "eachSpread-null-row", "mapSpread-null-row" -->
+- `eachSpread()` and `mapSpread()` spread a string-keyed row (a plain object, a `Map` or a collection) by its values, where PHP throws `Cannot use positional argument after named argument during unpacking`. <!-- docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-string-keyed-row", "C32-E-eachSpread-string-keyed-collection-row"; docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-string-keyed-row", "C32-E-mapSpread-string-keyed-collection-row" -->
 - `ensure()` also takes JavaScript's `typeof` names (`'number'`, `'object'`, …) beside PHP's `get_debug_type()` names and classes.
 - A `Map` is accepted wherever PHP takes an array. `undefined` reads as `null` through a path, in the loose comparisons of `contains()`, `search()` and `where()`, and in truthiness (`whereNull('a')` matches `{ a: undefined }`), but an `undefined` item compared strictly, or by the string cast of `diff()` and `intersect()`, is not `null`: keyless `whereNull()` and `containsStrict(null)` skip it, and `diff([null])` keeps it.
 
@@ -221,6 +429,7 @@ A `Map` or `Set` from another frame, such as an iframe, is not read as one: `col
 
 - In-place writes cannot narrow the variable they are called on: `c.put('x', 1)` returns the widened type while `c` keeps its declared one, and `c` still names the keys `forget()`, `pull()` or `offsetUnset()` removed.
 - There is deliberately no index signature, so `c.a` is a compile error and `c[0]` is untyped (an error under `noImplicitAny`); read items as shown under Reading items.
+- TypeScript cannot see a missing index, so it types `collect([1, , 3]).all()` as a list, though it gives an object. Call `values()` first to get a list.
 - A subclass's static factory is typed as the base class: `Sub.make([1])` is a `Collection<number>` to TypeScript, though it returns a `Sub`.
 - PHP's `int` and `float` are both `number`, so `ensure('int')` and `ensure('float')` narrow to the same type.
 - `new Collection(x)` types only what the class's own type parameters can say, since a constructor cannot declare its own: a `Map<string, V>` stays keyed by `string` (PHP stores a numeric string key as an integer), a record with integer keys gets the list shape (`new Collection({ 1: 'a' })`), a Jsonable is typed by its own members and a JsonSerializable answering a scalar by that scalar's, and a list-or-record union takes its key type's default shape. `collect()` and `make()` type all of these exactly.

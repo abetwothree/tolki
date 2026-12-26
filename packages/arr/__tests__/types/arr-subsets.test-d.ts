@@ -394,6 +394,101 @@ describe("arr subsets type tests", () => {
         });
     });
 
+    describe("get", () => {
+        it("gives the item of a caller's own type, whatever a default of type any holds", () => {
+            type Entity = { id: number };
+            const first = <T extends Entity>(rows: T[], fallback: any): T =>
+                Arr.get(rows, 0, fallback);
+            const id = <T extends Entity>(rows: T[], fallback: any): number =>
+                Arr.get(rows, "0.id", fallback);
+            const use = <T extends Entity>(rows: T[], take: (row: T) => void) =>
+                take(Arr.get(rows, 0, JSON.parse("{}")));
+            class Repo<T extends Entity> {
+                rows: T[] = [];
+
+                first(fallback?: any): T | undefined {
+                    return Arr.get(this.rows, 0, fallback);
+                }
+            }
+
+            expectTypeOf(first([{ id: 1 }], null)).toEqualTypeOf<Entity>();
+            expectTypeOf(id([{ id: 1 }], null)).toEqualTypeOf<number>();
+            expectTypeOf(use).toBeFunction();
+            expectTypeOf(new Repo<Entity>().first()).toEqualTypeOf<
+                Entity | undefined
+            >();
+            const wrong = <T extends Entity>(rows: T[]): T =>
+                // @ts-expect-error -- a default of another type may be what it gives.
+                Arr.get(rows, 0, "none");
+            expectTypeOf(wrong).toBeFunction();
+        });
+
+        it("asks each member of a path that is a union, so one that ends at any hides no other", () => {
+            interface Row {
+                id: number;
+                name: string;
+                raw: any;
+            }
+            const rows: Row[] = [{ id: 1, name: "Ada", raw: null }];
+            const plain: Pick<Row, "id" | "name">[] = rows;
+            const read = (column: keyof Row, flag: boolean) => {
+                const cell = Arr.get(rows, `0.${column}`, "");
+
+                expectTypeOf(cell).toEqualTypeOf<string | number>();
+                expectTypeOf(cell === 1).toBeBoolean();
+                expectTypeOf(
+                    Arr.get(rows, flag ? "0.name" : "0.raw.count", 0),
+                ).toEqualTypeOf<string | number>();
+                // Negative control: no member ends at any.
+                expectTypeOf(
+                    Arr.get(plain, flag ? "0.id" : "0.name", false),
+                ).toEqualTypeOf<number | string>();
+            };
+
+            expectTypeOf(read).toBeFunction();
+        });
+
+        it("gives a default of a caller's own type for a path below an item of type unknown", () => {
+            const read = <T>(rows: unknown[], fallback: T): T =>
+                Arr.get(rows, "0.name", fallback);
+
+            expectTypeOf(read([], 7)).toEqualTypeOf<number>();
+            const wrong = <T>(rows: unknown[], fallback: T): T =>
+                // @ts-expect-error -- the item itself is there, and it is unknown.
+                Arr.get(rows, 0, fallback);
+            expectTypeOf(wrong).toBeFunction();
+        });
+
+        it("lets a class with a caller's own items stand for the class with their base type", () => {
+            type Entity = { id: number };
+            type Named = { id: number; name: string };
+            class Repo<T extends Entity> {
+                rows: T[] = [];
+
+                first() {
+                    return Arr.get(this.rows, 0, null);
+                }
+            }
+            // A class of its own: one class with both methods did not show the difference.
+            class Page<T extends Entity> {
+                rows: T[] = [];
+                fallback?: T;
+
+                first() {
+                    return Arr.get(this.rows, 0, this.fallback);
+                }
+            }
+            const show = (repo: Repo<Entity>) => repo.first();
+            const page: Page<Entity> = new Page<Named>();
+
+            expectTypeOf(show(new Repo<Named>())).toEqualTypeOf<Entity>();
+            expectTypeOf(page).toEqualTypeOf<Page<Entity>>();
+            // @ts-expect-error -- the items of the base type have no name.
+            const wrong: Repo<Named> = new Repo<Entity>();
+            expectTypeOf(wrong).toEqualTypeOf<Repo<Named>>();
+        });
+    });
+
     // pluck, select and keyBy once constrained their row type on
     // `Record<string, unknown>`, which an interface does not satisfy — it has no
     // implicit index signature — so interface-typed rows widened or failed outright.

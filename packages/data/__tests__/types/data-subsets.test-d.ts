@@ -6,6 +6,7 @@ import { describe, expectTypeOf, it } from "vitest";
 import {
     abc,
     box,
+    looseItems,
     nestedRecord,
     nestedRowList,
     numberList,
@@ -67,6 +68,139 @@ describe("data subsets type tests", () => {
             expectTypeOf(Data.dataGet(abc, "z", fallback)).toEqualTypeOf(
                 Obj.get(abc, "z", fallback),
             );
+        });
+
+        it("gives the type of the default for a path that ends at any", () => {
+            const rows: { tags: any }[] = [{ tags: ["a"] }];
+            const lists: any[] = [[1, 2]];
+            const none: string[] = [];
+
+            expectTypeOf(Data.dataGet(rows, "0.tags", none)).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(Data.dataGet(lists, 0, none)).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(Data.dataGet(looseItems, 0, none)).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(Data.dataGet(rows, "0.tags")).toBeAny();
+            expectTypeOf(Data.dataGet(looseItems, 0)).toBeAny();
+            // @ts-expect-error -- the default names a list, which has no title.
+            expectTypeOf(Data.dataGet(rows, "0.tags", none).title).toBeAny();
+        });
+
+        it("asks each member of a path that is a union, so one that ends at any hides no other", () => {
+            interface Row {
+                id: number;
+                name: string;
+                raw: any;
+            }
+            const rows: Row[] = [{ id: 1, name: "Ada", raw: null }];
+            const plain: Pick<Row, "id" | "name">[] = rows;
+            const read = (column: keyof Row, flag: boolean) => {
+                const cell = Data.dataGet(rows, `0.${column}`, "");
+
+                expectTypeOf(cell).toEqualTypeOf<string | number>();
+                expectTypeOf(cell === 1).toBeBoolean();
+                expectTypeOf(
+                    Data.dataGet(rows, flag ? "0.name" : "0.raw.count", 0),
+                ).toEqualTypeOf<string | number>();
+                // Negative control: no member ends at any.
+                expectTypeOf(
+                    Data.dataGet(plain, flag ? "0.id" : "0.name", false),
+                ).toEqualTypeOf<number | string>();
+            };
+
+            expectTypeOf(read).toBeFunction();
+        });
+
+        it("gives the item of a caller's own type, whatever a default of type any holds", () => {
+            type Entity = { id: number };
+            const first = <T extends Entity>(rows: T[], fallback: any): T =>
+                Data.dataGet(rows, 0, fallback);
+            const id = <T extends Entity>(rows: T[], fallback: any): number =>
+                Data.dataGet(rows, "0.id", fallback);
+            const use = <T extends Entity>(rows: T[], take: (row: T) => void) =>
+                take(Data.dataGet(rows, 0, JSON.parse("{}")));
+            class Repo<T extends Entity> {
+                rows: T[] = [];
+
+                first(fallback?: any): T | undefined {
+                    return Data.dataGet(this.rows, 0, fallback);
+                }
+            }
+
+            expectTypeOf(first([{ id: 1 }], null)).toEqualTypeOf<Entity>();
+            expectTypeOf(id([{ id: 1 }], null)).toEqualTypeOf<number>();
+            expectTypeOf(use).toBeFunction();
+            expectTypeOf(new Repo<Entity>().first()).toEqualTypeOf<
+                Entity | undefined
+            >();
+            const wrong = <T extends Entity>(rows: T[]): T =>
+                // @ts-expect-error -- a default of another type may be what it gives.
+                Data.dataGet(rows, 0, "none");
+            expectTypeOf(wrong).toBeFunction();
+        });
+
+        it("gives a default of a caller's own type for a path below an item of type unknown", () => {
+            const read = <T>(rows: unknown[], fallback: T): T =>
+                Data.dataGet(rows, "0.name", fallback);
+
+            expectTypeOf(read([], 7)).toEqualTypeOf<number>();
+            const wrong = <T>(rows: unknown[], fallback: T): T =>
+                // @ts-expect-error -- the item itself is there, and it is unknown.
+                Data.dataGet(rows, 0, fallback);
+            expectTypeOf(wrong).toBeFunction();
+        });
+
+        it("lets a class with a caller's own items stand for the class with their base type", () => {
+            type Entity = { id: number };
+            type Named = { id: number; name: string };
+            class Repo<T extends Entity> {
+                rows: T[] = [];
+
+                first() {
+                    return Data.dataGet(this.rows, 0, null);
+                }
+            }
+            // A class of its own: one class with both methods did not show the difference.
+            class Page<T extends Entity> {
+                rows: T[] = [];
+                fallback?: T;
+
+                first() {
+                    return Data.dataGet(this.rows, 0, this.fallback);
+                }
+            }
+            const show = (repo: Repo<Entity>) => repo.first();
+            const page: Page<Entity> = new Page<Named>();
+
+            expectTypeOf(show(new Repo<Named>())).toEqualTypeOf<Entity>();
+            expectTypeOf(page).toEqualTypeOf<Page<Entity>>();
+            // @ts-expect-error -- the items of the base type have no name.
+            const wrong: Repo<Named> = new Repo<Entity>();
+            expectTypeOf(wrong).toEqualTypeOf<Repo<Named>>();
+        });
+
+        it("names no type for a key that a caller's own type of object does not declare", () => {
+            const named = <T extends { id: number }>(row: T) => {
+                const name = Data.dataGet(row, "name");
+
+                return name as string;
+            };
+            const size = <T extends { id: number }>(row: T): number => {
+                const name = Data.dataGet(row, "name");
+
+                return typeof name === "string" ? name.length : 0;
+            };
+
+            expectTypeOf(named({ id: 1 })).toEqualTypeOf<string>();
+            expectTypeOf(size({ id: 1 })).toEqualTypeOf<number>();
+            const wrong = <T extends { id: number }>(row: T): string =>
+                // @ts-expect-error -- the object may hold anything there.
+                Data.dataGet(row, "name");
+            expectTypeOf(wrong).toBeFunction();
         });
 
         it("takes a read-only list", () => {

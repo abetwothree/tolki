@@ -59,6 +59,23 @@ class D4Point {
     x = 1;
 }
 
+/** A collection, whose items a path reads by key. */
+class Held {
+    constructor(private readonly items: Record<string, unknown>) {}
+
+    all() {
+        return this.items;
+    }
+
+    offsetExists(key: string) {
+        return Object.hasOwn(this.items, key);
+    }
+
+    offsetGet(key: string) {
+        return this.items[key];
+    }
+}
+
 describe("Arr", () => {
     describe("accessible", () => {
         it("accessible", () => {
@@ -2258,6 +2275,27 @@ describe("Arr", () => {
             expect(Arr.get(dataNull, 2, "default")).toBe("bar");
         });
 
+        it.each<[name: string, held: unknown]>([
+            ["a list", [undefined, 1]],
+            ["a Map", new Map([[0, undefined]])],
+            ["a collection", new Held({ 0: undefined })],
+        ])("gives the default for an undefined value in %s", (_, held) => {
+            // JS-only: PHP has no undefined.
+            expect(Arr.get([held], "0.0", "d")).toBe("d");
+            expect(Arr.get([held], "0.0")).toBeNull();
+        });
+
+        it("gives an item of the list itself that is undefined", () => {
+            // JS-only: PHP has no undefined, and an index that holds it is an item.
+            expect(Arr.get([undefined, 1], 0, "d")).toBeUndefined();
+            expect(Arr.get([undefined, 1], "0", "d")).toBeUndefined();
+        });
+
+        it("gives null for a null value at a path of numbers", () => {
+            // docs/php-parity/Arr/get.json, "get-nested-null-value", but without its default, which get() would give
+            expect(Arr.get([[null, 1]], "0.0")).toBeNull();
+        });
+
         it("returns the whole array when the key is null or undefined", () => {
             // Test null key returns the whole array
             const data2 = ["foo", "bar"];
@@ -3738,6 +3776,92 @@ describe("Arr", () => {
             expect(result.value).toBe("d");
             expect(result.data).toEqual(["x", "y"]);
         });
+
+        it("gives the default for a field that holds undefined, as get() does", () => {
+            const rows = [{ score: undefined, id: 1 }];
+
+            // JS-only: PHP has no undefined, which a path reads as a key that is not there.
+            expect(Arr.get(rows, "0.score", 0)).toBe(0);
+            expect(Arr.pull(rows, "0.score", 0)).toStrictEqual({
+                value: 0,
+                data: [{ id: 1 }],
+            });
+            expect(Arr.pull(rows, "0.score").value).toBeNull();
+            expect(rows).toStrictEqual([{ score: undefined, id: 1 }]);
+        });
+
+        it.each<[name: string, item: unknown]>([
+            ["a Map", new Map([["k", undefined]])],
+            ["a collection", new Held({ k: undefined })],
+        ])("gives the default for an undefined value in %s", (_, item) => {
+            // JS-only: PHP has no undefined.
+            expect(Arr.get([item], "0.k", "d")).toBe("d");
+            expect(Arr.pull([item], "0.k", "d").value).toBe("d");
+            expect(Arr.pull([item], "0.k").value).toBeNull();
+        });
+
+        it.each<[name: string, held: unknown, left: unknown]>([
+            ["a list", [undefined, 1], [1]],
+            ["a Map", new Map([[0, undefined]]), new Map()],
+        ])("gives the default at a path of numbers in %s", (...row) => {
+            const [, held, left] = row;
+
+            // JS-only: PHP has no undefined.
+            expect(Arr.pull([held], "0.0", "d")).toStrictEqual({
+                value: "d",
+                data: [left],
+            });
+            expect(Arr.pull([held], "0.0").value).toBeNull();
+        });
+
+        it("gives the default at a path of numbers in a collection", () => {
+            const rows = [new Held({ 0: undefined })];
+
+            // JS-only: PHP has no undefined.
+            expect(Arr.pull(rows, "0.0", "d").value).toBe("d");
+            expect(Arr.pull(rows, "0.0").value).toBeNull();
+        });
+
+        it("runs a default once for a field that holds undefined", () => {
+            const fallback = vi.fn(() => "d");
+
+            // JS-only: PHP has no undefined.
+            expect(Arr.pull([{ k: undefined }], "0.k", fallback).value).toBe(
+                "d",
+            );
+            expect(fallback).toHaveBeenCalledOnce();
+        });
+
+        it("gives an item that is undefined, as get() does", () => {
+            // JS-only: PHP has no undefined, and an index that holds it is an item.
+            expect(Arr.get([undefined, 1], 0, "d")).toBeUndefined();
+            expect(Arr.pull([undefined, 1], 0, "d")).toStrictEqual({
+                value: undefined,
+                data: [1],
+            });
+        });
+
+        it("gives an item that is null", () => {
+            // docs/php-parity/Arr/missing-index.json, "pull-null-item"
+            expect(Arr.pull([null, 1], 0, "default")).toStrictEqual({
+                value: null,
+                data: [1],
+            });
+        });
+
+        it.each<[path: string, row: Record<string, unknown>]>([
+            ["0.", { "": "x", a: 1 }],
+            ["0..b", { "": { b: "x" }, a: 1 }],
+        ])(
+            "gives the default and loses no item for the path %s",
+            (path, row) => {
+                // JS-only: Laravel reads the empty segment as the key "", so it gives the item and removes it.
+                expect(Arr.pull([row], path, "D")).toStrictEqual({
+                    value: "D",
+                    data: [row],
+                });
+            },
+        );
 
         it("pulls a key out of a plain-object row", () => {
             // docs/php-parity/Arr/pull.json, "pull-list-of-assoc-rows", "pull-nested-assoc-in-a-row"
@@ -6540,6 +6664,11 @@ describe("Arr", () => {
                 "Array value for key [0] must be a string, NULL found.",
             );
         });
+
+        it("reads the default for an undefined value at a path of numbers", () => {
+            // JS-only: PHP has no undefined.
+            expect(Arr.string([[undefined, "a"]], "0.0", "d")).toBe("d");
+        });
     });
 
     describe("sole", () => {
@@ -6710,7 +6839,8 @@ describe("Arr", () => {
         });
 
         it("hands a null row's key alone, as appending the key makes the row an array", () => {
-            // docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-null-row", "list"
+            // JS-only: Laravel refuses a null row, and this port gives the key alone, per
+            // docs/php-parity/Collection/spread-null-row.json, "mapSpread-null-row"
             expect(Arr.mapSpread([null, [1]], (...args) => args)).toEqual([
                 [0],
                 [1, 1],

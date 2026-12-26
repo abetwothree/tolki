@@ -2,11 +2,16 @@ import type { SortDirection } from "@tolki/enum";
 import {
     collapse as objCollapse,
     crossJoin as objCrossJoin,
+    every as objEvery,
     first as objFirst,
+    flatten as objFlatten,
+    get as objGet,
     last as objLast,
+    pluck as objPluck,
     prepend as objPrepend,
     replaceRecursive as objReplaceRecursive,
     select as objSelect,
+    some as objSome,
     union as objUnion,
     values as objValues,
     wrap as objWrap,
@@ -19,6 +24,7 @@ import {
     getRaw,
     hasMixed,
     isCanonicalUndotIndex,
+    isKeyedCollection,
     isNestedArray,
     itemPathReader,
     itemReader,
@@ -28,6 +34,7 @@ import {
     setMixed,
     setMixedImmutable,
     sortSpecsComparator,
+    storedItems,
     undotExpandArray,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
@@ -42,12 +49,16 @@ import type {
     DotReach,
     EnsureArray,
     EnumerableItems,
+    EnumerableRecord,
     FlattenItemReach,
     ItemKeyObject,
     ItemPathValue,
+    KeyedCollection,
     MapArrayKey,
+    MappedItems,
     NonNullableArray,
     NonObjectItems,
+    NotAny,
     ObjectFlatValue,
     ObjectValue,
     PathKey,
@@ -59,6 +70,8 @@ import type {
     TruthyArray,
     UndotArrayKey,
     UndotResult,
+    WithCollection,
+    WithoutCollection,
 } from "@tolki/types";
 import {
     arrayableItems,
@@ -66,16 +79,20 @@ import {
     arrayValueMessage,
     castableToArray,
     className,
+    closeGaps,
     compareValues,
     cssListItemToString,
     defineKey,
+    dropTrailingGaps,
     getAccessibleValues,
+    hasGap,
     InvalidArgumentException,
     isArray,
     isBoolean,
     isClassConstructor,
     isFalsy,
     isFunction,
+    isGap,
     isIllegalOffset,
     isInteger,
     isIntegerLikeKey,
@@ -94,6 +111,8 @@ import {
     isWeakMap,
     ItemNotFoundException,
     keyedEntries,
+    listEntries,
+    listItems,
     looseEqual,
     MultipleItemsFoundException,
     operatorMatch,
@@ -112,6 +131,7 @@ import {
     resolveTakeCount,
     strictEqual,
     toPhpKeyString,
+    unwrapArrayable,
     useAsCallable,
     value as resolveValue,
     writeMapKey,
@@ -277,6 +297,33 @@ type ArrCollapse<TItem> =
           ? never
           : CollapsedObject<Record<number, TItem>>);
 
+// WalkedKey (every, some): an item's position, unless a collection holds the item under a key of its own. `any` counts
+// as a list, or the two functions would fit no function type whose callback takes a position.
+type WalkedKey<TItems> = 0 extends 1 & TItems
+    ? number
+    : TItems extends KeyedCollection
+      ? EnumerableItems<TItems> extends readonly unknown[]
+          ? number
+          : string | number
+      : number;
+
+// OneList (from): the lists of a union as one list of any of their items, as a union of two lists refuses each push().
+type OneList<I> = [Extract<I, readonly unknown[]>] extends [never]
+    ? I
+    : Exclude<I, readonly unknown[]> | Extract<I, readonly unknown[]>[number][];
+// FromItems (from): what all() of a collection gives, or a walk of any other member of a union. EnumerableItems names
+// the record of an all() that gives a Map, and any other iterable that an all() gives is walked.
+type FromItems<T> = T extends KeyedCollection
+    ? ShownItems<EnumerableItems<T>>
+    : T extends ReadonlyMap<unknown, infer V>
+      ? Record<PropertyKey, V>
+      : ShownItems<T>;
+type ShownItems<I> = I extends KeyedCollection
+    ? I
+    : I extends Iterable<infer V>
+      ? V[]
+      : I;
+
 // PrependedItem (prepend): an element type that already holds the value keeps it, since TypeScript leaves a union of
 // two equal object types, such as a declared row and an object literal, unmerged.
 type PrependedItem<TValue, TPrependValue> = [TPrependValue] extends [TValue]
@@ -341,6 +388,26 @@ export function arrayable(value: unknown): value is unknown[] {
 }
 
 /**
+ * Determine whether has(), hasAll() and hasAny() look for keys in a value.
+ *
+ * @param data - The value to test.
+ * @returns True for a list, or a collection, which Arr::exists() asks through its has().
+ */
+function holdsKeys(data: unknown): data is object {
+    return accessible(data) || isKeyedCollection(data);
+}
+
+/**
+ * Get the values that a loop over a collection sees, whatever a subclass's own `all()` leaves out.
+ *
+ * @param data - The data a function was given.
+ * @returns A collection's stored values as a list, or any other data as it is.
+ */
+function walkedValues(data: unknown): unknown {
+    return isKeyedCollection(data) ? arrayableValues(storedItems(data)) : data;
+}
+
+/**
  * Get something that can be walked with `for...of` for the given items.
  *
  * Plain objects hold their items as properties rather than behind an iterator,
@@ -372,7 +439,7 @@ function copyAlongPath(
     key: PathKey,
     throughLeaf: boolean = false,
 ): unknown[] {
-    const root = [...data];
+    const root = dropTrailingGaps(data.slice());
 
     // A nullish key names no path at all: add and push both route it to their
     // whole-value form, which descends into nothing the caller still holds.
@@ -423,9 +490,9 @@ function copyAlongPath(
         } else if (isMap(child)) {
             clone = new Map(child);
         } else {
-            // The spread carries the elements and the length; Arr::set also stores non-index
-            // keys on the list itself, so each key it missed is replayed below.
-            clone = isArray(child) ? [...child] : {};
+            // slice() carries the elements and the gaps between them; Arr::set also stores
+            // non-index keys on the list itself, so each key it missed is replayed below.
+            clone = isArray(child) ? dropTrailingGaps(child.slice()) : {};
             const source = child as Record<PropertyKey, unknown>;
 
             for (const name of Reflect.ownKeys(child)) {
@@ -489,7 +556,7 @@ export function add<TValue, TAddValue>(
     const current = getMixedValue(data, key);
 
     if (!isNull(current) && !isUndefined(current)) {
-        return [...data];
+        return dropTrailingGaps(data.slice());
     }
 
     // setMixed writes in place, so the containers it descends into are copied
@@ -543,7 +610,7 @@ export function arrayItem<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): unknown[] {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isArray(value)) {
         throw new InvalidArgumentException(arrayValueMessage(value, key));
@@ -587,7 +654,7 @@ export function boolean<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): boolean {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isBoolean(value)) {
         throw new InvalidArgumentException(
@@ -635,23 +702,21 @@ export function chunk<TValue>(
     }
 
     if (preserveKeys) {
+        const entries = listEntries(data);
         const chunks: Record<number, TValue>[] = [];
 
-        for (let i = 0; i < data.length; i += size) {
-            const entries = data
-                .slice(i, i + size)
-                .map((value, index): [number, TValue] => [i + index, value]);
-
-            chunks.push(Object.fromEntries(entries) as Record<number, TValue>);
+        for (let i = 0; i < entries.length; i += size) {
+            chunks.push(Object.fromEntries(entries.slice(i, i + size)));
         }
 
         return chunks;
     }
 
+    const items = listItems(data);
     const chunks: TValue[][] = [];
 
-    for (let i = 0; i < data.length; i += size) {
-        const chunk = data.slice(i, i + size);
+    for (let i = 0; i < items.length; i += size) {
+        const chunk = items.slice(i, i + size);
         chunks.push(chunk);
     }
 
@@ -681,6 +746,10 @@ export function chunkWhile<TValue>(
     let chunk: TValue[] = [];
 
     for (const [index, value] of data.entries()) {
+        if (isGap(value, index, data)) {
+            continue;
+        }
+
         if (chunk.length > 0 && isPhpFalsy(callback(value, index, chunk))) {
             chunks.push(chunk);
             chunk = [];
@@ -719,15 +788,20 @@ export function chunkBy<TValue>(
 ): TValue[][] {
     const retrieve = itemReader(key);
 
-    // chunkWhile invokes the callback before pushing `value`, and even a reset pushes
-    // within the same iteration, so at iteration `index` chunk is never empty and its
-    // last item is always data[index - 1] (array-only: object ports must carry the key).
-    return chunkWhile(data, (value, index, chunk) =>
-        looseEqual(
+    // chunkWhile runs the callback for each item but the first, and before it adds the item, so the chunk's last
+    // item is the one before it; its index is carried along, as a missing index may lie between the two.
+    let previous = data.findIndex((item, index) => !isGap(item, index, data));
+
+    return chunkWhile(data, (value, index, chunk) => {
+        const matches = looseEqual(
             retrieve(value, index),
-            retrieve(chunk[chunk.length - 1] as TValue, index - 1),
-        ),
-    );
+            retrieve(chunk[chunk.length - 1] as TValue, previous),
+        );
+
+        previous = index;
+
+        return matches;
+    });
 }
 
 /**
@@ -763,18 +837,20 @@ export function collapse<TValue extends ArrayItems<unknown>>(
 export function collapse<TValue extends ArrayItems<unknown>>(
     data: TValue,
 ): Record<string, unknown> | ArrayInnerValue<TValue[number]>[] | unknown[] {
+    const rows = walkedValues(data) as readonly unknown[];
+
     // Arr::collapse merges a Collection item's items; a plain object models a PHP array, so an
     // `all` member on one is data.
-    const items = data.map((item) => enumerableItems(item));
+    const items = rows.map((item) => enumerableItems(item));
 
     // A plain object among the items is a PHP map, making array_merge's result one; obj.collapse runs that merge.
     // So is a Map that holds a collection's items.
     if (
         items.some(
-            (item, index) => !isArray(item) && isNestedArray(item, data[index]),
+            (item, index) => !isArray(item) && isNestedArray(item, rows[index]),
         )
     ) {
-        return objCollapse({ ...data } as Record<
+        return objCollapse({ ...rows } as Record<
             number,
             Record<PropertyKey, unknown> | unknown[]
         >);
@@ -782,8 +858,16 @@ export function collapse<TValue extends ArrayItems<unknown>>(
 
     const out: unknown[] = [];
     for (const item of items) {
-        if (isArray(item)) {
-            out.push(...item);
+        if (!isArray(item)) {
+            continue;
+        }
+
+        for (let i = 0; i < item.length; i++) {
+            const value: unknown = item[i];
+
+            if (!isGap(value, i, item)) {
+                out.push(value);
+            }
         }
     }
 
@@ -810,9 +894,10 @@ export function combine<TKey, TValue>(
     keys: ArrayItems<TKey>,
     values: ArrayItems<TValue> | Record<PropertyKey, TValue>,
 ): Record<string, TValue> {
+    const keyList = listItems(keys);
     const valueList = arrayableValues<TValue>(enumerableItems(values));
 
-    if (keys.length !== valueList.length) {
+    if (keyList.length !== valueList.length) {
         throw new Error(
             "array_combine(): Argument #1 ($keys) and argument #2 ($values) must have the same number of elements",
         );
@@ -820,8 +905,8 @@ export function combine<TKey, TValue>(
 
     const result: Record<string, TValue> = {};
 
-    for (let i = 0; i < keys.length; i++) {
-        defineKey(result, toPhpKeyString(keys[i]), valueList[i] as TValue);
+    for (let i = 0; i < keyList.length; i++) {
+        defineKey(result, toPhpKeyString(keyList[i]), valueList[i] as TValue);
     }
 
     return result;
@@ -894,8 +979,9 @@ export function divide(array: readonly []): [number[], unknown[]];
 export function divide<TValue>(array: readonly TValue[]): [number[], TValue[]];
 /* @__NO_SIDE_EFFECTS__ */
 export function divide<TValue>(array: readonly TValue[]): [number[], TValue[]] {
-    const keys = array.map((_, i) => i);
-    return [keys, array.slice() as TValue[]];
+    // map() passes over a missing index, so its key goes with it.
+    const keys = listItems(array.map((_, i) => i));
+    return [keys, listItems(array.slice())];
 }
 
 /**
@@ -1013,8 +1099,9 @@ export function undot<TValue, TKey extends UndotArrayKey = number>(
  * `(array) null` cast `getArrayableItems` performs before the `+`. The rows are
  * array-shaped so keyed operands fall through to `objUnion`; at runtime such an
  * operand still joins by key — each integer key fills that index if it is free,
- * an index no operand fills holds `undefined`, and a string key, which a list
- * can't hold, is dropped.
+ * an index that such an operand skips past the end of every array holds `undefined`,
+ * and a string key, which a list can't hold, is dropped. An index that an array misses
+ * and nothing fills is left out, as the result is numbered again.
  *
  * @param arrays - The arrays to union.
  * @returns A new array combining each array's indices, left-most wins.
@@ -1068,12 +1155,41 @@ export function union(
 function unionValues(
     ...arrays: (readonly unknown[] | object | null | undefined)[]
 ): unknown[] {
+    const [data, ...rest] = arrays;
+    // As in obj.union, only the operands unwrap, never the data itself.
+    const operands = [data, ...rest.map(unwrapArrayable)];
     // Every operand joins by key exactly as obj.union joins it, so the two backings can't drift apart;
     // this only turns obj's index-keyed result back into a list.
-    const merged = objUnion(...arrays) as Record<string, unknown>;
-    const result: unknown[] = [];
+    const merged = objUnion(...operands) as Record<string, unknown>;
 
-    for (const [key, value] of Object.entries(merged)) {
+    return writeItems([], merged, operands);
+}
+
+/**
+ * Write items into a list by key, for the functions PHP answers with a keyed array.
+ *
+ * @sideEffects mutates - Writes into the given list, which has to be the caller's own copy.
+ * @param list - The list to write into
+ * @param items - The items by key; a list holds only integer keys, so any other is dropped
+ * @param operands - The operands the items come from, unwrapped
+ * @returns The items, with `undefined` at an index that only a record or a Map skips, past the end of every list
+ */
+function writeItems<TValue, TItem>(
+    list: TValue[],
+    items: Record<string, TItem>,
+    operands: readonly unknown[],
+): (TValue | TItem | undefined)[] {
+    const result: (TValue | TItem | undefined)[] = list;
+
+    // Up to the longest list's end, an index that nothing fills is one that list misses, so it stays a gap to drop.
+    for (const operand of operands) {
+        if (isArray(operand) && operand.length > result.length) {
+            result.length = operand.length;
+        }
+    }
+
+    for (const [key, item] of Object.entries(items)) {
+        // PHP keeps "k", "01", "-1" or "1.5" as a key of its keyed result.
         if (!isIntegerLikeKey(key)) {
             continue;
         }
@@ -1082,10 +1198,10 @@ function unionValues(
             result.push(undefined);
         }
 
-        result.push(value);
+        result[Number(key)] = item;
     }
 
-    return result;
+    return listItems(result);
 }
 
 /**
@@ -1134,6 +1250,7 @@ export function unshift<TValue>(
 
     // array_unshift prepends every argument it is handed, and obj.unshift and both
     // Collection.unshift backings keep an undefined one; only this row dropped it.
+    closeGaps(data);
     data.unshift(...(items as TValue[]));
 
     return data;
@@ -1156,7 +1273,10 @@ export function except<TValue>(
     data: readonly TValue[],
     keys: PathKeys,
 ): TValue[] {
-    return forget(data, keys);
+    const kept = forget(data, keys);
+
+    // forget() answers plain JavaScript for a record or a Map too, which misses no index.
+    return isArray(kept) ? listItems(kept) : kept;
 }
 
 /**
@@ -1293,7 +1413,8 @@ export function first<TValue, TFirstDefault = null>(
         return resolveDefault(defaultValue);
     }
 
-    const items = enumerableItems(data);
+    // Arr::first() loops over a collection, so it finds an item that a subclass's own all() leaves out.
+    const items = storedItems(data);
 
     // obj reads a Map or a record with PHP's keys, as Laravel reads an array; a walk here yields entries or positions.
     // An object literal with its own iterator is a Traversable, which Laravel walks.
@@ -1308,24 +1429,24 @@ export function first<TValue, TFirstDefault = null>(
         ) as TValue | TFirstDefault | null;
     }
 
-    const isArrayable = isArray(items);
-    const iterable: Iterable<TValue> = isArrayable
-        ? (items as readonly TValue[])
-        : toWalkable<TValue>(items);
+    if (isArray(items)) {
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i] as TValue;
+
+            if (
+                !isGap(item, i, items) &&
+                (!callback || !isPhpFalsy(callback(item, i)))
+            ) {
+                return item;
+            }
+        }
+
+        return resolveDefault(defaultValue);
+    }
 
     // No callback: just return first element if it exists.
     if (!callback) {
-        if (isArrayable) {
-            const arr = items as readonly TValue[];
-            if (arr.length === 0) {
-                return resolveDefault(defaultValue);
-            }
-
-            // After length check arr[0] is defined
-            return arr[0] as TValue;
-        }
-
-        for (const item of iterable) {
+        for (const item of toWalkable<TValue>(items)) {
             return item; // first
         }
 
@@ -1333,10 +1454,9 @@ export function first<TValue, TFirstDefault = null>(
     }
 
     // Laravel walks a Traversable as it goes, so a match ends the read and an endless generator still answers.
-    const walkable: Iterable<unknown> =
-        isIterable(items) && !isArrayable
-            ? items
-            : toWalkable(fromItems(items));
+    const walkable: Iterable<unknown> = isIterable(items)
+        ? items
+        : toWalkable(fromItems(items));
 
     let index = 0;
     for (const item of walkable) {
@@ -1427,6 +1547,7 @@ export function last<TValue, TFirstDefault = null>(
         return resolveDefault(defaultValue);
     }
 
+    // Arr::last() starts with Arr::from(), which asks a collection for all().
     const items = enumerableItems(data);
 
     // obj reads a Map or a record with PHP's keys, as Laravel reads an array; a walk here yields entries or positions.
@@ -1442,22 +1563,25 @@ export function last<TValue, TFirstDefault = null>(
         ) as TValue | TFirstDefault | null;
     }
 
-    const isArrayable = isArray(items);
-    const iterable: Iterable<TValue> = isArrayable
-        ? (items as readonly TValue[])
-        : toWalkable<TValue>(items);
+    if (isArray(items)) {
+        for (let i = items.length - 1; i >= 0; i--) {
+            const item = items[i] as TValue;
+
+            if (
+                !isGap(item, i, items) &&
+                (!callback || !isPhpFalsy(callback(item, i)))
+            ) {
+                return item;
+            }
+        }
+
+        return resolveDefault(defaultValue);
+    }
+
+    const iterable = toWalkable<TValue>(items);
 
     // No callback case
     if (!callback) {
-        if (isArrayable) {
-            const arr = items as readonly TValue[];
-            if (arr.length === 0) {
-                return resolveDefault(defaultValue);
-            }
-
-            return arr[arr.length - 1] as TValue;
-        }
-
         // Generic iterable: iterate to the end
         let last: TValue | undefined; // track last seen
         let seen = false;
@@ -1467,17 +1591,6 @@ export function last<TValue, TFirstDefault = null>(
         }
 
         return seen ? (last as TValue) : resolveDefault(defaultValue);
-    }
-
-    if (isArrayable) {
-        const arr = items as readonly TValue[];
-        for (let i = arr.length - 1; i >= 0; i--) {
-            if (!isPhpFalsy(callback(arr[i] as TValue, i))) {
-                return arr[i] as TValue;
-            }
-        }
-
-        return resolveDefault(defaultValue);
     }
 
     // Non-array iterable: iterate forward keeping last match
@@ -1522,27 +1635,14 @@ export function take<TValue>(
         return [];
     }
 
-    const length = data.length;
-    if (length === 0) {
-        return [];
-    }
+    // Positive: first N. Negative: last abs(N)
+    const taken =
+        limit > 0
+            ? data.slice(0, limit)
+            : data.slice(Math.max(data.length - Math.abs(limit), 0));
 
-    // Positive: first N
-    if (limit > 0) {
-        if (limit >= length) {
-            return data.slice();
-        }
-
-        return data.slice(0, limit);
-    }
-
-    // Negative: last abs(N)
-    const count = Math.abs(limit);
-    if (count >= length) {
-        return data.slice();
-    }
-
-    return data.slice(length - count);
+    // Only what is taken is read, so a few items of a long list stay cheap; a gap among them brings in other items.
+    return hasGap(taken) ? take(listItems(data), limit) : taken;
 }
 
 /**
@@ -1586,10 +1686,19 @@ export function flatten<TValue>(
     const result: TValue[] = [];
 
     if (!accessible(data)) {
-        return result;
+        // obj walks the items of a collection, whatever their keys are.
+        return isKeyedCollection(data)
+            ? (objFlatten(data, depth) as TValue[])
+            : result;
     }
 
-    for (const entry of data as ArrayItems<unknown>) {
+    for (let i = 0; i < data.length; i++) {
+        const entry = data[i];
+
+        if (isGap(entry, i, data)) {
+            continue;
+        }
+
         // Arr::flatten flattens a Collection item's items, and only an array otherwise; a plain
         // object models a PHP array, so an `all` member on one is data.
         const item = enumerableItems(entry);
@@ -1607,8 +1716,14 @@ export function flatten<TValue>(
               ? objValues(item)
               : Object.values(item);
 
-        for (const value of depth === 1 ? values : flatten(values, depth - 1)) {
-            result.push(value as TValue);
+        const inner = depth === 1 ? values : flatten(values, depth - 1);
+
+        for (let j = 0; j < inner.length; j++) {
+            const value = inner[j] as TValue;
+
+            if (!isGap(value, j, inner)) {
+                result.push(value);
+            }
         }
     }
 
@@ -1696,7 +1811,7 @@ export function float<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     // Accept both integers and floats as valid numbers
     if (!isNumber(value)) {
@@ -1749,6 +1864,19 @@ export function forget<TValue>(
  * @throws Error if items is a WeakMap, whose values JavaScript cannot enumerate.
  */
 export function from<TValue>(items: ArrayItems<TValue>): TValue[];
+// A caller that names `any` as the type of an item gets a list of it for a collection too, also where a keyed one
+// gives a record: leave the type out to have it typed by its items.
+export function from<TValue>(
+    items: 0 extends 1 & TValue ? Iterable<unknown> & KeyedCollection : never,
+): TValue[];
+// A collection's all() gives a record for keyed items, where a walk of the collection would type a list.
+export function from<TItems extends Iterable<unknown>>(
+    items: TItems & WithCollection<TItems>,
+): OneList<FromItems<TItems>>;
+// A caller whose own type parameter is a collection: the row above does not take it, as its members are not known yet.
+export function from<TItems extends KeyedCollection>(
+    items: Iterable<unknown> & NotAny<TItems> & KeyedCollection,
+): FromItems<TItems>;
 export function from<TValue, TKey extends PropertyKey = PropertyKey>(
     items: Map<PropertyKey, TValue>,
 ): Record<TKey, TValue>;
@@ -1770,6 +1898,20 @@ export function from(items: unknown): unknown {
  * @returns The underlying array, or the object itself when it is keyed.
  */
 function fromItems(items: unknown): unknown[] | Record<string, unknown> {
+    // Arr::from() asks a collection for all(), where a walk would also give the items a subclass leaves out of it.
+    if (isKeyedCollection(items)) {
+        const shown = enumerableItems(items);
+
+        if (isPlainObject(shown)) {
+            return { ...shown };
+        }
+
+        // An all() that gives a collection, itself perhaps, is not asked again.
+        return isKeyedCollection(shown)
+            ? (shown as unknown as Record<string, unknown>)
+            : fromItems(shown);
+    }
+
     // Arrays
     if (isArray(items)) {
         return items.slice();
@@ -1816,7 +1958,7 @@ function fromItems(items: unknown): unknown[] | Record<string, unknown> {
  *
  * @param  array - The array to get the item from.
  * @param  key - The key or dot-notated path of the item to get.
- * @param  defaultValue - The default value if key is not found
+ * @param  defaultValue - The default value if key is not found or holds `null`, or if a path ends at `undefined`
  * @returns The value or the default
  *
  * @example
@@ -1861,6 +2003,11 @@ export function get<TValue, TDefault = unknown>(
     key: PathKey | null | undefined,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): TValue | TValue[] | TDefault | null {
+    // obj reads a collection by the keys it holds, whatever they are.
+    if (isKeyedCollection(array)) {
+        return objGet(array, key, defaultValue) as TDefault | null;
+    }
+
     if (isNull(key) || isUndefined(key)) {
         return isArray(array)
             ? (array as TValue[] as unknown as TDefault)
@@ -1909,7 +2056,7 @@ export function has<TValue>(
 ): boolean {
     // isArray's guard rejects a readonly list, so the branches are typed together instead.
     const keyList = (isArray(keys) ? keys : [keys]) as readonly PathKey[];
-    if (!accessible(data) || keyList.length === 0) {
+    if (!holdsKeys(data) || keyList.length === 0) {
         return false;
     }
 
@@ -1957,7 +2104,7 @@ export function hasAll<TValue>(
     // isArray's guard rejects a readonly list, so the branches are typed together instead.
     const keyList = (isArray(keys) ? keys : [keys]) as readonly PathKey[];
 
-    if (!accessible(data) || keyList.length === 0) {
+    if (!holdsKeys(data) || keyList.length === 0) {
         return false;
     }
 
@@ -2008,7 +2155,7 @@ export function hasAny<TValue>(
         return false;
     }
 
-    if (!accessible(data)) {
+    if (!holdsKeys(data)) {
         return false;
     }
 
@@ -2039,13 +2186,13 @@ export function hasAny<TValue>(
  */
 // Overload: array type with callback for proper type inference
 export function every<TValue>(
-    data: TValue[],
+    data: readonly TValue[],
     callback: (value: TValue, key: number) => unknown,
 ): boolean;
 // Overload: iterable type with callback for proper type inference
-export function every<TValue>(
-    data: Iterable<TValue>,
-    callback: (value: TValue, key: number) => unknown,
+export function every<TValue, TItems = Iterable<TValue>>(
+    data: Iterable<TValue> & NotAny<TItems>,
+    callback: (value: TValue, key: WalkedKey<TItems>) => unknown,
 ): boolean;
 // Overload: untyped array or nullish fallback
 export function every<TValue>(
@@ -2061,12 +2208,22 @@ export function every<TValue>(
     if (accessible(data)) {
         const values = getAccessibleValues<TValue>(data);
         for (let i = 0; i < values.length; i++) {
-            if (isPhpFalsy(callback(values[i] as TValue, i))) {
+            const value = values[i] as TValue;
+
+            if (!isGap(value, i, values) && isPhpFalsy(callback(value, i))) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    // Laravel loops over a collection by its own keys, and obj walks them.
+    if (isKeyedCollection(data)) {
+        return objEvery(
+            data,
+            callback as (value: unknown, key: string | number) => unknown,
+        );
     }
 
     // Scalars hold nothing to walk. Everything else is walked positionally,
@@ -2103,13 +2260,13 @@ export function every<TValue>(
  */
 // Overload: array type with callback for proper type inference
 export function some<TValue>(
-    data: TValue[],
+    data: readonly TValue[],
     callback: (value: TValue, key: number) => unknown,
 ): boolean;
 // Overload: iterable type with callback for proper type inference
-export function some<TValue>(
-    data: Iterable<TValue>,
-    callback: (value: TValue, key: number) => unknown,
+export function some<TValue, TItems = Iterable<TValue>>(
+    data: Iterable<TValue> & NotAny<TItems>,
+    callback: (value: TValue, key: WalkedKey<TItems>) => unknown,
 ): boolean;
 // Overload: untyped array or nullish fallback
 export function some<TValue>(
@@ -2126,12 +2283,22 @@ export function some<TValue>(
         const values = getAccessibleValues<TValue>(data);
 
         for (let i = 0; i < values.length; i++) {
-            if (!isPhpFalsy(callback(values[i] as TValue, i))) {
+            const value = values[i] as TValue;
+
+            if (!isGap(value, i, values) && !isPhpFalsy(callback(value, i))) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // Laravel loops over a collection by its own keys, and obj walks them.
+    if (isKeyedCollection(data)) {
+        return objSome(
+            data,
+            callback as (value: unknown, key: string | number) => unknown,
+        );
     }
 
     // Scalars hold nothing to walk. Everything else is walked positionally,
@@ -2186,7 +2353,7 @@ export function integer<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isInteger(value)) {
         throw new InvalidArgumentException(
@@ -2230,7 +2397,7 @@ export function join<TValue>(
     glue: string,
     finalGlue: string = "",
 ): string {
-    const values = getAccessibleValues(data);
+    const values = listItems(getAccessibleValues(data));
     // implode() casts each piece and `.` the last one. Where PHP hands a lone item back uncast, join(), which answers
     // a string, answers the string that item casts to.
     const items = values.map((value) => phpStringCast(value));
@@ -2316,6 +2483,10 @@ export function keyBy<TValue extends object>(
     const readKey = itemReader(keyBy);
 
     for (const [index, item] of values.entries()) {
+        if (isGap(item, index, values)) {
+            continue;
+        }
+
         defineKey(
             results as Record<string, TValue>,
             phpItemKey(readKey(item, index)),
@@ -2358,7 +2529,13 @@ export function prependKeysWith<TValue>(
     const result: Record<string, TValue> = {};
 
     for (let i = 0; i < values.length; i++) {
-        result[prependWith + i] = values[i] as TValue;
+        const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
+        result[prependWith + i] = value;
     }
 
     return result;
@@ -2471,7 +2648,14 @@ export function select<TValue extends object>(
         keys,
     ) as Record<string, Record<string, unknown>>;
 
-    return Object.values(selected);
+    const result: Record<string, unknown>[] = [];
+
+    // Written by key, so an index the list misses is missing from the result too.
+    for (const [key, item] of Object.entries(selected)) {
+        result[Number(key)] = item;
+    }
+
+    return result;
 }
 
 /**
@@ -2569,7 +2753,14 @@ export function pluck<TValue extends object>(
     key: string | readonly string[] | ((item: TValue) => unknown) | null = null,
 ): unknown[] | Record<string | number, unknown> {
     if (!accessible(data)) {
-        return [];
+        // obj walks the items of a collection, whatever their keys are.
+        return isKeyedCollection(data)
+            ? objPluck(
+                  data,
+                  value as string | ((item: unknown) => unknown) | null,
+                  key as string | ((item: unknown) => unknown) | null,
+              )
+            : [];
     }
 
     // JS-only: undefined has no PHP analogue; pluck treats it like null (Obj.pluck matches).
@@ -2581,11 +2772,11 @@ export function pluck<TValue extends object>(
         isNull(key) || isUndefined(key) ? [] : {};
 
     // A class check reads a property descriptor, so each reader is chosen once, not per item.
-    const readValue = itemReader(valuePath);
+    const readItemValue = itemReader(valuePath);
     const readKey = itemReader(key);
 
-    for (const item of values) {
-        const itemValue = readValue(item);
+    for (const item of listItems(values)) {
+        const itemValue = readItemValue(item);
 
         if (isNull(key) || isUndefined(key)) {
             (results as unknown[]).push(itemValue);
@@ -2636,25 +2827,34 @@ export function pop<TValue>(
         return count === 1 ? null : [];
     }
 
-    const values = data as TValue[];
+    if (count < 1) {
+        return [];
+    }
+
+    // A count that it refuses must leave the list as it is; one item, the count of most calls, is never refused.
+    const actualCount =
+        count === 1 ? count : takeCount(data as TValue[], count);
+
+    // Only the end is looked at, so a loop that empties a list does not read all of it per call; array_pop() keeps the
+    // other keys, so the gaps before the last item stay.
+    const values = dropTrailingGaps(data as TValue[]);
 
     if (values.length === 0) {
         return count === 1 ? null : [];
     }
 
     if (count === 1) {
-        return values.pop() as TValue;
-    }
+        const popped = values.pop() as TValue;
+        dropTrailingGaps(values);
 
-    if (count < 1) {
-        return [];
+        return popped;
     }
 
     const poppedValues: TValue[] = [];
-    const actualCount = resolveTakeCount(count, values.length);
 
-    for (let i = 0; i < actualCount; i++) {
+    for (let i = 0; i < actualCount && values.length > 0; i++) {
         poppedValues.push(values.pop() as TValue);
+        dropTrailingGaps(values);
     }
 
     return poppedValues;
@@ -2692,10 +2892,19 @@ export function map<TValue, TMapReturn>(
     const result: TMapReturn[] = [];
 
     for (let i = 0; i < values.length; i++) {
-        result.push(callback(values[i] as TValue, i));
+        const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            // The result misses the same index, and push(), which is faster than a write by index, goes on after it.
+            result.length = i + 1;
+
+            continue;
+        }
+
+        result.push(callback(value, i));
     }
 
-    return result;
+    return dropTrailingGaps(result);
 }
 
 /**
@@ -2711,20 +2920,50 @@ export function map<TValue, TMapReturn>(
  * mapWithKeys([{id: 1, name: 'John'}], (item) => ({[item.name]: item.id})); -> {John: 1}
  * mapWithKeys(['a', 'b'], (value, index) => ({[value]: index})); -> {a: 0, b: 1}
  */
-// Overload: array type with callback for proper type inference
+// Overload: only this row checks a literal in the callback against the value type that the caller names, or that the
+// result is assigned to. TypeScript types the literal once, for the first row, so it has to be this one.
 export function mapWithKeys<
     TValue,
     TMapWithKeysValue,
     TKey extends number = number,
     TMapWithKeysKey extends string = string,
 >(
-    data: ArrayItems<TValue>,
+    data: (ArrayItems<TValue> | null | undefined) &
+        WithoutCollection<TMapWithKeysKey, TMapWithKeysValue>,
     callback: (
         value: TValue,
         index: TKey,
     ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
-// Overload: untyped array or nullish fallback
+// Overload: only this row takes a callback that may return a collection, whose items are the pairs, or else a record.
+export function mapWithKeys<TValue, TMapped = KeyedCollection>(
+    data: (ArrayItems<TValue> | null | undefined) & WithCollection<TMapped>,
+    callback: (value: TValue, index: number) => TMapped & object,
+): EnumerableRecord<TMapped>;
+// Overload: only this row takes a callback that returns the caller's own type parameter for a collection. It has three
+// type parameters so that a call that names two of them gets to the next row.
+export function mapWithKeys<TValue, TIndex extends number, TMapped>(
+    data: ArrayItems<TValue> | null | undefined,
+    callback: (
+        value: TValue,
+        index: TIndex,
+    ) => NotAny<TMapped> & KeyedCollection,
+): MappedItems<TMapped>;
+// Overload: only this row takes a generic callback that is passed by name, for items of type any or of the caller's own
+// type parameter: the first row cannot tell yet that the values are not those of a collection.
+export function mapWithKeys<
+    TValue,
+    TMapWithKeysValue,
+    TKey extends number = number,
+    TMapWithKeysKey extends string = string,
+>(
+    data: ArrayItems<TValue> | null | undefined,
+    callback: (
+        value: TValue,
+        index: TKey,
+    ) => Record<TMapWithKeysKey, TMapWithKeysValue>,
+): Record<TMapWithKeysKey, TMapWithKeysValue>;
+// Overload: only this row takes a callback whose parameter is typed more narrowly than the items, and a union of lists.
 export function mapWithKeys<
     TValue,
     TMapWithKeysValue,
@@ -2759,10 +2998,21 @@ export function mapWithKeys<
     const result = {} as Record<TMapWithKeysKey, TMapWithKeysValue>;
 
     for (let i = 0; i < values.length; i++) {
-        const mappedObject = callback(values[i] as TValue, i as TKey);
+        const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
+        const mappedObject = callback(value, i as TKey);
+
+        // Laravel loops over what the callback returned, a collection too.
+        const entries = isKeyedCollection(mappedObject)
+            ? keyedEntries(storedItems(mappedObject) as object)
+            : Object.entries(mappedObject);
 
         // Merge all key/value pairs from the returned object
-        for (const [mapKey, mapValue] of Object.entries(mappedObject)) {
+        for (const [mapKey, mapValue] of entries) {
             defineKey(
                 result as Record<string, TMapWithKeysValue>,
                 mapKey,
@@ -2836,21 +3086,29 @@ export function mapSpread<TMapReturn>(
     data: unknown,
     callback: (...args: any[]) => TMapReturn,
 ): TMapReturn[] {
-    const values = getAccessibleValues(data);
+    // JS-only: PHP's mapSpread() takes no collection; here one is walked by its stored items, as each row is.
+    const values = getAccessibleValues(walkedValues(data));
     const result: TMapReturn[] = [];
 
     for (let i = 0; i < values.length; i++) {
         const row = values[i];
-        // A Collection row carries its items behind all(): `$chunk[] = $key` appends to the
-        // Collection itself and `...$chunk` then walks the Traversable, not its fields. A plain
-        // object models a PHP array, so an `all` member on one is data.
-        const chunk = enumerableItems(row);
+
+        if (isGap(row, i, values)) {
+            continue;
+        }
+
+        // `$chunk[] = $key` appends to a Collection row itself, and `...$chunk` then walks its stored items, whatever
+        // its all() leaves out. A plain object models a PHP array, so an `all` member on one is data.
+        const chunk = storedItems(row);
 
         // PHP appends the key to the row: a null row becomes an array and a plain object or a Map stands for one, so
         // obj's wrap() holds each as its values; any other row, which PHP rejects, stays whole as JS leniency.
-        const items = isArray(chunk) ? chunk : objValues(objWrap(chunk));
+        const items = isArray(chunk)
+            ? listItems(chunk)
+            : objValues(objWrap(chunk));
 
-        result.push(callback(...items, i));
+        // Written by index, so an index the list misses is missing from the result too.
+        result[i] = callback(...items, i);
     }
 
     return result;
@@ -2913,12 +3171,12 @@ export function prepend<TValue>(
     const values = getAccessibleValues(data) as TValue[];
 
     if (rest.length === 0) {
-        return [value, ...values];
+        return [value, ...listItems(values)];
     }
 
-    // PHP's key union starts with the new key, so it stays a list only when that key casts to 0. Array.from keeps a
-    // hole as undefined, as arr.union does, where `{ ...list }` would drop it.
-    const prepended = objPrepend({ ...Array.from(values) }, value, ...rest);
+    // PHP's key union starts with the new key, so it stays a list only when that key casts to 0.
+    // JS-only: ListPrepend types that answer as a list, so a missing index closes, where PHP keeps the other keys.
+    const prepended = objPrepend({ ...values }, value, ...rest);
 
     return phpArrayKey(rest[0]) === 0 ? Object.values(prepended) : prepended;
 }
@@ -2928,7 +3186,7 @@ export function prepend<TValue>(
  *
  * @param data - The array to pull the item from.
  * @param key - The key or dot-notated path of the item to pull.
- * @param defaultValue - The default value if key is not found.
+ * @param defaultValue - The default value if key is not found, or if a dot-notated path ends at `undefined`.
  * @returns An object containing the pulled value (or default) and the updated array.
  *
  * @example
@@ -2938,6 +3196,21 @@ export function prepend<TValue>(
  * pull(['a', 'b', 'c'], 5, 'x'); -> { value: 'x', data: ['a', 'b', 'c'] }
  * pull(['a', ['b', 'c']], '1.2', 'x'); -> { value: 'x', data: ['a', ['b', 'c']] }
  */
+// Overload: a literal path into an item. It is typed as the item itself where the types do not show what it ends at.
+export function pull<
+    TValue,
+    TPath extends `${string}.${string}`,
+    TDefault = null,
+>(
+    data: ArrayItems<TValue>,
+    key: TPath,
+    defaultValue?: TDefault | (() => TDefault),
+): {
+    value:
+        | Exclude<ArrayResolvePath<TValue[], TPath, TValue>, undefined>
+        | TDefault;
+    data: TValue[];
+};
 // Overload: typed array without a default
 export function pull<TValue>(
     data: ArrayItems<TValue>,
@@ -2967,7 +3240,7 @@ export function pull<TValue, TDefault = null>(
     }
 
     if (isNull(key) || isUndefined(key)) {
-        const original = castableToArray(data)!.slice();
+        const original = dropTrailingGaps(castableToArray(data)!.slice());
 
         return {
             value: resolveDefault(defaultValue),
@@ -2979,7 +3252,7 @@ export function pull<TValue, TDefault = null>(
     const { found, value } = getRaw(root, key as number | string);
 
     if (isFalsy(found)) {
-        const original = root.slice();
+        const original = dropTrailingGaps(root.slice());
 
         return {
             value: resolveDefault(defaultValue),
@@ -2987,10 +3260,12 @@ export function pull<TValue, TDefault = null>(
         };
     }
 
+    // get() gives the default for an undefined value, except for an item of the list itself.
+    const pulled = isUndefined(value) ? get(root, key, defaultValue) : value;
     const updated = forget(root as TValue[], key as number | string);
 
     return {
-        value: value as unknown as TValue | TDefault | null,
+        value: pulled as TValue | TDefault | null,
         data: updated,
     };
 }
@@ -3060,6 +3335,9 @@ export function query(data: unknown): string {
                     }
                 }
             }
+        } else if (isKeyedCollection(obj)) {
+            // http_build_query() reads an object's public properties, and a collection has none.
+            return parts;
         } else if (isObject(obj) && !isNull(obj)) {
             for (const [objKey, value] of Object.entries(obj)) {
                 const key = prefix ? `${prefix}[${objKey}]` : objKey;
@@ -3145,7 +3423,8 @@ export function random<TValue>(
     }
 
     const values = data as TValue[];
-    const count = values.length;
+    const availableIndices = keys(values);
+    const count = availableIndices.length;
     const requested = numberProvided ? number : 1;
 
     // A class name is a string to PHP, so as a count it compares as text and exceeds any item count.
@@ -3171,7 +3450,6 @@ export function random<TValue>(
 
     // Generate random indices
     const selectedIndices: number[] = [];
-    const availableIndices = Array.from({ length: count }, (_, i) => i);
 
     for (let i = 0; i < picks; i++) {
         const randomIndex = randomInt(0, availableIndices.length - 1);
@@ -3272,23 +3550,49 @@ export function shift<TValue>(
     }
 
     const values = data as TValue[];
+    // A count that it refuses must leave the list as it is; one item, the count of most calls, is never refused.
+    const actualCount = count === 1 ? count : takeCount(values, count);
+    dropLeadingGaps(values);
 
     if (values.length === 0) {
         return count === 1 ? null : [];
     }
 
     if (count === 1) {
-        return values.shift() as TValue;
+        const shifted = values.shift() as TValue;
+        dropLeadingGaps(values);
+
+        return shifted;
     }
 
     const shiftedValues: TValue[] = [];
-    const actualCount = resolveTakeCount(count, values.length);
 
-    for (let i = 0; i < actualCount; i++) {
+    for (let i = 0; i < actualCount && values.length > 0; i++) {
         shiftedValues.push(values.shift() as TValue);
+        dropLeadingGaps(values);
     }
 
     return shiftedValues;
+}
+
+/**
+ * Cut off the missing indexes before a list's first item.
+ *
+ * Only the start is looked at, so a loop that empties a list does not read all of it per call; a gap further in stays
+ * until it comes to the front.
+ *
+ * @sideEffects mutates - Shortens the given list.
+ * @param list - The list to shorten
+ * @returns Nothing
+ */
+function dropLeadingGaps(list: unknown[]): void {
+    const start = list.findIndex((item, index) => !isGap(item, index, list));
+    const gaps = start === -1 ? list.length : start;
+
+    // splice() writes the length even when it cuts nothing off, which throws for a frozen list.
+    if (gaps > 0) {
+        list.splice(0, gaps);
+    }
 }
 
 /**
@@ -3428,8 +3732,7 @@ export function shuffle<TValue>(data: ArrayItems<TValue>): TValue[];
 export function shuffle(data: readonly unknown[] | null | undefined): unknown[];
 /* @__NO_SIDE_EFFECTS__ */
 export function shuffle<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
-    const values = getAccessibleValues(data) as TValue[];
-    const result = values.slice();
+    const result = listItems(getAccessibleValues<TValue>(data));
 
     // Fisher-Yates shuffle algorithm
     for (let i = result.length - 1; i > 0; i--) {
@@ -3506,11 +3809,12 @@ export function skipWhile<TValue>(
 ): TValue[] {
     const values = getAccessibleValues(data) as TValue[];
     const condition = conditionFor<TValue, number>(value);
-    const start = values.findIndex((item, index) =>
-        isPhpFalsy(condition(item, index)),
+    const start = values.findIndex(
+        (item, index) =>
+            !isGap(item, index, values) && isPhpFalsy(condition(item, index)),
     );
 
-    return values.slice(start === -1 ? values.length : start);
+    return listItems(values.slice(start === -1 ? values.length : start));
 }
 
 /**
@@ -3548,7 +3852,7 @@ export function slice<TValue>(
         return [] as TValue[];
     }
 
-    const values = (data as ArrayItems<TValue>).slice();
+    const values = listItems(data as ArrayItems<TValue>);
     const { start, end } = resolveSliceRange(values.length, offset, length);
 
     return values.slice(start, end);
@@ -3604,13 +3908,18 @@ export function sole<TValue>(
         filteredValues = [];
         for (let i = 0; i < values.length; i++) {
             const value = values[i] as TValue;
+
+            if (isGap(value, i, values)) {
+                continue;
+            }
+
             if (!isPhpFalsy(callback(value, i))) {
                 filteredValues.push(value);
             }
         }
     } else {
         // Use all values
-        filteredValues = values.slice();
+        filteredValues = listItems(values);
     }
 
     const count = filteredValues.length;
@@ -3642,8 +3951,12 @@ function sortByKey<TValue, TSortKey>(
     compare: (a: TSortKey, b: TSortKey) => number,
 ): TValue[] {
     // Wrapped, because sort() moves a bare undefined to the end without asking the comparator.
-    return values
-        .map((value, index) => ({ value, sortKey: keyOf(value, index) }))
+    const wrapped = values.map((value, index) => ({
+        value,
+        sortKey: keyOf(value, index),
+    }));
+
+    return listItems(wrapped)
         .sort((a, b) => compare(a.sortKey, b.sortKey))
         .map((item) => item.value);
 }
@@ -3838,28 +4151,32 @@ function sortRecursiveValue(
 
     let result: unknown[] | Record<string, unknown>;
 
-    if (isArray(data)) {
-        result = data.slice();
-    } else {
-        result = { ...data } as Record<string, unknown>;
-    }
-
     // Recursively sort nested arrays/objects
-    if (isArray(result)) {
+    if (isArray(data)) {
         // First recursively sort nested elements
-        for (let i = 0; i < result.length; i++) {
-            const item = result[i];
-            if (isArray(item) || isPlainObject(item)) {
-                result[i] = sortRecursiveValue(item, isDesc);
-            }
+        const sorted = dropTrailingGaps(
+            data.map((item) =>
+                isArray(item) || isPlainObject(item)
+                    ? sortRecursiveValue(item, isDesc)
+                    : item,
+            ),
+        );
+
+        // PHP sorts an array that misses an index before an item by key, and the items are in that order already.
+        if (hasGap(sorted)) {
+            const items = listItems(sorted);
+
+            return isDesc ? items.reverse() : items;
         }
 
         // Then sort the array values
-        result.sort((a, b) => {
+        result = sorted.sort((a, b) => {
             const comparison = compareValues(a, b);
             return isDesc ? -comparison : comparison;
         });
     } else {
+        result = { ...data } as Record<string, unknown>;
+
         // Sort object properties
         const entries = Object.entries(result);
 
@@ -3969,7 +4286,14 @@ export function splice<TValue, TReplacements>(
         }
     }
 
-    const { start, count } = resolveSpliceRange(data.length, offset, length);
+    // An argument that it refuses must leave the list as it is.
+    const items = listItems(data);
+    const { start, count } = resolveSpliceRange(items.length, offset, length);
+
+    // closeGaps() reads the whole list too, so it is asked only when the list misses an index.
+    if (items !== data) {
+        closeGaps(data);
+    }
 
     return data.splice(start, count, ...flatReplacement);
 }
@@ -4005,10 +4329,11 @@ export function takeUntil<TValue>(
     const values = getAccessibleValues(data) as TValue[];
     const condition = conditionFor<TValue, number>(value);
     const end = values.findIndex(
-        (item, index) => !isPhpFalsy(condition(item, index)),
+        (item, index) =>
+            !isGap(item, index, values) && !isPhpFalsy(condition(item, index)),
     );
 
-    return values.slice(0, end === -1 ? values.length : end);
+    return listItems(values.slice(0, end === -1 ? values.length : end));
 }
 
 /**
@@ -4082,7 +4407,7 @@ export function string<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): string {
-    const value = getMixedValue(data, key, defaultValue);
+    const value = readValue(data, key, defaultValue);
 
     if (!isString(value)) {
         throw new InvalidArgumentException(
@@ -4244,6 +4569,11 @@ export function where<TValue>(
 
     for (let i = 0; i < values.length; i++) {
         const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
         if (!isPhpFalsy(callback(value, i))) {
             result.push(value);
         }
@@ -4287,8 +4617,9 @@ export function reject<TValue>(
  * Replace the data items with the given replacer items.
  *
  * The replacer is read the way `getArrayableItems()` reads it (a scalar as `[scalar]`), and each of
- * its integer keys replaces or adds that index, an index none fills holding `undefined`. A string key,
- * which a list can't hold, is dropped, as `union` drops one.
+ * its integer keys replaces or adds that index. An index that an object or a Map skips past the list's end
+ * holds `undefined`. A list can't hold a string key, so that is dropped, as `union` drops one, and an index
+ * that a list misses and nothing fills is left out, as the result is numbered again.
  *
  * @see Collection::replace — `packages/collection/stubs/Collection.php::replace`.
  *      Wraps `array_replace`.
@@ -4332,31 +4663,23 @@ export function replace<TValue, TReplace = TValue>(
     data: ArrayItems<TValue> | unknown,
     replacerData: ArrayItems<TReplace> | Record<number, TReplace> | unknown,
 ): (TValue | TReplace | undefined)[] {
-    const values: (TValue | TReplace | undefined)[] = getAccessibleValues(data);
+    const replacer = unwrapArrayable(replacerData);
 
-    for (const [key, value] of Object.entries(arrayableItems(replacerData))) {
-        // PHP keeps "k", "01", "-1" or "1.5" as a key of its keyed result; a list holds only integer keys, as in union.
-        if (!isIntegerLikeKey(key)) {
-            continue;
-        }
-
-        while (values.length < Number(key)) {
-            values.push(undefined);
-        }
-
-        values[Number(key)] = value as TReplace;
-    }
-
-    return values;
+    return writeItems(
+        getAccessibleValues<TValue>(data),
+        arrayableItems(replacer) as Record<string, TReplace>,
+        [replacer],
+    );
 }
 
 /**
  * Recursively replace the data items with the given items.
  *
  * The replacer is read the way `getArrayableItems()` reads it (a scalar as `[scalar]`), and only its
- * integer keys apply: a string key, which a list can't hold, is dropped, as `union` drops one. Each index
- * merges the way `@tolki/obj`'s `replaceRecursive` merges a key: two arrays or plain objects merge,
- * and anything else, a `Date` or class instance included, is replaced whole.
+ * integer keys apply: a string key, which a list can't hold, is dropped, as `union` drops one. An index that
+ * one side skips or misses is read as `replace` reads it. Each index merges the way `@tolki/obj`'s
+ * `replaceRecursive` merges a key: two arrays or plain objects merge, and anything else, a `Date` or class
+ * instance included, is replaced whole.
  *
  * @see Collection::replaceRecursive — `packages/collection/stubs/Collection.php::replaceRecursive`.
  * Wraps `array_replace_recursive`.
@@ -4396,30 +4719,22 @@ export function replaceRecursive<TValue, TReplace = TValue>(
     replacerData: ArrayItems<TReplace> | Record<number, TReplace> | unknown,
 ): (TValue | TReplace | undefined)[] {
     const values = getAccessibleValues(data) as TValue[];
+    const operand = unwrapArrayable(replacerData);
     // PHP keeps "k", "01", "-1" or "1.5" as a key of its keyed result; a list holds only integer keys, as in union.
     const replacer = Object.fromEntries(
-        Object.entries(arrayableItems(replacerData)).filter(([key]) =>
+        Object.entries(arrayableItems(operand)).filter(([key]) =>
             isIntegerLikeKey(key),
         ),
     ) as Record<number, TReplace>;
 
     // Each index merges exactly as obj.replaceRecursive merges a key, so the two backings can't drift apart;
-    // this only turns obj's index-keyed result back into a list, filling any gap with undefined.
+    // this only turns obj's index-keyed result back into a list.
     const merged = objReplaceRecursive(
         { ...(values as object) } as Record<PropertyKey, TValue>,
         replacer,
     ) as Record<string, TValue | TReplace>;
-    const result: (TValue | TReplace | undefined)[] = [];
 
-    for (const [key, value] of Object.entries(merged)) {
-        while (result.length < Number(key)) {
-            result.push(undefined);
-        }
-
-        result.push(value);
-    }
-
-    return result;
+    return writeItems(values, merged, [operand]);
 }
 
 /**
@@ -4440,9 +4755,7 @@ export function reverse<TValue>(data: ArrayItems<TValue>): TValue[];
 export function reverse(data: readonly unknown[] | null | undefined): unknown[];
 /* @__NO_SIDE_EFFECTS__ */
 export function reverse<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
-    const values = getAccessibleValues(data) as TValue[];
-
-    return values.slice().reverse();
+    return listItems(getAccessibleValues<TValue>(data)).reverse();
 }
 
 /**
@@ -4473,7 +4786,7 @@ export function pad<TPadValue, TValue>(
     value: TPadValue,
 ): (TValue | TPadValue)[] {
     const length = resolvePadLength(size);
-    const values = getAccessibleValues(data) as TValue[];
+    const values = listItems(getAccessibleValues<TValue>(data));
     const currentLength = values.length;
     const absSize = Math.abs(length);
 
@@ -4528,6 +4841,11 @@ export function partition<TValue>(
 
     for (let i = 0; i < values.length; i++) {
         const value = values[i] as TValue;
+
+        if (isGap(value, i, values)) {
+            continue;
+        }
+
         if (!isPhpFalsy(callback(value, i))) {
             passed.push(value);
         } else {
@@ -4700,7 +5018,10 @@ export function contains<TValue>(
         const callback = value as (value: TValue, key: number) => unknown;
 
         for (const [index, item] of data.entries()) {
-            if (!isPhpFalsy(callback(item as TValue, index))) {
+            if (
+                !isGap(item, index, data) &&
+                !isPhpFalsy(callback(item as TValue, index))
+            ) {
                 return true;
             }
         }
@@ -4875,7 +5196,9 @@ export function keys<TValue>(data: ArrayItems<TValue> | unknown): number[] {
         return [];
     }
 
-    return Array.from(data.keys());
+    return hasGap(data)
+        ? listEntries(data).map(([index]) => index)
+        : Array.from(data.keys());
 }
 
 /**
@@ -4900,7 +5223,7 @@ export function values<TValue>(data: ArrayItems<TValue> | unknown): TValue[] {
         return [];
     }
 
-    return Array.from((data as ArrayItems<TValue>).values());
+    return Array.from(listItems(data as ArrayItems<TValue>));
 }
 
 /**
@@ -4936,7 +5259,7 @@ export function diff<TValue>(
     const matches = phpValueMatcher(otherValues);
     const result: TValue[] = [];
 
-    for (const item of data as ArrayItems<TValue>) {
+    for (const item of listItems(data as ArrayItems<TValue>)) {
         if (!matches(item)) {
             result.push(item);
         }
@@ -5230,7 +5553,7 @@ export function intersect<TValue, TOther = TValue>(
         return [] as TValue[];
     }
 
-    const dataValues = getAccessibleValues(data) as TValue[];
+    const dataValues = listItems(getAccessibleValues<TValue>(data));
     const otherValues = arrayableValues<TOther>(other);
     const result: TValue[] = [];
 
@@ -5442,6 +5765,40 @@ export function intersectByKeys<TValue>(
     return (getAccessibleValues(data) as TValue[]).filter((_, index) =>
         Object.hasOwn(otherItems, index),
     );
+}
+
+/**
+ * Read the value that a typed getter checks.
+ *
+ * @param data - The data the getter was given
+ * @param key - The key or dot-notated path of the item to read
+ * @param defaultValue - The answer for a missing key, or a function that gives it
+ * @returns The value, which a collection gives by its own keys, and null for a key that holds null
+ */
+function readValue(
+    data: unknown,
+    key: PathKey,
+    defaultValue: unknown,
+): unknown {
+    // isArray() first, because a getter is mostly given a list, which the longer check would slow down.
+    return isArray(data) || !isKeyedCollection(data)
+        ? getMixedValue(data, key, defaultValue)
+        : objGet(data, key, defaultValue);
+}
+
+/**
+ * Resolve how many items pop() and shift() take, before either writes to the list.
+ *
+ * @param list - The list to take the items from
+ * @param count - How many items the caller asked for, above 0
+ * @returns The number of items to take, which may be more than the list has
+ * @throws Error for a fraction below 2 that the items do not cap, as PHP's range() throws its ValueError.
+ */
+function takeCount(list: readonly unknown[], count: number): number {
+    // Only a fraction depends on the number of items, which takes a read of the whole list per call.
+    return isInteger(count)
+        ? count
+        : resolveTakeCount(count, listItems(list).length);
 }
 
 /**

@@ -932,6 +932,22 @@ describe("arr type tests", () => {
                 const result = Arr.arrayItem(data, "0.key");
                 expectTypeOf(result).toEqualTypeOf<number[] | unknown[]>();
             });
+
+            it("gives a list of any where the path or the item is any", () => {
+                const lists: any[] = [[1, 2]];
+                const orders: { lines: any }[] = [{ lines: [1] }];
+
+                expectTypeOf(Arr.arrayItem(lists, 0)).toEqualTypeOf<any[]>();
+                expectTypeOf(Arr.arrayItem(lists, 0, [])).toEqualTypeOf<
+                    any[]
+                >();
+                expectTypeOf(Arr.arrayItem(orders, "0.lines")).toEqualTypeOf<
+                    any[]
+                >();
+                // @ts-expect-error -- arrayItem() throws for anything but a list.
+                const text: string = Arr.arrayItem(lists, 0);
+                expectTypeOf(text).toBeString();
+            });
         });
 
         describe("Infers specific array types even with default value", () => {
@@ -8228,6 +8244,31 @@ describe("arr type tests", () => {
                 expectTypeOf(
                     Arr.get([new Map<string, number>()], "0.n", "d"),
                 ).toEqualTypeOf<number | string>();
+            });
+
+            it("returns the type of the default for a path that ends at any", () => {
+                const rows: { tags: any }[] = [{ tags: ["a"] }];
+                const lists: any[] = [[1, 2]];
+                const none: string[] = [];
+
+                expectTypeOf(Arr.get(rows, "0.tags", none)).toEqualTypeOf<
+                    string[]
+                >();
+                expectTypeOf(Arr.get(lists, 0, none)).toEqualTypeOf<string[]>();
+                expectTypeOf(Arr.get(lists, 0, () => none)).toEqualTypeOf<
+                    string[]
+                >();
+                // @ts-expect-error -- the default names a list, which has no title.
+                expectTypeOf(Arr.get(rows, "0.tags", none).title).toBeAny();
+            });
+
+            it("returns any for a path that ends at any, where no default names a type", () => {
+                const rows: { tags: any }[] = [{ tags: ["a"] }];
+
+                expectTypeOf(Arr.get(rows, "0.tags")).toBeAny();
+                expectTypeOf(Arr.get(rows, "0.tags", null)).toBeAny();
+                // @ts-expect-error -- it is not the null that stands for a missing value.
+                expectTypeOf(Arr.get(rows, "0.tags", null)).toBeNull();
             });
         });
 

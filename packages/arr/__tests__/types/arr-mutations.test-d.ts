@@ -260,6 +260,55 @@ describe("arr mutations type tests", () => {
             }>();
         });
 
+        it("types what a literal path into an item ends at", () => {
+            expectTypeOf(Arr.pull(idObjects, "0.id")).toEqualTypeOf<{
+                value: number | null;
+                data: { id: number }[];
+            }>();
+            expectTypeOf(Arr.pull(idObjects, "0.id", "x").value).toEqualTypeOf<
+                number | string
+            >();
+            // @ts-expect-error -- the value is the id, not the object that held it.
+            expectTypeOf(Arr.pull(idObjects, "0.id").value?.id).toBeNumber();
+        });
+
+        it("types a field that may be undefined by the default", () => {
+            const rows: { score?: number }[] = [];
+            const { value } = Arr.pull(rows, "0.score", 0);
+
+            expectTypeOf(value).toEqualTypeOf<number>();
+            expectTypeOf(Arr.pull(rows, "0.score").value).toEqualTypeOf<
+                number | null
+            >();
+            // @ts-expect-error -- pull() gives the default for it, as get() does.
+            expectTypeOf(value).toEqualTypeOf<number | undefined>();
+        });
+
+        it("types a path that ends at a value of type any as any", () => {
+            const rows: { meta: any }[] = [];
+
+            expectTypeOf(Arr.pull(rows, "0.meta").value).toBeAny();
+            // @ts-expect-error -- it is not the object that held the value.
+            expectTypeOf(Arr.pull(rows, "0.meta").value).toEqualTypeOf<{
+                meta: any;
+            } | null>();
+        });
+
+        it("types the item for a path that the types do not follow", () => {
+            const path: string = "0.id";
+
+            expectTypeOf(Arr.pull(idObjects, path).value).toEqualTypeOf<{
+                id: number;
+            } | null>();
+            expectTypeOf(Arr.pull([1, 2], "0.id").value).toEqualTypeOf<
+                number | null
+            >();
+            expectTypeOf(Arr.pull(JSON.parse("[]"), "0.id")).toEqualTypeOf<{
+                value: unknown;
+                data: unknown[];
+            }>();
+        });
+
         it("destructures into typed value and data", () => {
             const { value, data } = Arr.pull([1, 2], 0);
             expectTypeOf(value).toEqualTypeOf<number | null>();

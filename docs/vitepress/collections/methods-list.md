@@ -1119,7 +1119,7 @@ Run a callback over each nested row, passing the row's values as separate argume
 
 Laravel: [`eachSpread()`](https://laravel.com/docs/collections#method-eachspread)
 
-The row's key arrives after its values. Return `false` from the callback to stop iterating. A plain object or a `Map` row is spread by its values, and a scalar row is passed whole: see [JavaScript-only additions](./differences.md#javascript-only-additions).
+The row's key arrives after its values. Return `false` from the callback to stop iterating. A plain object or a `Map` row is spread by its values, a scalar row is passed whole, and a `null` row passes only the key: see [JavaScript-only additions](./differences.md#javascript-only-additions).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -2200,7 +2200,7 @@ collect([]).join(", ", " and ");
 
 Get the items in a form that `JSON.stringify` can encode.
 
-A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. Nested collections are converted too. `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order).
+A list, or a collection whose keys run `0..n-1` in order, gives an array. Any other keyed collection gives a record. An item that is a collection, or that has a method such as `jsonSerialize()` or `toArray()`, is converted. So is a `Map` in arrays and plain objects at any depth. An object of your own class inside an item is left as it is: see [JSON](./differences.md#json). `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -3289,7 +3289,7 @@ Remove an item by key and return it.
 
 Laravel: [`pull()`](https://laravel.com/docs/collections#method-pull)
 
-The second argument is returned when the key is missing; it may be a callback. A key with dots reaches into nested arrays and objects, and removes the value there. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#pull), where it returns a new value and leaves the original unchanged.
+The second argument is returned when the key is missing, or when a key with dots ends at `undefined`; it may be a callback. A key with dots reaches into nested arrays and objects, and removes the value there. The same operation on plain arrays and objects is in the [utilities list](../arrays-objects/utilities-list.md#pull), where it returns a new value and leaves the original unchanged.
 
 <!-- docs/php-parity/Collection/pull.json, "pull-list-gap-keys" -->
 
@@ -4925,7 +4925,7 @@ Get the items as a JSON string.
 
 Laravel: [`toJson()`](https://laravel.com/docs/collections#method-tojson)
 
-It takes the arguments of `JSON.stringify()` in place of PHP's flags: a replacer, which is a function or a list of keys, and a number or string to indent with (see [JavaScript-only additions](./differences.md#javascript-only-additions)). It writes `/` and non-ASCII characters as they are (see [Values](./differences.md#values)). For a pretty-printed string, use [toPrettyJson](#toprettyjson). To give `JSON.stringify()` the items yourself, see [toJSON](#tojson-1).
+It takes the arguments of `JSON.stringify()` in place of PHP's flags: a replacer, which is a function or a list of keys, and a number or string to indent with (see [JavaScript-only additions](./differences.md#javascript-only-additions)). An object with a `jsonSerialize()` method is written through that method, at any depth. `/` and non-ASCII characters are written as they are. On large data, a short list of keys is faster than a function, because it reads only the fields that it names. In a collection inside an item, it still reads every field. See [JSON](./differences.md#json) for these rules. For a pretty-printed string, use [toPrettyJson](#toprettyjson). To give `JSON.stringify()` the items yourself, see [toJSON](#tojson-1).
 
 ```js
 import { collect } from "@tolki/collection";
@@ -4955,7 +4955,7 @@ collect({ a: 1 }).toJson(null, 2);
 
 Give `JSON.stringify()` the items to encode.
 
-`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and [toJson](#tojson) is the method to call yourself when you want the string. `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order). See also [JavaScript-only additions](./differences.md#javascript-only-additions).
+`JSON.stringify()` calls this method on any object that has one, so a collection nested in other data is encoded as its items. It returns what [jsonSerialize](#jsonserialize) returns, and `JSON.stringify()` then writes an object with a `jsonSerialize()` inside an item through that method too. In the result such an object is not `===` your own: see [JSON](./differences.md#json). Call [toJson](#tojson) yourself when you want the string. `structuredClone()`, `postMessage()` and other browser features that clone data, such as `history.pushState()`, can throw on the result, and a copy of it can list integer keys in another order: see [Keys and order](./differences.md#keys-and-order). See also [JavaScript-only additions](./differences.md#javascript-only-additions).
 
 ```js
 import { collect } from "@tolki/collection";

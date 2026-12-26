@@ -73,6 +73,31 @@ describe("arr predicate type tests", () => {
                 Arr.every(data as unknown[], (v: number) => v > 0),
             ).toEqualTypeOf<boolean>();
         });
+
+        it("hands a caller with a type parameter the position as the key", () => {
+            const ofIterable = <T extends Iterable<number>>(data: T) =>
+                Arr.every(data, (value, key) => value > 1 && key % 2 === 0);
+            const ofList = <T extends readonly number[]>(data: T) =>
+                Arr.every(data, (value, key) => {
+                    expectTypeOf(value).toEqualTypeOf<number>();
+                    expectTypeOf(key).toEqualTypeOf<number>();
+                    return true;
+                });
+            const ofSet = <T extends Set<number>>(
+                data: T,
+                callback: (value: number, key: number) => boolean,
+            ) => Arr.every(data, callback);
+
+            expectTypeOf(ofIterable([1])).toBeBoolean();
+            expectTypeOf(ofList(readonlyNumbers)).toBeBoolean();
+            expectTypeOf(ofSet).returns.toBeBoolean();
+
+            const refused = <T extends Iterable<number>>(data: T) =>
+                // @ts-expect-error -- the position of an item is no string.
+                Arr.every(data, (_value, key: string) => key);
+
+            expectTypeOf(refused).toBeFunction();
+        });
     });
 
     describe("some", () => {
@@ -102,6 +127,31 @@ describe("arr predicate type tests", () => {
             expectTypeOf(
                 Arr.some(readonlyStrings, (v) => v === "a"),
             ).toEqualTypeOf<boolean>();
+        });
+
+        it("hands a caller with a type parameter the position as the key", () => {
+            const ofIterable = <T extends Iterable<number>>(data: T) =>
+                Arr.some(data, (value, key) => value > 1 && key % 2 === 0);
+            const ofList = <T extends readonly number[]>(data: T) =>
+                Arr.some(data, (value, key) => {
+                    expectTypeOf(value).toEqualTypeOf<number>();
+                    expectTypeOf(key).toEqualTypeOf<number>();
+                    return true;
+                });
+            const ofSet = <T extends Set<number>>(
+                data: T,
+                callback: (value: number, key: number) => boolean,
+            ) => Arr.some(data, callback);
+
+            expectTypeOf(ofIterable([1])).toBeBoolean();
+            expectTypeOf(ofList(readonlyNumbers)).toBeBoolean();
+            expectTypeOf(ofSet).returns.toBeBoolean();
+
+            const refused = <T extends Iterable<number>>(data: T) =>
+                // @ts-expect-error -- the position of an item is no string.
+                Arr.some(data, (_value, key: string) => key);
+
+            expectTypeOf(refused).toBeFunction();
         });
     });
 

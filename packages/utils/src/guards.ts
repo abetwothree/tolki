@@ -1052,3 +1052,193 @@ export function isClassConstructor(value: unknown): boolean {
 
     return /^class[\s{/]/.test(Function.prototype.toString.call(value));
 }
+
+/**
+ * Check if a value read from a list is a missing index, as 1 is in `[1, , 3]`, and not an item that is `undefined`.
+ *
+ * @param item - The value the list gives at the index
+ * @param index - The index it was read at
+ * @param list - The list it was read from
+ * @returns True when the list has no item there, as past its end
+ *
+ * @example
+ *
+ * isGap(undefined, 1, new Array(3)); -> true
+ * isGap(undefined, 1, [1, undefined, 3]); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isGap(
+    item: unknown,
+    index: number,
+    list: readonly unknown[],
+): boolean {
+    // The lookup is slow on a long list, and Vue records each one, so only a value that is undefined asks for it. The
+    // caller reads that value and no guard is called here, which lets an engine inline this in every loop.
+    return item === undefined && !(index in list);
+}
+
+/**
+ * Check if a list misses an index below its length, as `[1, , 3]` does; an index that holds `undefined` is there.
+ *
+ * @param list - The list to check
+ * @returns True when at least one index is missing
+ *
+ * @example
+ *
+ * hasGap(new Array(3)); -> true
+ * hasGap([1, undefined, 3]); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function hasGap(list: readonly unknown[]): boolean {
+    // includes() reads a missing index as undefined, and rules out most lists ten times faster than the loop.
+    if (!list.includes(undefined)) {
+        return false;
+    }
+
+    // An index loop, because some() and every() pass over a missing index.
+    for (let index = 0; index < list.length; index++) {
+        if (isGap(list[index], index, list)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Get the items of a list with their own indexes, leaving out each missing index.
+ *
+ * @param list - The list to read
+ * @returns Each item that is there, after its index
+ *
+ * @example
+ *
+ * listEntries(["a", undefined]); -> [[0, "a"], [1, undefined]]
+ * listEntries(new Array(3)); -> []
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function listEntries<T>(list: readonly T[]): Array<[number, T]> {
+    const entries: Array<[number, T]> = [];
+
+    if (!hasGap(list)) {
+        list.forEach((item, index) => {
+            entries.push([index, item]);
+        });
+
+        return entries;
+    }
+
+    let missing = 0;
+
+    for (let index = 0; index < list.length; index++) {
+        const item = list[index] as T;
+
+        if (!isGap(item, index, list)) {
+            entries.push([index, item]);
+        } else if (++missing > entries.length + 1000) {
+            return namedEntries(list);
+        }
+    }
+
+    return entries;
+}
+
+/**
+ * Get the items of a list by the names of the indexes that are there.
+ *
+ * A walk to an item at index 50,000,000 takes seconds. For a list that misses few indexes, the names take longer.
+ *
+ * @param list - The list to read
+ * @returns Each item that is there, after its index
+ */
+function namedEntries<T>(list: readonly T[]): Array<[number, T]> {
+    const entries: Array<[number, T]> = [];
+
+    // The indexes come in order and before any text key. Object.keys() would leave out one that is not enumerable.
+    for (const key of Object.getOwnPropertyNames(list)) {
+        const index = Number(key) >>> 0;
+
+        // Only the name of an index is the same again after it is read as a 32-bit number, and below the length.
+        if (index >= list.length || String(index) !== key) {
+            break;
+        }
+
+        entries.push([index, list[index] as T]);
+    }
+
+    return entries;
+}
+
+/**
+ * Get the items of a list without its missing indexes, which number the items after them again.
+ *
+ * @param list - The list to read
+ * @returns The list itself when it misses no index, otherwise a new one
+ *
+ * @example
+ *
+ * listItems(["a", undefined]); -> ["a", undefined]
+ * listItems(new Array(3)); -> []
+ */
+export function listItems<T>(list: T[]): T[];
+export function listItems<T>(list: readonly T[]): readonly T[];
+/* @__NO_SIDE_EFFECTS__ */
+export function listItems<T>(list: readonly T[]): readonly T[] {
+    return hasGap(list) ? listEntries(list).map(([, item]) => item) : list;
+}
+
+/**
+ * Cut off the missing indexes after a list's last item, which no PHP array has, and keep those before it.
+ *
+ * @sideEffects mutates - Shortens the given list.
+ * @param list - The list to shorten
+ * @returns The same list
+ *
+ * @example
+ *
+ * dropTrailingGaps(new Array(3)); -> []
+ * dropTrailingGaps([1, undefined]); -> [1, undefined]
+ */
+export function dropTrailingGaps<T>(list: T[]): T[] {
+    // One at a time is the fastest for a few, and a loop of pop() calls meets only a few at each call.
+    for (let step = 0; step < 1000; step++) {
+        const last = list.length - 1;
+
+        if (last < 0 || !isGap(list[last], last, list)) {
+            return list;
+        }
+
+        list.length = last;
+    }
+
+    // The last item may be millions of indexes away, and listEntries() reads only those that are there.
+    list.length = (listEntries(list).at(-1)?.[0] ?? -1) + 1;
+
+    return list;
+}
+
+/**
+ * Move the items of a list together over its missing indexes, as PHP numbers an array again.
+ *
+ * @sideEffects mutates - Moves the items of the given list.
+ * @param list - The list to close
+ * @returns Nothing
+ *
+ * @example
+ *
+ * closeGaps(new Array(3)); -> the list is []
+ * closeGaps([1, undefined, 3]); -> the list is [1, undefined, 3]
+ */
+export function closeGaps(list: unknown[]): void {
+    const items = listItems(list);
+
+    if (items === list) {
+        return;
+    }
+
+    // One item at a time, as a spread into splice() overflows the stack on a long list.
+    items.forEach((item, index) => {
+        list[index] = item;
+    });
+    list.length = items.length;
+}

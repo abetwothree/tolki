@@ -43,6 +43,40 @@ export const outOfOrder = () =>
         [1, "b"],
     ]);
 
+/** An OrderedItemsTarget that lists its stored entries, and that has a key whatever its `all()` leaves out. */
+export class StoredItemsTarget extends OrderedItemsTarget {
+    entriesInOrder(): [number | string, unknown][] {
+        return this.orderedEntries();
+    }
+
+    has(key: number | string): boolean {
+        return this.entriesInOrder().some(
+            ([stored]) => String(stored) === String(key),
+        );
+    }
+}
+
+/** The probes' Gh201PublicUser: a collection whose `all()` leaves its secret out. */
+export class PublicUserTarget extends StoredItemsTarget {
+    override all(): Record<string, unknown> {
+        const shown = { ...(super.all() as Record<string, unknown>) };
+        delete shown["secret"];
+
+        return shown;
+    }
+}
+
+/** The probes' Gh201FirstTwo: a collection of a list whose `all()` gives only its first two items. */
+export class FirstTwoTarget extends StoredItemsTarget {
+    constructor(items: unknown[]) {
+        super(items.map((item, index) => [index, item]));
+    }
+
+    override all(): unknown[] {
+        return Object.values(super.all()).slice(0, 2);
+    }
+}
+
 /** An item that is itself a Map, which is neither merged nor flattened. */
 export const mapItem = new Map([["a", 1]]);
 
@@ -62,6 +96,196 @@ export class EnumerableMap extends Map<string, string> {
         return ["c", "a"];
     }
 }
+
+/** Rows that a loop walks, and a field of their class. */
+class WalkedRows {
+    id = 7;
+
+    *[Symbol.iterator](): Generator<number[]> {
+        yield [5, 6];
+        yield [7, 8];
+    }
+}
+
+/** Rows whose `all()` loads others from a server. */
+export class ServerRows extends WalkedRows {
+    all(): Promise<number[]> {
+        return Promise.resolve([1, 2]);
+    }
+}
+
+/** Rows whose `all()` tells whether each of them passes a check. */
+export class CheckedRows extends WalkedRows {
+    all(): boolean {
+        return true;
+    }
+}
+
+/** Rows whose `all()` lists other rows, which nothing reads by key. */
+export class ListedRows extends WalkedRows {
+    all(): number[][] {
+        return [
+            [1, 2],
+            [3, 4],
+        ];
+    }
+}
+
+/** A class with an `all()` of its own that no loop walks. */
+export class Repository {
+    ids = [7, 1];
+
+    all(): string {
+        return "every row";
+    }
+}
+
+/** The classes above that a loop walks. None gives an item by key, as a collection does. */
+export const walkedRows: [name: string, make: () => object][] = [
+    ["a promise", () => new ServerRows()],
+    ["a boolean", () => new CheckedRows()],
+    ["other rows", () => new ListedRows()],
+];
+
+/**
+ * Get two ways to call the methods of a package with the classes above, which the types of the methods do not take.
+ *
+ * @param methods - What the package exports
+ * @returns `call`, which gives what a method gives for its arguments, and `calls`, which lists the arguments that a
+ *          method hands its callback for the data, where the callback gives the answer
+ */
+export function callersOf<TMethods extends object>(methods: TMethods) {
+    const call = (method: keyof TMethods, ...args: unknown[]): unknown =>
+        Reflect.apply(methods[method] as () => unknown, undefined, args);
+
+    const calls = (
+        method: keyof TMethods,
+        data: unknown,
+        answer: unknown,
+    ): unknown[] => {
+        const seen: unknown[] = [];
+        call(method, data, (...args: unknown[]) => {
+            seen.push(args);
+
+            return answer;
+        });
+
+        return seen;
+    };
+
+    return { call, calls };
+}
+
+/** A list with an item at each given index and none at the others, as PHP's `[0 => 'a', 2 => 'c']`. */
+const listOf = (items: Record<number, unknown>): unknown[] =>
+    Object.assign([], items);
+
+/**
+ * What `push()` of "b" puts in the place of a collection that the data holds. An `ItemsTarget` is a class of another
+ * kind that is read by key.
+ */
+export const heldPushRows: [
+    slug: string,
+    path: string,
+    make: () => object,
+    kept: unknown,
+][] = [
+    [
+        "list",
+        "tags",
+        () =>
+            new StoredItemsTarget([
+                ["tags", ["a"]],
+                ["n", 1],
+            ]),
+        { tags: ["a", "b"] },
+    ],
+    [
+        "keyed-array",
+        "tags",
+        () => new StoredItemsTarget([["tags", { 5: "a", k: "z" }]]),
+        { tags: { 5: "a", k: "z", 6: "b" } },
+    ],
+    [
+        "missing-index",
+        "tags",
+        () => new StoredItemsTarget([["tags", listOf({ 0: "a", 2: "c" })]]),
+        { tags: listOf({ 0: "a", 2: "c", 3: "b" }) },
+    ],
+    [
+        "missing-key",
+        "tags",
+        () => new StoredItemsTarget([["n", 1]]),
+        { tags: ["b"] },
+    ],
+    [
+        "two-deep",
+        "user.tags",
+        () =>
+            new StoredItemsTarget([
+                [
+                    "user",
+                    new StoredItemsTarget([
+                        ["tags", ["a"]],
+                        ["n", 1],
+                    ]),
+                ],
+                ["n", 2],
+            ]),
+        { user: { tags: ["a", "b"] } },
+    ],
+    [
+        "two-deep-missing-key",
+        "user.tags",
+        () =>
+            new StoredItemsTarget([
+                ["user", new StoredItemsTarget([["n", 1]])],
+                ["n", 2],
+            ]),
+        { user: { tags: ["b"] } },
+    ],
+    [
+        "array-below",
+        "user.tags",
+        () =>
+            new StoredItemsTarget([
+                ["user", { tags: ["a"], n: 1 }],
+                ["n", 2],
+            ]),
+        { user: { tags: ["a", "b"] } },
+    ],
+    [
+        "hidden-key",
+        "secret",
+        () =>
+            new PublicUserTarget([
+                ["id", 1],
+                ["secret", ["a"]],
+            ]),
+        { secret: ["a", "b"] },
+    ],
+    [
+        "array-access",
+        "tags",
+        () => new ItemsTarget({ tags: ["a"], n: 1 }),
+        { tags: ["a", "b"] },
+    ],
+];
+
+/** The collections above whose `tags` are no array, and how the message of `push()` names their type. */
+export const refusedPushRows: [
+    slug: string,
+    make: () => object,
+    type: string,
+][] = [
+    ["integer", () => new StoredItemsTarget([["tags", 5]]), "integer"],
+    ["null", () => new StoredItemsTarget([["tags", null]]), "NULL"],
+    [
+        "collection",
+        () => new StoredItemsTarget([["tags", new StoredItemsTarget([])]]),
+        "object",
+    ],
+];
 
 /**
  * Search the collection above for a value, and list the keys the callback saw.

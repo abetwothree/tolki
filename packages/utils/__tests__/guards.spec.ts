@@ -3,6 +3,8 @@ import vm from "node:vm";
 import * as Utils from "@tolki/utils";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { farList } from "../../arr/__tests__/missing-index-rows.js";
+
 describe("Utils", () => {
     describe("isArray", () => {
         it("returns true for arrays", () => {
@@ -1179,6 +1181,228 @@ describe("Utils", () => {
             expect(Utils.isClassConstructor(null)).toBe(false);
             expect(Utils.isClassConstructor("class A {}")).toBe(false);
             expect(Utils.isClassConstructor({})).toBe(false);
+        });
+    });
+
+    describe("hasGap", () => {
+        // JS-only: a PHP array has no length apart from its keys, so it has no index to miss.
+        const listOf = (items: Record<number, unknown>, length: number) =>
+            Object.assign(new Array<unknown>(length), items);
+
+        it.each([
+            ["between two items", listOf({ 0: 1, 2: 3 }, 3)],
+            ["before the first item", listOf({ 1: 2 }, 2)],
+            ["after the last item", listOf({ 0: 1 }, 2)],
+            ["beside an undefined item", listOf({ 0: undefined }, 2)],
+            ["at every index", listOf({}, 3)],
+        ])("is true for a missing index %s", (_, list) => {
+            expect(Utils.hasGap(list)).toBe(true);
+        });
+
+        it.each([
+            ["an empty list", []],
+            ["a list of items", [1, 2, 3]],
+            ["a list that holds undefined", [1, undefined, 3]],
+            ["a list that ends with undefined", [1, undefined]],
+        ])("is false for %s", (_, list) => {
+            expect(Utils.hasGap(list)).toBe(false);
+        });
+
+        it("asks whether an index is there only where the value is undefined", () => {
+            // JS-only: the lookup is slow on a long list, and Vue records each one.
+            const asked: PropertyKey[] = [];
+            const list = new Proxy([1, undefined, 3], {
+                has: (target, key) => {
+                    asked.push(key);
+
+                    return Reflect.has(target, key);
+                },
+            });
+
+            expect(Utils.hasGap(list)).toBe(false);
+            expect(asked).toEqual(["1"]);
+        });
+    });
+
+    describe("listEntries", () => {
+        // JS-only: a PHP array has no length apart from its keys, so it has no index to miss.
+        it("gives each item with its own index, and leaves out a missing one", () => {
+            expect(
+                Utils.listEntries(Object.assign([], { 0: 1, 2: 3 })),
+            ).toStrictEqual([
+                [0, 1],
+                [2, 3],
+            ]);
+        });
+
+        it("keeps an item that is undefined", () => {
+            expect(Utils.listEntries(["a", undefined])).toStrictEqual([
+                [0, "a"],
+                [1, undefined],
+            ]);
+        });
+
+        it("gives no entry for an empty list or one of only missing indexes", () => {
+            expect(Utils.listEntries([])).toStrictEqual([]);
+            expect(Utils.listEntries(new Array(3))).toStrictEqual([]);
+        });
+
+        it("visits no missing index", () => {
+            // JS-only: a list has a length, so a walk over it would visit each index below 50,000,000.
+            expect(Utils.listEntries(farList())).toStrictEqual([
+                [0, "a"],
+                [50_000_000, "x"],
+            ]);
+        });
+
+        it.each(["index", "", "01", "1.5", "-1", "4294967295"])(
+            "leaves out the text key %j",
+            (key) => {
+                // JS-only: a list may hold a text key beside its indexes, as the match of a regular expression does.
+                const list = Object.assign([], { 0: 1, 2: 3, [key]: "text" });
+                const far = Object.assign([], {
+                    0: 1,
+                    5_000: 3,
+                    [key]: "text",
+                });
+
+                expect(Utils.listEntries(list)).toStrictEqual([
+                    [0, 1],
+                    [2, 3],
+                ]);
+                expect(Utils.listEntries(far)).toStrictEqual([
+                    [0, 1],
+                    [5_000, 3],
+                ]);
+            },
+        );
+
+        it.each([3, 5_000])(
+            "gives an index that is not enumerable, before an item at %i",
+            (last) => {
+                const list = Object.defineProperty(
+                    listOf({ 0: 1, [last]: 4 }),
+                    1,
+                    { value: 2 },
+                );
+
+                // JS-only: PHP has no such key. A list gives one like any other when it misses no index.
+                expect(Utils.listEntries(list)).toStrictEqual([
+                    [0, 1],
+                    [1, 2],
+                    [last, 4],
+                ]);
+            },
+        );
+
+        it("types each entry as the index and the item", () => {
+            expectTypeOf(Utils.listEntries(["a"])).toEqualTypeOf<
+                Array<[number, string]>
+            >();
+        });
+    });
+
+    // JS-only: a PHP array has no length apart from its keys, so it has no index to miss.
+    const listOf = <T>(items: Record<number, T>, length = 0): T[] =>
+        Object.assign(new Array<T>(length), items);
+
+    describe("isGap", () => {
+        it("is true for an index that a list does not have", () => {
+            const list = listOf({ 0: 1, 2: undefined }, 4);
+
+            expect(
+                [0, 1, 2, 3, 4].map((index) =>
+                    Utils.isGap(list[index], index, list),
+                ),
+            ).toEqual([false, true, false, true, true]);
+        });
+    });
+
+    describe("listItems", () => {
+        it("gives the items without a missing index", () => {
+            const list = listOf<unknown>({ 0: 1, 2: undefined, 3: 3 }, 6);
+
+            expect(Utils.listItems(list)).toStrictEqual([1, undefined, 3]);
+            expect(Utils.listItems(new Array(3))).toStrictEqual([]);
+        });
+
+        it("visits no missing index", () => {
+            // JS-only: a list has a length, so a walk over it would visit each index below 50,000,000.
+            expect(Utils.listItems(farList())).toStrictEqual(["a", "x"]);
+        });
+
+        it("gives the list itself when it misses no index", () => {
+            const list = [1, undefined, 3];
+
+            expect(Utils.listItems(list)).toBe(list);
+        });
+
+        it("gives a read-only list for a read-only one", () => {
+            const frozen: readonly string[] = ["a"];
+
+            expectTypeOf(Utils.listItems(frozen)).toEqualTypeOf<
+                readonly string[]
+            >();
+            expectTypeOf(Utils.listItems(["a"])).toEqualTypeOf<string[]>();
+        });
+    });
+
+    describe("dropTrailingGaps", () => {
+        it("cuts off the missing indexes after the last item only", () => {
+            const list = listOf({ 1: 1, 3: 3 }, 6);
+
+            expect(Utils.dropTrailingGaps(list)).toBe(list);
+            expect(list).toStrictEqual(listOf({ 1: 1, 3: 3 }));
+            expect(Utils.dropTrailingGaps(new Array(3))).toStrictEqual([]);
+        });
+
+        it("visits no more than some of the missing indexes", () => {
+            const list = farList();
+            Reflect.deleteProperty(list, 50_000_000);
+
+            // JS-only: a list keeps its length, so a step back over each index below 50,000,000 would take seconds.
+            expect(Utils.dropTrailingGaps(list)).toStrictEqual(["a"]);
+        });
+
+        it("cuts off any number of missing indexes", () => {
+            const list = listOf({ 1: 1 }, 2_000);
+
+            expect(Utils.dropTrailingGaps(list)).toStrictEqual(
+                listOf({ 1: 1 }),
+            );
+            expect(Utils.dropTrailingGaps(new Array(2_000))).toStrictEqual([]);
+        });
+
+        it("keeps every item before a long run of missing indexes", () => {
+            expect(
+                Utils.dropTrailingGaps(listOf({ 0: 1, 2: 3 }, 2_000)),
+            ).toStrictEqual(listOf({ 0: 1, 2: 3 }));
+        });
+
+        it("keeps an undefined item at the end", () => {
+            expect(Utils.dropTrailingGaps([1, undefined])).toStrictEqual([
+                1,
+                undefined,
+            ]);
+        });
+    });
+
+    describe("closeGaps", () => {
+        it("moves the items together in the list itself", () => {
+            const list = listOf<unknown>({ 1: 1, 3: undefined, 4: 3 }, 6);
+
+            Utils.closeGaps(list);
+
+            expect(list).toStrictEqual([1, undefined, 3]);
+        });
+
+        it("writes nothing to a list that misses no index", () => {
+            const list = Object.freeze([1, undefined, 3]);
+
+            // A frozen list, which the types reject, refuses any write.
+            Reflect.apply(Utils.closeGaps, undefined, [list]);
+
+            expect(list).toStrictEqual([1, undefined, 3]);
         });
     });
 });

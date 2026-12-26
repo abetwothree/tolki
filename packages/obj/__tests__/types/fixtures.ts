@@ -122,3 +122,61 @@ export const maybeMap = new Map([[2, "c"]]) as Map<number, string> | undefined;
 
 /** A Map or a list: the Map's entries are walked and the list is read as empty. */
 export const mapOrList = new Map([[2, "c"]]) as Map<number, string> | string[];
+
+/** The shape that a class shows its items in, which has no index signature. */
+export interface Shown {
+    x: number;
+    y?: string;
+}
+
+/** What makes a class a collection, beside its all(): an item for each key. */
+class Keyed {
+    offsetExists(key: string): boolean {
+        return key !== "";
+    }
+
+    offsetGet(key: string): unknown {
+        return key;
+    }
+}
+
+/** A collection with a field of its own that shows other items. */
+export class Source extends Keyed {
+    x = "state";
+
+    all(): Shown {
+        return { x: 1 };
+    }
+}
+
+/** A collection that shows its items in a Map. */
+export class MapSource extends Keyed {
+    all(): Map<"a" | "b", number> {
+        return new Map([["a", 1]]);
+    }
+}
+
+/** A collection that shows a list. */
+export class ListSource extends Keyed {
+    all(): number[] {
+        return [1];
+    }
+}
+
+/** A collection of rows, with a field of its own that is no row. */
+export class RowSource extends Keyed {
+    field = { id: "state", extra: true };
+
+    all(): Record<string, Row> {
+        return { r1: { id: 1, name: "Ada" } };
+    }
+}
+
+/** A collection whose items no type names. */
+export class UnknownSource extends Keyed {
+    x = 1;
+
+    all(): unknown {
+        return {};
+    }
+}

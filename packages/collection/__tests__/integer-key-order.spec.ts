@@ -771,6 +771,27 @@ describe("constructor", () => {
         });
     });
 
+    it("stores no text for a symbol key in the order", () => {
+        const marker = Symbol("k");
+
+        // JS-only: PHP has no symbol key; its text would be the place of an item that is written through all() later.
+        for (const first of [0, 2]) {
+            const collection = collect(
+                new Map<symbol | number, string>([
+                    [first, "a"],
+                    [marker, "s"],
+                    [1, "b"],
+                ]),
+            );
+            Object.assign(collection.all(), { "Symbol(k)": "z" });
+
+            expect(order(collection)).toStrictEqual({
+                keys: [first, 1, "Symbol(k)"],
+                values: ["a", "b", "z"],
+            });
+        }
+    });
+
     it("gives a copy of a collection an order of its own", () => {
         const source = outOfOrder();
         const copy = collect(source).forget(0);
@@ -812,6 +833,85 @@ describe("constructor", () => {
         });
         expect(copy.pop()).toBe("q");
         expect(order(source).keys).toStrictEqual([2, 0, 1, 9]);
+    });
+
+    it.each([
+        [
+            "collect(x)",
+            (source: Collection<string, number, "keyed">) => collect(source),
+        ],
+        [
+            "x.toBase()",
+            (source: Collection<string, number, "keyed">) => source.toBase(),
+        ],
+    ])(
+        "keeps an item written through all() after a larger index in %s",
+        (_, copy) => {
+            const source: Collection<string, number, "keyed"> = collect(
+                new Map([
+                    [5, "a"],
+                    [3, "b"],
+                ]),
+            );
+            source.forget(3);
+            source.all()[3] = "x";
+
+            // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+            expect(order(source)).toStrictEqual({
+                keys: [5, 3],
+                values: ["a", "x"],
+            });
+            expect(order(copy(source))).toStrictEqual(order(source));
+            expect(copy(source).first()).toBe("a");
+        },
+    );
+
+    it("keeps the order of the names in a copy, when one was written through all()", () => {
+        const source: Collection<string, string | number, "keyed"> = collect(
+            new Map<string | number, string>([
+                [5, "a"],
+                [3, "b"],
+            ]),
+        );
+        source.forget(3);
+        source.all()["late"] = "x";
+        source.put("new", "y");
+
+        // JS-only: put() does not look for a key that all() added, so this one stays last.
+        expect(order(source)).toStrictEqual({
+            keys: [5, "new", "late"],
+            values: ["a", "y", "x"],
+        });
+        expect(order(collect(source))).toStrictEqual(order(source));
+    });
+
+    it("keeps the order in a copy, when a key was deleted through all() and another one was written", () => {
+        const source: Collection<string, number, "keyed"> = outOfOrder();
+        source.forget([0, 1]).put(7, "z");
+        const items = source.all() as Record<number, string>;
+        delete items[2];
+        items[3] = "x";
+
+        // JS-only: all() hands out the items themselves, where PHP hands out a copy.
+        expect(order(source)).toStrictEqual({
+            keys: [7, 3],
+            values: ["z", "x"],
+        });
+        expect(order(collect(source))).toStrictEqual(order(source));
+    });
+
+    it("stores no order in a copy whose record lists the items in it", () => {
+        const source = outOfOrder().forget(2).put(7, "z").put(9, "y");
+        delete (source.all() as Record<number, string>)[7];
+        const copy = collect(source);
+
+        // JS-only: a PHP array holds its own order. The order is not enumerable, and makes each later read slower.
+        expect(order(copy)).toStrictEqual({
+            keys: [0, 1, 9],
+            values: ["a", "b", "y"],
+        });
+        expect(Object.hasOwn(source, "keyOrder")).toBe(true);
+        expect(Object.hasOwn(copy, "keyOrder")).toBe(false);
     });
 
     it("carries the order into a subclass and back", () => {
@@ -2698,14 +2798,13 @@ describe("mapSpread", () => {
         ).toStrictEqual([["c", "a", "b", 0]]);
     });
 
-    it("leaves out what a nested collection's all() hides", () => {
+    it("spreads the items a nested collection's all() hides too", () => {
         // docs/php-parity/Collection/integer-key-order.json, "mapSpread-subclass-hiding"
-        // JS-only: a row is read through its all(), where PHP walks its items and passes the hidden "a" too.
         expect(
             collect([hidingOutOfOrder()])
                 .mapSpread((...args: unknown[]) => args)
                 .all(),
-        ).toStrictEqual([["c", "b", 0]]);
+        ).toStrictEqual([["c", "a", "b", 0]]);
     });
 });
 
@@ -2720,15 +2819,14 @@ describe("eachSpread", () => {
         expect(calls).toStrictEqual([["c", "a", "b", 0]]);
     });
 
-    it("leaves out what a nested collection's all() hides", () => {
+    it("spreads the items a nested collection's all() hides too", () => {
         const calls: unknown[][] = [];
         collect([hidingOutOfOrder()]).eachSpread((...args: unknown[]) => {
             calls.push(args);
         });
 
         // docs/php-parity/Collection/integer-key-order.json, "eachSpread-subclass-hiding"
-        // JS-only: a row is read through its all(), where PHP walks its items and passes the hidden "a" too.
-        expect(calls).toStrictEqual([["c", "b", 0]]);
+        expect(calls).toStrictEqual([["c", "a", "b", 0]]);
     });
 });
 

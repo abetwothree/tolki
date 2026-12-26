@@ -14,6 +14,7 @@ import {
     isUndefined,
     isWeakMap,
     isWeakSet,
+    listItems,
 } from "./guards.js";
 import {
     defineKey,
@@ -269,8 +270,14 @@ export function getAccessibleValues<T>(data: ReadonlyArray<T> | unknown): T[] {
  *
  * @param items - The operand to unwrap
  * @returns The first value in the chain that is not a class instance exposing one of those methods
+ *
+ * @example
+ *
+ * unwrapArrayable(collect([1, 2])); -> [1, 2]
+ * unwrapArrayable({ all: 1 }); -> { all: 1 }
  */
-function unwrapArrayable(items: unknown): unknown {
+/* @__NO_SIDE_EFFECTS__ */
+export function unwrapArrayable(items: unknown): unknown {
     // A plain object models a PHP array, so an `all`, `toArray` or `toJSON` member is data, not an interface.
     if (isPlainObject(items) || !isObject(items)) {
         return items;
@@ -293,7 +300,7 @@ function unwrapArrayable(items: unknown): unknown {
  * has, anything else becomes a one-element array.
  *
  * @param items - The operand to normalize
- * @returns The operand's values, in iteration order
+ * @returns The operand's values, in iteration order; a missing index of a list gives none
  *
  * @example
  * arrayableValues({ x: 20 }); -> [20]
@@ -308,7 +315,7 @@ export function arrayableValues<T>(items: unknown): T[] {
     }
 
     if (isArray(unwrapped)) {
-        return unwrapped.slice() as T[];
+        return listItems(unwrapped.slice() as T[]);
     }
 
     if (isObject(unwrapped)) {

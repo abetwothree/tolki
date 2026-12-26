@@ -1,5 +1,5 @@
 import type { ArrayInnerValue } from "./arrays.js";
-import type { KnownObjectKeys } from "./path-resolve.js";
+import type { KeyedCollection, KnownObjectKeys } from "./path-resolve.js";
 
 /**
  * Helper type to add a key-value pair to an object type
@@ -187,6 +187,16 @@ export type MapEntryValue<M> =
 export type MapData<TMap> = TMap &
     ReadonlyMap<unknown, unknown> &
     (0 extends 1 & TMap ? never : unknown);
+
+/**
+ * `T`, or `unknown` for `any`. TypeScript hands an `any` argument to the first row whose parameter is `any` too, so
+ * a row that asks for a `T` with some member takes a `NotAny<T>`, which leaves `any` to the rows it matched before.
+ *
+ * @example
+ * NotAny<string> // string
+ * NotAny<any>    // unknown
+ */
+export type NotAny<T> = 0 extends 1 & T ? unknown : T;
 
 /**
  * The object an obj helper returns after renumbering integer-like keys: `T`
@@ -626,6 +636,34 @@ export type EnumerableItems<T> = T extends {
     : T;
 
 /**
+ * The plain record that `from()` and `mapWithKeys()` make of a collection's items. It has a type of its own, because a
+ * class or an interface that `all()` names does not fit a `Record<string, unknown>`.
+ *
+ * @example
+ * EnumerableRecord<{ all(): { x: number } }> // { x: number }
+ * EnumerableRecord<{ all(): number[] }>      // Record<number, number>
+ * EnumerableRecord<{ all(): unknown }>       // Record<string, unknown>
+ */
+export type EnumerableRecord<T> = EnumerableEntries<EnumerableItems<T>>;
+
+/**
+ * What `mapWithKeys()` gives for a callback that returns the collection `T`. Another `T` is the type of a value that
+ * the caller names, for a callback that returns `any`.
+ *
+ * @example
+ * MappedItems<{ all(): { x: number }; … }> // { x: number }
+ * MappedItems<string>                      // Record<string, string>
+ */
+export type MappedItems<T> = T extends KeyedCollection
+    ? EnumerableRecord<T>
+    : Record<string, T>;
+
+/** What a copy of the items holds, or a record of any key when their type names none; it holds `any` for `any`. */
+type EnumerableEntries<I> = I extends object
+    ? Simplify<SpreadItems<I>>
+    : Record<string, unknown extends I ? I : unknown>;
+
+/**
  * The leaf values left after fully flattening nested arrays and objects the way `flatten()` does: a Collection-like
  * value is read through `all()` first, and a `Date`, `RegExp`, `Map`, `Set`, `Promise` or function is a leaf.
  * The runtime keeps a class instance whole too, but a type can't tell one from a plain object, so it walks it.
@@ -797,11 +835,12 @@ export type CollapsedObject<T> = [
 
 /**
  * One row's items, as `mapSpread` reads it: a plain object or a Map stands for a PHP array, whose values spread, and
- * a null row gives none; an unknown or keyless object row may hold any. A type cannot tell a class instance from a
- * plain object, so an instance's fields spread and a plain object's `all` member unwraps, both unlike the runtime.
+ * a null row gives none; an unknown or keyless object row may hold any, and a row of type `any` gives `any`. A type
+ * cannot tell a class instance from a plain object, so an instance's fields spread and a plain object's `all` member
+ * unwraps, both unlike the runtime.
  */
 type SpreadRowItems<V> = unknown extends V
-    ? unknown[]
+    ? V[]
     : V extends null
       ? []
       : V extends readonly unknown[]

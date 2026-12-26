@@ -1254,3 +1254,220 @@ function gh209Arguments(array $arguments): array
 {
     return array_map(fn (mixed $argument) => ['value' => $argument, 'type' => gettype($argument)], $arguments);
 }
+
+// GH-201
+
+/** A Collection whose all() leaves out the key `secret`. */
+class Gh201PublicUser extends Collection
+{
+    /** Drop the secret from a copy of the items. */
+    public function all()
+    {
+        return array_diff_key($this->items, ['secret' => true]);
+    }
+}
+
+/** A Collection with a public field, which http_build_query() reads off an object. */
+class Gh201PagedCollection extends Collection
+{
+    public int $page = 2;
+}
+
+/** A Collection whose all() gives only its first two items. */
+class Gh201FirstTwo extends Collection
+{
+    /** Cut a copy of the items to the first two, each under its key. */
+    public function all()
+    {
+        return array_slice($this->items, 0, 2, true);
+    }
+}
+
+/** A Collection whose all() gives the collection itself, and no array. */
+class Gh201Itself extends Collection
+{
+    /** Hand out the collection. */
+    public function all()
+    {
+        return $this;
+    }
+}
+
+/** A Collection that adds a "!" to a copy of every value it is given. */
+class Gh201Loud extends Collection
+{
+    /** Read the items as every collection does, then change them. */
+    protected function getArrayableItems($items)
+    {
+        return array_map(fn (mixed $value) => $value . '!', parent::getArrayableItems($items));
+    }
+}
+
+/** A JsonSerializable that leaves its public token out of its JSON. */
+class Gh201User implements JsonSerializable
+{
+    public string $token = 't';
+
+    /** Hold the user's id. */
+    public function __construct(public int $id) {}
+
+    /** Give the fields without the token. */
+    public function jsonSerialize(): mixed
+    {
+        return ['id' => $this->id];
+    }
+}
+
+/** A user whose only way to leave the token out is toArray(). */
+class Gh201ArrayableUser implements Arrayable
+{
+    public string $token = 't';
+
+    /** Hold the user's id. */
+    public function __construct(public int $id) {}
+
+    /** Give the fields without the token. */
+    public function toArray(): array
+    {
+        return ['id' => $this->id];
+    }
+}
+
+/** A user whose only way to leave the token out is toJson(). */
+class Gh201JsonableUser implements Jsonable
+{
+    public string $token = 't';
+
+    /** Hold the user's id. */
+    public function __construct(public int $id) {}
+
+    /** Give the fields without the token, as JSON. */
+    public function toJson($options = 0)
+    {
+        return json_encode(['id' => $this->id], $options);
+    }
+}
+
+/** An object without a method, which json_encode() writes by its public field. */
+class Gh201Holder
+{
+    /** Hold any value. */
+    public function __construct(public mixed $held) {}
+}
+
+/** A JsonSerializable that serializes as itself. */
+class Gh201SelfSerializable implements JsonSerializable
+{
+    /** Hold a value beside the methods. */
+    public function __construct(public mixed $held) {}
+
+    /** Give the object itself. */
+    public function jsonSerialize(): mixed
+    {
+        return $this;
+    }
+}
+
+/** A JsonSerializable that serializes as itself, with the number of times it was asked. */
+class Gh201CountingSerializable implements JsonSerializable
+{
+    public int $calls = 0;
+
+    /** Count the call, and give the object itself. */
+    public function jsonSerialize(): mixed
+    {
+        $this->calls++;
+
+        return $this;
+    }
+}
+
+/** A Collection with a jsonSerialize() of its own, which adds its owner to the items. */
+class Gh201Page extends Collection
+{
+    /** Put the items beside a user. */
+    public function jsonSerialize(): array
+    {
+        return ['data' => parent::jsonSerialize(), 'owner' => new Gh201User(9)];
+    }
+}
+
+/** Wrap an empty list in lists, or in collections, until it is the given number of levels deep, and count its JSON. */
+function gh201NestedLength(int $levels, bool $inCollections): int|false
+{
+    $nested = $inCollections ? new Collection([]) : [];
+
+    for ($level = 2; $level < $levels; $level++) {
+        $nested = $inCollections ? new Collection([$nested]) : [$nested];
+    }
+
+    $json = (new Collection([$nested]))->toJson();
+
+    return is_string($json) ? strlen($json) : $json;
+}
+
+/** The views of an array or a collection, or of each part when every item is a collection; else the value itself. */
+function gh201Shown(mixed $value): mixed
+{
+    if (is_array($value)) {
+        return d8Views(new Collection($value));
+    }
+
+    if (! $value instanceof Collection) {
+        return $value;
+    }
+
+    $holdsCollections = $value->isNotEmpty() && $value->every(fn (mixed $item) => $item instanceof Collection);
+
+    return $holdsCollections ? gh209Parts($value) : d8Views($value);
+}
+
+/** What $call answers when it is handed a callback that answers through $answer, and the arguments of each call. */
+function gh201WithCalls(Closure $answer, Closure $call): array
+{
+    $calls = [];
+
+    // The arguments are shown at once, since chunkWhile() adds to its chunk after the call.
+    $result = $call(function (mixed ...$arguments) use ($answer, &$calls): mixed {
+        $calls[] = array_map(
+            fn (mixed $argument) => $argument instanceof Collection ? gh201Shown($argument) : $argument,
+            $arguments,
+        );
+
+        return $answer(...$arguments);
+    });
+
+    return ['result' => gh201Shown($result), 'calls' => $calls];
+}
+
+/** What $call answers when it is handed <=>, and the distinct values it compared, sorted, since PHP picks the pairs. */
+function gh201WithCompared(Closure $call): array
+{
+    $compared = [];
+    $result = $call(function (mixed $a, mixed $b) use (&$compared): int {
+        array_push($compared, $a, $b);
+
+        return $a <=> $b;
+    });
+    sort($compared);
+
+    return ['result' => gh201Shown($result), 'compared' => array_values(array_unique($compared))];
+}
+
+/** What $mutate answers on a collection or an array of $items, and what is left in it after. */
+function gh201Mutated(array|Collection $items, Closure $mutate): array
+{
+    $returned = $mutate($items);
+
+    return ['returned' => gh201Shown($returned), 'after' => gh201Shown($items)];
+}
+
+/** Name the class of each object in $value, since emit() would write the object through its own jsonSerialize(). */
+function gh201Objects(mixed $value): mixed
+{
+    return match (true) {
+        is_object($value) => 'object(' . $value::class . ')',
+        is_array($value) => array_map(gh201Objects(...), $value),
+        default => $value,
+    };
+}

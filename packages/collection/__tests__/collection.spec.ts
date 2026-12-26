@@ -1682,12 +1682,12 @@ describe("Collection", () => {
             }
         });
 
-        it("hands a callback undefined for a list's hole", () => {
+        it("never hands a callback a list's hole, which holds no item", () => {
             const holes: unknown[] = [1];
             holes[2] = 3;
             const seen: unknown[] = [];
 
-            // JS-only: PHP has no sparse array; the callback form walks every index up to its match.
+            // docs/php-parity/Collection/missing-index.json, "contains-callback"
             expect(
                 new Collection(holes).contains((item, key) => {
                     seen.push([key, item]);
@@ -1697,7 +1697,6 @@ describe("Collection", () => {
             ).toBe(true);
             expect(seen).toEqual([
                 [0, 1],
-                [1, undefined],
                 [2, 3],
             ]);
         });
@@ -1897,12 +1896,12 @@ describe("Collection", () => {
             }
         });
 
-        it("hands a callback undefined for a list's hole", () => {
+        it("never hands a callback a list's hole, which holds no item", () => {
             const holes: unknown[] = [1];
             holes[2] = 3;
             const seen: unknown[] = [];
 
-            // JS-only: PHP has no sparse array; the callback form walks every index up to its match.
+            // docs/php-parity/Collection/missing-index.json, "containsStrict-callback"
             expect(
                 new Collection(holes).containsStrict((item, key) => {
                     seen.push([key, item]);
@@ -1912,7 +1911,6 @@ describe("Collection", () => {
             ).toBe(true);
             expect(seen).toEqual([
                 [0, 1],
-                [1, undefined],
                 [2, 3],
             ]);
         });
@@ -7120,6 +7118,46 @@ describe("Collection", () => {
             expect(mapped.values().all()).toEqual(["c", "a"]);
         });
 
+        it("keeps the last value of a key that a collection and an object give", () => {
+            const mapped = collect([
+                collect({ 1: "a", k: "z" }),
+                { 1: "b" },
+                collect({ 1: "c", 0: "d" }),
+            ]).mapWithKeys((value) => value);
+
+            // docs/php-parity/Collection/subclass-all.json, "mapWithKeys-mixed-rows"
+            expect(mapped.all()).toEqual({ 1: "c", k: "z", 0: "d" });
+            expect(mapped.keys().all()).toEqual([1, "k", 0]);
+            expect(mapped.values().all()).toEqual(["c", "z", "d"]);
+        });
+
+        it("keeps the last value of a key that PHP casts to an integer", () => {
+            const mapped = collect([
+                new Map<unknown, string>([[true, "a"]]),
+                { 1: "b" },
+                new Map<unknown, string>([[true, "c"]]),
+            ]).mapWithKeys((value) => value as Record<PropertyKey, string>);
+
+            // JS-only: PHP has no Map; true is the key 1 there.
+            expect(mapped.keys().all()).toEqual([1]);
+            expect(mapped.values().all()).toEqual(["c"]);
+        });
+
+        it("keeps two symbol keys of a Map apart", () => {
+            const first = Symbol("tag");
+            const second = Symbol("tag");
+            const mapped = collect([1]).mapWithKeys(
+                () =>
+                    new Map([
+                        [first, "a"],
+                        [second, "b"],
+                    ]),
+            );
+
+            // JS-only: PHP has no symbol.
+            expect(mapped.all()).toEqual({ [first]: "a", [second]: "b" });
+        });
+
         it("passes each source's own key shape to the callback", () => {
             // Array-backed: numeric index, matching arrMapWithKeys.
             const arraySeenKeys: unknown[] = [];
@@ -10039,6 +10077,176 @@ describe("Collection", () => {
             // JS-only: PHP's array is a value, so the change lands on a copy; the caller's own Map stays whole
             expect([...held.values()]).toEqual([{ c: 1 }]);
             expect(c.get("a")).toEqual(new Map([["b", {}]]));
+        });
+
+        // JS-only: PHP has no undefined. Arr.pull() and Arr.get() give the default at the end of a path too.
+        it.each<[string, () => unknown, string, unknown]>([
+            ["a list", () => [[undefined, 1]], "0.0", [[1]]],
+            ["a record", () => [{ b: undefined, c: 1 }], "0.b", [{ c: 1 }]],
+            [
+                "a Map",
+                () => ({
+                    a: new Map([
+                        ["b", undefined],
+                        ["c", 1],
+                    ]),
+                }),
+                "a.b",
+                { a: new Map([["c", 1]]) },
+            ],
+            [
+                "a record below a list",
+                () => ({ a: [{ b: undefined, c: 1 }] }),
+                "a.0.b",
+                { a: [{ c: 1 }] },
+            ],
+        ])(
+            "gives the default for undefined at the end of a path in %s",
+            (_, items, path, left) => {
+                const held = collect(items() as unknown[]);
+                const makeDefault = vi.fn(() => "none");
+
+                expect(held.pull(path, makeDefault)).toBe("none");
+                expect(makeDefault).toHaveBeenCalledTimes(1);
+                expect(held.all()).toStrictEqual(left);
+                expect(collect(items() as unknown[]).pull(path, 0)).toBe(0);
+                expect(collect(items() as unknown[]).pull(path)).toBeNull();
+            },
+        );
+
+        it("gives the default for undefined in a collection it holds, and removes the key there", () => {
+            const user = collect({ a: undefined, b: 1 });
+            const makeDefault = vi.fn(() => "none");
+
+            // JS-only: PHP has no undefined.
+            expect(collect({ user }).pull("user.a", makeDefault)).toBe("none");
+            expect(makeDefault).toHaveBeenCalledTimes(1);
+            expect(user.all()).toStrictEqual({ b: 1 });
+        });
+
+        // JS-only: PHP has no undefined, so there a default never finds the key. Arr.php::pull asks it first as well.
+        it.each<[string, string, (user: unknown) => Record<string, unknown>]>([
+            ["it holds", "user.a", (user) => ({ user })],
+            ["in a record", "page.user.a", (user) => ({ page: { user } })],
+            [
+                "in another one",
+                "page.user.a",
+                (user) => ({ page: collect({ user }) }),
+            ],
+        ])(
+            "asks the default before the key goes from a collection %s",
+            (_, path, items) => {
+                const user = collect({ a: undefined, b: 1 });
+                const c = collect(items(user));
+
+                expect(c.pull(path, () => user.has("a"))).toBe(true);
+                expect(user.all()).toStrictEqual({ b: 1 });
+            },
+        );
+
+        it("leaves a collection it holds as it was when the default throws", () => {
+            const user = collect({ a: undefined, b: 1 });
+
+            // JS-only: PHP has no undefined.
+            expect(() => {
+                return collect({ user }).pull("user.a", () => {
+                    throw new Error("no default");
+                });
+            }).toThrow("no default");
+            expect(user.all()).toStrictEqual({ a: undefined, b: 1 });
+        });
+
+        it("removes what the default leaves at the path, as the removal comes last", () => {
+            const pulled = (
+                key: string,
+                change: (
+                    items: Collection<unknown, string>,
+                    user: Collection<unknown, string>,
+                ) => Collection<unknown, string>,
+            ) => {
+                const user = new Collection<unknown, string>({ b: 1 });
+                const items = new Collection<unknown, string>({
+                    user,
+                    page: [user],
+                });
+                const returned = items.pull(key, () => {
+                    return change(items, user).count();
+                });
+
+                return {
+                    returned,
+                    user: user.all(),
+                    items: JSON.parse(items.toJson()),
+                };
+            };
+            const untouched = { user: { b: 1 }, page: [{ b: 1 }] };
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-key"
+            expect(
+                pulled("user.a", (_, user) => user.put("a", 2)),
+            ).toStrictEqual({ returned: 2, user: { b: 1 }, items: untouched });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-key-deeper"
+            expect(
+                pulled("page.0.a", (_, user) => user.put("a", 2)),
+            ).toStrictEqual({ returned: 2, user: { b: 1 }, items: untouched });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-replaces-collection"
+            expect(
+                pulled("user.a", (items) =>
+                    items.put("user", collect({ a: 3, c: 4 })),
+                ),
+            ).toStrictEqual({
+                returned: 2,
+                user: { b: 1 },
+                items: { user: { c: 4 }, page: [{ b: 1 }] },
+            });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-own-key"
+            expect(pulled("a", (items) => items.put("a", 2))).toStrictEqual({
+                returned: 3,
+                user: { b: 1 },
+                items: untouched,
+            });
+
+            // docs/php-parity/Collection/subclass-all.json, "pull-default-puts-dotted-key"
+            expect(
+                pulled("user.a", (items) => items.put("user.a", 2)),
+            ).toStrictEqual({ returned: 3, user: { b: 1 }, items: untouched });
+        });
+
+        it("takes a default that removes the key or the collection itself", () => {
+            const user = collect({ a: undefined, b: 1 });
+            const c = new Collection<unknown, string>({ user });
+
+            // JS-only: PHP has no undefined.
+            expect(c.pull("user.a", () => user.forget("a").count())).toBe(1);
+            expect(user.all()).toStrictEqual({ b: 1 });
+            expect(c.pull("user.a", () => c.forget("user").count())).toBe(0);
+            expect(c.all()).toStrictEqual({});
+        });
+
+        it("gives a stored null at the end of a path, whatever the default is", () => {
+            const c = collect({ bar: { baz: null } });
+
+            // docs/php-parity/Arr/get.json, "get-nested-null-value", as Arr::pull() reads with Arr::get()
+            expect(c.pull("bar.baz", "default")).toBeNull();
+            expect(c.all()).toStrictEqual({ bar: {} });
+        });
+
+        it("gives an undefined item of its own as it is, as get() does", () => {
+            const makeDefault = vi.fn(() => "none");
+
+            // JS-only: PHP has no undefined.
+            expect(
+                collect([undefined, 1]).pull(0, makeDefault),
+            ).toBeUndefined();
+            expect(
+                collect({ a: undefined }).pull("a", makeDefault),
+            ).toBeUndefined();
+            expect(makeDefault).not.toHaveBeenCalled();
+            expect(collect([undefined, 1]).get(0, "none")).toBeUndefined();
+            expect(collect({ a: undefined }).get("a", "none")).toBeUndefined();
         });
 
         it("ignores __proto__ as final segment in nested pull path", () => {
@@ -17268,7 +17476,8 @@ describe("Collection", () => {
         });
 
         it("hands a null row's key alone, as appending the key makes the row an array", () => {
-            // docs/php-parity/Collection/eachSpread.json, "C32-E-eachSpread-null-row"
+            // JS-only: Laravel refuses a null row, and this port gives the key alone, per
+            // docs/php-parity/Collection/spread-null-row.json, "eachSpread-null-row", "eachSpread-null-row-keyed"
             const seen: unknown[] = [];
 
             collect([null, [1]]).eachSpread((...args) => {
@@ -18119,7 +18328,8 @@ describe("Collection", () => {
         });
 
         it("hands a null row's key alone, as appending the key makes the row an array", () => {
-            // docs/php-parity/Collection/mapSpread.json, "C32-E-mapSpread-null-row"
+            // JS-only: Laravel refuses a null row, and this port gives the key alone, per
+            // docs/php-parity/Collection/spread-null-row.json, "mapSpread-null-row", "mapSpread-null-row-keyed"
             expect(
                 collect([null, [1]])
                     .mapSpread((...args) => args)
@@ -21724,7 +21934,7 @@ describe("Collection", () => {
             expect(collection.toJson()).toBe('{"a":1,"0":"z"}');
         });
 
-        it("writes a field of a nested object that its jsonSerialize() leaves out", () => {
+        it("leaves out a field of a nested object that its jsonSerialize() leaves out", () => {
             class User {
                 id = 1;
                 password = "p";
@@ -21735,9 +21945,8 @@ describe("Collection", () => {
             }
 
             // docs/php-parity/Collection/integer-key-order.json, "toJson-nested-serializable"
-            // JS-only: JSON.stringify() calls no jsonSerialize(), which PHP's json_encode() calls at every depth
             expect(collect([{ user: new User() }]).toJson()).toBe(
-                '[{"user":{"id":1,"password":"p"}}]',
+                '[{"user":{"id":1}}]',
             );
         });
     });

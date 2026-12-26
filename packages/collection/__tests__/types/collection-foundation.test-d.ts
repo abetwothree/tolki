@@ -1378,6 +1378,58 @@ describe("collection foundation type tests", () => {
             ).toEqualTypeOf<string>();
         });
 
+        it("types this of a replacer as the object that holds the key", () => {
+            const list = listCollection;
+
+            expectTypeOf(
+                list.toJson(function (key, value) {
+                    expectTypeOf(this).toEqualTypeOf<Record<string, unknown>>();
+                    expectTypeOf(this[key]).toEqualTypeOf<unknown>();
+
+                    return value;
+                }),
+            ).toEqualTypeOf<string>();
+            list.toJson(function (key) {
+                // @ts-expect-error - the value is unknown until the replacer has looked at it
+                return this[key].id;
+            });
+            list.toPrettyJson(function (key) {
+                expectTypeOf(this).toEqualTypeOf<Record<string, unknown>>();
+
+                return this[key];
+            });
+        });
+
+        it("takes a replacer that types this itself", () => {
+            const ofUnknown = function (
+                this: unknown,
+                _: string,
+                value: unknown,
+            ) {
+                return value;
+            };
+            const ofAny = function (this: any, key: string) {
+                return this[key] as unknown;
+            };
+            const ofDate = function (this: Date) {
+                return this.getTime();
+            };
+
+            for (const replacer of [ofUnknown, ofAny]) {
+                expectTypeOf(
+                    listCollection.toJson(replacer),
+                ).toEqualTypeOf<string>();
+                expectTypeOf(
+                    listCollection.toPrettyJson(replacer),
+                ).toEqualTypeOf<string>();
+            }
+
+            // @ts-expect-error - the holder of a key is no Date
+            listCollection.toJson(ofDate);
+            // @ts-expect-error - the holder of a key is no Date
+            listCollection.toPrettyJson(ofDate);
+        });
+
         it("rejects a replacer JSON.stringify() does not take", () => {
             // @ts-expect-error - JSON.stringify() takes a function or a list of keys
             listCollection.toJson("a");
@@ -1485,6 +1537,17 @@ describe("collection foundation type tests", () => {
             expectTypeOf<
                 0 extends keyof Collection<number> ? true : false
             >().toEqualTypeOf<false>();
+        });
+    });
+
+    describe("the mark for another copy of the package", () => {
+        it("shows in no type", () => {
+            type Symbols = Extract<keyof Collection<number>, symbol>;
+
+            expectTypeOf<Symbols>().toEqualTypeOf<
+                typeof Symbol.iterator | typeof Symbol.toPrimitive
+            >();
+            expectTypeOf<Symbols>().not.toEqualTypeOf<symbol>();
         });
     });
 

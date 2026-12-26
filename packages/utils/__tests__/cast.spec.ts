@@ -138,6 +138,18 @@ describe("Utils", () => {
             expect(Utils.arrayableValues(new Arrayable())).toEqual(["bar"]);
         });
 
+        it("leaves a missing index of a list out", () => {
+            // docs/php-parity/Collection/missing-index.json, "combine-operand"
+            expect(
+                Utils.arrayableValues(Object.assign([], { 0: 1, 2: 3 })),
+            ).toStrictEqual([1, 3]);
+            // JS-only: PHP has no undefined; an index that holds it is there.
+            expect(Utils.arrayableValues([1, undefined])).toStrictEqual([
+                1,
+                undefined,
+            ]);
+        });
+
         it("unwraps an iterable", () => {
             expect(Utils.arrayableValues(new Set([10, 20]))).toEqual([10, 20]);
             expect(Utils.arrayableValues(new Map([["a", 10]]))).toEqual([10]);
@@ -218,6 +230,40 @@ describe("Utils", () => {
                 }
             }
             expect(Utils.arrayableValues(new Box())).toEqual([1]);
+        });
+    });
+
+    describe("unwrapArrayable", () => {
+        it("gives what a class instance hands over, until that is no instance with such a method", () => {
+            // docs/php-parity/Collection/union.json, "C18 union collection"
+            const list = Object.assign(new Array<number>(2), { 1: 5 });
+
+            class Enumerable {
+                all() {
+                    return list;
+                }
+            }
+
+            class Arrayable {
+                toArray() {
+                    return new Enumerable();
+                }
+            }
+
+            // JS-only: the list itself comes back, with the length its missing index is read from.
+            expect(Utils.unwrapArrayable(new Enumerable())).toBe(list);
+            expect(Utils.unwrapArrayable(new Arrayable())).toBe(list);
+        });
+
+        it("gives any other value as it is", () => {
+            // docs/php-parity/Collection/union.json, "union-function-valued-member"
+            const plain = { all: () => [9] };
+            const map = new Map([["a", 1]]);
+
+            expect(Utils.unwrapArrayable(plain)).toBe(plain);
+            expect(Utils.unwrapArrayable(map)).toBe(map);
+            expect(Utils.unwrapArrayable(null)).toBeNull();
+            expect(Utils.unwrapArrayable("x")).toBe("x");
         });
     });
 

@@ -284,6 +284,34 @@ describe("data mapping type tests", () => {
             ).toEqualTypeOf<Record<"fixed", number>>();
         });
 
+        it("checks a literal against the type that the caller names for the values", () => {
+            type Kind = "a" | "b";
+
+            expectTypeOf(
+                Data.dataMapWithKeys<Row, Kind>(rowList, () => ({ x: "a" })),
+            ).toEqualTypeOf<Record<string, Kind>>();
+            expectTypeOf(
+                Data.dataMapWithKeys<Row, [number, string]>(rowList, (row) => ({
+                    x: [row.id, row.name],
+                })),
+            ).toEqualTypeOf<Record<string, [number, string]>>();
+            // @ts-expect-error -- the caller names no "c".
+            Data.dataMapWithKeys<Row, Kind>(rowList, () => ({ x: "c" }));
+        });
+
+        it("types data of type any as the types that the caller names", () => {
+            const json: any = rowList;
+            const names = Data.dataMapWithKeys<Row, string>(json, (row) => {
+                expectTypeOf(row).toEqualTypeOf<Row>();
+
+                return { [row.id]: row.name };
+            });
+
+            expectTypeOf(names).toEqualTypeOf<Record<string, string>>();
+            // @ts-expect-error -- the caller names text, not a number.
+            Data.dataMapWithKeys<Row, string>(json, (row) => ({ x: row.id }));
+        });
+
         it("files a [key, value] tuple from a list's callback under its key", () => {
             expectTypeOf(
                 Data.dataMapWithKeys(rowList, (row) => [row.name, row.id]),
@@ -413,6 +441,45 @@ describe("data mapping type tests", () => {
             expectTypeOf(Data.dataWhereNotNull(numberMapAsRecord)).toExtend<
                 typeof widest
             >();
+        });
+    });
+
+    describe("a class of the caller's own with the methods of a collection", () => {
+        /** It has no iterator, so obj reads it: its field holds no row. */
+        class RowStore {
+            field = { id: "state" };
+
+            all(): Record<string, Row> {
+                return rowsById;
+            }
+
+            offsetExists(key: string): boolean {
+                return key in this.all();
+            }
+
+            offsetGet(key: string): Row | undefined {
+                return this.all()[key];
+            }
+        }
+
+        it("gives a value of each of its items on dataPluck", () => {
+            expectTypeOf(Data.dataPluck(new RowStore(), "name")).toEqualTypeOf<
+                string[]
+            >();
+            expectTypeOf(
+                Data.dataPluck(new RowStore(), (row) => row.id, "name"),
+            ).toEqualTypeOf<Record<string | number, number>>();
+            // @ts-expect-error -- the id of a row is a number, where the class's own field holds text.
+            Data.dataPluck(new RowStore(), (row) => row.id.trim());
+        });
+
+        it("merges its items on dataCollapse", () => {
+            expectTypeOf(Data.dataCollapse(new RowStore())).toEqualTypeOf<{
+                id?: number;
+                name?: string;
+            }>();
+            // @ts-expect-error -- the id of a row is a number.
+            Data.dataCollapse(new RowStore()).id?.trim();
         });
     });
 

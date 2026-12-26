@@ -81,7 +81,6 @@ import {
     toCssClasses as arrToCssClasses,
     toCssStyles as arrToCssStyles,
     undot as arrUndot,
-    union as arrUnion,
     unshift as arrUnshift,
     values as arrValues,
     where as arrWhere,
@@ -178,15 +177,21 @@ import {
     where as objWhere,
     whereNotNull as objWhereNotNull,
 } from "@tolki/obj";
+import { isKeyedCollection } from "@tolki/path";
 import type {
     ArrayItems,
     DataItems,
+    KeyedCollection,
     MapData,
     MapEntryKey,
     MapEntryValue,
+    MappedItems,
+    NotAny,
     PathKey,
+    SpreadArgs,
     UndotArrayKey,
     UndotValue,
+    WithCollection,
 } from "@tolki/types";
 import {
     isArray,
@@ -195,6 +200,7 @@ import {
     isPhpFalsy,
     isUndefined,
     keyedEntries,
+    listItems,
     looseEqual,
     phpArrayKey,
     strictEqual,
@@ -235,18 +241,15 @@ function listWhenIndexed<TValue>(
     list: object,
     operand: unknown,
 ): TValue[] | Record<string, TValue> {
-    // A list or record operand adds integer keys ascending, as the result lists them; a Map adds them in its own order.
+    // PHP keeps the list's keys first and adds the operand's after them, so a key that fills a gap comes last.
     // Object.keys, not Object.hasOwn, which would count an array's "length" as a held key.
     const listKeys = Object.keys(list);
     const held = new Set(listKeys);
-    const keys = isMap(operand)
-        ? [
-              ...listKeys,
-              ...keyedEntries(operand)
-                  .map(([key]) => key)
-                  .filter((key) => !held.has(key)),
-          ]
+    // A list or record operand adds integer keys ascending, as the result lists them; a Map adds them in its own order.
+    const operandKeys = isMap(operand)
+        ? keyedEntries(operand).map(([key]) => key)
         : Object.keys(items);
+    const keys = [...listKeys, ...operandKeys.filter((key) => !held.has(key))];
 
     return keys.every((key, index) => key === String(index))
         ? Object.values(items)
@@ -254,14 +257,16 @@ function listWhenIndexed<TValue>(
 }
 
 /**
- * Copy a list backing into the record obj's helpers walk, keeping every index it declares.
+ * Key a list backing's items by their indexes, as obj's helpers read a backing.
  *
- * @param backing - The list backing, which may be sparse.
- * @returns A record of its indices, a hole included as the `undefined` `arr.union` fills it with.
+ * @param data - The backing, any that `isKeyedData` does not take.
+ * @returns The items by index, without an index the list misses or a text key it holds.
  */
-function toIndexedRecord(backing: ArrayLike<unknown>): Record<string, unknown> {
-    // `{ ...list }` copies own keys only, so a hole would vanish and shorten the answer.
-    return { ...Array.from(backing) };
+function itemsByIndex<TValue>(data: unknown): Record<string, TValue> {
+    // slice() leaves behind a text key, such as "index" of a regex match, and the spread a missing index.
+    const items = (toPositionalBacking(data) as TValue[]).slice();
+
+    return { ...(items as object) } as Record<string, TValue>;
 }
 
 /** What `listWhenIndexed` can answer: the delegate's own record, or that record's values. */
@@ -624,7 +629,7 @@ export function dataCount<TValue, TKey extends PropertyKey = PropertyKey>(
 
     // Object.values sees nothing on a Set or generator, so normalize first, exactly as
     // `forwardData` does for every sibling: a Set or generator is materialized to its elements.
-    return (toPositionalBacking(data) as unknown[]).length;
+    return listItems(toPositionalBacking(data) as unknown[]).length;
 }
 
 /**
@@ -823,6 +828,8 @@ export function dataUnion<TValue>(
         return objUnion(toKeyedData<PropertyKey, TValue>(backing), ...operands);
     }
 
+    const list = itemsByIndex<TValue>(backing);
+
     return operands.reduce<TValue[] | Record<PropertyKey, TValue>>(
         (result, operand) => {
             const merged = objUnion(result, operand);
@@ -832,9 +839,8 @@ export function dataUnion<TValue>(
                 ? listWhenIndexed(merged, result, operand)
                 : merged;
         },
-        // Array.from, as the list backings of prepend, replace and replaceRecursive are read: a TRAILING hole
-        // declares no own key, so arr.union alone would shorten the answer where the dense list keeps its length.
-        arrUnion(Array.from(toPositionalBacking(backing) as ArrayLike<TValue>)),
+        // A backing that misses an index is no list to PHP, so it starts out keyed.
+        listWhenIndexed(list, list, []),
     );
 }
 
@@ -1533,7 +1539,8 @@ function dataSelectImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * dataMapWithKeys(new Map([[2, 'c'], [0, 'a']]), (value, key) => [`k${key}`, value]); -> {k2: 'c', k0: 'a'}
  */
 // Each tuple row comes before its record row: one row taking `[K, V] | Record<K, V>` would read a tuple as a
-// record too, and infer V as the union of every member the array has.
+// record too, and infer V as the union of every member the array has. A collection's row comes before it as well,
+// or the record would hold the members of its class, where the runtime gives the collection's items.
 export function dataMapWithKeys<
     TMap,
     TMapWithKeysKey extends PropertyKey,
@@ -1545,6 +1552,15 @@ export function dataMapWithKeys<
         key: MapEntryKey<TMap>,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+// A collection's row has a type parameter for the key, so that two types that a caller names, the item's and the
+// value's, skip it. It would widen a literal in the callback, and the record row would then refuse it.
+export function dataMapWithKeys<TMap, TKey extends MapEntryKey<TMap>, TMapped>(
+    data: MapData<TMap>,
+    callback: (
+        value: MapEntryValue<TMap>,
+        key: NoInfer<TKey>,
+    ) => NotAny<TMapped> & KeyedCollection,
+): MappedItems<TMapped>;
 export function dataMapWithKeys<
     TMap,
     TMapWithKeysKey extends PropertyKey,
@@ -1568,6 +1584,10 @@ export function dataMapWithKeys<
         index: number,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+export function dataMapWithKeys<TValue, TKey extends number, TMapped>(
+    data: ArrayItems<TValue>,
+    callback: (value: TValue, index: TKey) => NotAny<TMapped> & KeyedCollection,
+): MappedItems<TMapped>;
 export function dataMapWithKeys<
     TValue,
     TMapWithKeysValue,
@@ -1591,6 +1611,10 @@ export function dataMapWithKeys<
         key: TKey,
     ) => readonly [TMapWithKeysKey, TMapWithKeysValue],
 ): Record<TMapWithKeysKey, TMapWithKeysValue>;
+export function dataMapWithKeys<TValue, TKey extends PropertyKey, TMapped>(
+    data: Record<TKey, TValue>,
+    callback: (value: TValue, key: TKey) => NotAny<TMapped> & KeyedCollection,
+): MappedItems<TMapped>;
 export function dataMapWithKeys<
     TValue,
     TMapWithKeysValue,
@@ -1655,6 +1679,42 @@ export function dataMapWithKeys<
     ) as Record<TMapWithKeysKey, TMapWithKeysValue>;
 }
 
+// A collection's items go to arr as a list, where obj's own row for a collection gives a record. The first row reads a
+// type parameter by its constraint, and the second takes a union of collections, whose rows Iterable<TRow> can't join.
+// A caller may also name a type for the data that is no list; the arguments are any then.
+interface CollectionMapSpread {
+    <TRow, TReturn>(
+        data: Iterable<TRow> & KeyedCollection,
+        callback: (...args: SpreadArgs<TRow, number>) => TReturn,
+    ): TReturn[];
+    <TItems, TReturn>(
+        data: NotAny<TItems> & Iterable<unknown> & KeyedCollection,
+        callback: (
+            ...args: SpreadArgs<
+                TItems extends Iterable<infer TRow> ? TRow : any,
+                number
+            >
+        ) => TReturn,
+    ): TReturn[];
+    // A union of a collection and a list or null, which obj's rows would type as a record. A Map is left to them, as it
+    // does give one.
+    <TItems, TReturn>(
+        data: TItems &
+            (
+                | readonly unknown[]
+                | (Iterable<unknown> & KeyedCollection)
+                | null
+            ) &
+            WithCollection<TItems>,
+        callback: (
+            ...args: SpreadArgs<
+                NonNullable<TItems> extends Iterable<infer TRow> ? TRow : any,
+                number
+            >
+        ) => TReturn,
+    ): TReturn[];
+}
+
 /**
  * Map data by spreading array items to callback.
  *
@@ -1670,7 +1730,7 @@ export function dataMapWithKeys<
  * dataMapSpread(new Map([[2, ['c', 1]], [0, ['a', 2]]]), (x) => x + ++calls); -> {2: 'c1', 0: 'a2'}
  */
 export const dataMapSpread = dataMapSpreadImpl as unknown as Dispatched<
-    typeof arrMapSpread,
+    typeof arrMapSpread & CollectionMapSpread,
     typeof objMapSpread
 >;
 
@@ -1766,7 +1826,10 @@ export const dataQuery = dataQueryImpl as unknown as Dispatched<
 /** Forwards `dataQuery` to its delegate. */
 /* @__NO_SIDE_EFFECTS__ */
 function dataQueryImpl(data: unknown, ...rest: readonly unknown[]): unknown {
-    return forwardData(arrQuery, objQuery, data, rest);
+    // http_build_query() writes nothing for a collection, so arr gets one as it is, and not a list of its values.
+    return forwardData(arrQuery, objQuery, data, rest, (items) =>
+        isKeyedCollection(items) ? items : toPositionalBacking(items),
+    );
 }
 
 /**
@@ -2723,7 +2786,7 @@ export function dataReplace<
         return objReplace(toKeyedData<TKey, TValue>(data), replacerData);
     }
 
-    const list = toIndexedRecord(toPositionalBacking(data) as unknown[]);
+    const list = itemsByIndex(data);
 
     // array_replace keeps a list only while the replacer's keys extend it as 0..n-1 in order; otherwise it is keyed.
     return listWhenIndexed(objReplace(list, replacerData), list, replacerData);
@@ -2781,7 +2844,7 @@ export function dataReplaceRecursive<
         );
     }
 
-    const list = toIndexedRecord(toPositionalBacking(data) as unknown[]);
+    const list = itemsByIndex(data);
 
     // As in dataReplace, a replacer key that leaves the keys other than 0..n-1 in order makes PHP's result keyed.
     return listWhenIndexed(
