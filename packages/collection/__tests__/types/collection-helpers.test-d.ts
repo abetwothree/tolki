@@ -829,6 +829,41 @@ describe("mapSpread", () => {
         Data.dataMapSpread(either(), (first: number) => first);
     });
 
+    it("gives a list for a union of a list and a collection in data", () => {
+        const either = (): [number, string][] | Collection<[number, string]> =>
+            collect([[1, "a"] as [number, string]]);
+        const mixed = ():
+            | readonly [number][]
+            | Collection<[string]>
+            | Collection<[boolean], string, "keyed"> => [[1]];
+
+        expectTypeOf(
+            Data.dataMapSpread(either(), (id, name, index) => {
+                expectTypeOf(id).toEqualTypeOf<number>();
+                expectTypeOf(name).toEqualTypeOf<string>();
+                expectTypeOf(index).toEqualTypeOf<number>();
+
+                return `${name}${id}`;
+            }),
+        ).toEqualTypeOf<string[]>();
+        expectTypeOf(
+            Data.dataMapSpread(mixed(), (first) => first),
+        ).toEqualTypeOf<Array<number | string | boolean>>();
+        // @ts-expect-error -- each row starts with a number.
+        Data.dataMapSpread(either(), (id: string) => id);
+        // @ts-expect-error -- a list has no such key.
+        expectTypeOf(Data.dataMapSpread(either(), () => 1).all).toBeNumber();
+    });
+
+    it("gives no list for a union with a Map in data, whose rows are keyed", () => {
+        const either = (): Map<string, [number]> | Collection<[number]> =>
+            new Map([["a", [1]]]);
+
+        // @ts-expect-error -- a Map gives a record.
+        const list: number[] = Data.dataMapSpread(either(), () => 1);
+        expectTypeOf(list).toBeArray();
+    });
+
     it("gives a caller with a type parameter a list in data", () => {
         const ofRows = <T extends Collection<[number], string, "keyed">>(
             data: T,
