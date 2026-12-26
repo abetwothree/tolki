@@ -691,18 +691,20 @@ export function isTruthy(value: unknown): boolean {
  * Count a value that stands for a PHP array: an array, a Map, a Set or a plain object.
  *
  * @param value - The value to count
- * @returns The number of entries, or undefined when the value does not stand for a PHP array
+ * @returns The number of entries, without the missing indexes of a list, or undefined when the value does not stand
+ *   for a PHP array
  *
  * @example
  *
  * phpArrayCount([1, 2]); -> 2
+ * phpArrayCount(new Array(3)); -> 0
  * phpArrayCount(new Map()); -> 0
  * phpArrayCount(new Date()); -> undefined
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function phpArrayCount(value: unknown): number | undefined {
     if (isArray(value)) {
-        return value.length;
+        return listItems(value).length;
     }
 
     // A Map or a Set stands in for a PHP array here, so only its entries decide.
@@ -742,6 +744,11 @@ export function isPhpFalsy(value: unknown): boolean {
         value === "0"
     ) {
         return true;
+    }
+
+    // A list with a first item holds one, and a count would read all of them.
+    if (isArray(value) && !isGap(value[0], 0, value)) {
+        return false;
     }
 
     // Every PHP object is truthy; only an empty value that stands for a PHP array is falsy.

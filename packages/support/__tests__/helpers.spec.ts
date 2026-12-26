@@ -137,6 +137,10 @@ describe("blank", () => {
             expect(blank(value)).toBe(false);
         }
 
+        // JS-only: a list can have a length and no item, which is an empty array to PHP
+        expect(blank(new Array(3))).toBe(true);
+        expect(blank(Object.assign(new Array(1), { 1: null }))).toBe(false);
+
         // JS-only: a plain object stands for a PHP array, so its `count` key is an entry, not a count() method
         expect(blank({ count: () => 0 })).toBe(false);
         // JS-only: a plain object's own `toString` key is an entry too, never a Stringable

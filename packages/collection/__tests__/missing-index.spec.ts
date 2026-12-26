@@ -934,6 +934,13 @@ describe("an item that is a list with a missing index", () => {
         expect(count.mock.calls).toStrictEqual([[1, 3, "a"]]);
     });
 
+    it("is dropped by filter() when it holds no item, as an empty array is", () => {
+        // docs/php-parity/Collection/filter.json, "Collection::filter() falsy set"
+        const kept = collect({ a: new Array(3), b: numbers() }).filter();
+
+        expect(shown(kept)).toStrictEqual(held(["b"], [numbers()]));
+    });
+
     it("gives its items to flatMap()", () => {
         // docs/php-parity/Collection/missing-index.json, "collapse-nested": flatMap() collapses what map() gives.
         expect(shown(collect({ a: 1 }).flatMap(numbers))).toStrictEqual(

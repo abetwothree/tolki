@@ -752,6 +752,26 @@ describe("Utils", () => {
             expect(Utils.isPhpFalsy(new Set([1]))).toBe(false);
         });
 
+        it("reads a list without an item as the empty array it stands for", () => {
+            // docs/php-parity/Collection/filter.json, "Collection::filter() falsy set": PHP drops an empty array.
+            expect(Utils.isPhpFalsy(new Array(3))).toBe(true);
+            expect(Utils.isPhpFalsy(listOf({ 2: 0 }))).toBe(false);
+            expect(Utils.isPhpFalsy([undefined])).toBe(false);
+        });
+
+        it("reads no more than the first item of a list to find one", () => {
+            const list = new Proxy([0, 1, 2], {
+                get: (target, key, receiver): unknown => {
+                    // JS-only: a list may hold many items, and filter() asks this of each list that it holds.
+                    expect(["length", "0"]).toContain(key);
+
+                    return Reflect.get(target, key, receiver);
+                },
+            });
+
+            expect(Utils.isPhpFalsy(list)).toBe(false);
+        });
+
         it("reads a zero bigint as falsy", () => {
             // JS-only: PHP has no bigint; a zero one is falsy as the integer 0 is.
             expect(Utils.isPhpFalsy(0n)).toBe(true);
@@ -1050,6 +1070,15 @@ describe("Utils", () => {
             expect(Utils.phpArrayCount({ a: 1, b: 2 })).toBe(2);
             expect(Utils.phpArrayCount([])).toBe(0);
             expect(Utils.phpArrayCount({})).toBe(0);
+        });
+
+        it("counts the items of a list, not its missing indexes", () => {
+            // docs/php-parity/Collection/missing-index.json, "count"
+            expect(Utils.phpArrayCount(listOf({ 0: 1, 2: 3 }))).toBe(2);
+            // docs/php-parity/Php/array-rank.json, "rank-missing-index-and-one-number": [1 => 1] holds one item too.
+            expect(Utils.phpArrayCount(listOf({ 1: 1 }))).toBe(1);
+            expect(Utils.phpArrayCount([undefined, 1])).toBe(2);
+            expect(Utils.phpArrayCount(new Array(3))).toBe(0);
         });
 
         it("returns undefined for anything else", () => {

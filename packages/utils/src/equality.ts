@@ -20,7 +20,6 @@ import {
     isSymbol,
     isUndefined,
     listEntries,
-    listItems,
 } from "./guards.js";
 import { isIllegalOffset, phpArrayKey } from "./keys.js";
 
@@ -181,8 +180,7 @@ function compareNumericStrings(a: string, b: string): number {
  * @returns The value's PHP truthiness
  */
 function toPhpBool(value: unknown): boolean {
-    // A list can have a length and no item, which is an empty array to PHP.
-    return isArray(value) ? listItems(value).length > 0 : !isPhpFalsy(value);
+    return !isPhpFalsy(value);
 }
 
 /** Two objects being compared, linked to the pair that holds them, so that a pair inside itself can be found. */
