@@ -857,6 +857,34 @@ class SupportTestToString
     }
 }
 
+/** An object with a Closure of its own before its number, as a class field of JavaScript makes one. */
+class Gh201ClosureFirst
+{
+    public Closure $toggle;
+
+    public int $n;
+
+    public function __construct(int $n)
+    {
+        $this->toggle = function (): void {};
+        $this->n = $n;
+    }
+}
+
+/** The same object with its Closure after its number. */
+class Gh201ClosureLast
+{
+    public int $n;
+
+    public Closure $toggle;
+
+    public function __construct(int $n)
+    {
+        $this->n = $n;
+        $this->toggle = function (): void {};
+    }
+}
+
 /** A class whose `__toString()` throws. */
 class Gh201Mute
 {

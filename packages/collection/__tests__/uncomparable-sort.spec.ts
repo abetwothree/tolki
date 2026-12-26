@@ -128,6 +128,7 @@ describe("a collection of items that PHP puts in no single order", () => {
             "unique-callback-changes-kept-date",
             "unique-true-among-text",
             "duplicates-true-among-text",
+            "objects-with-own-closure",
         ]).toEqual([...recorded.keys()]);
     });
 });
@@ -160,6 +161,49 @@ describe("two objects of different classes", () => {
             [0, 1],
             [0, 1],
         ]);
+    });
+});
+
+describe("objects that each hold a function of their own", () => {
+    class ClosureFirst {
+        toggle = () => {};
+        n: number;
+
+        constructor(n: number) {
+            this.n = n;
+        }
+    }
+
+    class ClosureLast {
+        n: number;
+        toggle: () => void;
+
+        constructor(n: number) {
+            this.n = n;
+            this.toggle = () => {};
+        }
+    }
+
+    it.each<[string, new (n: number) => { n: number }]>([
+        ["closure before n", ClosureFirst],
+        ["closure after n", ClosureLast],
+    ])("are ordered as Laravel orders them: %s", (label, Kind) => {
+        // docs/php-parity/Collection/uncomparable-sort.json, "objects-with-own-closure"
+        const items = [3, 1, 2, 5, 4].map((n) => new Kind(n));
+        const rows = keyed(items.map((o) => ({ o })));
+
+        expect(recorded.get("objects-with-own-closure")).toHaveProperty(
+            [label],
+            {
+                "sort()": keysOf(keyed(items).sort()),
+                "max()": collect(items).max()?.n,
+                "min()": collect(items).min()?.n,
+                "where('o', '<', $third)": keysOf(
+                    rows.where("o", "<", items[0]),
+                ),
+                "sortBy('n')": keysOf(keyed(items).sortBy("n")),
+            },
+        );
     });
 });
 

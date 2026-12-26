@@ -309,4 +309,23 @@ probe(
     ],
 );
 
+// Two Closures have no order, so the first field that differs decides whether two objects have one.
+probe(
+    'objects-with-own-closure',
+    'the keys sort() and sortBy(\'n\') give collect($items), the n of its max() and min(), and the keys where(\'o\', '
+        . '\'<\', $third) leaves of a row [\'o\' => $item] where $third is the object with 3, for five objects with n 3, 1, 2, 5, 4',
+    fn () => array_map(function (string $class): array {
+        $items = new Collection(array_map(fn (int $n) => new $class($n), [3, 1, 2, 5, 4]));
+        $rows = $items->map(fn (object $item) => ['o' => $item]);
+
+        return [
+            'sort()' => $items->sort()->keys()->all(),
+            'max()' => $items->max()->n,
+            'min()' => $items->min()->n,
+            "where('o', '<', \$third)" => $rows->where('o', '<', $items->first())->keys()->all(),
+            "sortBy('n')" => $items->sortBy('n')->keys()->all(),
+        ];
+    }, ['closure before n' => Gh201ClosureFirst::class, 'closure after n' => Gh201ClosureLast::class]),
+);
+
 emit();

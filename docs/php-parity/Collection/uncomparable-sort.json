@@ -1777,6 +1777,53 @@
                     "3": "a"
                 }
             }
+        },
+        {
+            "label": "objects-with-own-closure",
+            "php": "the keys sort() and sortBy('n') give collect($items), the n of its max() and min(), and the keys where('o', '<', $third) leaves of a row ['o' => $item] where $third is the object with 3, for five objects with n 3, 1, 2, 5, 4",
+            "value": {
+                "closure before n": {
+                    "sort()": [
+                        4,
+                        3,
+                        1,
+                        2,
+                        0
+                    ],
+                    "max()": 3,
+                    "min()": 3,
+                    "where('o', '<', $third)": [],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                },
+                "closure after n": {
+                    "sort()": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ],
+                    "max()": 5,
+                    "min()": 1,
+                    "where('o', '<', $third)": [
+                        1,
+                        2
+                    ],
+                    "sortBy('n')": [
+                        1,
+                        2,
+                        0,
+                        4,
+                        3
+                    ]
+                }
+            }
         }
     ]
 }
