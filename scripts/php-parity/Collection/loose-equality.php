@@ -3,7 +3,7 @@
 /**
  * Ground truth for what the Collection methods that compare with == make of two values, for each operator of where()
  * on arrays, NAN, a class name, a closure and an object, and for diff() and intersect() of objects by their text,
- * one of them without JSON and one whose text throws.
+ * one of them without JSON and one whose text throws; of dates beside date texts; and of numbers beside their texts.
  */
 
 declare(strict_types=1);
@@ -161,6 +161,11 @@ $byText = [
     'collection-of-a-ring-and-5' => [...$ring, '5', 5],
     'collection-of-a-ring-and-empty-text' => [...$ring, "''", ''],
     'object-whose-text-throws' => ['new Gh201Mute()', new Gh201Mute(), '5', 5],
+    // PHP writes these numbers with other text than JavaScript does.
+    'INF-and-its-text' => ['INF', INF, "'INF'", 'INF'],
+    '1.5e25-and-its-text' => ['1.5e25', 1.5e25, "'1.5E+25'", '1.5E+25'],
+    'sum-and-0.3' => ['0.1 + 0.2', 0.1 + 0.2, "'0.3'", '0.3'],
+    'NAN-and-its-text' => ['NAN', NAN, "'NAN'", 'NAN'],
 ];
 
 foreach ($byText as $label => [$aCode, $a, $bCode, $b]) {
@@ -176,6 +181,43 @@ foreach ($byText as $label => [$aCode, $a, $bCode, $b]) {
             'intersect([$b])' => fn () => $items->intersect([$b])->keys()->all(),
             'intersectAssoc([$b])' => fn () => $items->intersectAssoc([$b])->keys()->all(),
         ]),
+    );
+}
+
+// Dates as a Laravel API sends them, and Carbon dates, in UTC whatever the zone of the machine.
+$utc = fn (string $time): Carbon => Carbon::parse($time, 'UTC');
+$dateTexts = ['2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z'];
+$dateTextsCode = "'2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z'";
+$carbons = array_map($utc, [...$dateTexts, '2026-01-01']);
+$carbonsCode = "Carbon::parse(\$time, 'UTC') of {$dateTextsCode}, '2026-01-01'";
+
+probe(
+    'where-date-text-rows-and-date',
+    "the keys that where('k', \$operator, Carbon::parse('2026-01-01', 'UTC')) leaves of a row ['k' => \$item] for each "
+        . "of {$dateTextsCode}",
+    fn () => gh201WhereKeys(gh201RowsOf($dateTexts), $utc('2026-01-01')),
+);
+
+probe(
+    'whereBetween-date-text-rows-and-dates',
+    "the keys that whereBetween() and whereNotBetween('k', [\$from, \$to]) leave of a row ['k' => \$item] for each of "
+        . "{$dateTextsCode}, with the Carbon dates 2025-06-01 and 2026-06-01 in UTC",
+    function () use ($dateTexts, $utc) {
+        $rows = new Collection(gh201RowsOf($dateTexts));
+        $range = [$utc('2025-06-01'), $utc('2026-06-01')];
+
+        return [
+            'whereBetween' => $rows->whereBetween('k', $range)->keys()->all(),
+            'whereNotBetween' => $rows->whereNotBetween('k', $range)->keys()->all(),
+        ];
+    },
+);
+
+foreach (['date' => '2026-01-01', 'laravel-date' => '2026-01-01 00:00:00'] as $label => $dateText) {
+    probe(
+        "where-date-rows-and-{$label}-text",
+        "the keys that where('k', \$operator, '{$dateText}') leaves of a row ['k' => \$item] for each {$carbonsCode}",
+        fn () => gh201WhereKeys(gh201RowsOf($carbons), $dateText),
     );
 }
 

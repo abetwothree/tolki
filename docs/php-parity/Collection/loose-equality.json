@@ -1388,6 +1388,176 @@
                     "no text"
                 ]
             }
+        },
+        {
+            "label": "diff-INF-and-its-text",
+            "php": "$a = INF; $b = 'INF'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-1.5e25-and-its-text",
+            "php": "$a = 1.5e25; $b = '1.5E+25'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-sum-and-0.3",
+            "php": "$a = 0.1 + 0.2; $b = '0.3'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "diff-NAN-and-its-text",
+            "php": "$a = NAN; $b = 'NAN'; the keys of collect([$a])->diff([$b]), ->diffAssoc([$b]), ->intersect([$b]) and ->intersectAssoc([$b])",
+            "value": {
+                "diff([$b])": [],
+                "diffAssoc([$b])": [],
+                "intersect([$b])": [
+                    0
+                ],
+                "intersectAssoc([$b])": [
+                    0
+                ]
+            }
+        },
+        {
+            "label": "where-date-text-rows-and-date",
+            "php": "the keys that where('k', $operator, Carbon::parse('2026-01-01', 'UTC')) leaves of a row ['k' => $item] for each of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z'",
+            "value": {
+                "=": [],
+                "!=": [
+                    0,
+                    1,
+                    2
+                ],
+                "<": [
+                    1
+                ],
+                ">": [
+                    0,
+                    2
+                ],
+                "<=": [
+                    1
+                ],
+                ">=": [
+                    0,
+                    2
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "whereBetween-date-text-rows-and-dates",
+            "php": "the keys that whereBetween() and whereNotBetween('k', [$from, $to]) leave of a row ['k' => $item] for each of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z', with the Carbon dates 2025-06-01 and 2026-06-01 in UTC",
+            "value": {
+                "whereBetween": [
+                    0
+                ],
+                "whereNotBetween": [
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "where-date-rows-and-date-text",
+            "php": "the keys that where('k', $operator, '2026-01-01') leaves of a row ['k' => $item] for each Carbon::parse($time, 'UTC') of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z', '2026-01-01'",
+            "value": {
+                "=": [],
+                "!=": [
+                    0,
+                    1,
+                    2,
+                    3
+                ],
+                "<": [
+                    1
+                ],
+                ">": [
+                    0,
+                    2,
+                    3
+                ],
+                "<=": [
+                    1
+                ],
+                ">=": [
+                    0,
+                    2,
+                    3
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2,
+                    3
+                ]
+            }
+        },
+        {
+            "label": "where-date-rows-and-laravel-date-text",
+            "php": "the keys that where('k', $operator, '2026-01-01 00:00:00') leaves of a row ['k' => $item] for each Carbon::parse($time, 'UTC') of '2026-01-02', '2025-01-01', '2027-05-05T00:00:00Z', '2026-01-01'",
+            "value": {
+                "=": [
+                    3
+                ],
+                "!=": [
+                    0,
+                    1,
+                    2
+                ],
+                "<": [
+                    1
+                ],
+                ">": [
+                    0,
+                    2
+                ],
+                "<=": [
+                    1,
+                    3
+                ],
+                ">=": [
+                    0,
+                    2,
+                    3
+                ],
+                "<=>": [
+                    0,
+                    1,
+                    2
+                ]
+            }
         }
     ]
 }

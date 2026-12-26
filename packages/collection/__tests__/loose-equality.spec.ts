@@ -107,6 +107,14 @@ const laravelAnswers = (label: string) => {
     return rest;
 };
 
+/** A number and the text that PHP writes for it, by the name of their row. */
+const numberTexts: [label: string, value: number, text: string][] = [
+    ["INF-and-its-text", Infinity, "INF"],
+    ["1.5e25-and-its-text", 1.5e25, "1.5E+25"],
+    ["sum-and-0.3", 0.1 + 0.2, "0.3"],
+    ["NAN-and-its-text", NaN, "NAN"],
+];
+
 describe("loose equality of two values", () => {
     it("knows each recorded row", () => {
         const others = new Set([
@@ -123,6 +131,11 @@ describe("loose equality of two values", () => {
                 "diff-collection-of-a-ring-and-5",
                 "diff-collection-of-a-ring-and-empty-text",
                 "diff-object-whose-text-throws",
+                "where-date-text-rows-and-date",
+                "whereBetween-date-text-rows-and-dates",
+                "where-date-rows-and-date-text",
+                "where-date-rows-and-laravel-date-text",
+                ...numberTexts.map(([label]) => `diff-${label}`),
                 ...others,
             ].toSorted(),
         ).toEqual([...recorded.keys()].toSorted());
@@ -448,6 +461,115 @@ describe("diff, diffAssoc, intersect and intersectAssoc", () => {
             ]).toEqual(kept);
         },
     );
+});
+
+describe("a number whose text PHP writes in another way", () => {
+    it.each(numberTexts)(
+        "does not match that text: %s",
+        (label, value, text) => {
+            const list = collect<unknown>([value]);
+
+            // docs/php-parity/Collection/loose-equality.json, "diff-INF-and-its-text", "diff-1.5e25-and-its-text",
+            // "diff-sum-and-0.3", "diff-NAN-and-its-text"
+            expect(recorded.get(`diff-${label}`)).toMatchObject({
+                "diff([$b])": [],
+                "intersect([$b])": [0],
+            });
+            // Recorded difference: the text of a number here is JavaScript's, so the two do not match.
+            expect([
+                keysOf(list.diff([text])),
+                keysOf(list.intersect([text])),
+            ]).toEqual([[0], []]);
+        },
+    );
+});
+
+describe("a date beside a date text", () => {
+    const texts = ["2026-01-02", "2025-01-01", "2027-05-05T00:00:00Z"];
+    const dates = [
+        "2026-01-02T00:00:00Z",
+        "2025-01-01T00:00:00Z",
+        "2027-05-05T00:00:00Z",
+        "2026-01-01T00:00:00Z",
+    ];
+    const date = new Date("2026-01-01T00:00:00Z");
+
+    /** The keys that where('k', operator, value) leaves of a row of each item, for each operator of a recorded row. */
+    const keptBy = (label: string, items: unknown[], value: unknown) => {
+        const rows = collect({ ...items.map((k) => ({ k })) });
+        const kept = Object.keys(laravelAnswers(label)).map((operator) => {
+            const left = call(rows, "where", "k", operator, value);
+
+            return [operator, keysOf(left as typeof rows)];
+        });
+
+        return Object.fromEntries(kept);
+    };
+
+    it("sorts a date as the text that JavaScript gives it, beside a date text", () => {
+        // docs/php-parity/Collection/loose-equality.json, "where-date-text-rows-and-date"
+        expect(laravelAnswers("where-date-text-rows-and-date")).toMatchObject({
+            "<": [1],
+            ">": [0, 2],
+        });
+        // Recorded difference: Laravel compares the text of a Carbon date, which starts with the year.
+        expect(keptBy("where-date-text-rows-and-date", texts, date)).toEqual({
+            "=": [],
+            "!=": [0, 1, 2],
+            "<": [0, 1, 2],
+            ">": [],
+            "<=": [0, 1, 2],
+            ">=": [],
+            "<=>": [0, 1, 2],
+        });
+    });
+
+    it("finds no date text between two dates", () => {
+        const rows = collect({ ...texts.map((k) => ({ k })) });
+        const range = [
+            new Date("2025-06-01T00:00:00Z"),
+            new Date("2026-06-01T00:00:00Z"),
+        ];
+
+        // docs/php-parity/Collection/loose-equality.json, "whereBetween-date-text-rows-and-dates"
+        expect(recorded.get("whereBetween-date-text-rows-and-dates")).toEqual({
+            whereBetween: [0],
+            whereNotBetween: [1, 2],
+        });
+        // Recorded difference: Laravel compares the text of a Carbon date, which starts with the year.
+        expect(keysOf(rows.whereBetween("k", range))).toEqual([]);
+        expect(keysOf(rows.whereNotBetween("k", range))).toEqual([0, 1, 2]);
+    });
+
+    it.each([
+        ["where-date-rows-and-date-text", "2026-01-01"],
+        ["where-date-rows-and-laravel-date-text", "2026-01-01 00:00:00"],
+    ])("puts every date after a date text: %s", (label, text) => {
+        const items = dates.map((iso) => new Date(iso));
+
+        // docs/php-parity/Collection/loose-equality.json, "where-date-rows-and-date-text",
+        // "where-date-rows-and-laravel-date-text"
+        expect(laravelAnswers(label)["<"]).toEqual([1]);
+        // Recorded difference: Laravel compares the text of a Carbon date, so its own text equals it.
+        expect(keptBy(label, items, text)).toEqual({
+            "=": [],
+            "!=": [0, 1, 2, 3],
+            "<": [],
+            ">": [0, 1, 2, 3],
+            "<=": [],
+            ">=": [0, 1, 2, 3],
+            "<=>": [0, 1, 2, 3],
+        });
+    });
+
+    it("finds the rows Laravel finds when a filter compares two dates", () => {
+        const rows = collect({ ...texts.map((k) => ({ k })) });
+
+        // docs/php-parity/Collection/loose-equality.json, "where-date-text-rows-and-date"
+        expect(keysOf(rows.filter(({ k }) => new Date(k) > date))).toEqual(
+            laravelAnswers("where-date-text-rows-and-date")[">"],
+        );
+    });
 });
 
 describe("an item that cannot give its text", () => {
