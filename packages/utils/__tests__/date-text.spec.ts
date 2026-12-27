@@ -44,6 +44,42 @@ function copyOf(Original: DateConstructor): DateConstructor {
     return Copy as unknown as DateConstructor;
 }
 
+/**
+ * Make the date of the probes in a class with a zone of its own, as the classes of date-fns are.
+ *
+ * @param hours - The hours that the zone is ahead of UTC
+ * @param write - Writes the text of the date, given a date whose UTC getters read the zone
+ * @returns The date
+ */
+function dateAt(hours: number, write: (local: Date) => string): Date {
+    const localOf = (date: Date) => {
+        return new Date(date.getTime() + hours * 3_600_000);
+    };
+
+    class Zoned extends Date {
+        override toString(): string {
+            return write(localOf(this));
+        }
+    }
+
+    for (const part of [
+        "FullYear",
+        "Month",
+        "Date",
+        "Hours",
+        "Minutes",
+        "Seconds",
+    ]) {
+        const read = Reflect.get(Date.prototype, `getUTC${part}`) as () => void;
+
+        Reflect.set(Zoned.prototype, `get${part}`, function (this: Date) {
+            return read.call(localOf(this));
+        });
+    }
+
+    return new Zoned(carbon);
+}
+
 /** The start of a year in UTC, which Date.UTC() cannot give for the years 0 to 99. */
 function startOfYear(year: number): Date {
     const date = new Date(0);
@@ -387,6 +423,86 @@ describe("objectText", () => {
         ]);
     });
 
+    it("reads each date that a copied toString() can write", () => {
+        const Copy = copyOf(Date);
+
+        Utils.setDateTimezone("UTC");
+
+        // JS-only for the first and the last time that a Date can have. docs/php-parity/Php/carbon-text.json has the
+        // third, "string-year-minus-1".
+        expect(Utils.objectText(new Copy(-8.64e15))).toBe(
+            "-271821-04-20 00:00:00",
+        );
+        expect(Utils.objectText(new Copy(8.64e15))).toBe(
+            "275760-09-13 00:00:00",
+        );
+        expect(Utils.objectText(new Copy(startOfYear(-1)))).toBe(
+            recorded.get("string-year-minus-1"),
+        );
+    });
+
+    it("gives a date with a zone of its own its time there until a zone is set", () => {
+        // JS-only: made as the TZDate of @date-fns/tz, as a Date itself has no zone where a Carbon has one.
+        const date = dateAt(-5, (local) => {
+            const [day, number, month, year, time] = local
+                .toUTCString()
+                .replace(",", "")
+                .split(" ");
+
+            return `${day} ${month} ${number} ${year} ${time} GMT-0500 (Eastern Standard Time)`;
+        });
+
+        expect(date.toString()).toBe(
+            "Wed Dec 31 2025 19:00:00 GMT-0500 (Eastern Standard Time)",
+        );
+        expect(Utils.objectText(date)).toBe(recorded.get("string-new-york"));
+
+        for (const { timezone, text } of dateZones) {
+            Utils.setDateTimezone(timezone);
+
+            expect(Utils.objectText(date)).toBe(text);
+        }
+    });
+
+    it("gives a date that writes its day without a zero the text of Carbon", () => {
+        // JS-only: made as the UTCDate of @date-fns/utc, which writes no zero where the language does.
+        const date = dateAt(0, () => {
+            return "Thu Jan 1 2026 00:00:00 GMT+0000 (Coordinated Universal Time)";
+        });
+
+        expect(Utils.objectText(date)).toBe(recorded.get("string-utc"));
+
+        for (const { timezone, text } of dateZones) {
+            Utils.setDateTimezone(timezone);
+
+            expect(Utils.objectText(date)).toBe(text);
+        }
+    });
+
+    it("knows the format of a Date without the name of a zone", () => {
+        const text = "Thu Jan 01 2026 00:00:00 GMT+0000";
+
+        Utils.setDateTimezone("UTC");
+
+        // JS-only: the language lets a runtime leave the name out.
+        expect(Utils.objectText(dateAt(0, () => text))).toBe(
+            recorded.get("string-utc"),
+        );
+    });
+
+    it.each([
+        "2026-01-01T00:00:00.000Z",
+        "Thu, 01 Jan 2026 00:00:00 GMT",
+        "Thu Jan 01 2026",
+        "Thu Jan 01 2026 00:00:00 GMT+0000 (UTC), a holiday",
+        "On Thu Jan 01 2026 00:00:00 GMT+0000 (UTC)",
+    ])("keeps '%s', which is no text of every Date", (text) => {
+        Utils.setDateTimezone("UTC");
+
+        // JS-only: Carbon changes its text with a format, not with a method.
+        expect(Utils.objectText(dateAt(0, () => text))).toBe(text);
+    });
+
     it("keeps the text of a class of dates with a toString() of its own", () => {
         const [stamp, labelled] = runInNewContext(`[
             new (class extends Date { toString() { return "stamp"; } })(0),
@@ -431,6 +547,26 @@ describe("objectText", () => {
             ),
         ).toBe("b");
     });
+
+    it.each([undefined, "Date"])(
+        "keeps the format of a Date in an object that is none, with the tag %s",
+        (tag) => {
+            class Moment {
+                toString(): string {
+                    return "Thu Jan 01 2026 00:00:00 GMT+0000";
+                }
+            }
+
+            if (tag) {
+                Reflect.set(Moment.prototype, Symbol.toStringTag, tag);
+            }
+
+            // JS-only: such an object has no getters of a Date to read, and Carbon is a date.
+            expect(Utils.objectText(new Moment())).toBe(
+                "Thu Jan 01 2026 00:00:00 GMT+0000",
+            );
+        },
+    );
 
     it("throws what a toString() throws, as PHP passes on an exception", () => {
         // JS-only: a Proxy has no time to read, where PHP has no Proxy.

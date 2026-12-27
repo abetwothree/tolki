@@ -1,6 +1,10 @@
 /** The key of the zone on globalThis, so that two installed copies of this package share one setting. */
 const TIMEZONE_KEY = /* @__PURE__ */ Symbol.for("@tolki/timezone");
 
+/** The text that the language has every Date write. The UTCDate of @date-fns/utc writes the day without its zero. */
+const DATE_FORMAT =
+    /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d\d? -?\d{4,6} \d\d:\d\d:\d\d GMT[+-]\d{4}(?: \(.*\))?$/;
+
 /** The formatter of the last zone that needed one, as to make one takes far longer than to use it. */
 let zoned: { timezone: string; formatter: Intl.DateTimeFormat } | undefined;
 
@@ -129,7 +133,7 @@ export function setDateTimezone(timezone: string | null): void {
  * Get the text of an object that has one of its own, as `hasOwnToString()` tells.
  *
  * @param value - The object
- * @returns What its `toString()` gives, or `dateText()` for a date whose text is that of every `Date`
+ * @returns What its `toString()` gives, or `dateText()` for a date that writes itself in the format of every `Date`
  *
  * @example
  * objectText(new URL("https://a.test")); -> "https://a.test/"
@@ -144,10 +148,9 @@ export function objectText(value: { toString(): unknown }): string {
 
     const text = String(value.toString());
 
-    // Svelte's SvelteDate has a toString() of its own that gives the text of every Date, as one of another realm does.
-    return hasDateTag(value) && text === Date.prototype.toString.call(value)
-        ? dateText(value)
-        : text;
+    // Such a toString() only copies the language's own, as Svelte's SvelteDate has it, or writes another zone in its
+    // format, as the TZDate of @date-fns/tz does. The date's getters read that zone, so dateText() writes it too.
+    return hasDateTag(value) && DATE_FORMAT.test(text) ? dateText(value) : text;
 }
 
 /**
