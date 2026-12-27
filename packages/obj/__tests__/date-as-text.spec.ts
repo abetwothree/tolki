@@ -7,7 +7,7 @@ import {
     dateZones,
     refusedKeys,
 } from "../../utils/__tests__/date-rows.js";
-import { Mute, Reads } from "../../utils/__tests__/text-rows.js";
+import { Mute, Reads, Text } from "../../utils/__tests__/text-rows.js";
 
 const text = "2026-01-01 00:00:00";
 const row = { d: carbon, v: 1 };
@@ -120,11 +120,18 @@ describe("prepend", () => {
 
 describe("push", () => {
     it("pushes onto the list under the text of a date", () => {
-        // docs/php-parity/Arr/item-keys.json, "push-stringable-key"
+        // docs/php-parity/Arr/date-as-text.json, "push-date-key" and "push-held-date-key"
         expect(apply(Obj.push, {}, carbon, 9)).toEqual({ [text]: [9] });
         expect(apply(Obj.push, { [text]: [1] }, carbon, 9)).toEqual({
             [text]: [1, 9],
         });
+    });
+
+    it("names the text of a date that holds no list", () => {
+        // docs/php-parity/Arr/date-as-text.json, "push-text-under-date-key"
+        expect(() => apply(Obj.push, { [text]: "a" }, carbon, 9)).toThrow(
+            `Array value for key [${text}] must be an array, string found.`,
+        );
     });
 
     it("writes under the text of a date over data that is no array", () => {
@@ -307,6 +314,47 @@ describe("string", () => {
         expect(() => Obj.string({ a: carbon }, "a")).toThrow(
             "Object value for key [a] must be a string, object found.",
         );
+    });
+});
+
+describe.each([
+    { name: "string", value: "x", type: "a string" },
+    { name: "integer", value: 5, type: "an integer" },
+    { name: "float", value: 1.5, type: "a float" },
+    { name: "boolean", value: true, type: "a boolean" },
+    { name: "objectItem", value: { a: 1 }, type: "an object" },
+] as const)("$name with an object as the key", ({ name, value, type }) => {
+    it.each(dateZones)(
+        "finds a value by the text that a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Arr/date-as-text.json, "string-date-key", "integer-date-key", "float-date-key",
+            // "boolean-date-key" and "array-date-key"
+            expect(apply(Obj[name], { [text]: value }, carbon)).toEqual(value);
+            expect(apply(Obj[name], new Map([[text, value]]), carbon)).toEqual(
+                value,
+            );
+        },
+    );
+
+    it("names the text of a date that finds nothing", () => {
+        // docs/php-parity/Arr/date-as-text.json, "string-missing-date-key", "integer-missing-date-key",
+        // "float-missing-date-key", "boolean-missing-date-key" and "array-missing-date-key"
+        // JS-only: the message says "Object", as a record is one here.
+        for (const data of [{ x: value }, { [String(carbon)]: value }]) {
+            expect(() => apply(Obj[name], data, carbon)).toThrow(
+                `Object value for key [${text}] must be ${type}, NULL found.`,
+            );
+            expect(apply(Obj[name], data, carbon, value)).toEqual(value);
+        }
+    });
+
+    it("reads a path from the text of any other object", () => {
+        // docs/php-parity/Arr/date-as-text.json, "typed-stringable-key"
+        const data = { a: { b: value } };
+
+        expect(apply(Obj[name], data, new Text("a.b"))).toEqual(value);
     });
 });
 

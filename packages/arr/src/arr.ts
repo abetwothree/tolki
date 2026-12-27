@@ -615,6 +615,8 @@ export function arrayItem<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): unknown[] {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isArray(value)) {
@@ -659,6 +661,8 @@ export function boolean<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): boolean {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isBoolean(value)) {
@@ -1816,6 +1820,8 @@ export function float<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     // Accept both integers and floats as valid numbers
@@ -2358,6 +2364,8 @@ export function integer<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isInteger(value)) {
@@ -4388,6 +4396,8 @@ export function string<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): string {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isString(value)) {

@@ -715,6 +715,8 @@ export function objectItem<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): Record<TKey, TValue> {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isObject(value)) {
@@ -758,6 +760,8 @@ export function boolean<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): boolean {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isBoolean(value)) {
@@ -2288,6 +2292,8 @@ export function float<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isNumber(value)) {
@@ -2852,6 +2858,8 @@ export function integer<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isInteger(value)) {
@@ -5862,6 +5870,8 @@ export function string<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): string {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isString(value)) {

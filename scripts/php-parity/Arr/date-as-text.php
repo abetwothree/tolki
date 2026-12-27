@@ -174,6 +174,7 @@ probe('prepend-closure-key', 'Arr::prepend([\'a\' => 1], 2, fn () => \'k\')', fn
 
 // One zone is enough for these rows: another one changes only the text of the date.
 $date = carbonDate();
+$text = (string) $date;
 $rows = [
     'join-glue' => [
         '[Arr::join([\'a\', \'b\'], $d), Arr::join([\'a\', \'b\', \'c\'], $d, \' and \'), Arr::join([\'a\', \'b\'], \', \', $d)]',
@@ -239,6 +240,51 @@ foreach ([
     ],
 ] as $label => [$expression, $run]) {
     probe($label, $expression, fn () => carbonNoted($run));
+}
+
+// These functions take string|int|null as the key. array_map() and reflection call them as app code without
+// strict_types does, so PHP casts the key to its text, where a call from this file throws.
+foreach ([
+    'string' => ['\'x\'', 'x'],
+    'integer' => ['5', 5],
+    'float' => ['1.5', 1.5],
+    'boolean' => ['true', true],
+    'array' => ['[\'a\']', ['a']],
+] as $name => [$shown, $value]) {
+    probe(
+        "{$name}-date-key",
+        "\$d = carbonDate(); array_map([Arr::class, '{$name}'], [[\$t => {$shown}]], [\$d])",
+        fn () => array_map([Arr::class, $name], [[$text => $value]], [$date]),
+    );
+    probe(
+        "{$name}-missing-date-key",
+        "\$d = carbonDate(); array_map([Arr::class, '{$name}'], [['x' => {$shown}]], [\$d])",
+        fn () => array_map([Arr::class, $name], [['x' => $value]], [$date]),
+    );
+}
+
+probe(
+    'typed-stringable-key',
+    'array_map([Arr::class, $name], [[\'a\' => [\'b\' => $value]]], [Str::of(\'a.b\')]) for each of the five functions and a value of its type',
+    fn () => array_map(
+        fn (string $name, mixed $value) => array_map([Arr::class, $name], [['a' => ['b' => $value]]], [Str::of('a.b')])[0],
+        ['string', 'integer', 'float', 'boolean', 'array'],
+        ['x', 5, 1.5, true, ['a']],
+    ),
+);
+
+$push = fn (array $items) => (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&$items, $date, 9]);
+
+foreach ([
+    'push-date-key' => ['[\'x\' => 1]', ['x' => 1]],
+    'push-held-date-key' => ['[$t => [1], \'x\' => 1]', [$text => [1], 'x' => 1]],
+    'push-text-under-date-key' => ['[$t => \'a\']', [$text => 'a']],
+] as $label => [$shown, $items]) {
+    probe(
+        $label,
+        "\$a = {$shown}; (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&\$a, carbonDate(), 9])",
+        fn () => $push($items),
+    );
 }
 
 // A key that no array can hold: get() and pull() throw whether the array holds its text or not.

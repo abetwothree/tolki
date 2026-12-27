@@ -92,7 +92,7 @@ describe("dataPrepend", () => {
 
 describe("dataPush", () => {
     it("pushes onto the list under the text of a date", () => {
-        // docs/php-parity/Arr/item-keys.json, "push-stringable-key"
+        // docs/php-parity/Arr/date-as-text.json, "push-held-date-key"
         expect(apply(Data.dataPush, { [text]: [1] }, carbon, 9)).toEqual({
             [text]: [1, 9],
         });
@@ -261,6 +261,32 @@ describe("dataString", () => {
         // docs/php-parity/Arr/date-as-text.json, "string-utc"
         expect(() => Data.dataString({ a: carbon }, "a")).toThrow(
             "Object value for key [a] must be a string, object found.",
+        );
+    });
+});
+
+describe.each([
+    { name: "dataString", value: "x", type: "a string" },
+    { name: "dataInteger", value: 5, type: "an integer" },
+    { name: "dataFloat", value: 1.5, type: "a float" },
+    { name: "dataBoolean", value: true, type: "a boolean" },
+    { name: "dataItem", value: { a: 1 }, type: "an object" },
+] as const)("$name with an object as the key", ({ name, value, type }) => {
+    it("finds a value by the text of a date", () => {
+        // docs/php-parity/Arr/date-as-text.json, "string-date-key", "integer-date-key", "float-date-key",
+        // "boolean-date-key" and "array-date-key"
+        expect(apply(Data[name], { [text]: value }, carbon)).toEqual(value);
+    });
+
+    it("names the text of a date that finds nothing", () => {
+        // docs/php-parity/Arr/date-as-text.json, "string-missing-date-key", "integer-missing-date-key",
+        // "float-missing-date-key", "boolean-missing-date-key" and "array-missing-date-key"
+        // JS-only: the message says "Object" for a record, as a record is one here.
+        expect(() => apply(Data[name], { x: value }, carbon)).toThrow(
+            `Object value for key [${text}] must be ${type}, NULL found.`,
+        );
+        expect(() => apply(Data[name], [value], carbon)).toThrow(
+            `Array value for key [${text}] must be `,
         );
     });
 });

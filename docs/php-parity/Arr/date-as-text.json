@@ -536,6 +536,113 @@
             ]
         },
         {
+            "label": "string-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'string'], [[$t => 'x']], [$d])",
+            "value": [
+                "x"
+            ]
+        },
+        {
+            "label": "string-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'string'], [['x' => 'x']], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be a string, NULL found."
+        },
+        {
+            "label": "integer-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'integer'], [[$t => 5]], [$d])",
+            "value": [
+                5
+            ]
+        },
+        {
+            "label": "integer-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'integer'], [['x' => 5]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be an integer, NULL found."
+        },
+        {
+            "label": "float-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'float'], [[$t => 1.5]], [$d])",
+            "value": [
+                1.5
+            ]
+        },
+        {
+            "label": "float-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'float'], [['x' => 1.5]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be a float, NULL found."
+        },
+        {
+            "label": "boolean-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'boolean'], [[$t => true]], [$d])",
+            "value": [
+                true
+            ]
+        },
+        {
+            "label": "boolean-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'boolean'], [['x' => true]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be a boolean, NULL found."
+        },
+        {
+            "label": "array-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'array'], [[$t => ['a']]], [$d])",
+            "value": [
+                [
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "array-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'array'], [['x' => ['a']]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be an array, NULL found."
+        },
+        {
+            "label": "typed-stringable-key",
+            "php": "array_map([Arr::class, $name], [['a' => ['b' => $value]]], [Str::of('a.b')]) for each of the five functions and a value of its type",
+            "value": [
+                "x",
+                5,
+                1.5,
+                true,
+                [
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "push-date-key",
+            "php": "$a = ['x' => 1]; (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&$a, carbonDate(), 9])",
+            "value": {
+                "x": 1,
+                "2026-01-01 00:00:00": [
+                    9
+                ]
+            }
+        },
+        {
+            "label": "push-held-date-key",
+            "php": "$a = [$t => [1], 'x' => 1]; (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&$a, carbonDate(), 9])",
+            "value": {
+                "2026-01-01 00:00:00": [
+                    1,
+                    9
+                ],
+                "x": 1
+            }
+        },
+        {
+            "label": "push-text-under-date-key",
+            "php": "$a = [$t => 'a']; (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&$a, carbonDate(), 9])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be an array, string found."
+        },
+        {
             "label": "get-array-key",
             "php": "Arr::get(['a'], ['a']) and Arr::get(['b' => 1], ['a'], 'none')",
             "value": [

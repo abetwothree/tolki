@@ -7,7 +7,7 @@ import {
     dateZones,
     refusedKeys,
 } from "../../utils/__tests__/date-rows.js";
-import { Mute, Reads } from "../../utils/__tests__/text-rows.js";
+import { Mute, Reads, Text } from "../../utils/__tests__/text-rows.js";
 
 const text = "2026-01-01 00:00:00";
 const row = { d: carbon, v: 1 };
@@ -15,6 +15,23 @@ const keyError = new TypeError(
     "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
 );
 const offsetError = new TypeError("Cannot access offset of type Date on array");
+
+/** A collection, whose items a getter reads by key. */
+class Held {
+    constructor(private readonly items: Record<string, unknown>) {}
+
+    all() {
+        return this.items;
+    }
+
+    offsetExists(key: string) {
+        return Object.hasOwn(this.items, key);
+    }
+
+    offsetGet(key: string) {
+        return this.items[key];
+    }
+}
 
 // For keys the types reject.
 const apply = (
@@ -97,7 +114,7 @@ describe("prepend", () => {
 
 describe("push", () => {
     it("pushes nothing under the text of a date, which a list cannot hold", () => {
-        // docs/php-parity/Arr/item-keys.json, "push-stringable-key"
+        // docs/php-parity/Arr/date-as-text.json, "push-date-key"
         // JS-only: PHP adds the text as a key; a list here holds only indices, for this text as for any other.
         expect(apply(Arr.push, [1], carbon, 2)).toEqual([1]);
         expect(Arr.push([1], text, 2)).toEqual([1]);
@@ -293,6 +310,49 @@ describe("string", () => {
         // docs/php-parity/Arr/date-as-text.json, "string-utc"
         expect(() => Arr.string([{ a: carbon }], "0.a")).toThrow(
             "Array value for key [0.a] must be a string, object found.",
+        );
+    });
+});
+
+describe.each([
+    { name: "string", value: "x", type: "a string" },
+    { name: "integer", value: 5, type: "an integer" },
+    { name: "float", value: 1.5, type: "a float" },
+    { name: "boolean", value: true, type: "a boolean" },
+    { name: "arrayItem", value: ["a"], type: "an array" },
+] as const)("$name with an object as the key", ({ name, value, type }) => {
+    it.each(dateZones)(
+        "finds a value of a collection by the text that a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Arr/date-as-text.json, "string-date-key", "integer-date-key", "float-date-key",
+            // "boolean-date-key" and "array-date-key"
+            // JS-only: a list holds only indices, so only a collection can hold the text as a key.
+            const items = new Held({ [text]: value });
+
+            expect(apply(Arr[name], items, carbon)).toEqual(value);
+        },
+    );
+
+    it("names the text of a date that finds nothing", () => {
+        // docs/php-parity/Arr/date-as-text.json, "string-missing-date-key", "integer-missing-date-key",
+        // "float-missing-date-key", "boolean-missing-date-key" and "array-missing-date-key"
+        for (const data of [[value], new Held({ x: value })]) {
+            expect(() => apply(Arr[name], data, carbon)).toThrow(
+                `Array value for key [${text}] must be ${type}, NULL found.`,
+            );
+            expect(apply(Arr[name], data, carbon, value)).toEqual(value);
+        }
+    });
+
+    it("reads a path from the text of any other object", () => {
+        // docs/php-parity/Arr/date-as-text.json, "typed-stringable-key"
+        const row = { b: value };
+
+        expect(apply(Arr[name], [row], new Text("0.b"))).toEqual(value);
+        expect(apply(Arr[name], new Held({ a: row }), new Text("a.b"))).toEqual(
+            value,
         );
     });
 });

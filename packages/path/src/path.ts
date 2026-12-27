@@ -1738,7 +1738,7 @@ function illegalKeyError(key: unknown): TypeError {
 }
 
 /**
- * Get the text of an object that a caller without types gives for a string, such as a glue or a prefix.
+ * Get the text of an object that a caller without types gives for a string, such as a key, a glue or a prefix.
  *
  * @param value - The value given for a string.
  * @returns The text of an object that has one, such as a date, and any other value as it is.
