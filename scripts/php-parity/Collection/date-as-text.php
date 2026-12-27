@@ -49,6 +49,14 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
             'collect([$t => 1, \'x\' => 2])->forget([$d])',
             fn () => collect($keyed)->forget([$date]),
         ],
+        'forget-iso-text-key' => [
+            'collect([$t => 1, \'2026-01-01T00:00:00.000000Z\' => 2, \'x\' => 3])->forget($d)',
+            fn () => collect([$text => 1, '2026-01-01T00:00:00.000000Z' => 2, 'x' => 3])->forget($date),
+        ],
+        'collect-date' => [
+            'collect($d)->all()',
+            fn () => collect($date)->all(),
+        ],
         'has' => [
             'collect([$t => 1, \'x\' => 2])->has($d)',
             fn () => collect($keyed)->has($date),
