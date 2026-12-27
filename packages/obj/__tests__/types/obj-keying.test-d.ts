@@ -405,6 +405,23 @@ describe("obj keying type tests", () => {
         });
     });
 
+    describe("pluck", () => {
+        it("keys by a date as by any object with a text", () => {
+            const rows = { a: { id: 1, at: new Date(0) } };
+
+            expectTypeOf(Obj.pluck(rows, "id", "at")).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            expectTypeOf(Obj.pluck(rows, "id", (row) => row.at)).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            // The control: without a key, the result is a list.
+            expectTypeOf(Obj.pluck(rows, "id")).not.toEqualTypeOf<
+                Record<string | number, number>
+            >();
+        });
+    });
+
     describe("prependKeysWith", () => {
         it("prefixes every key, including integer-like ones", () => {
             expectTypeOf(Obj.prependKeysWith(abc, "item_")).toEqualTypeOf<{

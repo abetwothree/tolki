@@ -1403,8 +1403,8 @@ function dataKeyByImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to prepend keys to
  * @param prependWith - The prefix to prepend
  * @returns Data with prepended keys, matching the delegate's own result
- * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or an object
- * without its own `toString`.
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or a class
+ * instance without its own `toString`.
  *
  * @example
  *

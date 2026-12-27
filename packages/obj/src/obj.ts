@@ -3048,8 +3048,8 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
  * @param data - The object or Map to process.
  * @param prependWith - The string to prepend to each key.
  * @returns A new object with prepended keys.
- * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or an object
- * without its own `toString`.
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or a class
+ * instance without its own `toString`.
  *
  * @example
  *

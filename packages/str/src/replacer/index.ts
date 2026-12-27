@@ -1,4 +1,10 @@
-import { isArray, isObject, isString, phpIntArgument } from "@tolki/utils";
+import {
+    isArray,
+    isObject,
+    isString,
+    phpIntArgument,
+    phpStringCast,
+} from "@tolki/utils";
 
 import { textOrSelf } from "../text/index.js";
 
@@ -56,7 +62,7 @@ export function substrCount(
     const { start, end } = computeRange(size, offset, length);
 
     // A needle of another type has no length for the count below to step by.
-    needle = String(textOrSelf(needle));
+    needle = isString(needle) ? needle : phpStringCast(needle);
 
     // Laravel cuts the haystack with Str::substr() before substr_count() reads the needle.
     if (needle === "") {

@@ -240,6 +240,27 @@ describe("isMatch", () => {
         // Asked of PHP, as no row has it.
         expect(apply(Str.isMatch, "/^2026-01/", carbon)).toBe(true);
     });
+
+    it("reads a date as the pattern by its text", () => {
+        // JS-only: PHP gives false for a pattern without delimiters, which a pattern here may leave out.
+        expect(apply(Str.isMatch, carbon, twice)).toBe(true);
+        expect(apply(Str.isMatch, ["/x/", carbon], twice)).toBe(true);
+    });
+
+    it("reads a Stringable as the pattern by its text", () => {
+        // Asked of PHP, as no row has it.
+        const pattern = Str.of("/BAR/i");
+
+        expect(apply(Str.isMatch, pattern, "foo bar")).toBe(true);
+        expect(apply(Str.isMatch, ["/x/", pattern], "foo bar")).toBe(true);
+    });
+
+    it("keeps the flags of a RegExp", () => {
+        // JS-only: PHP has no object for a pattern.
+        expect(apply(Str.isMatch, /BAR/i, "foo bar")).toBe(true);
+        expect(apply(Str.isMatch, /BAR/, "foo bar")).toBe(false);
+        expect(apply(Str.isMatch, [/x/, /BAR/i], "foo bar")).toBe(true);
+    });
 });
 
 describe("match", () => {
@@ -413,6 +434,19 @@ describe("substrCount", () => {
         // Asked of PHP, as no row has it.
         expect(apply(Str.substrCount, twice, carbon)).toBe(2);
         expect(apply(Str.substrCount, "a1b1", 1)).toBe(2);
+    });
+
+    it("counts the text PHP gives a needle that is no text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.substrCount, "a1b1 true", true)).toBe(2);
+        expect(apply(Str.substrCount, "a1b1", Str.of("1"))).toBe(2);
+    });
+
+    it.each([null, false])("throws for %s, whose text is empty", (needle) => {
+        // Asked of PHP, as no row has it.
+        expect(() => apply(Str.substrCount, "null or false", needle)).toThrow(
+            "substr_count(): Argument #2 ($needle) must not be empty",
+        );
     });
 });
 
@@ -684,7 +718,7 @@ describe("Stringable", () => {
     });
 
     it("splits at the text of a date", () => {
-        // JS-only: PHP throws for a pattern without delimiters, which a pattern here never has.
+        // JS-only: PHP gives a warning and an empty collection for a pattern without delimiters.
         const stringable = Str.of(twice);
 
         expect(Reflect.apply(stringable.split, stringable, [carbon])).toEqual([

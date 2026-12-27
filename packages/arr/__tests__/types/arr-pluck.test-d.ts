@@ -261,21 +261,6 @@ describe("arr pluck type tests", () => {
     });
 
     describe("with a key argument", () => {
-        it("keys by a date as by any object with a text", () => {
-            const rows = [{ id: 1, at: new Date(0) }];
-
-            expectTypeOf(Arr.pluck(rows, "id", "at")).toEqualTypeOf<
-                Record<string | number, number>
-            >();
-            expectTypeOf(Arr.pluck(rows, "id", (row) => row.at)).toEqualTypeOf<
-                Record<string | number, number>
-            >();
-            // The control: without a key, the result is a list.
-            expectTypeOf(Arr.pluck(rows, "id")).not.toEqualTypeOf<
-                Record<string | number, number>
-            >();
-        });
-
         it("returns a keyed record of the resolved value type", () => {
             expectTypeOf(Arr.pluck(users, "name", "id")).toEqualTypeOf<
                 Record<string | number, string>

@@ -1026,11 +1026,14 @@ export function isMatch(
     value: string,
 ): boolean {
     value = String(textOrSelf(value));
+    pattern = textOrSelf(pattern);
 
     const patterns: string[] =
         typeof pattern === "string" ? [pattern] : Array.from(pattern);
 
-    for (const p of patterns) {
+    for (const item of patterns) {
+        const p = textOrSelf(item);
+
         if (typeof p !== "string" || p === "") continue;
 
         let flags = "u";

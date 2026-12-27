@@ -2511,8 +2511,8 @@ export function keyBy<TValue extends object>(
  * @param data - The array to process.
  * @param prependWith - The string to prepend to each key.
  * @returns A new array with transformed string-based indices.
- * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or an object
- * without its own `toString`.
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or a class
+ * instance without its own `toString`.
  *
  * @example
  *
