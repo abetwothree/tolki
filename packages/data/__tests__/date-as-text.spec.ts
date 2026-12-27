@@ -1,3 +1,4 @@
+import { collect } from "@tolki/collection";
 import * as Data from "@tolki/data";
 import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -98,6 +99,16 @@ describe("dataGet", () => {
         expect(apply(Data.dataGet, [["x"]], [5], "none")).toBe("none");
     });
 
+    it("finds no key of a collection that is the data itself", () => {
+        const data = collect({ a: { b: 1 } });
+
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-collection-data"
+        // JS-only: Laravel gives 1. Here the items of a collection that is the data itself are read by position.
+        expect(apply(Data.dataGet, data, ["a", "b"], "none")).toBe("none");
+        expect(apply(Data.dataGet, data, new Text("a.b"), "none")).toBe("none");
+        expect(apply(Data.dataGet, data, [0, "b"], "none")).toBe(1);
+    });
+
     it("gives the data itself for a path without a segment", () => {
         // docs/php-parity/Helpers/date-as-text.json, "data_get-list-key"
         for (const data of [{ a: { b: 1 } }, [["x"]]]) {
@@ -137,6 +148,13 @@ describe("dataGet", () => {
                 new TypeError("Cannot access offset of type array on array"),
             );
         }
+    });
+
+    it("reads a list by JavaScript's text of a path that holds an object", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-utc"
+        // JS-only: Laravel throws for an array or a date in a path, when the data is a list too.
+        expect(apply(Data.dataGet, [["x"]], [[0]], "none")).toEqual(["x"]);
+        expect(apply(Data.dataGet, [["x"]], [carbon], "none")).toBe("none");
     });
 });
 

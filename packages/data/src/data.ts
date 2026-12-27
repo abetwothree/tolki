@@ -1126,7 +1126,8 @@ function dataFromImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to get. Without types, an array is read as a path, and an object that has a text by that text
  * @param defaultValue - Default value if key doesn't exist
  * @returns The value or default, matching the delegate's own result
- * @throws TypeError when the data is an object, for a key that is an object without a text or an array of any objects.
+ * @throws TypeError when the data is an object, for a key that is an object without a text or an array that holds an
+ * object.
  *
  * @example
  *
@@ -1163,7 +1164,8 @@ function dataGetImpl(
  * has one, and any other key as it is
  */
 function pathOf(key: unknown): unknown {
-    // A list with an item that no array can hold as a key stays as it is, for get() to refuse: join() would cast it.
+    // join() would cast an item that no array can hold as a key, so a list with one stays as it is. get() of an object
+    // or a Map refuses it then, and get() of a list reads it by its JavaScript text.
     if (!isArray(key) || key.some(isIllegalOffset)) {
         return textOrSelf(key);
     }
