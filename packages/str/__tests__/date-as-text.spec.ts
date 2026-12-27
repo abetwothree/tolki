@@ -641,6 +641,14 @@ describe("Stringable", () => {
     it("is not exactly a date, whose text it holds", () => {
         // docs/php-parity/Str/date-as-text.json, "of-exactly-utc"
         expect(fluent(text, "exactly", carbon)).toBe("false");
+        // Asked of PHP too, with the text that JavaScript gives a date.
+        expect(fluent(String(carbon), "exactly", carbon)).toBe("false");
+    });
+
+    it("is not exactly a number, whose text it holds", () => {
+        // Asked of PHP: Str::of('5')->exactly(5) is false, and exactly('5') is true.
+        expect(fluent("5", "exactly", 5)).toBe("false");
+        expect(fluent("5", "exactly", "5")).toBe("true");
     });
 
     it("replaces with the text of a date", () => {

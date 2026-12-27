@@ -488,10 +488,10 @@ export class Stringable {
      * @returns True if the strings are exactly the same, false otherwise.
      */
     exactly(value: Stringable | string): boolean {
-        const other =
-            value instanceof Stringable ? value.toString() : String(value);
-
-        return this._value === other;
+        return (
+            this._value ===
+            (value instanceof Stringable ? value.toString() : value)
+        );
     }
 
     /**
