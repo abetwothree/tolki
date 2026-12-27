@@ -31,7 +31,7 @@ import {
     MAX_UNDOT_INDEX,
     pushWithPath,
     rejectIllegalKey,
-    rejectUnreadableKey,
+    rejectIllegalOffset,
     setMixed,
     setMixedImmutable,
     sortSpecsComparator,
@@ -1927,7 +1927,7 @@ function fromItems(items: unknown): unknown[] | Record<string, unknown> {
         const out: Record<string, unknown> = {};
 
         for (const [k, v] of items as Map<PropertyKey, unknown>) {
-            defineKey(out, String(k), v);
+            defineKey(out, String(textOrSelf(k)), v);
         }
 
         return out;
@@ -2407,10 +2407,8 @@ export function join<TValue>(
     // a string, answers the string that item casts to.
     const items = values.map((value) => phpStringCast(value));
 
-    glue = textOrSelf(glue);
-
     if (finalGlue === "") {
-        return items.join(glue);
+        return items.join(textOrSelf(glue));
     }
 
     const length = items.length;
@@ -2422,7 +2420,7 @@ export function join<TValue>(
         return items[0] as string;
     }
 
-    const head = items.slice(0, -1).join(glue);
+    const head = items.slice(0, -1).join(textOrSelf(glue));
     const tail = items[length - 1] as string;
 
     return head + textOrSelf(finalGlue) + tail;
@@ -2536,7 +2534,6 @@ export function prependKeysWith<TValue>(
 ): Record<string, TValue> {
     const values = getAccessibleValues(data) as TValue[];
     const result: Record<string, TValue> = {};
-    const prefix = castToText(prependWith);
 
     for (let i = 0; i < values.length; i++) {
         const value = values[i] as TValue;
@@ -2544,6 +2541,11 @@ export function prependKeysWith<TValue>(
         if (isGap(value, i, values)) {
             continue;
         }
+
+        // The callback of Arr::prependKeysWith() casts the prefix for each item, so an empty list takes any prefix.
+        const prefix = isString(prependWith)
+            ? prependWith
+            : castToText(prependWith);
 
         result[prefix + i] = value;
     }
@@ -3260,7 +3262,7 @@ export function pull<TValue, TDefault = null>(
         };
     }
 
-    rejectUnreadableKey(key);
+    rejectIllegalOffset(key);
 
     const root = castableToArray(data)!;
     const { found, value } = getRaw(root, key as number | string);

@@ -4032,39 +4032,19 @@ describe("a Date key", () => {
     });
 });
 
-describe("rejectUnreadableKey", () => {
-    it("refuses a key that no array can hold", () => {
-        // docs/php-parity/Arr/date-as-text.json, "pull-utc"
-        // docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key"
-        for (const key of [carbon, ["a"], {}, () => 1]) {
-            expect(() => Path.rejectUnreadableKey(key)).toThrow(
-                new TypeError(
-                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
-                ),
-            );
-        }
-    });
-
-    it("lets a class and any key that an array can hold pass", () => {
-        // JS-only: PHP reads a class by its name, which a minifier changes here.
-        for (const key of ["a.b", 1.5, null, Point]) {
-            expect(Path.rejectUnreadableKey(key)).toBeUndefined();
-        }
-    });
-});
-
-describe("rejectUnwritableKey", () => {
+describe("rejectIllegalOffset", () => {
     it.each(refusedKeys)("refuses $kind", ({ key, error }) => {
-        // docs/php-parity/Arr/date-as-text.json, "prepend-date-key-utc", "prepend-stringable-key",
+        // docs/php-parity/Arr/date-as-text.json, "pull-utc", "prepend-date-key-utc", "prepend-stringable-key",
         // "prepend-object-key", "prepend-array-key", "prepend-closure-key"
-        expect(() => Path.rejectUnwritableKey(key)).toThrow(error);
+        // JS-only: the message names the class that the key has in JavaScript, such as Date for a Carbon.
+        expect(() => Path.rejectIllegalOffset(key)).toThrow(error);
     });
 
     it("lets a class and any key that an array can hold pass", () => {
         // docs/php-parity/Arr/prepend.json, "prepend-key-cast"
-        // JS-only: PHP writes under the name of a class, which a minifier changes here.
+        // JS-only: PHP reads and writes under the name of a class, which a minifier changes here.
         for (const key of ["a.b", 1.5, true, null, undefined, Point]) {
-            expect(Path.rejectUnwritableKey(key)).toBeUndefined();
+            expect(Path.rejectIllegalOffset(key)).toBeUndefined();
         }
     });
 });

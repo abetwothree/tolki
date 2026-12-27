@@ -15,8 +15,7 @@ import {
     readItemKey,
     readLiteralKey,
     rejectIllegalKey,
-    rejectUnreadableKey,
-    rejectUnwritableKey,
+    rejectIllegalOffset,
     setObjectValue,
     sortSpecsComparator,
     storedItems,
@@ -2472,7 +2471,7 @@ export function from(items: unknown): Record<string, unknown> {
  * @param  key - The key or dot-notated path of the item to get.
  * @param  defaultValue - The default value if key is not found
  * @returns The value or the default
- * @throws TypeError when the key is an object whose text is no key here, such as a `Date`.
+ * @throws TypeError when the key is an array or an object, such as a `Date`, over data that is an object.
  *
  * @example
  *
@@ -2534,11 +2533,6 @@ export function get<
     key: PathKey | null | undefined,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): TDefault | null {
-    // get reads the key itself, not through @tolki/path, so it needs its own function-key check.
-    if (isFunction(key)) {
-        return resolveValue(defaultValue);
-    }
-
     if (isNull(key) || isUndefined(key)) {
         return isObject(object)
             ? (object as TDefault)
@@ -2546,6 +2540,15 @@ export function get<
     }
 
     if (!isObject(object)) {
+        return resolveValue(defaultValue);
+    }
+
+    if (isIllegalOffset(key)) {
+        // JS-only: PHP throws for a closure too, where any function as the key gives the default here, as a class does.
+        if (!isFunction(key)) {
+            rejectIllegalOffset(key);
+        }
+
         return resolveValue(defaultValue);
     }
 
@@ -2558,11 +2561,6 @@ export function get<
         return !isUndefined(literal.value)
             ? (literal.value as TDefault)
             : resolveValue(defaultValue);
-    }
-
-    // Arr::get asks array_key_exists() about the key, which throws for one that no array can hold.
-    if (isObject(key)) {
-        throw arrayKeyExistsError();
     }
 
     // A simple (dot-free) or numeric key that isn't present literally can't
@@ -2904,10 +2902,8 @@ export function join(
     // a string, answers the string that item casts to.
     const items = keyedEntries(data).map(([, value]) => phpStringCast(value));
 
-    glue = textOrSelf(glue);
-
     if (finalGlue === "") {
-        return items.join(glue);
+        return items.join(textOrSelf(glue));
     }
 
     const length = items.length;
@@ -2919,7 +2915,7 @@ export function join(
         return items[0] as string;
     }
 
-    const head = items.slice(0, -1).join(glue);
+    const head = items.slice(0, -1).join(textOrSelf(glue));
     const tail = items[length - 1] as string;
 
     return head + textOrSelf(finalGlue) + tail;
@@ -3092,10 +3088,14 @@ export function prependKeysWith<TValue, TKey extends PropertyKey = PropertyKey>(
     }
 
     const result: Record<TKey, TValue> = {} as Record<TKey, TValue>;
-    const prefix = castToText(prependWith);
 
     for (const [key, value] of keyedEntries<TValue>(data)) {
-        defineKey(result as Record<string, TValue>, prefix + key, value);
+        // The callback of Arr::prependKeysWith() casts the prefix for each item, so an empty array takes any prefix.
+        defineKey(
+            result as Record<string, TValue>,
+            castToText(prependWith) + key,
+            value,
+        );
     }
 
     return result;
@@ -4205,7 +4205,7 @@ export function prepend<TValue, TKey extends PropertyKey = PropertyKey>(
     const [key] = rest;
     const result: Record<string, TValue> = {};
 
-    rejectUnwritableKey(key);
+    rejectIllegalOffset(key);
 
     // `[$key => $value] + $array` casts the key as PHP casts an array key; a symbol stays one, as keyBy keeps it.
     defineKey(result, isSymbol(key) ? key : phpArrayKey(key), value);
@@ -4310,7 +4310,7 @@ export function pull<
         return { value: resolveDefault(defaultValue), data: original };
     }
 
-    rejectUnreadableKey(key);
+    rejectIllegalOffset(key);
 
     const obj = rootRecord(data) as Record<string, unknown>;
     const value = getObjectValue(obj, key);

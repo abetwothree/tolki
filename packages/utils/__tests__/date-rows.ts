@@ -20,7 +20,7 @@ export const dateZones = [
     return { ...zone, text: written.get(`string-${zone.suffix}`) as string };
 });
 
-/** Each kind of key that `Arr::prepend()` throws for, and the error, which names the type of the key. */
+/** Each kind of key that `Arr::get()`, `pull()` and `prepend()` throw for, and the error, which names its type. */
 export const refusedKeys = [
     // docs/php-parity/Arr/date-as-text.json, "prepend-date-key-utc" and "prepend-date-key-new-york"
     { kind: "a date", key: carbon, type: "Date" },

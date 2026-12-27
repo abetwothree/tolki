@@ -177,7 +177,7 @@ import {
     where as objWhere,
     whereNotNull as objWhereNotNull,
 } from "@tolki/obj";
-import { isKeyedCollection } from "@tolki/path";
+import { isKeyedCollection, textOrSelf } from "@tolki/path";
 import type {
     ArrayItems,
     DataItems,
@@ -1125,7 +1125,7 @@ function dataFromImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to get
  * @param defaultValue - Default value if key doesn't exist
  * @returns The value or default, matching the delegate's own result
- * @throws TypeError when the data is an object and so is the key, whose text is no key here, such as a `Date`.
+ * @throws TypeError when the data is an object and the key is an array or an object, such as a `Date`.
  *
  * @example
  *
@@ -1655,7 +1655,7 @@ export function dataMapWithKeys<
         const mapped = callback(value, key);
 
         return isArray(mapped)
-            ? ({ [mapped[0]]: mapped[1] } as Record<
+            ? ({ [textOrSelf(mapped[0])]: mapped[1] } as Record<
                   TMapWithKeysKey,
                   TMapWithKeysValue
               >)

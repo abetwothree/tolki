@@ -7,12 +7,14 @@ import {
     dateZones,
     refusedKeys,
 } from "../../utils/__tests__/date-rows.js";
+import { Mute, Reads } from "../../utils/__tests__/text-rows.js";
 
 const text = "2026-01-01 00:00:00";
 const row = { d: carbon, v: 1 };
 const keyError = new TypeError(
     "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
 );
+const offsetError = new TypeError("Cannot access offset of type Date on array");
 
 // For keys the types reject.
 const apply = (
@@ -74,9 +76,10 @@ describe("add", () => {
 describe("pull", () => {
     it("throws for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "pull-utc"
+        // JS-only: the message names the class that the key has in JavaScript, Date, where PHP names Carbon.
         const data = [1, 2];
 
-        expect(() => apply(Arr.pull, data, carbon)).toThrow(keyError);
+        expect(() => apply(Arr.pull, data, carbon)).toThrow(offsetError);
         expect(data).toEqual([1, 2]);
     });
 });
@@ -161,6 +164,20 @@ describe("pluck", () => {
     });
 });
 
+describe("from", () => {
+    it.each(dateZones)(
+        "files a value of a Map under the text its date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // JS-only: no PHP array has a date as a key, so a Map that has one stands for the array with its text.
+            expect(Arr.from(new Map([[carbon, 1]]) as never)).toEqual({
+                [text]: 1,
+            });
+        },
+    );
+});
+
 describe("combine", () => {
     it("files a value under the text of a date", () => {
         // docs/php-parity/Collection/date-as-text.json, "combine-utc"
@@ -193,6 +210,17 @@ describe("join", () => {
         );
         expect(apply(Arr.join, ["a", "b"], ", ", carbon)).toBe(`a${text}b`);
     });
+
+    it("reads a glue only where it stands between two items", () => {
+        // Asked of PHP, as no row has it.
+        for (const [data, text] of [
+            [[], ""],
+            [["a"], "a"],
+        ]) {
+            expect(apply(Arr.join, data, new Mute(), " and ")).toBe(text);
+            expect(apply(Arr.join, data, ", ", new Mute())).toBe(text);
+        }
+    });
 });
 
 describe("dot", () => {
@@ -212,6 +240,19 @@ describe("prependKeysWith", () => {
         expect(apply(Arr.prependKeysWith, [1], carbon)).toEqual({
             [`${text}0`]: 1,
         });
+    });
+
+    it("reads the prefix for each item, and never for no item", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Arr.prependKeysWith, ["a", "b"], new Reads())).toEqual({
+            "1-0": "a",
+            "2-1": "b",
+        });
+
+        // A missing index is no item.
+        for (const data of [[], new Array(2)]) {
+            expect(apply(Arr.prependKeysWith, data, new Mute())).toEqual({});
+        }
     });
 });
 

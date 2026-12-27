@@ -8204,19 +8204,18 @@ describe("Obj", () => {
 
     describe("pull", () => {
         it.each([
-            ["an array", ["a"]],
-            ["an object", {}],
-            ["a closure", () => 1],
-        ])("throws for %s as the key", (_kind, key) => {
-            // docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key"
+            ["an array", ["a"], "array"],
+            ["a plain object", {}, "array"],
+            ["a closure", () => 1, "Closure"],
+        ])("throws for %s as the key", (_kind, key, type) => {
+            // Asked of PHP, as the only row, docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key", is older
+            // than this message.
             const data = { a: 1, b: 2 };
 
             expect(() =>
                 Reflect.apply(Obj.pull, undefined, [data, key]),
             ).toThrow(
-                new TypeError(
-                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
-                ),
+                new TypeError(`Cannot access offset of type ${type} on array`),
             );
             expect(data).toEqual({ a: 1, b: 2 });
         });

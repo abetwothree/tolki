@@ -13,6 +13,7 @@ const row = { d: carbon, v: 1 };
 const keyError = new TypeError(
     "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
 );
+const offsetError = new TypeError("Cannot access offset of type Date on array");
 
 /** The array of the probes, which holds a value under the text of the date, and a list, which has no such key. */
 const arrays = () => [{ [text]: 1, x: 2 }, [1, 2]] as const;
@@ -53,11 +54,28 @@ describe("dataAdd", () => {
     });
 });
 
+describe("dataGet", () => {
+    it("throws for a date as the key of a record, held or not", () => {
+        // docs/php-parity/Arr/date-as-text.json, "get-utc"
+        // JS-only: the message names the class that the key has in JavaScript, Date, where PHP names Carbon.
+        const [keyed] = arrays();
+
+        for (const data of [keyed, { [String(carbon)]: 1 }]) {
+            expect(() => apply(Data.dataGet, data, carbon)).toThrow(
+                offsetError,
+            );
+        }
+    });
+});
+
 describe("dataPull", () => {
     it("throws for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "pull-utc"
+        // JS-only: the message names the class that the key has in JavaScript, Date, where PHP names Carbon.
         for (const data of arrays()) {
-            expect(() => apply(Data.dataPull, data, carbon)).toThrow(keyError);
+            expect(() => apply(Data.dataPull, data, carbon)).toThrow(
+                offsetError,
+            );
         }
     });
 });
@@ -136,6 +154,23 @@ describe("dataCombine", () => {
             [text]: 1,
         });
     });
+});
+
+describe("dataMapWithKeys", () => {
+    it.each(dateZones)(
+        "files a value under the text a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Arr/date-as-text.json, "mapWithKeys-utc" and "mapWithKeys-new-york"
+            // JS-only: PHP throws for a date that the callback does not cast itself, as no array can hold it as a key.
+            for (const data of [["a"], { x: "a" }]) {
+                expect(
+                    apply(Data.dataMapWithKeys, data, () => [carbon, 1]),
+                ).toEqual({ [text]: 1 });
+            }
+        },
+    );
 });
 
 describe("dataFlip", () => {

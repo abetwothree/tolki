@@ -7,12 +7,14 @@ import {
     dateZones,
     refusedKeys,
 } from "../../utils/__tests__/date-rows.js";
+import { Mute, Reads } from "../../utils/__tests__/text-rows.js";
 
 const text = "2026-01-01 00:00:00";
 const row = { d: carbon, v: 1 };
 const keyError = new TypeError(
     "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
 );
+const offsetError = new TypeError("Cannot access offset of type Date on array");
 
 /** The array of the probes, which holds a value under the text of the date. */
 const held = () => ({ [text]: 1, x: 2 });
@@ -27,9 +29,23 @@ beforeEach(() => setDateTimezone("UTC"));
 afterEach(() => setDateTimezone(null));
 
 describe("get", () => {
-    it("throws for a date as the key", () => {
-        // docs/php-parity/Arr/date-as-text.json, "get-utc"
-        expect(() => apply(Obj.get, held(), carbon)).toThrow(keyError);
+    // JS-only: PHP throws for a closure too, where a function as the key gives the default here, as a class does.
+    const keys = refusedKeys.filter(({ kind }) => kind !== "a function");
+
+    it.each(keys)("throws for $kind as the key", ({ key, error }) => {
+        // docs/php-parity/Arr/date-as-text.json, "get-utc". Asked of PHP for the other keys, as no row has them.
+        // JS-only: the message names the class that the key has in JavaScript, such as Date for a Carbon.
+        for (const data of [held(), { [String(key)]: 1 }]) {
+            expect(() => apply(Obj.get, data, key)).toThrow(error);
+            expect(() => apply(Obj.get, data, key, "none")).toThrow(error);
+        }
+    });
+
+    it("gives the default for any key over data that is no array", () => {
+        // Asked of PHP, as no row has it.
+        for (const { key } of refusedKeys) {
+            expect(apply(Obj.get, 5, key, "none")).toBe("none");
+        }
     });
 });
 
@@ -81,9 +97,10 @@ describe("add", () => {
 describe("pull", () => {
     it("throws for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "pull-utc"
+        // JS-only: the message names the class that the key has in JavaScript, Date, where PHP names Carbon.
         const data = held();
 
-        expect(() => apply(Obj.pull, data, carbon)).toThrow(keyError);
+        expect(() => apply(Obj.pull, data, carbon)).toThrow(offsetError);
         expect(data).toEqual(held());
     });
 });
@@ -209,6 +226,17 @@ describe("join", () => {
         );
         expect(apply(Obj.join, data, ", ", carbon)).toBe(`a${text}b`);
     });
+
+    it("reads a glue only where it stands between two items", () => {
+        // Asked of PHP, as no row has it.
+        for (const [data, text] of [
+            [{}, ""],
+            [{ x: "a" }, "a"],
+        ]) {
+            expect(apply(Obj.join, data, new Mute(), " and ")).toBe(text);
+            expect(apply(Obj.join, data, ", ", new Mute())).toBe(text);
+        }
+    });
 });
 
 describe("dot", () => {
@@ -227,6 +255,14 @@ describe("prependKeysWith", () => {
         expect(apply(Obj.prependKeysWith, { a: 1 }, carbon)).toEqual({
             [`${text}a`]: 1,
         });
+    });
+
+    it("reads the prefix for each item, and never for no item", () => {
+        // Asked of PHP, as no row has it.
+        expect(
+            apply(Obj.prependKeysWith, { x: "a", y: "b" }, new Reads()),
+        ).toEqual({ "1-x": "a", "2-y": "b" });
+        expect(apply(Obj.prependKeysWith, {}, new Mute())).toEqual({});
     });
 });
 

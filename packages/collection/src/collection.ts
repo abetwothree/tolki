@@ -68,7 +68,7 @@ import {
     jsonSerialized,
     readItemKey,
     readItemPath,
-    rejectUnwritableKey,
+    rejectIllegalOffset,
     sortSpecsComparator,
     storedItems,
     textOrSelf,
@@ -3758,7 +3758,7 @@ export class Collection<
         }
 
         // Checked here, as a collection that keeps its own order never asks dataPrepend().
-        rejectUnwritableKey(key);
+        rejectIllegalOffset(key);
 
         // `[$key => $value] + $array`: the new pair leads, and wins its key outright.
         const ownKey = phpArrayKey(key ?? null);

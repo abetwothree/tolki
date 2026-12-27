@@ -31,9 +31,18 @@ export class Hidden {
 }
 
 /** An object whose __toString() throws, as `Gh201Mute` of the probes. */
-class Mute {
+export class Mute {
     toString(): string {
         throw new Error("no text");
+    }
+}
+
+/** An object that counts how often its text is read, and gives the number as the text. */
+export class Reads {
+    #count = 0;
+
+    toString(): string {
+        return `${++this.#count}-`;
     }
 }
 

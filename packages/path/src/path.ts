@@ -1706,26 +1706,26 @@ export function rejectIllegalKey(key: unknown): void {
 }
 
 /**
- * Refuse a key no PHP array can hold as the key to write, which Arr::prepend() puts in an array as it is.
+ * Refuse a key no PHP array can hold, an object with a text too, where Laravel reads or writes the key as it is.
  *
  * @sideEffects asserts
- * @param key - The key about to be written.
- * @throws TypeError when the key is an array, an object or a function that is no class.
+ * @param key - The key about to be read or written.
+ * @throws TypeError `Cannot access offset of type X on array` for an array, an object or a function that is no class.
  *
  * @example
  *
- * rejectUnwritableKey(new Date()); -> throws TypeError
- * rejectUnwritableKey("a.b"); -> returns without throwing
+ * rejectIllegalOffset(new Date()); -> throws TypeError
+ * rejectIllegalOffset("a.b"); -> returns without throwing
  */
-export function rejectUnwritableKey(key: unknown): void {
-    // JS-only: PHP writes under the name of a class, which a minifier changes here, so its source text is the key.
+export function rejectIllegalOffset(key: unknown): void {
+    // JS-only: PHP takes a class by its name, which a minifier changes here, so each caller reads a class its own way.
     if (isIllegalOffset(key) && !isClassConstructor(key)) {
         throw illegalKeyError(key);
     }
 }
 
 /**
- * Build the error PHP throws when an array is written under a key it cannot hold.
+ * Build the error PHP throws when an array is read or written under a key it cannot hold.
  *
  * @param key - The key that was refused.
  * @returns The TypeError, which names the type of the key.
@@ -1735,25 +1735,6 @@ function illegalKeyError(key: unknown): TypeError {
     const type = isMap(key) ? "array" : phpDebugType(key);
 
     return new TypeError(`Cannot access offset of type ${type} on array`);
-}
-
-/**
- * Refuse a key no PHP array can hold as the key to read, which Arr::pull() hands to Arr::get().
- *
- * @sideEffects asserts
- * @param key - The key about to be read.
- * @throws TypeError when the key is an array, an object or a function that is no class.
- *
- * @example
- *
- * rejectUnreadableKey(new Date()); -> throws TypeError
- * rejectUnreadableKey("a.b"); -> returns without throwing
- */
-export function rejectUnreadableKey(key: unknown): void {
-    // JS-only: PHP takes a class by its name, which a minifier changes here, so a class is a key that is not held.
-    if (isIllegalOffset(key) && !isClassConstructor(key)) {
-        throw arrayKeyExistsError();
-    }
 }
 
 /**
