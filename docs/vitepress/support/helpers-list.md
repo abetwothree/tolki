@@ -405,7 +405,7 @@ useTimezone("UTC");
 useTimezone(null);
 ```
 
-The zone is `UTC`, a name such as `America/New_York`, or an offset such as `+02:00`. JavaScript does not know `Z` or `+2`, so write `UTC` or `+02:00` instead. An unknown zone throws an `Error` and changes nothing, and so does a value that is not text, such as a number. <!-- docs/php-parity/Php/carbon-text.json, "setTimezone-unknown" -->
+The zone is `UTC`, a name such as `America/New_York`, or an offset such as `+02:00`. JavaScript does not know `Z` or `+2`, so write `UTC` or `+02:00` instead. An unknown zone throws an `Error` and changes nothing, and so does a value that is not text, such as a number. <!-- docs/php-parity/Php/carbon-text.json, "setTimezone-unknown" --> Only `undefined` throws nothing: it goes back to the user's own time zone, as `null` does. TypeScript refuses it, so write `null`.
 
 `@tolki/support` is installed with `@tolki/arr`, `@tolki/obj`, `@tolki/data`, `@tolki/collection`, `@tolki/str` and `@tolki/lang`. With pnpm or Yarn Plug'n'Play, also add it to the `package.json` of your app, or you cannot import from it.
 

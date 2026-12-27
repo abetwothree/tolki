@@ -113,6 +113,18 @@ describe("forget", () => {
         ]);
     });
 
+    it("leaves the item under the ISO text of a date", () => {
+        const iso = "2026-01-01T00:00:00.000000Z";
+        const items = collect({ [text]: 1, [iso]: 2, x: 3 });
+
+        // docs/php-parity/Collection/date-as-text.json, "forget-iso-text-key-utc"
+        // JS-only: Laravel removes the item, as it takes the JSON of a Carbon for the key.
+        expect(entriesOf(call(items, "forget", carbon))).toEqual([
+            [text, iso, "x"],
+            [1, 2, 3],
+        ]);
+    });
+
     it("throws for a date in a list of keys", () => {
         // docs/php-parity/Collection/date-as-text.json, "forget-list-utc"
         expect(() => call(held(), "forget", [carbon])).toThrow(
