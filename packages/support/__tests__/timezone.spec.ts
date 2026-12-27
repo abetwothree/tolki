@@ -59,8 +59,7 @@ describe("useTimezone", () => {
     });
 
     it("changes what Str.of() takes", () => {
-        const of = (): string =>
-            String(Reflect.apply(Str.of, undefined, [carbon]));
+        const of = (): string => Str.of(carbon).toString();
 
         useTimezone("UTC");
 

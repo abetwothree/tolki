@@ -1060,13 +1060,14 @@ describe("throwUnless", () => {
 });
 
 describe("e", () => {
-    it("takes a markup source, an enum case or a scalar", () => {
+    it("takes a markup source, an enum case, a date or a scalar", () => {
         expectTypeOf(e)
             .parameter(0)
             .toEqualTypeOf<
                 | Htmlable
                 | DeferringDisplayableValue
                 | { readonly name: string; readonly value: string | number }
+                | Date
                 | string
                 | number
                 | null
@@ -1074,6 +1075,13 @@ describe("e", () => {
             >();
         expectTypeOf(e).parameter(0).not.toEqualTypeOf<string>();
         expectTypeOf(e).returns.toEqualTypeOf<string>();
+    });
+
+    it("rejects any other object with a text", () => {
+        // @ts-expect-error a list has no markup
+        e(["<b>"]);
+        // @ts-expect-error only a date is read as its text
+        e(new RegExp("<b>"));
     });
 
     it("rejects an enum-shaped value with a numeric name", () => {

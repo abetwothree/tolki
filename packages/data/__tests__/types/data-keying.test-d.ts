@@ -152,23 +152,23 @@ describe("data keying type tests", () => {
             >();
         });
 
-        it("takes a date over a list and a record", () => {
+        it("takes a date over a list and a record, typed as the text that it gives", () => {
             const rows = [{ id: 1, at: new Date(0) }];
             const keyed = { a: { id: 1, at: new Date(0) } };
             type Dated = { id: number; at: Date };
             const date = (row: Dated) => row.at;
 
             expectTypeOf(Data.dataKeyBy(rows, "at")).toEqualTypeOf<
-                Record<string | number, Dated>
+                Record<string, Dated>
             >();
             expectTypeOf(Data.dataKeyBy(rows, date)).toEqualTypeOf<
-                Record<string | number, Dated>
+                Record<string, Dated>
             >();
             expectTypeOf(Data.dataKeyBy(keyed, "at")).toEqualTypeOf<
-                Record<string | number, Dated>
+                Record<string, Dated>
             >();
             expectTypeOf(Data.dataKeyBy(keyed, date)).toEqualTypeOf<
-                Record<string | number, Dated>
+                Record<string, Dated>
             >();
             // The control: a number under the same rows stays a numeric key.
             expectTypeOf(Data.dataKeyBy(rows, "id")).not.toEqualTypeOf<

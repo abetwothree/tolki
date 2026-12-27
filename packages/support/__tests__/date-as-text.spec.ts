@@ -31,7 +31,7 @@ describe("e", () => {
             setDateTimezone(timezone);
 
             // docs/php-parity/Helpers/date-as-text.json, "e-utc" and "e-new-york"
-            expect(Reflect.apply(e, undefined, [carbon])).toBe(text);
+            expect(e(carbon)).toBe(text);
         },
     );
 });

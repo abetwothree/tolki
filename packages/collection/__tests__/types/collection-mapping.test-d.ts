@@ -1120,13 +1120,13 @@ describe("collection mapping, keying and grouping type tests", () => {
     });
 
     describe("groupBy", () => {
-        it("groups by a date as by any object with a text, and by a list path as before", () => {
+        it("groups by the text of a date, and by a list path as before", () => {
             const group = collect(datedRows).groupBy("at");
 
             expectTypeOf(group).toEqualTypeOf<
                 Collection<
                     Collection<DatedRow, number, "list">,
-                    string | number,
+                    string,
                     "keyed"
                 >
             >();
@@ -1339,17 +1339,17 @@ describe("collection mapping, keying and grouping type tests", () => {
     });
 
     describe("keyBy", () => {
-        it("keys by a date as by any object with a text, and by a list path as before", () => {
+        it("keys by the text of a date, and by a list path as before", () => {
             const keyed = collect(datedRows).keyBy("at");
 
             expectTypeOf(keyed).toEqualTypeOf<
-                Collection<DatedRow, string | number, "keyed">
+                Collection<DatedRow, string, "keyed">
             >();
             expectTypeOf(
                 collect(datedRows).keyBy((row) => row.at),
             ).toEqualTypeOf<typeof keyed>();
             expectTypeOf(collect(datedRows).keyBy(["at"])).toEqualTypeOf<
-                typeof keyed
+                Collection<DatedRow, string | number, "keyed">
             >();
             // The control: a number under the same rows stays a numeric key.
             expectTypeOf(collect(datedRows).keyBy("id")).not.toEqualTypeOf<
@@ -1544,11 +1544,11 @@ describe("collection mapping, keying and grouping type tests", () => {
     });
 
     describe("pluck", () => {
-        it("keys by a date as by any object with a text", () => {
+        it("keys by the text of a date", () => {
             const plucked = collect(datedRows).pluck("id", "at");
 
             expectTypeOf(plucked).toEqualTypeOf<
-                Collection<number, string | number, "keyed">
+                Collection<number, string, "keyed">
             >();
             expectTypeOf(
                 collect(datedRows).pluck("id", (row) => row.at),

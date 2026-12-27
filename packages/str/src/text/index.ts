@@ -12,11 +12,14 @@ import { hasOwnToString, isIterable, objectText } from "@tolki/utils";
  * textOrSelf(["a"]); -> ["a"]
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function textOrSelf<TValue>(value: TValue): TValue | string {
-    // A collection has a text too, but Laravel reads anything it can iterate as a list.
+export function textOrSelf<TValue>(
+    value: TValue,
+): Exclude<TValue, Date> | string {
+    // A collection has a text too, but Laravel reads anything it can iterate as a list. A date has a text and is no
+    // list, so it is never given back as it is.
     return hasOwnToString(value) && !isIterable(value)
         ? objectText(value)
-        : value;
+        : (value as Exclude<TValue, Date>);
 }
 
 /**

@@ -119,22 +119,22 @@ describe("obj keying type tests", () => {
             ).toEqualTypeOf<Record<string | number, Row>>();
         });
 
-        it("takes a date as the key, as it does any object with a text", () => {
+        it("takes a date as the key, typed as the text that it gives", () => {
             const rows = { a: { id: 1, at: new Date(0) } };
             type Dated = { id: number; at: Date };
             const date = () => new Date(0);
 
             expectTypeOf(Obj.keyBy(rows, "at")).toEqualTypeOf<
-                Record<string | number, Dated>
+                Record<string, Dated>
             >();
             expectTypeOf(Obj.keyBy(rows, (row) => row.at)).toEqualTypeOf<
-                Record<string | number, Dated>
+                Record<string, Dated>
             >();
             expectTypeOf(Obj.keyBy(numberMap, date)).toEqualTypeOf<
-                Record<string | number, number>
+                Record<string, number>
             >();
             expectTypeOf(Obj.keyBy(mapUnion, date)).toEqualTypeOf<
-                Record<string | number, string | number>
+                Record<string, string | number>
             >();
             expectTypeOf(Obj.keyBy(unknownObject, date)).toEqualTypeOf<
                 Record<string, unknown>

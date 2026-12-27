@@ -91,7 +91,7 @@ describe("arr keying type tests", () => {
             >();
         });
 
-        it("takes a date as the key, as it does any object with a text", () => {
+        it("takes a date as the key, typed as the text that it gives", () => {
             const rows = [{ id: 1, at: new Date(0) }];
             type Dated = { id: number; at: Date };
 
@@ -100,9 +100,7 @@ describe("arr keying type tests", () => {
                 Arr.keyBy(rows, (row) => row.at),
                 Arr.keyBy(rows, (row) => (row.id > 1 ? row.at : "none")),
             ]) {
-                expectTypeOf(keyed).toEqualTypeOf<
-                    Record<string | number, Dated>
-                >();
+                expectTypeOf(keyed).toEqualTypeOf<Record<string, Dated>>();
             }
 
             // The control: a number under the same rows stays a numeric key.

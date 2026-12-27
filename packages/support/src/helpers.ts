@@ -181,7 +181,8 @@ function escapeKeepingEntities(value: string): string {
 /**
  * Encode HTML special characters in a string.
  *
- * @param value - Text to escape, an Htmlable (returned as is), a deferring value, or an enum case (its value)
+ * @param value - Text to escape, an Htmlable (returned as is), a deferring value, an enum case (its value) or a date
+ * (its text)
  * @param doubleEncode - Whether an existing entity is escaped again
  * @returns The escaped text; null and undefined give ""
  * @throws TypeError When a second deferring value resolves to an Htmlable whose toHtml() returns null
@@ -196,6 +197,7 @@ export function e(
         | Htmlable
         | DeferringDisplayableValue
         | { readonly name: string; readonly value: string | number }
+        | Date
         | string
         | number
         | null

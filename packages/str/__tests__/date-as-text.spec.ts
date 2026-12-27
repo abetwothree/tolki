@@ -1,6 +1,14 @@
 import * as Str from "@tolki/str";
 import { setDateTimezone } from "@tolki/utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    expectTypeOf,
+    it,
+    vi,
+} from "vitest";
 
 import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
 import { Text } from "../../utils/__tests__/text-rows.js";
@@ -10,7 +18,7 @@ const recorded = transcript("Str/date-as-text");
 const text = "2026-01-01 00:00:00";
 const twice = `at ${text} or ${text} on`;
 
-// The types take a string, where a caller without types may hand over a date.
+// The types of these functions take a string, where a caller without types may hand over a date.
 const apply = (
     method: (...args: never[]) => unknown,
     ...args: unknown[]
@@ -39,12 +47,12 @@ describe("of", () => {
             setDateTimezone(timezone);
 
             // docs/php-parity/Str/date-as-text.json, "of-utc" and "of-new-york"
-            expect(String(apply(Str.of, carbon))).toBe(text);
+            expect(Str.of(carbon).toString()).toBe(text);
         },
     );
 
     it("keeps the text it took when the zone changes", () => {
-        const stringable = apply(Str.of, carbon) as Str.Stringable;
+        const stringable = Str.of(carbon);
 
         setDateTimezone("America/New_York");
 
@@ -52,12 +60,24 @@ describe("of", () => {
         expect(stringable.toString()).toBe(text);
         expect(stringable.upper().toString()).toBe(text);
     });
+
+    it("is typed to take a date, and no other object", () => {
+        type Value = string | Date | undefined;
+
+        expectTypeOf(Str.of).parameter(0).toEqualTypeOf<Value>();
+        expectTypeOf(Str.str).parameter(0).toEqualTypeOf<Value>();
+        expectTypeOf(Str.Stringable).constructorParameters.toEqualTypeOf<
+            [value?: Value]
+        >();
+        // The control: a method that takes a string takes no date.
+        expectTypeOf(Str.upper).parameter(0).not.toEqualTypeOf<Value>();
+    });
 });
 
 describe("str", () => {
     it("takes the text of a date", () => {
         // docs/php-parity/Helpers/date-as-text.json, "str-utc"
-        expect(String(apply(Str.str, carbon))).toBe(text);
+        expect(Str.str(carbon).toString()).toBe(text);
     });
 });
 
@@ -749,7 +769,7 @@ describe("Stringable", () => {
         ({ timezone, suffix }) => {
             setDateTimezone(timezone);
 
-            const stringable = apply(Str.of, carbon) as Str.Stringable;
+            const stringable = Str.of(carbon);
 
             // docs/php-parity/Str/date-as-text.json, "toDate-round-trip-utc" and "toDate-round-trip-new-york"
             expect(stringable.toDate()?.toISOString()).toBe(

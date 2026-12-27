@@ -112,26 +112,26 @@ export type ConditionableClosure<
 /**
  * Get a new stringable object from the given string.
  *
- * @param value - The string value to wrap in a Stringable instance.
+ * @param value - The string to wrap in a Stringable instance, or a date, which is wrapped as its text.
  * @returns A new Stringable instance.
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#of
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function of(value: string = ""): Stringable {
+export function of(value: string | Date = ""): Stringable {
     return new Stringable(value);
 }
 
 /**
  * Get a new stringable object from the given string.
  *
- * @param value - The string value to wrap in a Stringable instance.
+ * @param value - The string to wrap in a Stringable instance, or a date, which is wrapped as its text.
  * @returns A new Stringable instance.
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#str
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function str(value: string = ""): Stringable {
+export function str(value: string | Date = ""): Stringable {
     return new Stringable(value);
 }
 
@@ -240,9 +240,9 @@ export class Stringable {
     /**
      * Create a new instance of the class.
      *
-     * @param value - The initial string value. Defaults to an empty string.
+     * @param value - The initial string value, or a date, which gives its text. Defaults to an empty string.
      */
-    constructor(value: string = "") {
+    constructor(value: string | Date = "") {
         this._value = textOrSelf(value);
     }
 
