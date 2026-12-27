@@ -109,13 +109,13 @@ import {
     defineKey,
     escapeHtml,
     hasGap,
-    hasOwnToString,
     InvalidArgumentException,
     isArray,
     isBoolean,
     isEnumCase,
     isFiniteNumber,
     isFloat,
+    isFluentString,
     isFunction,
     isIllegalOffset,
     isInteger,
@@ -2629,7 +2629,7 @@ export class Collection<
 
         const first = this.first();
 
-        if (isArray(first) || (isObject(first) && !joinsAsString(first))) {
+        if (isArray(first) || (isObject(first) && !isFluentString(first))) {
             // PHP plucks here, and Arr::pluck asks no override of useAsCallable().
             const readPiece = itemReader(value);
 
@@ -9949,23 +9949,6 @@ function looseKey(value: unknown): string | number | undefined {
 
     // Past 2^53 a double drops the digits PHP compares an integer string by, and INF compares by rules of its own.
     return Math.abs(number) <= Number.MAX_SAFE_INTEGER ? number : undefined;
-}
-
-/**
- * Determine whether implode() joins an item as it is, as PHP's does an Illuminate\Support\Stringable, over plucking it.
- *
- * @param item - The collection's first item, an object
- * @returns True for an `@tolki/str` Stringable, the port of Illuminate\Support\Stringable; any other object is plucked
- */
-function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
-    // Laravel's unqualified Stringable there is its own fluent string class, which @tolki/str ports. That package is
-    // no dependency here, so its Stringable is known by a toString and fluent members no other class carries.
-    return (
-        hasOwnToString(item) &&
-        ["afterLast", "beforeLast", "squish"].every((member) =>
-            isFunction(item[member]),
-        )
-    );
 }
 
 /**

@@ -143,6 +143,32 @@ export function hasOwnToString(
 }
 
 /**
+ * Check if a value is a `Stringable` of `@tolki/str`, the port of `Illuminate\Support\Stringable`, of any installed
+ * copy of that package. PHP asks `instanceof` where the port asks this.
+ *
+ * @param value - The value to check
+ * @returns True for a `Stringable`; false for a string and for any other object, whether it has a text or not
+ *
+ * @example
+ *
+ * isFluentString(of("a")); -> true
+ * isFluentString("a"); -> false
+ * isFluentString(new Date()); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isFluentString(value: unknown): boolean {
+    // @tolki/str depends on this package, and a second copy of it has a class of its own. So its Stringable is known
+    // by a toString and fluent members no other class carries.
+    return (
+        isObject(value) &&
+        hasOwnToString(value) &&
+        ["afterLast", "beforeLast", "squish"].every((member) =>
+            isFunction(value[member]),
+        )
+    );
+}
+
+/**
  * Check if a value is a `Date` of any realm, such as an iframe's or a Node `vm`'s. Another realm's subclass that sets
  * its own `Symbol.toStringTag` is not recognised.
  *

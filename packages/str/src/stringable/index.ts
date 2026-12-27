@@ -2,6 +2,7 @@ import {
     conditionableUnless,
     conditionableWhen,
     dateTextTime,
+    isFluentString,
     isInteger,
     phpTrim,
 } from "@tolki/utils";
@@ -490,8 +491,7 @@ export class Stringable {
      */
     exactly(value: Stringable | string): boolean {
         return (
-            this._value ===
-            (value instanceof Stringable ? value.toString() : value)
+            this._value === (isFluentString(value) ? value.toString() : value)
         );
     }
 

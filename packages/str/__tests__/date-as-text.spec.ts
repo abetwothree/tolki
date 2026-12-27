@@ -1,8 +1,9 @@
 import * as Str from "@tolki/str";
 import { setDateTimezone } from "@tolki/utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
+import { Text } from "../../utils/__tests__/text-rows.js";
 import { transcript } from "../../utils/__tests__/transcript.js";
 
 const recorded = transcript("Str/date-as-text");
@@ -15,12 +16,16 @@ const apply = (
     ...args: unknown[]
 ): unknown => Reflect.apply(method, undefined, args);
 
-/** Call a method of Str.of(value) that the types keep a date from, and read its text. */
-const fluent = (value: string, method: keyof Str.Stringable, arg: unknown) => {
+/** Call a method of Str.of(value) with arguments that its types refuse, and read its text. */
+const fluent = (
+    value: string,
+    method: keyof Str.Stringable,
+    ...args: unknown[]
+) => {
     const stringable = Str.of(value);
 
     return String(
-        Reflect.apply(stringable[method] as () => unknown, stringable, [arg]),
+        Reflect.apply(stringable[method] as () => unknown, stringable, args),
     );
 };
 
@@ -685,6 +690,26 @@ describe("Stringable", () => {
         // Asked of PHP: Str::of('5')->exactly(5) is false, and exactly('5') is true.
         expect(fluent("5", "exactly", 5)).toBe("false");
         expect(fluent("5", "exactly", "5")).toBe("true");
+    });
+
+    it("is exactly an equal Stringable of a second installed copy", async () => {
+        vi.resetModules();
+
+        const copy = await import("@tolki/str");
+        const equal = copy.of("a");
+        const upper = (value: Str.Stringable) => value.upper();
+
+        // JS-only: npm can install two copies of a package, where PHP has one class of a name.
+        expect(copy.Stringable).not.toBe(Str.Stringable);
+        expect(Str.of("a").exactly(equal)).toBe(true);
+        expect(Str.of("b").exactly(equal)).toBe(false);
+        expect(fluent("a", "whenExactly", equal, upper)).toBe("A");
+        expect(fluent("a", "whenNotExactly", equal, upper)).toBe("a");
+    });
+
+    it("is not exactly another object, whose text it holds", () => {
+        // Asked of PHP, as no row has it.
+        expect(fluent("a", "exactly", new Text("a"))).toBe("false");
     });
 
     it("replaces with the text of a date", () => {

@@ -527,6 +527,35 @@ describe("Utils", () => {
         });
     });
 
+    describe("isFluentString", () => {
+        /** The members that tell the Stringable of @tolki/str from any other object with a text. */
+        const members = {
+            toString: () => "a",
+            afterLast: () => "a",
+            beforeLast: () => "a",
+            squish: () => "a",
+        };
+
+        it("is true for an object with the members of a Stringable", () => {
+            // JS-only: PHP asks instanceof, where a second installed copy of @tolki/str has another class.
+            expect(Utils.isFluentString(members)).toBe(true);
+        });
+
+        it.each(Object.keys(members))("is false without %s()", (member) => {
+            expect(
+                Utils.isFluentString({ ...members, [member]: undefined }),
+            ).toBe(false);
+        });
+
+        it("is false for any other value", () => {
+            for (const value of ["a", 1, null, undefined, ["a"], new Date(0)]) {
+                expect(Utils.isFluentString(value)).toBe(false);
+            }
+
+            expect(Utils.isFluentString(new Text("a"))).toBe(false);
+        });
+    });
+
     describe("hasOwnToString", () => {
         it("is true for an object with a toString() of its own, as PHP casts one with __toString()", () => {
             // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces"
