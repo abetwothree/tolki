@@ -57,6 +57,12 @@ const keyedRows: Record<"ada" | "grace", Row> = {
     grace: { id: 2, name: "Grace" },
 };
 
+/** A row that holds a date. */
+type DatedRow = { id: number; at: Date };
+
+/** Rows to file under the text of their date. */
+const datedRows: DatedRow[] = [{ id: 1, at: new Date(0) }];
+
 /** Dotted keys, which undot() expands. */
 const dotted = { "a.b": 1, c: 2 };
 
@@ -1114,6 +1120,28 @@ describe("collection mapping, keying and grouping type tests", () => {
     });
 
     describe("groupBy", () => {
+        it("groups by a date as by any object with a text, and by a list path as before", () => {
+            const group = collect(datedRows).groupBy("at");
+
+            expectTypeOf(group).toEqualTypeOf<
+                Collection<
+                    Collection<DatedRow, number, "list">,
+                    string | number,
+                    "keyed"
+                >
+            >();
+            expectTypeOf(
+                collect(datedRows).groupBy((row) => row.at),
+            ).toEqualTypeOf<typeof group>();
+            expectTypeOf(
+                collect(datedRows).groupBy(["at"]).keys().first(),
+            ).toEqualTypeOf<string | number | null>();
+            // The control: a number under the same rows stays a numeric key.
+            expectTypeOf(collect(datedRows).groupBy("id")).not.toEqualTypeOf<
+                typeof group
+            >();
+        });
+
         it("groups rows by a path into list collections, keyed the way PHP stores each key", () => {
             expectTypeOf(people.groupBy("name")).toEqualTypeOf<
                 Collection<
@@ -1311,6 +1339,24 @@ describe("collection mapping, keying and grouping type tests", () => {
     });
 
     describe("keyBy", () => {
+        it("keys by a date as by any object with a text, and by a list path as before", () => {
+            const keyed = collect(datedRows).keyBy("at");
+
+            expectTypeOf(keyed).toEqualTypeOf<
+                Collection<DatedRow, string | number, "keyed">
+            >();
+            expectTypeOf(
+                collect(datedRows).keyBy((row) => row.at),
+            ).toEqualTypeOf<typeof keyed>();
+            expectTypeOf(collect(datedRows).keyBy(["at"])).toEqualTypeOf<
+                typeof keyed
+            >();
+            // The control: a number under the same rows stays a numeric key.
+            expectTypeOf(collect(datedRows).keyBy("id")).not.toEqualTypeOf<
+                typeof keyed
+            >();
+        });
+
         it("keys rows by a path, the way PHP stores each key", () => {
             expectTypeOf(people.keyBy("id")).toEqualTypeOf<
                 Collection<Row, number, "keyed">
@@ -1498,6 +1544,21 @@ describe("collection mapping, keying and grouping type tests", () => {
     });
 
     describe("pluck", () => {
+        it("keys by a date as by any object with a text", () => {
+            const plucked = collect(datedRows).pluck("id", "at");
+
+            expectTypeOf(plucked).toEqualTypeOf<
+                Collection<number, string | number, "keyed">
+            >();
+            expectTypeOf(
+                collect(datedRows).pluck("id", (row) => row.at),
+            ).toEqualTypeOf<typeof plucked>();
+            // The control: a number under the same rows stays a numeric key.
+            expectTypeOf(
+                collect(datedRows).pluck("id", "id"),
+            ).not.toEqualTypeOf<typeof plucked>();
+        });
+
         it("lists what a path reads without a key", () => {
             expectTypeOf(people.pluck("name")).toEqualTypeOf<
                 Collection<string, number, "list">

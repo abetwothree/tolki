@@ -25,12 +25,11 @@ declare const refused: {
     list: () => string[];
     readonlyList: () => readonly string[];
     tuple: () => [string, number];
-    date: () => Date;
     map: () => Map<string, number>;
     readonlyMap: () => ReadonlyMap<string, number>;
     set: () => Set<string>;
     readonlySet: () => ReadonlySet<string>;
-    maybeDate: () => string | Date;
+    maybeMap: () => string | Map<string, number>;
 };
 
 /** An object that prints itself, as PHP's `Stringable` does. */
@@ -118,6 +117,32 @@ describe("obj keying type tests", () => {
             expectTypeOf(
                 Obj.keyBy(rowsById, () => Status.from(2)),
             ).toEqualTypeOf<Record<string | number, Row>>();
+        });
+
+        it("takes a date as the key, as it does any object with a text", () => {
+            const rows = { a: { id: 1, at: new Date(0) } };
+            type Dated = { id: number; at: Date };
+            const date = () => new Date(0);
+
+            expectTypeOf(Obj.keyBy(rows, "at")).toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+            expectTypeOf(Obj.keyBy(rows, (row) => row.at)).toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+            expectTypeOf(Obj.keyBy(numberMap, date)).toEqualTypeOf<
+                Record<string | number, number>
+            >();
+            expectTypeOf(Obj.keyBy(mapUnion, date)).toEqualTypeOf<
+                Record<string | number, string | number>
+            >();
+            expectTypeOf(Obj.keyBy(unknownObject, date)).toEqualTypeOf<
+                Record<string, unknown>
+            >();
+            // The control: a number under the same rows stays a numeric key.
+            expectTypeOf(Obj.keyBy(rows, "id")).not.toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
         });
 
         it("takes a path or an object-keying callback held in one value", () => {
@@ -214,8 +239,6 @@ describe("obj keying type tests", () => {
             Obj.keyBy(rowsById, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Obj.keyBy(rowsById, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Obj.keyBy(rowsById, refused.date);
             // @ts-expect-error - a Map is no key.
             Obj.keyBy(rowsById, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -233,8 +256,6 @@ describe("obj keying type tests", () => {
             Obj.keyBy(numberMap, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Obj.keyBy(numberMap, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Obj.keyBy(numberMap, refused.date);
             // @ts-expect-error - a Map is no key.
             Obj.keyBy(numberMap, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -252,8 +273,6 @@ describe("obj keying type tests", () => {
             Obj.keyBy(unknownObject, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Obj.keyBy(unknownObject, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Obj.keyBy(unknownObject, refused.date);
             // @ts-expect-error - a Map is no key.
             Obj.keyBy(unknownObject, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -267,24 +286,18 @@ describe("obj keying type tests", () => {
         it("refuses such a callback over a union of Maps, a list, and a list or Map", () => {
             // @ts-expect-error - an array is no key.
             Obj.keyBy(mapUnion, refused.list);
-            // @ts-expect-error - a Date is no key.
-            Obj.keyBy(mapUnion, refused.date);
             // @ts-expect-error - a read-only Map is no key.
             Obj.keyBy(mapUnion, refused.readonlyMap);
             // @ts-expect-error - a read-only Set is no key.
             Obj.keyBy(mapUnion, refused.readonlySet);
             // @ts-expect-error - an array is no key.
             Obj.keyBy(numberList, refused.list);
-            // @ts-expect-error - a Date is no key.
-            Obj.keyBy(numberList, refused.date);
             // @ts-expect-error - a read-only Map is no key.
             Obj.keyBy(numberList, refused.readonlyMap);
             // @ts-expect-error - a read-only Set is no key.
             Obj.keyBy(numberList, refused.readonlySet);
             // @ts-expect-error - an array is no key.
             Obj.keyBy(mapOrList, refused.list);
-            // @ts-expect-error - a Date is no key.
-            Obj.keyBy(mapOrList, refused.date);
             // @ts-expect-error - a read-only Map is no key.
             Obj.keyBy(mapOrList, refused.readonlyMap);
             // @ts-expect-error - a read-only Set is no key.
@@ -292,15 +305,15 @@ describe("obj keying type tests", () => {
         });
 
         it("refuses such a callback in a union with a key, or beside a path", () => {
-            const keyer = "id" as "id" | typeof refused.date;
+            const keyer = "id" as "id" | typeof refused.map;
 
-            // @ts-expect-error - a Date is no key.
-            Obj.keyBy(rowsById, refused.maybeDate);
-            // @ts-expect-error - a Date is no key.
+            // @ts-expect-error - a Map is no key.
+            Obj.keyBy(rowsById, refused.maybeMap);
+            // @ts-expect-error - a Map is no key.
             Obj.keyBy(rowsById, keyer);
-            // @ts-expect-error - a Date is no key.
+            // @ts-expect-error - a Map is no key.
             Obj.keyBy(numberMap, keyer);
-            // @ts-expect-error - a Date is no key.
+            // @ts-expect-error - a Map is no key.
             Obj.keyBy(mapUnion, keyer);
         });
 

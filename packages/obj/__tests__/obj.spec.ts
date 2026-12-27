@@ -5950,8 +5950,9 @@ describe("Obj", () => {
 
         it("throws for a key PHP cannot store", () => {
             // docs/php-parity/Collection/pluck.json, "C32-E-pluck-array-key",
-            // "C32-E-pluck-assoc-key" and "C32-E-pluck-date-key": a JS Date names its own class,
-            // where PHP's message names DateTime.
+            // "C32-E-pluck-assoc-key" and "C32-E-pluck-date-key": a DateTime of PHP has no text.
+            class DateTime {}
+
             const rows = { a: { v: 1 } };
 
             expect(() => Obj.pluck(rows, "v", () => [1, 2])).toThrow(
@@ -5960,8 +5961,8 @@ describe("Obj", () => {
             expect(() => Obj.pluck(rows, "v", () => ({ a: 1 }))).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
-            expect(() => Obj.pluck(rows, "v", () => new Date(0))).toThrow(
-                new TypeError("Cannot access offset of type Date on array"),
+            expect(() => Obj.pluck(rows, "v", () => new DateTime())).toThrow(
+                new TypeError("Cannot access offset of type DateTime on array"),
             );
         });
 
@@ -5982,15 +5983,16 @@ describe("Obj", () => {
             );
         });
 
-        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+        it("keys an item by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Arr/date-as-text.json, "pluck-key-utc"
             // JS-only: PHP has no realms, so the keys come from Node's vm.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => Obj.pluck({ a: { k: date, v: 1 } }, "v", "k")).toThrow(
-                new TypeError("Cannot access offset of type Date on array"),
-            );
+            expect(Obj.pluck({ a: { k: date, v: 1 } }, "v", "k")).toEqual({
+                "2026-01-01 00:00:00": 1,
+            });
             expect(() =>
                 Obj.pluck({ a: { k: plain, v: 1 } }, "v", "k"),
             ).toThrow(
@@ -7275,17 +7277,16 @@ describe("Obj", () => {
             });
         });
 
-        it("throws for a Date or a plain object of another realm under the key", () => {
+        it("keys by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Arr/date-as-text.json, "keyBy-utc"
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => Obj.keyBy({ x: { k: date } }, "k")).toThrow(
-                new Error(
-                    "Object of class Date could not be converted to string",
-                ),
-            );
+            expect(Obj.keyBy({ x: { k: date } }, "k")).toEqual({
+                "2026-01-01 00:00:00": { k: date },
+            });
             expect(() => Obj.keyBy({ x: { k: plain } }, "k")).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
@@ -8172,6 +8173,24 @@ describe("Obj", () => {
     });
 
     describe("pull", () => {
+        it.each([
+            ["an array", ["a"]],
+            ["an object", {}],
+            ["a closure", () => 1],
+        ])("throws for %s as the key", (_kind, key) => {
+            // docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key"
+            const data = { a: 1, b: 2 };
+
+            expect(() =>
+                Reflect.apply(Obj.pull, undefined, [data, key]),
+            ).toThrow(
+                new TypeError(
+                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+                ),
+            );
+            expect(data).toEqual({ a: 1, b: 2 });
+        });
+
         it("returns a Map passed as the data whole when the key is null", () => {
             // JS-only: a Map given as the whole data becomes the record from() builds.
             expect(Obj.pull(new Map([["a", 1]]), null)).toEqual({

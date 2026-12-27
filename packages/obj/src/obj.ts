@@ -20,6 +20,7 @@ import {
     storedItems,
     undotExpandObject,
     walkedItems,
+    writtenKey,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
 import type {
@@ -73,6 +74,7 @@ import {
     arrayableValues,
     arrayKeyExistsError,
     arrayValueMessage,
+    castToText,
     className,
     cssListItemToString,
     defineKey,
@@ -2923,7 +2925,7 @@ export function join(
  * @param keyBy - The path to key by, or a callback function.
  * @returns A new object keyed by the specified path or callback result.
  * @throws TypeError for a key that is an array, a Map, or a plain object without its own `toString`, enum cases aside.
- * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -3077,8 +3079,10 @@ export function prependKeysWith<TValue, TKey extends PropertyKey = PropertyKey>(
     }
 
     const result: Record<TKey, TValue> = {} as Record<TKey, TValue>;
+    const prefix = castToText(prependWith);
+
     for (const [key, value] of keyedEntries<TValue>(data)) {
-        defineKey(result as Record<string, TValue>, prependWith + key, value);
+        defineKey(result as Record<string, TValue>, prefix + key, value);
     }
 
     return result;
@@ -3310,7 +3314,7 @@ export function select<TValue extends Record<PropertyKey, unknown>>(
  *   `*` wildcard path), a callback, or `null`/`undefined` to keep each whole item.
  * @param key - Optional key path (string, array of segments, or callback) to use as keys in the result.
  * @returns A new array with plucked values or object with key-value pairs.
- * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when an item's key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -4239,6 +4243,7 @@ function unshiftMap(
  * @param key - The key or dot-notated path of the item to pull.
  * @param defaultValue - The default value if key is not found.
  * @returns An object containing the pulled value (or default) and the updated object.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -4287,6 +4292,12 @@ export function pull<
     if (isNull(key)) {
         const original = { ...(rootRecord(data) as Record<string, unknown>) };
         return { value: resolveDefault(defaultValue), data: original };
+    }
+
+    // Arr::pull reads the key with Arr::get, which asks array_key_exists() about it.
+    // JS-only: PHP takes a class by its name, which a minifier changes here, so a class is a key that is not held.
+    if (isIllegalOffset(key) && !isClassConstructor(key)) {
+        throw arrayKeyExistsError();
     }
 
     const obj = rootRecord(data) as Record<string, unknown>;
@@ -4750,8 +4761,8 @@ export function shift<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new object with the item set or the original object if the path is invalid.
- * @throws TypeError when the data is a plain object or a Map and the key is an array, a function, a `Date` or
- * another object without its own `toString`.
+ * @throws TypeError when the data is a plain object or a Map and the key is an array, a function or an object without
+ * its own `toString`.
  *
  * @example
  * set({ name: 'John', age: 30 }, 'age', 31); -> { name: 'John', age: 31 }
@@ -4812,7 +4823,7 @@ export function set<TValue, TKey extends PropertyKey = PropertyKey>(
  * to the object itself under the next integer key, mirroring Arr::push.
  * @param values - The values to push.
  * @returns A new object with the values pushed in.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  *
  * @example
@@ -4863,7 +4874,8 @@ export function push<TValue, TKey extends PropertyKey = PropertyKey>(
         return setObjectValue({} as Record<TKey, TValue>, key, values);
     }
 
-    rejectIllegalKey(key);
+    // Read before the look-up below, which would miss a list held under the text of the key.
+    key = writtenKey(key);
 
     const obj = rootRecord(data) as Record<TKey, TValue>;
 

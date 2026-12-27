@@ -88,6 +88,7 @@ import {
     wordWrap,
     wrap,
 } from "../str.js";
+import { joinTexts, textOrSelf } from "../text/index.js";
 import { transliterate } from "../transliterate/index.js";
 import { ltrim, rtrim, trim } from "../trimmer/index.js";
 import { isUlid } from "../ulid/index.js";
@@ -228,11 +229,18 @@ function withoutTrailingSlashes(path: string, keep: number): string {
 
 export class Stringable {
     /**
+     * The underlying string value.
+     */
+    private readonly _value: string;
+
+    /**
      * Create a new instance of the class.
      *
-     * @param _value - The initial string value. Defaults to an empty string.
+     * @param value - The initial string value. Defaults to an empty string.
      */
-    constructor(private readonly _value: string = "") {}
+    constructor(value: string = "") {
+        this._value = textOrSelf(value);
+    }
 
     /**
      * Return the remainder of a string after the first occurrence of a given value.
@@ -261,7 +269,7 @@ export class Stringable {
      * @returns The updated Stringable instance.
      */
     append(...values: Array<string | number>): Stringable {
-        return new Stringable(this._value + values.map(String).join(""));
+        return new Stringable(this._value + joinTexts(values));
     }
 
     /**
@@ -846,7 +854,9 @@ export class Stringable {
     pipe<T = Stringable | string>(callback: (s: Stringable) => T): Stringable {
         const res = callback(this) as T;
 
-        return res instanceof Stringable ? res : new Stringable(String(res));
+        return res instanceof Stringable
+            ? res
+            : new Stringable(String(textOrSelf(res)));
     }
 
     /**
@@ -903,7 +913,7 @@ export class Stringable {
      * @returns The updated Stringable instance.
      */
     prepend(...values: Array<string | number>): Stringable {
-        return new Stringable(values.map(String).join("") + this._value);
+        return new Stringable(joinTexts(values) + this._value);
     }
 
     /**

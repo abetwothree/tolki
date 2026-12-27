@@ -21,6 +21,7 @@ import {
     isFunction,
     isObject,
     isPhpFalsy,
+    objectText,
     phpStringCast,
     phpTrim,
     standsForArray,
@@ -87,7 +88,7 @@ function isBlankObject(value: unknown): boolean {
         return counted === 0;
     }
 
-    return hasOwnToString(value) && phpTrim(String(value.toString())) === "";
+    return hasOwnToString(value) && phpTrim(objectText(value)) === "";
 }
 
 /**

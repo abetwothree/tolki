@@ -1,8 +1,10 @@
 import vm from "node:vm";
 
 import * as Path from "@tolki/path";
-import { InvalidArgumentException } from "@tolki/utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { InvalidArgumentException, setDateTimezone } from "@tolki/utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
 
 /**
  * A class instance with own fields, which PHP's array helpers keep whole instead of walking.
@@ -3993,20 +3995,80 @@ describe("a plain function key", () => {
 });
 
 describe("a Date key", () => {
+    beforeEach(() => setDateTimezone("UTC"));
+    afterEach(() => setDateTimezone(null));
+
+    const text = "2026-01-01 00:00:00";
+
+    // docs/php-parity/Arr/date-as-text.json, "set-utc"
+    // docs/php-parity/Arr/item-keys.json, "push-stringable-key"
+    // JS-only: a list holds only indices, so it takes a record for the text or leaves it out, as for any other text.
     it.each([
-        ["setObjectValue", { a: 1 }],
-        ["setMixed", [1]],
-        ["setMixedImmutable", [1]],
-        ["pushWithPath", [1]],
-        ["pushMixed", [1]],
-    ])("is refused by %s", (method, data) => {
-        // JS-only: a Date has a toString() of its own, where PHP's DateTime has no __toString().
-        expect(() =>
-            Reflect.apply(Reflect.get(Path, method) as () => unknown, null, [
-                data,
-                new Date(0),
-                2,
-            ]),
-        ).toThrow(new TypeError("Cannot access offset of type Date on array"));
+        ["setObjectValue", { a: 1 }, { a: 1, [text]: 2 }],
+        ["setMixed", [], [{ [text]: 2 }]],
+        ["setMixedImmutable", [], [{ [text]: 2 }]],
+        ["pushWithPath", [1], [1]],
+        ["pushMixed", [1], [1]],
+        ["pushMixed", null, [{ [text]: 2 }]],
+    ])("is the text to write under for %s over %j", (method, data, written) => {
+        const write = Reflect.get(Path, method) as () => unknown;
+
+        for (const key of [carbon, text]) {
+            expect(
+                Reflect.apply(write, null, [structuredClone(data), key, 2]),
+            ).toEqual(written);
+        }
+    });
+
+    it("is refused by rejectIllegalKey", () => {
+        // docs/php-parity/Arr/date-as-text.json, "add-utc"
+        expect(() => Path.rejectIllegalKey(carbon)).toThrow(
+            new TypeError("Cannot access offset of type Date on array"),
+        );
+    });
+});
+
+describe("writtenKey", () => {
+    afterEach(() => setDateTimezone(null));
+
+    it("gives a key that an array can hold as it is", () => {
+        for (const key of ["a.b", 1.5, null, undefined]) {
+            expect(Path.writtenKey(key)).toBe(key);
+        }
+    });
+
+    it.each(dateZones)(
+        "gives the text a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Arr/date-as-text.json, "set-utc" and "set-new-york"
+            expect(Reflect.apply(Path.writtenKey, null, [carbon])).toBe(text);
+        },
+    );
+
+    it("gives the text of an object that has one", () => {
+        // docs/php-parity/Arr/item-keys.json, "set-stringable-key"
+        const key = { toString: () => "a.b" };
+
+        expect(Reflect.apply(Path.writtenKey, null, [key])).toBe("a.b");
+    });
+
+    it("refuses any other key that no array can hold", () => {
+        // docs/php-parity/Arr/item-keys.json, "set-object-key"
+        for (const [key, type] of [
+            [new Point(), "Point"],
+            [["a"], "array"],
+            [new Map(), "array"],
+            [() => 1, "Closure"],
+        ]) {
+            expect(() => {
+                Reflect.apply(Path.writtenKey, null, [key]);
+            }).toThrow(
+                new TypeError(
+                    `Cannot access offset of type ${String(type)} on array`,
+                ),
+            );
+        }
     });
 });

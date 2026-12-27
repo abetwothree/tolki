@@ -2419,7 +2419,7 @@ export class Collection<
      * @returns A new collection with keyed items
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      * @throws TypeError for an array, a Map, or a plain object without its own `toString` as the key, enum cases aside
-     * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included
+     * @throws Error when an item's key is a function or a class instance without its own `toString`
      *
      * @example
      *
@@ -3019,8 +3019,7 @@ export class Collection<
      * @param key - The key path or callback giving each value's key, or null to list the values
      * @returns A new collection with plucked values: a list without a key, else keyed by each item's key
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
-     * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own
-     * `toString`
+     * @throws TypeError when an item's key is an array, a function or an object without its own `toString`
      *
      * @example
      *

@@ -19,6 +19,9 @@ class FakeCollection<T> {
     }
 }
 
+/** A class without a text, as PHP's DateTime; a JS Date has the text of Laravel's Carbon. */
+class DateTime {}
+
 describe("Str tests", () => {
     describe("of", () => {
         it("Laravel tests", () => {
@@ -1002,17 +1005,16 @@ describe("Str tests", () => {
             ).toBe("a/");
         });
 
-        it("throws for a Date of another realm", () => {
+        it("reads a Date of another realm as its text", () => {
+            // docs/php-parity/Str/date-as-text.json, "finish-utc"
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
-            const date: unknown = vm.runInNewContext("new Date(0)");
+            const date: unknown = vm.runInNewContext("new Date(2026, 0, 1)");
 
-            expect(
-                () =>
-                    Reflect.apply(Str.finish, undefined, [date, "/"]) as string,
-            ).toThrow(
-                new Error(
-                    "Object of class Date could not be converted to string",
-                ),
+            expect(Reflect.apply(Str.finish, undefined, ["a", date])).toBe(
+                "a2026-01-01 00:00:00",
+            );
+            expect(Reflect.apply(Str.finish, undefined, [date, "/"])).toBe(
+                "2026-01-01 00:00:00/",
             );
         });
     });
@@ -3095,7 +3097,11 @@ describe("Str tests", () => {
         );
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "1", "Closure"],
         ])("throws for %s as an item of the subject", (_kind, item, type) => {
             // docs/php-parity/Str/replace-items.json, "replace-item-that-is-an-object",
@@ -4175,7 +4181,11 @@ describe("Str tests", () => {
         });
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "x", "Closure"],
         ])(
             "throws for %s in a list of replacements, a match or not",
@@ -4203,12 +4213,12 @@ describe("Str tests", () => {
             expect(() =>
                 Reflect.apply(Str.replaceMatches, undefined, [
                     "/(a)/",
-                    new Date(0),
+                    new DateTime(),
                     "a",
                 ]),
             ).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    "Object of class DateTime could not be converted to string",
                 ),
             );
         });
@@ -4236,7 +4246,11 @@ describe("Str tests", () => {
         );
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "x", "Closure"],
         ])("throws when a callback gives %s", (_kind, value, type) => {
             // docs/php-parity/Str/replaceMatches.json, "callback-gives-an-object", "callback-gives-a-closure"
@@ -4401,7 +4415,11 @@ describe("Str tests", () => {
         });
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "1", "Closure"],
         ])("throws for %s as an item of the subject", (_kind, item, type) => {
             // docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-an-object",
@@ -4454,13 +4472,13 @@ describe("Str tests", () => {
             // docs/php-parity/Str/replaceMatches.json, "pattern-list-with-an-object"
             expect(() =>
                 Reflect.apply(Str.replaceMatches, undefined, [
-                    [new Date(0)],
+                    [new DateTime()],
                     "X",
                     "ab",
                 ]),
             ).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    "Object of class DateTime could not be converted to string",
                 ),
             );
         });
@@ -4742,7 +4760,11 @@ describe("Str tests", () => {
         );
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "1", "Closure"],
         ])("throws for %s as an item of the subject", (_kind, item, type) => {
             // docs/php-parity/Str/remove-items.json, "remove-item-that-is-an-object",

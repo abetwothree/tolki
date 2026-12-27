@@ -30,6 +30,21 @@ describe("obj pluck type tests", () => {
                 >();
             });
 
+            it("keys by a date as by any object with a text", () => {
+                const rows = { a: { id: 1, at: new Date(0) } };
+
+                expectTypeOf(Obj.pluck(rows, "id", "at")).toEqualTypeOf<
+                    Record<string | number, number>
+                >();
+                expectTypeOf(
+                    Obj.pluck(rows, "id", (row) => row.at),
+                ).toEqualTypeOf<Record<string | number, number>>();
+                // The control: without a key, the result is a list.
+                expectTypeOf(Obj.pluck(rows, "id")).not.toEqualTypeOf<
+                    Record<string | number, number>
+                >();
+            });
+
             it("maps an absent optional leaf to null", () => {
                 expectTypeOf(
                     Obj.pluck(accounts, "users.*.email"),

@@ -1,0 +1,227 @@
+import * as Data from "@tolki/data";
+import { setDateTimezone } from "@tolki/utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
+
+const text = "2026-01-01 00:00:00";
+const row = { d: carbon, v: 1 };
+const keyError = new TypeError(
+    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+);
+
+/** The array of the probes, which holds a value under the text of the date, and a list, which has no such key. */
+const arrays = () => [{ [text]: 1, x: 2 }, [1, 2]] as const;
+
+// For keys the types reject.
+const apply = (
+    method: (...args: never[]) => unknown,
+    ...args: unknown[]
+): unknown => Reflect.apply(method, undefined, args);
+
+beforeEach(() => setDateTimezone("UTC"));
+afterEach(() => setDateTimezone(null));
+
+describe("dataSet", () => {
+    it.each(dateZones)(
+        "writes under the text a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Arr/date-as-text.json, "set-utc" and "set-new-york"
+            expect(apply(Data.dataSet, { [text]: 1, x: 2 }, carbon, 9)).toEqual(
+                { [text]: 9, x: 2 },
+            );
+            // docs/php-parity/Helpers/date-as-text.json, "data_set-utc" and "data_set-new-york"
+            expect(apply(Data.dataSet, {}, carbon, 1)).toEqual({ [text]: 1 });
+        },
+    );
+});
+
+describe("dataAdd", () => {
+    it("throws for a date as the key", () => {
+        // docs/php-parity/Arr/date-as-text.json, "add-utc"
+        for (const data of [{}, []]) {
+            expect(() => apply(Data.dataAdd, data, carbon, 1)).toThrow(
+                new TypeError("Cannot access offset of type Date on array"),
+            );
+        }
+    });
+});
+
+describe("dataPull", () => {
+    it("throws for a date as the key", () => {
+        // docs/php-parity/Arr/date-as-text.json, "pull-utc"
+        for (const data of arrays()) {
+            expect(() => apply(Data.dataPull, data, carbon)).toThrow(keyError);
+        }
+    });
+});
+
+describe("dataPush", () => {
+    it("pushes onto the list under the text of a date", () => {
+        // docs/php-parity/Arr/item-keys.json, "push-stringable-key"
+        expect(apply(Data.dataPush, { [text]: [1] }, carbon, 9)).toEqual({
+            [text]: [1, 9],
+        });
+    });
+});
+
+describe("dataOnly", () => {
+    it("keeps nothing for a date", () => {
+        // docs/php-parity/Arr/date-as-text.json, "only-utc"
+        const [keyed, list] = arrays();
+
+        expect(apply(Data.dataOnly, keyed, [carbon])).toEqual({});
+        expect(apply(Data.dataOnly, list, [carbon])).toEqual([]);
+    });
+});
+
+describe("dataExcept", () => {
+    it("throws for a date", () => {
+        // docs/php-parity/Arr/date-as-text.json, "except-utc"
+        for (const data of arrays()) {
+            expect(() => apply(Data.dataExcept, data, [carbon])).toThrow(
+                keyError,
+            );
+        }
+    });
+});
+
+describe("dataKeyBy", () => {
+    it("files an item under the text of a date", () => {
+        // docs/php-parity/Arr/date-as-text.json, "keyBy-utc" and "keyBy-callback-utc"
+        for (const data of [[row], { a: row }]) {
+            expect(apply(Data.dataKeyBy, data, "d")).toEqual({ [text]: row });
+            expect(
+                apply(Data.dataKeyBy, data, (item: typeof row) => item.d),
+            ).toEqual({ [text]: row });
+        }
+    });
+});
+
+describe("dataPluck", () => {
+    it("files a value under the text of a date", () => {
+        // docs/php-parity/Arr/date-as-text.json, "pluck-key-utc" and "pluck-key-callback-utc"
+        for (const data of [[row], { a: row }]) {
+            expect(apply(Data.dataPluck, data, "v", "d")).toEqual({
+                [text]: 1,
+            });
+            expect(
+                apply(Data.dataPluck, data, "v", (item: typeof row) => item.d),
+            ).toEqual({ [text]: 1 });
+        }
+    });
+});
+
+describe("dataCombine", () => {
+    it("files a value under the text of a date", () => {
+        // docs/php-parity/Collection/date-as-text.json, "combine-utc"
+        expect(apply(Data.dataCombine, [carbon], [1])).toEqual({ [text]: 1 });
+        expect(apply(Data.dataCombine, { a: carbon }, { b: 1 })).toEqual({
+            [text]: 1,
+        });
+    });
+});
+
+describe("dataFlip", () => {
+    it("skips a date", () => {
+        // docs/php-parity/Collection/date-as-text.json, "flip-utc"
+        for (const data of [[carbon], { a: carbon }]) {
+            expect(apply(Data.dataFlip, data)).toEqual({});
+        }
+    });
+});
+
+describe("dataSelect", () => {
+    it("throws for a date", () => {
+        // docs/php-parity/Arr/date-as-text.json, "select-utc"
+        const [item] = arrays();
+
+        for (const data of [[item], { a: item }]) {
+            expect(() => apply(Data.dataSelect, data, [carbon])).toThrow(
+                keyError,
+            );
+        }
+    });
+});
+
+describe("dataPrependKeysWith", () => {
+    it("prepends the text of a date", () => {
+        // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-utc"
+        expect(apply(Data.dataPrependKeysWith, { a: 1 }, carbon)).toEqual({
+            [`${text}a`]: 1,
+        });
+        expect(apply(Data.dataPrependKeysWith, [1], carbon)).toEqual({
+            [`${text}0`]: 1,
+        });
+    });
+});
+
+describe("dataToCssClasses", () => {
+    it("writes a date as its text", () => {
+        // docs/php-parity/Arr/date-as-text.json, "toCssClasses-utc"
+        expect(apply(Data.dataToCssClasses, [carbon])).toBe(text);
+        expect(apply(Data.dataToCssClasses, { 0: carbon })).toBe(text);
+    });
+});
+
+describe("dataToCssStyles", () => {
+    it("writes a date as its text", () => {
+        // docs/php-parity/Arr/date-as-text.json, "toCssStyles-utc"
+        expect(apply(Data.dataToCssStyles, [carbon])).toBe(`${text};`);
+        expect(apply(Data.dataToCssStyles, { 0: carbon })).toBe(`${text};`);
+    });
+});
+
+describe("dataSort", () => {
+    it("compares a date by its text", () => {
+        // docs/php-parity/Arr/date-as-text.json, "sort-utc"
+        const later = "2026-01-01 00:00:01";
+
+        expect(Data.dataSort([later, carbon])).toEqual([carbon, later]);
+        expect(
+            Object.values(Data.dataSort({ a: later, b: carbon }) as object),
+        ).toEqual([carbon, later]);
+    });
+});
+
+describe("dataString", () => {
+    it("throws for a date, which is no string", () => {
+        // docs/php-parity/Arr/date-as-text.json, "string-utc"
+        expect(() => Data.dataString({ a: carbon }, "a")).toThrow(
+            "Object value for key [a] must be a string, object found.",
+        );
+    });
+});
+
+describe("dataQuery", () => {
+    it("writes nothing for a date, whose fields are hidden", () => {
+        // docs/php-parity/Arr/date-as-text.json, "query-utc"
+        expect(Data.dataQuery({ d: carbon })).toBe("");
+    });
+});
+
+describe("dataDot", () => {
+    it("keeps a date as it is", () => {
+        // docs/php-parity/Arr/date-as-text.json, "dot-utc"
+        expect(Data.dataDot({ a: carbon })).toEqual({ a: carbon });
+    });
+});
+
+describe("dataJoin", () => {
+    it("joins dates by their text", () => {
+        // docs/php-parity/Arr/date-as-text.json, "join-utc" and "join-final-glue-utc"
+        for (const data of [[carbon, carbon], { a: carbon, b: carbon }]) {
+            expect(apply(Data.dataJoin, data, ", ")).toBe(`${text}, ${text}`);
+            expect(apply(Data.dataJoin, data, ", ", " and ")).toBe(
+                `${text} and ${text}`,
+            );
+        }
+    });
+
+    it("joins a date after a text", () => {
+        // docs/php-parity/Arr/date-as-text.json, "join-text-first-utc"
+        expect(apply(Data.dataJoin, ["a", carbon], ", ")).toBe(`a, ${text}`);
+    });
+});

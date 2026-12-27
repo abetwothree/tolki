@@ -544,13 +544,12 @@ describe("e", () => {
         }
     });
 
-    it("throws for a Date of another realm", () => {
+    it("reads a Date of another realm as its text", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "e-utc"
         // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
-        const date: unknown = vm.runInNewContext("new Date(0)");
+        const date: unknown = vm.runInNewContext("new Date(2026, 0, 1)");
 
-        expect(() => Reflect.apply(e, undefined, [date]) as string).toThrow(
-            new Error("Object of class Date could not be converted to string"),
-        );
+        expect(Reflect.apply(e, undefined, [date])).toBe("2026-01-01 00:00:00");
     });
 });
 

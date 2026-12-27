@@ -1,9 +1,15 @@
 import vm from "node:vm";
 
 import * as Path from "@tolki/path";
-import { InvalidArgumentException, phpDebugType } from "@tolki/utils";
-import { describe, expect, it } from "vitest";
+import {
+    InvalidArgumentException,
+    phpDebugType,
+    setDateTimezone,
+} from "@tolki/utils";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
+import { transcript } from "../../utils/__tests__/transcript.js";
 import { AccessTarget, Item, itemRows, ItemsTarget } from "./item-rows.js";
 
 /** An item, the path to read from it, and the value at that path. */
@@ -774,6 +780,31 @@ describe("Path Item Functions", () => {
             const path = { toString: () => "a.b" };
 
             expect(Path.itemPathReader(path)({ a: { b: 1 } })).toBe(1);
+        });
+
+        describe("a date", () => {
+            const recorded = transcript("Helpers/date-as-text");
+
+            afterEach(() => setDateTimezone(null));
+
+            it.each(dateZones)(
+                "is read as the text it has in $timezone",
+                ({ timezone, suffix, text }) => {
+                    setDateTimezone(timezone);
+
+                    const item = { [text]: 1, x: 2 };
+
+                    // docs/php-parity/Helpers/date-as-text.json, "data_get-utc" and "data_get-new-york"
+                    expect(Path.readItemPath(item, carbon)).toBe(
+                        recorded.get(`data_get-${suffix}`),
+                    );
+                    // docs/php-parity/Helpers/date-as-text.json, "data_has-utc" and "data_has-new-york"
+                    expect(Path.itemHasPath(item, carbon)).toBe(
+                        recorded.get(`data_has-${suffix}`),
+                    );
+                    expect(Path.itemHasPath({ x: 2 }, carbon)).toBe(false);
+                },
+            );
         });
 
         it("reads a stored undefined as null", () => {

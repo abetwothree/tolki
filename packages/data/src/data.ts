@@ -1372,7 +1372,7 @@ function dataJoinImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param keyBy - Path (dot-notated or its segments) or callback to key by; a callback receives each item and its key
  * @returns Keyed data, matching the delegate's own result
  * @throws TypeError for a key that is an array, a Map, or a plain object without its own `toString`, enum cases aside.
- * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -1779,6 +1779,7 @@ function dataPrependImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to pull
  * @param defaultValue - Default value if key doesn't exist
  * @returns Object with the pulled value and modified data, matching the delegate's own result
+ * @throws TypeError when the key is an array, a function or an object, which no array can hold.
  *
  * @example
  *
@@ -2158,8 +2159,8 @@ function dataShiftImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to set
  * @param value - The value to set
  * @returns Data with the value set, matching the delegate's own result
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`, unless
- * the data is a non-iterable class instance, such as a Date, which gives `{}`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`, unless the data is a
+ * non-iterable class instance, such as a Date, which gives `{}`.
  *
  * @example
  *
@@ -2191,7 +2192,7 @@ function dataSetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to push to (for objects)
  * @param values - The values to push
  * @returns Data with pushed values, matching the delegate's own result
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *

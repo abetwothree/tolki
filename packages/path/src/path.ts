@@ -18,6 +18,7 @@ import {
     hasOwnToString,
     InvalidArgumentException,
     isArray,
+    isDate,
     isFloat,
     isFunction,
     isGap,
@@ -36,6 +37,7 @@ import {
     isUnsafeKey,
     keyedEntries,
     nextIntegerKey,
+    objectText,
     phpArrayKey,
     phpDebugType,
     readMapKey,
@@ -845,7 +847,7 @@ function copyHeldArray(
  * @param key - The path where to push values (number, string, null, or undefined).
  * @param values - The values to push.
  * @returns The modified array with values pushed at the specified path.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, a plain object or a Map.
  *
  * @example
@@ -863,7 +865,7 @@ export function pushWithPath<TValue>(
     key: PathKey,
     ...values: TValue[]
 ): TValue[] {
-    rejectIllegalKey(key);
+    key = writtenKey(key);
 
     // Non-accessible data stands in for the empty array PHP's `Arr::push` would
     // have been handed, so both shapes build the same nested structure. A
@@ -1684,10 +1686,10 @@ function isWritableContainer(value: unknown): boolean {
 }
 
 /**
- * Refuse a key no PHP array can hold as the key to write under.
+ * Refuse a key no PHP array can hold as the key to add under.
  *
  * @sideEffects asserts
- * @param key - The key about to be written.
+ * @param key - The key about to be added.
  * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
  *
  * @example
@@ -1696,13 +1698,36 @@ function isWritableContainer(value: unknown): boolean {
  * rejectIllegalKey("a.b"); -> returns without throwing
  */
 export function rejectIllegalKey(key: unknown): void {
-    // Arr::set and Arr::push read an object with __toString() as its text.
-    if (isIllegalOffset(key) && !hasOwnToString(key)) {
+    // JS-only: Arr::add throws for every object, where only a date and one without a text are refused here.
+    if (isIllegalOffset(key) && (isDate(key) || !hasOwnToString(key))) {
         // A Map stands for a PHP array, though phpDebugType() names it by its class.
         const type = isMap(key) ? "array" : phpDebugType(key);
 
         throw new TypeError(`Cannot access offset of type ${type} on array`);
     }
+}
+
+/**
+ * Get the key that Arr::set() and Arr::push() write under, which PHP takes as a string or an integer.
+ *
+ * @param key - The key about to be written.
+ * @returns The text of an object that has one, a `Date` included, and any other key as it is.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
+ *
+ * @example
+ *
+ * writtenKey("a.b"); -> "a.b"
+ * writtenKey(new Date(2026, 0, 1)); -> "2026-01-01 00:00:00"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function writtenKey(key: PathKey): PathKey {
+    if (isIllegalOffset(key) && hasOwnToString(key)) {
+        return objectText(key);
+    }
+
+    rejectIllegalKey(key);
+
+    return key;
 }
 
 /**
@@ -1714,7 +1739,7 @@ export function rejectIllegalKey(key: unknown): void {
  * @param key - The path where to set the value.
  * @param value - The value to set.
  * @returns The modified original array.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *
@@ -1732,7 +1757,7 @@ export function setMixed<TValue>(
         return arr;
     }
 
-    rejectIllegalKey(key);
+    key = writtenKey(key);
 
     if (isNull(key) || isUndefined(key)) {
         // If key is null, replace the entire array
@@ -1885,7 +1910,7 @@ export function setMixed<TValue>(
  * @param key - The path where to push (supports mixed array/object paths).
  * @param values - The values to push.
  * @returns The modified array.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *
@@ -1903,7 +1928,7 @@ export function pushMixed<TValue>(
         return data as TValue[];
     }
 
-    rejectIllegalKey(key);
+    key = writtenKey(key);
 
     if (isNull(key) || isUndefined(key)) {
         if (isArray(data)) {
@@ -2002,7 +2027,7 @@ export function pushMixed<TValue>(
  * @param key - The path where to set the value.
  * @param value - The value to set.
  * @returns A new array with the value set.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *
@@ -2015,7 +2040,7 @@ export function setMixedImmutable<TValue>(
     key: PathKey,
     value: TValue,
 ): TValue[] {
-    rejectIllegalKey(key);
+    key = writtenKey(key);
 
     // Handle null key - replace entire data structure
     if (isNull(key) || isUndefined(key)) {
@@ -2218,7 +2243,7 @@ export function getObjectValue<
  * @param key - The key or dot-notated path.
  * @param value - The value to set.
  * @returns A new object with the value set.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function setObjectValue<TValue, TKey extends PropertyKey = PropertyKey>(
@@ -2226,7 +2251,7 @@ export function setObjectValue<TValue, TKey extends PropertyKey = PropertyKey>(
     key: PathKey | null,
     value: unknown,
 ): Record<TKey, TValue> {
-    rejectIllegalKey(key);
+    key = writtenKey(key);
 
     if (isNull(key)) {
         return value as Record<TKey, TValue>;

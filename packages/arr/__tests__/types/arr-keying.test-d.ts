@@ -20,12 +20,11 @@ declare const refused: {
     list: () => string[];
     readonlyList: () => readonly string[];
     tuple: () => [string, number];
-    date: () => Date;
     map: () => Map<string, number>;
     readonlyMap: () => ReadonlyMap<string, number>;
     set: () => Set<string>;
     readonlySet: () => ReadonlySet<string>;
-    maybeDate: () => string | Date;
+    maybeMap: () => string | Map<string, number>;
 };
 
 /** An object that prints itself, as PHP's `Stringable` does. */
@@ -92,6 +91,29 @@ describe("arr keying type tests", () => {
             >();
         });
 
+        it("takes a date as the key, as it does any object with a text", () => {
+            const rows = [{ id: 1, at: new Date(0) }];
+            type Dated = { id: number; at: Date };
+
+            for (const keyed of [
+                Arr.keyBy(rows, "at"),
+                Arr.keyBy(rows, (row) => row.at),
+                Arr.keyBy(rows, (row) => (row.id > 1 ? row.at : "none")),
+            ]) {
+                expectTypeOf(keyed).toEqualTypeOf<
+                    Record<string | number, Dated>
+                >();
+            }
+
+            // The control: a number under the same rows stays a numeric key.
+            expectTypeOf(Arr.keyBy(rows, "id")).toEqualTypeOf<
+                Record<number, Dated>
+            >();
+            expectTypeOf(Arr.keyBy(rows, "id")).not.toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+        });
+
         it("takes a callback that returns an enum case", () => {
             const Status = defineEnum({
                 A: 1,
@@ -145,8 +167,6 @@ describe("arr keying type tests", () => {
             Arr.keyBy(users, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Arr.keyBy(users, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Arr.keyBy(users, refused.date);
             // @ts-expect-error - a Map is no key.
             Arr.keyBy(users, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -164,8 +184,6 @@ describe("arr keying type tests", () => {
             Arr.keyBy(untypedRows, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Arr.keyBy(untypedRows, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Arr.keyBy(untypedRows, refused.date);
             // @ts-expect-error - a Map is no key.
             Arr.keyBy(untypedRows, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -177,11 +195,11 @@ describe("arr keying type tests", () => {
         });
 
         it("refuses such a callback in a union with a key, or beside a path", () => {
-            const keyer = "id" as "id" | typeof refused.date;
+            const keyer = "id" as "id" | typeof refused.map;
 
-            // @ts-expect-error - a Date is no key.
-            Arr.keyBy(users, refused.maybeDate);
-            // @ts-expect-error - a Date is no key.
+            // @ts-expect-error - a Map is no key.
+            Arr.keyBy(users, refused.maybeMap);
+            // @ts-expect-error - a Map is no key.
             Arr.keyBy(users, keyer);
         });
 

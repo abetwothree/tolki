@@ -18,6 +18,7 @@ import {
     isUndefined,
     keyedEntries,
     listItems,
+    objectText,
     phpArrayKey,
     phpStringCast,
     readMapKey,
@@ -234,8 +235,12 @@ function pathSegments(path: unknown): readonly unknown[] {
         return path;
     }
 
+    if (hasOwnToString(path)) {
+        return objectText(path).split(".");
+    }
+
     // Such a key is one illegal segment: read as text, it would match a field that spells it.
-    if (isFunction(path) || (isObject(path) && !hasOwnToString(path))) {
+    if (isFunction(path) || isObject(path)) {
         return [path];
     }
 

@@ -11,6 +11,7 @@ import {
     isPlainObject,
     isString,
     isUndefined,
+    objectText,
     phpIntArgument,
     phpLtrim,
     phpRtrim,
@@ -23,6 +24,7 @@ import {
 import { title, upper } from "./convertcase/index.js";
 import { randomInt, randomString } from "./random/index.js";
 import { substr } from "./replacer/index.js";
+import { textOrSelf } from "./text/index.js";
 import { ltrim, rtrim, trim } from "./trimmer/index.js";
 import { createUlidsNormally } from "./ulid/index.js";
 import { createUuidsNormally } from "./uuid/index.js";
@@ -301,6 +303,8 @@ export function contains(
         haystack = haystack.toLowerCase();
     }
 
+    needles = textOrSelf(needles);
+
     let needlesArray: string[];
     if (typeof needles === "string") {
         needlesArray = [needles];
@@ -309,6 +313,8 @@ export function contains(
     }
 
     for (let needle of needlesArray) {
+        needle = textOrSelf(needle);
+
         if (ignoreCase) {
             needle = needle.toLowerCase();
         }
@@ -607,6 +613,7 @@ export function is(
     ignoreCase: boolean = false,
 ): boolean {
     value = String(value);
+    pattern = textOrSelf(pattern);
 
     let patterns: string[];
     if (typeof pattern === "string") {
@@ -616,7 +623,7 @@ export function is(
     }
 
     for (let pattern of patterns) {
-        pattern = String(pattern);
+        pattern = String(textOrSelf(pattern));
 
         // If the given value is an exact match we can of course return true right
         // from the beginning. Otherwise, we will translate asterisks and do an
@@ -1627,7 +1634,9 @@ export function replaceArray(
     let result = segments[0];
 
     for (let i = 1; i < segments.length; i++) {
-        const next = replacements.length ? replacements.shift()! : search;
+        const next = replacements.length
+            ? textOrSelf(replacements.shift()!)
+            : search;
         result += next + segments[i];
     }
 
@@ -1648,7 +1657,7 @@ export function replaceArray(
 /* @__NO_SIDE_EFFECTS__ */
 export function toStringOr(value: unknown, fallback: string): string {
     try {
-        const str = String(value);
+        const str = String(textOrSelf(value));
         if (str.length) {
             return str;
         }
@@ -1673,8 +1682,7 @@ export function toStringOr(value: unknown, fallback: string): string {
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
  * @throws TypeError when the search term is a string but the replacement is a list, mirroring PHP's str_replace
- * @throws Error when an item of a list or of the subject is a function, a Date or an instance without a toString() of
- * its own
+ * @throws Error when an item of a list or of the subject is a function or an instance without a toString() of its own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replace
  */
@@ -1685,6 +1693,9 @@ export function replace<TSubject extends StringSubject<TSubject>>(
     subject: TSubject,
     caseSensitive = true,
 ): StringSubjectResult<TSubject> {
+    search = textOrSelf(search);
+    replacement = textOrSelf(replacement);
+
     if (isString(search) && !isString(replacement)) {
         throw new TypeError(
             "The replacement must be a string when the search term is a string.",
@@ -1813,7 +1824,7 @@ function mapSubject(
 
     // PHP casts a Stringable subject that is not Traversable to a string
     if (hasOwnToString(subject)) {
-        return transform(String(subject));
+        return transform(objectText(subject));
     }
 
     if (isObject(subject)) {
@@ -1850,7 +1861,7 @@ export function replaceFirst(
     if (position !== -1) {
         return (
             subject.slice(0, position) +
-            replace +
+            textOrSelf(replace) +
             subject.slice(position + search.length)
         );
     }
@@ -1914,7 +1925,7 @@ export function replaceLast(
     if (position !== -1) {
         return (
             subject.slice(0, position) +
-            replace +
+            textOrSelf(replace) +
             subject.slice(position + search.length)
         );
     }
@@ -1959,8 +1970,8 @@ export function replaceEnd(
  * @param subject - The string, or the strings in a list, object, Map, collection or iterable
  * @param limit - The maximum number of replacements per pattern in each string (-1 for no limit)
  * @returns The resulting string, the strings in the subject's shape as replace() gives them, or null on error
- * @throws Error when a Date or an instance without a toString() of its own has to become text, or a function that is
- * neither the callback nor a pattern
+ * @throws Error when an instance without a toString() of its own has to become text, or a function that is neither the
+ * callback nor a pattern
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replacematches
  */
@@ -2189,8 +2200,8 @@ export function stripTags(value: string): string {
  * @param caseSensitive - Whether the search should be case-sensitive (default: true)
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
- * @throws Error when an item of the search or of the subject is a function, a Date or an instance without a toString()
- * of its own
+ * @throws Error when an item of the search or of the subject is a function or an instance without a toString() of its
+ * own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#remove
  */
@@ -2488,7 +2499,7 @@ export function startsWith(
             continue; // skip null entries in iterable
         }
 
-        const needle = String(raw);
+        const needle = String(textOrSelf(raw));
         if (needle !== "" && hay.startsWith(needle)) {
             return true;
         }
@@ -2599,7 +2610,7 @@ export function swap(map: Record<string, string>, subject: string): string {
     const pattern = new RegExp(keys.map(escape).join("|"), "gu");
 
     // Match will always be a key from the map since the regex is built from keys
-    return subject.replace(pattern, (match) => map[match]!);
+    return subject.replace(pattern, (match) => textOrSelf(map[match]!));
 }
 
 /**

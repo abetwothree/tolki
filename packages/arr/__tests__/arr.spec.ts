@@ -3665,6 +3665,24 @@ describe("Arr", () => {
     });
 
     describe("pull", () => {
+        it.each([
+            ["an array", ["a"]],
+            ["an object", {}],
+            ["a closure", () => 1],
+        ])("throws for %s as the key", (_kind, key) => {
+            // docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key"
+            const data = ["a", "b"];
+
+            expect(() =>
+                Reflect.apply(Arr.pull, undefined, [data, key]),
+            ).toThrow(
+                new TypeError(
+                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+                ),
+            );
+            expect(data).toEqual(["a", "b"]);
+        });
+
         it("pulls a key out of a Map row", () => {
             // docs/php-parity/Arr/pull.json, "pull-nested-keeps-other-keys"
             const rows = [
@@ -6238,8 +6256,9 @@ describe("Arr", () => {
 
         it("throws for a key PHP cannot store", () => {
             // docs/php-parity/Collection/pluck.json, "C32-E-pluck-array-key",
-            // "C32-E-pluck-assoc-key" and "C32-E-pluck-date-key": a JS Date names its own class,
-            // where PHP's message names DateTime.
+            // "C32-E-pluck-assoc-key" and "C32-E-pluck-date-key": a DateTime of PHP has no text.
+            class DateTime {}
+
             const rows = [{ v: 1 }];
 
             expect(() => Arr.pluck(rows, "v", () => [1, 2])).toThrow(
@@ -6248,8 +6267,8 @@ describe("Arr", () => {
             expect(() => Arr.pluck(rows, "v", () => ({ a: 1 }))).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
-            expect(() => Arr.pluck(rows, "v", () => new Date(0))).toThrow(
-                new TypeError("Cannot access offset of type Date on array"),
+            expect(() => Arr.pluck(rows, "v", () => new DateTime())).toThrow(
+                new TypeError("Cannot access offset of type DateTime on array"),
             );
         });
 
@@ -6280,15 +6299,16 @@ describe("Arr", () => {
             ).toEqual(["x"]);
         });
 
-        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+        it("keys an item by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Arr/date-as-text.json, "pluck-key-utc"
             // JS-only: PHP has no realms, so the keys come from Node's vm.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => Arr.pluck([{ k: date, v: 1 }], "v", "k")).toThrow(
-                new TypeError("Cannot access offset of type Date on array"),
-            );
+            expect(Arr.pluck([{ k: date, v: 1 }], "v", "k")).toEqual({
+                "2026-01-01 00:00:00": 1,
+            });
             expect(() => Arr.pluck([{ k: plain, v: 1 }], "v", "k")).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
@@ -6502,17 +6522,16 @@ describe("Arr", () => {
             expect(Arr.keyBy(rows, "m.n")).toEqual({ 2: rows[0], 1: rows[1] });
         });
 
-        it("throws for a Date or a plain object of another realm under the key", () => {
+        it("keys by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Arr/date-as-text.json, "keyBy-utc"
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => Arr.keyBy([{ k: date }], "k")).toThrow(
-                new Error(
-                    "Object of class Date could not be converted to string",
-                ),
-            );
+            expect(Arr.keyBy([{ k: date }], "k")).toEqual({
+                "2026-01-01 00:00:00": { k: date },
+            });
             expect(() => Arr.keyBy([{ k: plain }], "k")).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );

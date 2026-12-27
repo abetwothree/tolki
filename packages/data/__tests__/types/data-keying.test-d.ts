@@ -43,12 +43,11 @@ declare const refused: {
     list: () => string[];
     readonlyList: () => readonly string[];
     tuple: () => [string, number];
-    date: () => Date;
     map: () => Map<string, number>;
     readonlyMap: () => ReadonlyMap<string, number>;
     set: () => Set<string>;
     readonlySet: () => ReadonlySet<string>;
-    maybeDate: () => string | Date;
+    maybeMap: () => string | Map<string, number>;
 };
 
 /** An object that prints itself, as PHP's `Stringable` does. */
@@ -153,6 +152,30 @@ describe("data keying type tests", () => {
             >();
         });
 
+        it("takes a date over a list and a record", () => {
+            const rows = [{ id: 1, at: new Date(0) }];
+            const keyed = { a: { id: 1, at: new Date(0) } };
+            type Dated = { id: number; at: Date };
+            const date = (row: Dated) => row.at;
+
+            expectTypeOf(Data.dataKeyBy(rows, "at")).toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+            expectTypeOf(Data.dataKeyBy(rows, date)).toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+            expectTypeOf(Data.dataKeyBy(keyed, "at")).toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+            expectTypeOf(Data.dataKeyBy(keyed, date)).toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+            // The control: a number under the same rows stays a numeric key.
+            expectTypeOf(Data.dataKeyBy(rows, "id")).not.toEqualTypeOf<
+                Record<string | number, Dated>
+            >();
+        });
+
         it("takes an enum case over a list and a record", () => {
             const Status = defineEnum({
                 A: 1,
@@ -177,8 +200,6 @@ describe("data keying type tests", () => {
             Data.dataKeyBy(rowList, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Data.dataKeyBy(rowList, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Data.dataKeyBy(rowList, refused.date);
             // @ts-expect-error - a Map is no key.
             Data.dataKeyBy(rowList, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -196,8 +217,6 @@ describe("data keying type tests", () => {
             Data.dataKeyBy(rowsById, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Data.dataKeyBy(rowsById, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Data.dataKeyBy(rowsById, refused.date);
             // @ts-expect-error - a Map is no key.
             Data.dataKeyBy(rowsById, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -215,8 +234,6 @@ describe("data keying type tests", () => {
             Data.dataKeyBy(numberMap, refused.readonlyList);
             // @ts-expect-error - a tuple is no key.
             Data.dataKeyBy(numberMap, refused.tuple);
-            // @ts-expect-error - a Date is no key.
-            Data.dataKeyBy(numberMap, refused.date);
             // @ts-expect-error - a Map is no key.
             Data.dataKeyBy(numberMap, refused.map);
             // @ts-expect-error - a read-only Map is no key.
@@ -227,8 +244,6 @@ describe("data keying type tests", () => {
             Data.dataKeyBy(numberMap, refused.readonlySet);
             // @ts-expect-error - an array is no key.
             Data.dataKeyBy(opaque, refused.list);
-            // @ts-expect-error - a Date is no key.
-            Data.dataKeyBy(opaque, refused.date);
             // @ts-expect-error - a read-only Map is no key.
             Data.dataKeyBy(opaque, refused.readonlyMap);
             // @ts-expect-error - a read-only Set is no key.
