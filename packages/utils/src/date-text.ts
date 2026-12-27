@@ -6,11 +6,11 @@ const DATE_FORMAT =
     /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d\d? -?\d{4,6} \d\d:\d\d:\d\d GMT[+-]\d{4}(?: \(.*\))?$/;
 
 /**
- * A day, alone or with a time of the clock after it, and without a zone: the texts that PHP reads in its own zone. PHP
- * reads a year of more than four digits, or below 0, after its sign only.
+ * A day, alone or with a time of the clock after it, and without a zone: the texts that PHP reads in its own zone.
+ * JS-only: PHP refuses a year of more than four digits without a sign, though it writes one so, as `dateText()` does.
  */
 const CLOCK_TEXT =
-    /^(\d{4}|[+-]\d{4,6})(-\d\d-\d\d)(?:[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?))?$/;
+    /^([+-]?\d{4,6})(-\d\d-\d\d)(?:[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?))?$/;
 
 /** The formatter of the last zone that needed one, as to make one takes far longer than to use it. */
 let zoned: { timezone: string; formatter: Intl.DateTimeFormat } | undefined;
@@ -81,10 +81,10 @@ export function dateText(date: Date): string {
 /**
  * Get the time of a text that names no zone, read in the zone that is set, as Laravel's Carbon reads it.
  *
- * @param text - The text, such as one that `dateText()` wrote
+ * @param text - The text, such as one that `dateText()` wrote for a date of any year
  * @returns The time, or NaN for a text that has none. The set zone is for a day (`2026-01-01` or `-0001-01-01`), alone
- * or with a time (`10:30`, `10:30:15` or `10:30:15.5`) after a space or a `T`. Without a zone set, and for any other
- * text, the rules of `Date.parse()` apply
+ * or with a time (`10:30`, `10:30:15` or `10:30:15.5`) after a space or a `T`. Without a zone set, such a time is in the
+ * user's zone, and a day alone in UTC, as `Date.parse()` reads them. Any other text goes to `Date.parse()`
  *
  * @example
  * dateTextTime("2026-01-01 00:00:00"); -> 1767225600000 (with the zone "UTC" set)
@@ -94,11 +94,16 @@ export function dateTextTime(text: string): number {
     const timezone = chosenTimezone();
     const [, year, monthAndDay, clock] = CLOCK_TEXT.exec(text) ?? [];
 
-    if (year === undefined || (timezone === null && year.length === 4)) {
+    // Without a zone set, the years 100 to 9999 need no help, and a wrong day keeps the answer of the runtime.
+    if (
+        year === undefined ||
+        (timezone === null && year.length === 4 && Number(year) > 99)
+    ) {
         return Date.parse(text);
     }
 
-    // The language reads a year with a sign only when it has six digits, and Node drops the minus of any other.
+    // The language reads a year with a sign only when it has six digits. Node drops the minus of any other, and takes
+    // the years 0 to 99 before a time for a day, a month or a year of the last century.
     const sign = Number(year) < 0 ? "-" : "+";
     const digits = String(Math.abs(Number(year))).padStart(6, "0");
     const day = `${sign}${digits}${monthAndDay}`;

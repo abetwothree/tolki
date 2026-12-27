@@ -251,6 +251,12 @@
             "value": "-12345-01-01T04:56:02.000Z"
         },
         {
+            "label": "toDate-year-12345",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('12345-01-01 00:00:00')->toDate()",
+            "threw": "Carbon\\Exceptions\\InvalidFormatException",
+            "message": "Could not parse '12345-01-01 00:00:00': Failed to parse time string (12345-01-01 00:00:00) at position 12 (0): Double time specification"
+        },
+        {
             "label": "toDate-year-plus-12345",
             "php": "date_default_timezone_set('America/New_York'); Str::of('+12345-01-01 00:00:00')->toDate()",
             "value": "12345-01-01T05:00:00.000Z"

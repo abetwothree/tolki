@@ -1,7 +1,7 @@
 import { runInNewContext } from "node:vm";
 
 import * as Utils from "@tolki/utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { carbon, dateZones } from "./date-rows.js";
 import { transcript } from "./transcript.js";
@@ -102,6 +102,16 @@ function startOfYear(year: number): Date {
     date.setUTCFullYear(year);
 
     return date;
+}
+
+/** Dates whose years are written with a sign, with zeros before them, with four digits and with five. */
+const datesOfAnyYear = [-12345, -1, 0, 1, 31, 50, 99, 100, 9999, 12345].map(
+    startOfYear,
+);
+
+/** The time that the text of a date is read back as, as the rows of toDate() write it. */
+function readBackText(date: Date): string {
+    return isoText(Utils.dateTextTime(Utils.dateText(date)));
 }
 
 /** The text that a date's local getters spell. */
@@ -340,18 +350,54 @@ describe("dateTextTime", () => {
     });
 
     it.each([null, "UTC", "Asia/Kolkata", "America/New_York"])(
-        "reads the text of a date before the year 0 back in the zone %s",
+        "reads the text of a date of any year back in the zone %s",
         (timezone) => {
-            const date = new Date("-000001-06-15T03:04:05Z");
-
             Utils.setDateTimezone(timezone);
 
-            // JS-only: Date.parse() takes the minus of such a text for a dash, and gives the year 2001.
-            expect(Utils.dateTextTime(Utils.dateText(date))).toBe(
-                date.getTime(),
+            // docs/php-parity/Str/date-as-text.json, "toDate-year-12345"
+            // JS-only: PHP refuses the year 12345 without a sign, though it writes it so.
+            expect(datesOfAnyYear.map(readBackText)).toEqual(
+                datesOfAnyYear.map((date) => isoText(date.getTime())),
             );
         },
     );
+
+    describe("without a zone set, on a machine in New York", () => {
+        const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+
+        // The machines of CI are in UTC, where a text read in the wrong zone gives the same time.
+        beforeEach(() => vi.stubEnv("TZ", "America/New_York"));
+
+        afterEach(() => {
+            // Node on Windows keeps the last zone when TZ goes, so the machine's own is set before that.
+            vi.stubEnv("TZ", timeZone);
+            vi.unstubAllEnvs();
+        });
+
+        it.each([
+            ["2026-07-15 03:04:05", "2026-07-15T07:04:05.000Z"],
+            ["2026-07-15", "2026-07-15T00:00:00.000Z"],
+            ["0099-07-15 03:04:05", "0099-07-15T08:00:07.000Z"],
+            ["0099-07-15", "0099-07-15T00:00:00.000Z"],
+            ["-0001-01-01 00:00:00", "-0001-01-01T04:56:02.000Z"],
+            ["-0001-01-01", "-0001-01-01T00:00:00.000Z"],
+            ["12345-07-15 03:04:05", "12345-07-15T07:04:05.000Z"],
+            ["12345-07-15", "12345-07-15T00:00:00.000Z"],
+        ])(
+            "reads '%s' in the zone of the machine, or a day in UTC",
+            (text, iso) => {
+                // JS-only: PHP always has a zone.
+                expect(isoText(Utils.dateTextTime(text))).toBe(iso);
+            },
+        );
+
+        it("reads the text of a date of any year back", () => {
+            // JS-only: PHP always has a zone.
+            expect(datesOfAnyYear.map(readBackText)).toEqual(
+                datesOfAnyYear.map((date) => isoText(date.getTime())),
+            );
+        });
+    });
 
     it("reads a day before the year 0 as Date.parse() reads a day until a zone is set", () => {
         // JS-only: a day alone is in UTC, as "2026-01-01" is.
@@ -390,7 +436,12 @@ describe("dateTextTime", () => {
         Utils.setDateTimezone("Asia/Kolkata");
 
         // JS-only: Laravel reads each of these in its zone too.
-        for (const text of ["July 15, 2026", "2026-07", "2026-7-15 03:04"]) {
+        for (const text of [
+            "July 15, 2026",
+            "2026-07",
+            "2026-7-15 03:04",
+            "Wed 2026-07-15 03:04",
+        ]) {
             expect(Utils.dateTextTime(text)).toBe(Date.parse(text));
         }
     });

@@ -120,6 +120,7 @@ foreach ([
     'toDate-year-minus-1-day' => ['Asia/Kolkata', '-0001-01-01'],
     'toDate-year-minus-1-no-such-day' => ['UTC', '-0001-02-29 10:30'],
     'toDate-year-minus-12345' => ['America/New_York', '-12345-01-01 00:00:00'],
+    'toDate-year-12345' => ['America/New_York', '12345-01-01 00:00:00'],
     'toDate-year-plus-12345' => ['America/New_York', '+12345-01-01 00:00:00'],
     'toDate-year-plus-012345' => ['America/New_York', '+012345-01-01 00:00:00'],
     'toDate-own-zone-utc' => ['America/New_York', '2026-01-01T00:00:00Z'],
