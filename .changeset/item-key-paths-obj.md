@@ -24,4 +24,4 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - A `*` over a keyed collection gives its items in the order they were stored, not sorted by a numeric key.
 - `sort()` and `sortDesc()` by one key, such as `sort(rows, "name")`, are faster on large objects, because they read each item's key once.
 - `join()` writes a `Date` as text, and `pluck()` takes one as the key of an item. Both threw an error.
-- The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package.
+- The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package. With pnpm or Yarn Plug'n'Play, add it to the `package.json` of your app too.

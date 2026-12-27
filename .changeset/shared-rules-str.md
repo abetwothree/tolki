@@ -12,15 +12,15 @@
 - **Breaking:** `finish()` and `start()` throw for an instance from an iframe whose class has no `toString()`. They used its text, `[object Object]`. Turn the value into text first.
 - **Breaking:** functions that turn a `Date` into text, such as `of()`, `append()`, `replaceArray()`, `swap()`, `contains()` and `is()`, use the new text, instead of JavaScript's `Thu Jan 01 2026 …`. TypeScript refuses a `Date` in most of them, so this matters in plain JavaScript or for data without types.
 - **Breaking:** `exactly()`, `whenExactly()` and `whenNotExactly()` match only a string or a `Stringable`. `of("5").exactly(5)` gives `false`, where it gave `true`. Pass the number as text. TypeScript refuses a number there.
-- **Breaking:** `substrCount()` turns a needle that is not text into text as PHP does, so `null` and `false` throw like an empty needle, where they gave `0`. TypeScript refuses them, so this matters in plain JavaScript.
+- **Breaking:** `substrCount()` turns a needle that is not text into text as PHP does, so `null` and `false` throw like an empty needle, where they gave `0`. A number no longer makes it run forever. TypeScript refuses these values, so this matters in plain JavaScript.
 - **Breaking:** `replace()` and `remove()` give a list of the changed texts for an object literal with a `Symbol.iterator` method, or what its `all()` method gives. They gave an object of its changed fields. To change the fields, pass an object that holds only the texts.
 - `replace()` and `remove()` change each text in a plain object from an iframe and give an object back. They gave `[object Object]`.
 - `replace()` and `replaceMatches()` take a `Date` as the replacement, and `finish()` and `start()` as the text to add. They threw an error.
-- The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package.
+- The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package. With pnpm or Yarn Plug'n'Play, add it to the `package.json` of your app too.
 - A callback gets `""` instead of `undefined` for a group that took no part in the match, and such groups at the end are left out.
 - `replaceMatches()` accepts an object, a `Map`, a collection or an iterable of strings as the subject, as `replace()` does.
 - `replaceMatches()` keeps the flags of a `RegExp` from an iframe, such as `i`.
-- `isMatch()`, `match()` and `matchAll()` take a `RegExp` and keep its flags, such as `i`, and `substrCount()` no longer runs forever for a number. TypeScript refuses these values, so this matters in plain JavaScript.
+- `isMatch()`, `match()` and `matchAll()` take a `RegExp` and keep its flags, such as `i`. TypeScript refuses one there, so this matters in plain JavaScript.
 - `ulid()` takes a `Date` from an iframe. It threw an error.
 - `replaceMatches()` turns a replacement that is not a string into text as PHP does. A number works instead of throwing, and `$1` in a `Stringable` from `of()` is replaced. TypeScript refuses such a replacement, so this matters in plain JavaScript or for data without types.
 - `replaceMatches()` writes a class passed as the replacement as its source code, instead of throwing `Class constructor Panel cannot be invoked without 'new'`. TypeScript refuses a class there, so this matters in plain JavaScript or for data without types.

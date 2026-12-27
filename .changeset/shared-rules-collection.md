@@ -13,7 +13,7 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - **Breaking:** a `Date` beside a string is compared and sorted by its new text, as in `where()`, `whereIn()`, `contains()`, `search()`, `unique()`, `diff()`, `max()` and `sort()`. A string that you made with `String(date)` no longer matches the date.
 - **Breaking:** the keys that `combine()` and `prepend()` write, and a glue passed to `join()`, use the new text of a `Date`, instead of JavaScript's `Thu Jan 01 2026 …`. If you look up such a key, write `2026-01-01 00:00:00`.
 - `groupBy()`, `keyBy()`, and `pluck()` with a key take a `Date` as the key of an item, and `implode()` and `join()` write one as text. They threw an error.
-- The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package.
+- The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package. With pnpm or Yarn Plug'n'Play, add it to the `package.json` of your app too.
 - `groupBy()` files an item under each value of a plain object from an iframe, not under `[object Object]`.
 - `dot()`, `flatten()`, `collapse()`, `mergeRecursive()` and `replaceRecursive()` look inside a plain object from an iframe, `filter()` drops an empty one, and `implode()` writes `Array` for one.
 - Strict comparisons, such as `containsStrict()`, `uniqueStrict()`, `whereStrict()` and `where()` with `===`, find an equal plain object that has a field named `constructor` or comes from an iframe.

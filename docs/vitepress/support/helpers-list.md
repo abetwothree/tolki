@@ -391,7 +391,7 @@ transform(null, (n) => n * 2);
 
 ### useTimezone
 
-Set the time zone that dates are written in. Every `@tolki` package uses it where it gives a `Date` the text of a Laravel date, such as `2026-01-01 00:00:00`. [Dates](../arrays-objects/php-semantics.md#dates) lists those places.
+Set the time zone that dates are written in. Every `@tolki` package uses it where it gives a `Date` the text of a Laravel date, such as `2026-01-01 00:00:00`. [Dates](../arrays-objects/php-semantics.md#dates) shows the main places.
 
 Call it once, when your app starts. If your rows hold such texts, set the zone of your Laravel app, which is UTC unless you changed `timezone` in `config/app.php`.
 
@@ -410,7 +410,7 @@ The zone is `UTC`, a name such as `America/New_York`, or an offset such as `+02:
 `@tolki/support` is installed with `@tolki/arr`, `@tolki/obj`, `@tolki/data`, `@tolki/collection`, `@tolki/str` and `@tolki/lang`. With pnpm or Yarn Plug'n'Play, also add it to the `package.json` of your app, or you cannot import from it.
 
 ::: warning
-On a server that renders pages, do not call `useTimezone()` for each request. The setting is one for the whole process, which serves many users at once. Use [withTimezone](#withtimezone) instead.
+On a server, the setting is one for the whole process, which serves many users at once. One call at the start is right when all your rows are in one zone. For a zone that differs per user or per request, use [withTimezone](#withtimezone). If the browser renders the same page again, use the same zone there, or the two texts differ.
 :::
 
 ::: info
@@ -484,7 +484,7 @@ withTimezone("America/New_York", () => collect(["From", date]).join(" "));
 // => "From 2025-12-31 19:00:00"
 ```
 
-A server that renders pages has a time zone of its own and serves many users. So wrap the code that reads dates in `withTimezone()` for each request.
+Use it on a server that renders pages when the zone differs per user or per request, because [useTimezone](#usetimezone) sets one zone for all users. If the browser renders the same page again, use the same zone there, or the two texts differ.
 
 The zone holds only until the callback returns. An `async` callback returns at its first `await`, so the code after that `await` runs in the previous zone. Load the data first, and keep the callback free of `await`:
 
