@@ -1,7 +1,7 @@
 import { collect } from "@tolki/collection";
 import * as Data from "@tolki/data";
 import { setDateTimezone } from "@tolki/utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ItemsTarget } from "../../path/__tests__/item-rows.js";
 import {
@@ -109,11 +109,48 @@ describe("dataGet", () => {
         expect(apply(Data.dataGet, data, [0, "b"], "none")).toBe(1);
     });
 
-    it("gives the data itself for a path without a segment", () => {
-        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-key"
-        for (const data of [{ a: { b: 1 } }, [["x"]]]) {
-            expect(apply(Data.dataGet, data, [], "none")).toBe(data);
+    it("gives the data itself for a list that starts with no name", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-empty"
+        for (const data of [
+            { a: { b: 1 } },
+            [["x"]],
+            new Map([["a", 1]]),
+            new Set([1]),
+            collect({ a: 1 }),
+            new Text("a"),
+            null,
+            5,
+        ]) {
+            for (const key of [[], [null], [undefined, "a"]]) {
+                expect(apply(Data.dataGet, data, key, "none")).toBe(data);
+            }
         }
+    });
+
+    it.each([
+        ["never a path", { "a.b": 1, a: { b: 2 } }, ["a", "b"], 2],
+        ["with its dot", { a: { b: 1 } }, ["a.b"], "none"],
+        ["for a fraction", { 1: { 5: "x" } }, [1.5], "none"],
+        ["for an address", { u: { "ann@x.io": 7 } }, ["u", "ann@x.io"], 7],
+        ["for true, which is 1", { 1: "x" }, [true], "x"],
+        ["that holds null", { a: null }, ["a"], null],
+        ["of a list that holds null", [null], [0], null],
+    ])("reads an item of a list as one name, %s", (_case, data, key, found) => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-names"
+        const map = new Map(Object.entries(data));
+
+        expect(apply(Data.dataGet, data, key, "none")).toEqual(found);
+        expect(apply(Data.dataGet, map, key, "none")).toEqual(found);
+    });
+
+    it("reads each item under a *, and ends at a null", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-marks"
+        const rows = [{ n: 1 }, { n: 2 }, {}];
+        const nested = { a: { b: 1 } };
+
+        expect(apply(Data.dataGet, rows, ["*", "n"])).toEqual([1, 2, null]);
+        expect(apply(Data.dataGet, nested, ["a", null, "b"])).toBe(nested.a);
+        expect(apply(Data.dataGet, [[1], [2]], ["{last}", "{first}"])).toBe(2);
     });
 
     it("reads any other object by its text", () => {
@@ -138,42 +175,158 @@ describe("dataGet", () => {
         }
     });
 
-    it("throws for a list that holds a date", () => {
-        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-utc"
-        // JS-only: the message names the list, where PHP names the date in it.
-        for (const key of [text, String(carbon)]) {
-            expect(() =>
-                apply(Data.dataGet, { [key]: 1 }, [carbon], "none"),
-            ).toThrow(
-                new TypeError("Cannot access offset of type array on array"),
+    it.each([
+        ["a list", [["a"]], "array"],
+        ["an object with a text", [new Text("a"), "b"], "Text"],
+        ["a date after a key", ["a", carbon], "Date"],
+        ["a date under a *", ["*", carbon], "Date"],
+        ["a function", [() => "a"], "Closure"],
+    ])("throws for a list that holds %s", (_kind, key, type) => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-refused"
+        const nested = { a: { b: 1, [String(carbon)]: 1 } };
+        const error = new TypeError(
+            `Cannot access offset of type ${type} on array`,
+        );
+
+        for (const data of [
+            nested,
+            new Map(Object.entries(nested)),
+            new ItemsTarget(nested),
+        ]) {
+            expect(() => apply(Data.dataGet, data, key, "none")).toThrow(error);
+        }
+    });
+
+    it.each([
+        ["a list", [[0]], "array"],
+        ["a date", [carbon], "Date"],
+        ["a date after an index", [0, carbon], "Date"],
+    ])("throws for %s in the path of a list", (_kind, key, type) => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-refused"
+        for (const data of [[["x"]], collect([["x"]])]) {
+            expect(() => apply(Data.dataGet, data, key, "none")).toThrow(
+                new TypeError(`Cannot access offset of type ${type} on array`),
             );
         }
     });
 
-    it("reads a list by JavaScript's text of a path that holds an object", () => {
-        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-utc"
-        // JS-only: Laravel throws for an array or a date in a path, when the data is a list too.
-        expect(apply(Data.dataGet, [["x"]], [[0]], "none")).toEqual(["x"]);
-        expect(apply(Data.dataGet, [["x"]], [carbon], "none")).toBe("none");
+    it("ends before an object that the path does not reach", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-unreached"
+        const nested = { a: { b: 1 } };
+
+        for (const [key, found] of [
+            [["x", carbon], "none"],
+            [["a", "b", carbon], "none"],
+            [["a", null, carbon], nested.a],
+        ]) {
+            expect(apply(Data.dataGet, nested, key, "none")).toBe(found);
+        }
+
+        expect(apply(Data.dataGet, null, [carbon], "none")).toBe("none");
+        expect(apply(Data.dataGet, 5, [0], "none")).toBe("none");
+    });
+
+    it("throws for a date under a *, also where no item is an array", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-unreached"
+        // JS-only: Laravel gives [] and [null], as it refuses a key only once an item has to hold it.
+        for (const data of [[], [1]]) {
+            expect(() => apply(Data.dataGet, data, ["*", carbon])).toThrow(
+                offsetError,
+            );
+        }
+    });
+
+    it("finds nothing under a class in a list", () => {
+        // JS-only: PHP takes a class by its name, which a minifier changes here.
+        class Panel {}
+
+        expect(
+            apply(Data.dataGet, { [String(Panel)]: 1 }, [Panel], "none"),
+        ).toBe("none");
+    });
+
+    it("asks a default that is a function only when a list finds nothing", () => {
+        const data = { a: 1 };
+        const fallback = vi.fn(() => "none");
+
+        expect(apply(Data.dataGet, data, ["a"], fallback)).toBe(1);
+        expect(fallback).not.toHaveBeenCalled();
+        expect(apply(Data.dataGet, data, ["z"], fallback)).toBe("none");
+        expect(apply(Data.dataGet, data, ["z"])).toBeNull();
     });
 });
 
-describe.each(["dataHas", "dataHasAll", "dataHasAny"] as const)(
-    "%s",
-    (name) => {
-        it("finds nothing under JavaScript's text of a date", () => {
-            // docs/php-parity/Helpers/date-as-text.json, "data_has-utc", which finds the date by Laravel's text of it
-            // docs/php-parity/Arr/date-as-text.json, "hasAll-utc" and "hasAny-utc"
-            for (const data of [
-                { [String(carbon)]: 1 },
-                new Map([[String(carbon), 1]]),
-            ]) {
-                expect(apply(Data[name], data, carbon)).toBe(false);
-                expect(apply(Data[name], data, [carbon])).toBe(false);
+describe("dataHas", () => {
+    it.each(dateZones)(
+        "finds the text that a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Helpers/date-as-text.json, "data_has-utc" and "data_has-new-york"
+            for (const data of [{ [text]: 1, x: 2 }, new Map([[text, 1]])]) {
+                expect(apply(Data.dataHas, data, carbon)).toBe(true);
             }
+
+            // docs/php-parity/Helpers/date-as-text.json, "data_has-list-data"
+            expect(apply(Data.dataHas, [1, 2], carbon)).toBe(false);
+            // JS-only: JavaScript's text of a date is no key of Laravel's.
+            expect(apply(Data.dataHas, { [String(carbon)]: 1 }, carbon)).toBe(
+                false,
+            );
+        },
+    );
+
+    it("finds the text of any other object", () => {
+        const data = { a: { b: 1 } };
+
+        // docs/php-parity/Helpers/date-as-text.json, "data_has-stringable-key"
+        expect(apply(Data.dataHas, data, new Text("a.b"))).toBe(true);
+        expect(apply(Data.dataHas, data, new Text("a"))).toBe(true);
+        expect(apply(Data.dataHas, data, new Text("z"))).toBe(false);
+    });
+});
+
+describe("dataForget", () => {
+    it.each(dateZones)(
+        "removes the text that a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Helpers/date-as-text.json, "data_forget-utc" and "data_forget-new-york"
+            const data = { [text]: 1, x: 2 };
+
+            for (const given of [data, new Map(Object.entries(data))]) {
+                expect(apply(Data.dataForget, given, carbon)).toEqual({ x: 2 });
+            }
+
+            // docs/php-parity/Helpers/date-as-text.json, "data_forget-list-data"
+            expect(apply(Data.dataForget, [1, 2], carbon)).toEqual([1, 2]);
+        },
+    );
+
+    it("removes the text of any other object", () => {
+        const data = { a: { b: 1 }, x: 2 };
+
+        // docs/php-parity/Helpers/date-as-text.json, "data_forget-stringable-key"
+        expect(apply(Data.dataForget, data, new Text("a.b"))).toEqual({
+            a: {},
+            x: 2,
         });
-    },
-);
+        expect(apply(Data.dataForget, data, new Text("a"))).toEqual({ x: 2 });
+    });
+});
+
+describe.each(["dataHasAll", "dataHasAny"] as const)("%s", (name) => {
+    it("finds nothing for a date, under Laravel's text of it or JavaScript's", () => {
+        // docs/php-parity/Arr/date-as-text.json, "hasAll-utc" and "hasAny-utc"
+        const data = { [text]: 1, [String(carbon)]: 1 };
+
+        for (const given of [data, new Map(Object.entries(data))]) {
+            expect(apply(Data[name], given, carbon)).toBe(false);
+            expect(apply(Data[name], given, [carbon])).toBe(false);
+        }
+    });
+});
 
 describe("dataPull", () => {
     it("throws for a date as the key", () => {

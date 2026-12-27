@@ -224,6 +224,154 @@
                 1,
                 "none"
             ]
+        },
+        {
+            "label": "data_get-list-names",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "['a.b' => 1, 'a' => ['b' => 2]], ['a', 'b']": 2,
+                "['a' => ['b' => 1]], ['a.b']": "none",
+                "[1 => [5 => 'x']], [1.5]": "none",
+                "['users' => ['ann@x.io' => 7]], ['users', 'ann@x.io']": 7,
+                "[1 => 'x'], [true]": "x",
+                "['a' => null], ['a']": null,
+                "[null], [0]": null
+            }
+        },
+        {
+            "label": "data_get-list-marks",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "[['n' => 1], ['n' => 2], []], ['*', 'n']": [
+                    1,
+                    2,
+                    null
+                ],
+                "['a' => ['b' => 1]], ['a', null, 'b']": {
+                    "b": 1
+                },
+                "[[1], [2]], ['{last}', '{first}']": 2
+            }
+        },
+        {
+            "label": "data_get-list-refused",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "['a' => ['b' => 1]], [['a']]": [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                "['a' => ['b' => 1]], [Str::of('a'), 'b']": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                ],
+                "['a' => ['b' => 1]], ['a', $d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ],
+                "['a' => ['b' => 1]], [fn () => 'a']": [
+                    "TypeError",
+                    "Cannot access offset of type Closure on array"
+                ],
+                "['a' => ['b' => 1]], ['*', $d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ],
+                "[['x']], [[0]]": [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                "[['x']], [0, $d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ],
+                "collect(['a' => ['b' => 1]]), [$d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ]
+            }
+        },
+        {
+            "label": "data_get-list-unreached",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "['a' => ['b' => 1]], ['x', $d]": "none",
+                "['a' => ['b' => 1]], ['a', 'b', $d]": "none",
+                "['a' => ['b' => 1]], ['a', null, $d]": {
+                    "b": 1
+                },
+                "[], ['*', $d]": [],
+                "[1], ['*', $d]": [
+                    null
+                ],
+                "null, [$d]": "none",
+                "5, [0]": "none"
+            }
+        },
+        {
+            "label": "data_get-list-empty",
+            "php": "[data_get($data, [], 'none') === $data, data_get($data, [null], 'none') === $data] for each key of the value",
+            "value": {
+                "['a' => ['b' => 1]]": [
+                    true,
+                    true
+                ],
+                "[['x']]": [
+                    true,
+                    true
+                ],
+                "collect(['a' => ['b' => 1]])": [
+                    true,
+                    true
+                ],
+                "new D4Point(1)": [
+                    true,
+                    true
+                ],
+                "null": [
+                    true,
+                    true
+                ],
+                "5": [
+                    true,
+                    true
+                ]
+            }
+        },
+        {
+            "label": "data_has-stringable-key",
+            "php": "data_has(['a' => ['b' => 1]], $key) for each $key of [Str::of('a.b'), Str::of('a'), Str::of('z')]",
+            "value": [
+                true,
+                true,
+                false
+            ]
+        },
+        {
+            "label": "data_forget-stringable-key",
+            "php": "$a = ['a' => ['b' => 1], 'x' => 2]; data_forget($a, $key); $a for each $key of [Str::of('a.b'), Str::of('a')]",
+            "value": [
+                {
+                    "a": [],
+                    "x": 2
+                },
+                {
+                    "x": 2
+                }
+            ]
+        },
+        {
+            "label": "data_has-list-data",
+            "php": "$d = carbonDate(); data_has([1, 2], $d)",
+            "value": false
+        },
+        {
+            "label": "data_forget-list-data",
+            "php": "$d = carbonDate(); $a = [1, 2]; data_forget($a, $d); $a",
+            "value": [
+                1,
+                2
+            ]
         }
     ]
 }
