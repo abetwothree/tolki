@@ -1,7 +1,13 @@
-import { runInNewContext } from "node:vm";
-
 import * as Utils from "@tolki/utils";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { carbon, dateZones } from "./date-rows.js";
+import { transcript } from "./transcript.js";
+
+const dateKeys = transcript("Collection/date-as-text");
+
+// The tests of a worker share the setting.
+afterEach(() => Utils.setDateTimezone(null));
 
 describe("Utils", () => {
     it("entriesKeyValue converts numeric-like strings and preserves others", () => {
@@ -214,6 +220,16 @@ describe("Utils", () => {
     });
 
     describe("phpArrayKey", () => {
+        it.each(dateZones)(
+            "gives a Date its text in $timezone",
+            ({ timezone, text }) => {
+                Utils.setDateTimezone(timezone);
+
+                // JS-only: PHP refuses an object as a key, and each method that takes one asks isIllegalOffset() first.
+                expect(Utils.phpArrayKey(carbon)).toBe(text);
+            },
+        );
+
         it("turns canonical decimal integer strings into numbers", () => {
             // docs/php-parity/Collection/keys.json, "K1 keys of numeric-looking string keys"
             expect(Utils.phpArrayKey("10")).toBe(10);
@@ -311,6 +327,19 @@ describe("Utils", () => {
             // docs/php-parity/Arr/item-keys.json, "keyBy-stringable"
             expect(Utils.phpItemKey(new Label())).toBe("s");
         });
+
+        it.each(dateZones)(
+            "files a Date under its text in $timezone",
+            ({ timezone, suffix, text }) => {
+                const row = dateKeys.get(`keyBy-${suffix}`) as object;
+
+                Utils.setDateTimezone(timezone);
+
+                // docs/php-parity/Collection/date-as-text.json, "keyBy-utc" and "keyBy-new-york"
+                expect(Object.keys(row)).toEqual([text]);
+                expect(Utils.phpItemKey(carbon)).toBe(text);
+            },
+        );
 
         it("throws for an array", () => {
             // docs/php-parity/Arr/item-keys.json, "keyBy-array-value"
@@ -474,13 +503,38 @@ describe("Utils", () => {
             ).toThrow(failure);
         });
 
-        it("never reads a Date as a Stringable, as PHP's DateTime has no __toString", () => {
-            // docs/php-parity/Collection/pluck.json, "C32-E-pluck-date-key": a JS Date
-            // names its own class, where PHP's message names DateTime.
-            expect(() =>
-                Utils.phpComputedKey(new Date(0), { stringables: true }),
-            ).toThrow(
+        it.each(dateZones)(
+            "reads a Date as its text in $timezone when the method casts Stringables",
+            ({ timezone, suffix, text }) => {
+                const row = dateKeys.get(`groupBy-${suffix}`) as object;
+
+                Utils.setDateTimezone(timezone);
+
+                // docs/php-parity/Collection/date-as-text.json, "groupBy-utc" and "groupBy-new-york"
+                expect(Object.keys(row)).toEqual([text]);
+                expect(
+                    Utils.phpComputedKey(carbon, { stringables: true }),
+                ).toBe(text);
+            },
+        );
+
+        it("throws for a Date when the method does not cast Stringables", () => {
+            // docs/php-parity/Collection/date-as-text.json, "put-utc" and "countBy-key-utc": a Date
+            // names its own class, where PHP's message names Carbon.
+            expect(() => Utils.phpComputedKey(carbon)).toThrow(
                 new TypeError("Cannot access offset of type Date on array"),
+            );
+            expect(() =>
+                Utils.phpComputedKey(carbon, {
+                    invalid: (type) =>
+                        new TypeError(
+                            `Cannot access offset of type ${type} in isset or empty`,
+                        ),
+                }),
+            ).toThrow(
+                new TypeError(
+                    "Cannot access offset of type Date in isset or empty",
+                ),
             );
         });
 
@@ -547,113 +601,26 @@ describe("Utils", () => {
         });
     });
 
-    describe("hasOwnToString", () => {
-        it("answers true for an object with a toString of its own, as PHP casts one with __toString", () => {
-            class Label {
-                toString(): string {
-                    return "S:T";
-                }
-            }
-
-            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces"
-            expect(Utils.hasOwnToString(new Label())).toBe(true);
-        });
-
-        it("answers false for a Date, whose PHP DateTime has no __toString, and for any other value", () => {
-            class Bare {}
-
-            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces" and
-            // "C32-H-implode-date-items-are-plucked"
-            expect(
-                [
-                    new Date(0),
-                    new Bare(),
-                    Object.create(null),
-                    [1],
-                    "a",
-                    1,
-                    null,
-                ].map((value) => Utils.hasOwnToString(value)),
-            ).toEqual([false, false, false, false, false, false, false]);
-        });
-
-        it("answers false for a plain object, a bare instance and a Date of another realm", () => {
-            // JS-only: PHP has no realms; an iframe or Node's vm gives an object other built-ins than this one's.
-            expect(Utils.hasOwnToString(runInNewContext("({})"))).toBe(false);
-            expect(
-                Utils.hasOwnToString(runInNewContext("new (class Bare {})()")),
-            ).toBe(false);
-            expect(Utils.hasOwnToString(runInNewContext("new Date(0)"))).toBe(
-                false,
-            );
-        });
-
-        it("answers true for an object or an instance of another realm that defines toString()", () => {
-            // JS-only: PHP has no realms, so the object comes from Node's vm.
-            expect(
-                Utils.hasOwnToString(
-                    runInNewContext("({ toString() { return 'a'; } })"),
-                ),
-            ).toBe(true);
-            expect(
-                Utils.hasOwnToString(
-                    runInNewContext(
-                        "new (class { toString() { return 'a'; } })()",
-                    ),
-                ),
-            ).toBe(true);
-        });
-
-        it("answers true for a toString() on an object that inherits nothing", () => {
-            // JS-only: PHP has no prototypes, so only a JS object can hold a method and inherit nothing.
-            const bare = Object.assign(Object.create(null), {
-                toString: () => "a",
-            }) as object;
-
-            expect(Utils.hasOwnToString(bare)).toBe(true);
-            expect(Utils.hasOwnToString(Object.create(bare))).toBe(true);
-        });
-
-        it("answers true for a toString() that itself inherits nothing", () => {
-            // JS-only: PHP has no prototypes, so a method there cannot lose its own.
-            const toString: unknown = Object.setPrototypeOf(() => "a", null);
-
-            expect(Utils.hasOwnToString({ toString })).toBe(true);
-        });
-
-        it("answers false for a Date that Object.prototype.toString() does not name", () => {
-            // JS-only: a Proxy hides the Date's own tag, and a subclass can set another one.
-            class Stamp extends Date {
-                get [Symbol.toStringTag](): string {
-                    return "Stamp";
-                }
-            }
-
-            expect(Utils.hasOwnToString(new Proxy(new Date(0), {}))).toBe(
-                false,
-            );
-            expect(Utils.hasOwnToString(new Stamp(0))).toBe(false);
-        });
-
-        it("answers true for a class with its own toString() that takes the name of a Date", () => {
-            // JS-only: PHP has no Symbol.toStringTag for a class to set.
-            class Label {
-                readonly [Symbol.toStringTag] = "Date";
-
-                toString(): string {
-                    return "label";
-                }
-            }
-
-            expect(Utils.hasOwnToString(new Label())).toBe(true);
-        });
-    });
-
     describe("keyedEntries", () => {
         it("answers a plain object exactly as Object.entries does", () => {
             const record = { b: 1, 2: "c", a: 2, 0: "a" };
 
             expect(Utils.keyedEntries(record)).toEqual(Object.entries(record));
+        });
+
+        it("names a Date among the keys of a Map by its text, and merges no two of them", () => {
+            const dates = new Map([
+                [new Date(0), "a"],
+                [new Date(0), "b"],
+            ]);
+
+            Utils.setDateTimezone("UTC");
+
+            // JS-only: PHP has no array with an object as its key.
+            expect(Utils.keyedEntries(dates)).toEqual([
+                ["1970-01-01 00:00:00", "a"],
+                ["1970-01-01 00:00:00", "b"],
+            ]);
         });
 
         it("reads a Map in its own insertion order, which a plain object cannot hold", () => {

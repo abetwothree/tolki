@@ -1,5 +1,7 @@
 import type { DataItems } from "@tolki/types";
 
+import { objectText } from "./date-text.js";
+
 /**
  * Check if a value is an array.
  *
@@ -117,7 +119,7 @@ export function isBuiltInToString(value: unknown): boolean {
 }
 
 /**
- * Check if a value is an object with a text of its own, as one with PHP's `__toString()` has.
+ * Check if a value is an object with a text of its own, as one with PHP's `__toString()` has. `objectText()` gives it.
  *
  * @param value - The value to check
  * @returns True for an object whose `toString()` is not the one that every plain object inherits. A `Date` has one, as
@@ -125,12 +127,12 @@ export function isBuiltInToString(value: unknown): boolean {
  *
  * @example
  *
- * hasCustomToString(new Date()); -> true
- * hasCustomToString({ a: 1 }); -> false
- * hasCustomToString([1]); -> false
+ * hasOwnToString(new Date()); -> true
+ * hasOwnToString({ a: 1 }); -> false
+ * hasOwnToString([1]); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function hasCustomToString(
+export function hasOwnToString(
     value: unknown,
 ): value is { toString(): unknown } {
     return (
@@ -979,7 +981,7 @@ function toPhpScalarString(value: unknown): string | null {
 
     try {
         // A getter under "toString" can throw, so it is read inside the try.
-        return hasCustomToString(value) ? String(value.toString()) : null;
+        return hasOwnToString(value) ? objectText(value) : null;
     } catch {
         // A collection that JSON cannot write, or a proxy of an object with a private text, matches itself only.
         return null;

@@ -1,8 +1,8 @@
+import { objectText } from "./date-text.js";
 import {
-    hasCustomToString,
+    hasOwnToString,
     isArray,
     isBoolean,
-    isDate,
     isEnumCase,
     isFunction,
     isInteger,
@@ -103,6 +103,7 @@ export function isIntegerLikeKey(key: string): boolean {
  * The key PHP stores for an array key: a canonical decimal integer string
  * becomes a number and any other string stays the same string; `null` becomes
  * `""`, a boolean `0` or `1`, and a float is truncated toward zero (INF and NAN become `0`).
+ * An object, which PHP refuses, becomes its text.
  *
  * @param key - The key, as `Object.keys` reports it or as a value used as an array offset
  * @returns The key PHP would report
@@ -152,7 +153,7 @@ export function phpArrayKey(key: unknown): string | number {
             : String(integer);
     }
 
-    return String(key);
+    return hasOwnToString(key) ? objectText(key) : String(key);
 }
 
 /**
@@ -160,7 +161,7 @@ export function phpArrayKey(key: unknown): string | number {
  *
  * @param value - The computed key
  * @param options - `enumCases` reads an `@tolki/enum` case as its value, as `enum_value()` does; `stringables`
- * reads an object with its own `toString` as that string; `invalid` builds the error the method's PHP throws
+ * reads an object with its own `toString` as its `objectText()`; `invalid` builds the error the method's PHP throws
  * @returns The key PHP stores, cast as {@linkcode phpArrayKey} casts it
  * @throws TypeError `Cannot access offset of type X on array` for any other object, or the error `invalid` builds
  *
@@ -187,7 +188,7 @@ export function phpComputedKey(
     }
 
     if (stringables && hasOwnToString(key)) {
-        key = String(key.toString());
+        key = objectText(key);
     }
 
     if (isIllegalOffset(key)) {
@@ -203,10 +204,10 @@ export function phpComputedKey(
  * The key `keyBy` files an item under, cast as `Collection::keyBy` casts it.
  *
  * @param value - The key read from, or computed for, an item
- * @returns The key PHP stores: an enum case's value, a `Stringable`'s string, else as {@linkcode phpArrayKey} casts
- * it; a symbol is kept
+ * @returns The key PHP stores: an enum case's value, a `Stringable`'s or a `Date`'s text, else as
+ * {@linkcode phpArrayKey} casts it; a symbol is kept
  * @throws TypeError for an array, a `Map`, or a plain object without its own `toString`, enum cases aside
- * @throws Error for a function or a class instance without its own `toString`, a `Date` included
+ * @throws Error for a function or a class instance without its own `toString`
  *
  * @example
  * phpItemKey(1.5); -> 1
@@ -253,24 +254,6 @@ export function arrayKeyExistsError(): TypeError {
     return new TypeError(
         "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
     );
-}
-
-/**
- * Determine whether a value is an object with its own `toString`, the JS reading of a PHP Stringable.
- *
- * @param value - The value to test
- * @returns True unless the value is no object, inherits `Object.prototype`'s `toString`, or is a Date, of any realm
- *
- * @example
- * hasOwnToString(new (class { toString() { return "a"; } })()); -> true
- * hasOwnToString(new Date(0)); -> false
- */
-/* @__NO_SIDE_EFFECTS__ */
-export function hasOwnToString(
-    value: unknown,
-): value is { toString(): unknown } {
-    // A Date's toString is built in, but PHP's DateTime has no __toString.
-    return hasCustomToString(value) && !isDate(value);
 }
 
 /**
@@ -326,11 +309,9 @@ export function keyedEntries<TValue = unknown>(
     const byKey = new Map<unknown, [string, TValue]>();
 
     for (const [key, value] of data) {
-        const phpKey = isPhpStorableKey(key)
-            ? String(phpArrayKey(key))
-            : undefined;
+        const phpKey = String(phpArrayKey(key));
 
-        byKey.set(phpKey ?? key, [phpKey ?? String(key), value]);
+        byKey.set(isPhpStorableKey(key) ? phpKey : key, [phpKey, value]);
     }
 
     return [...byKey.values()];

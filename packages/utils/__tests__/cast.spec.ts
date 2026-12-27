@@ -1,5 +1,14 @@
 import * as Utils from "@tolki/utils";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { carbon, dateZones } from "./date-rows.js";
+import { transcript } from "./transcript.js";
+
+const dateTexts = transcript("Arr/date-as-text");
+const combined = transcript("Collection/date-as-text");
+
+// The tests of a worker share the setting.
+afterEach(() => Utils.setDateTimezone(null));
 
 describe("Utils", () => {
     describe("toArrayable", () => {
@@ -423,6 +432,48 @@ describe("Utils", () => {
             expect(Utils.toPhpKeyString(2 ** 62)).toBe("4611686018427387904");
             expect(Utils.toPhpKeyString(-7)).toBe("-7");
         });
+
+        it.each(dateZones)(
+            "gives a Date its text in $timezone",
+            ({ timezone, suffix, text }) => {
+                const row = combined.get(`combine-${suffix}`) as object;
+
+                Utils.setDateTimezone(timezone);
+
+                // docs/php-parity/Collection/date-as-text.json, "combine-utc" and "combine-new-york"
+                expect(Object.keys(row)).toEqual([text]);
+                expect(Utils.toPhpKeyString(carbon)).toBe(text);
+            },
+        );
+
+        it("gives an object without a text of its own the one of JavaScript", () => {
+            // JS-only: PHP throws for the object and writes "Array" for the list.
+            expect(Utils.toPhpKeyString({ a: 1 })).toBe("[object Object]");
+            expect(Utils.toPhpKeyString([1, 2])).toBe("1,2");
+        });
+    });
+
+    describe("cssListItemToString", () => {
+        it.each(dateZones)(
+            "gives a Date its text in $timezone",
+            ({ timezone, suffix }) => {
+                Utils.setDateTimezone(timezone);
+
+                // docs/php-parity/Arr/date-as-text.json, "toCssClasses-utc" and "toCssClasses-new-york"
+                expect(Utils.cssListItemToString(carbon)).toBe(
+                    dateTexts.get(`toCssClasses-${suffix}`),
+                );
+            },
+        );
+
+        it("gives any other value what String() gives it", () => {
+            // JS-only: PHP throws for a class without a __toString().
+            expect(
+                ["a", 1.5, ["a", "b"], { a: 1 }].map((value) =>
+                    Utils.cssListItemToString(value),
+                ),
+            ).toEqual(["a", "1.5", "a,b", "[object Object]"]);
+        });
     });
 
     describe("phpStringCast", () => {
@@ -452,12 +503,13 @@ describe("Utils", () => {
                 }
             }
 
-            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces": a JS Date
-            // names its own class, where PHP's message names DateTime.
+            class Bare {}
+
+            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces"
             expect(Utils.phpStringCast(new Label())).toBe("S:T");
-            expect(() => Utils.phpStringCast(new Date(0))).toThrow(
+            expect(() => Utils.phpStringCast(new Bare())).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    "Object of class Bare could not be converted to string",
                 ),
             );
             expect(() => Utils.phpStringCast(() => 1)).toThrow(
@@ -466,6 +518,18 @@ describe("Utils", () => {
                 ),
             );
         });
+
+        it.each(dateZones)(
+            "casts a Date to its text in $timezone",
+            ({ timezone, suffix }) => {
+                Utils.setDateTimezone(timezone);
+
+                // docs/php-parity/Arr/date-as-text.json, "join-text-first-utc" and "join-text-first-new-york"
+                expect(["a", carbon].map(Utils.phpStringCast).join(", ")).toBe(
+                    dateTexts.get(`join-text-first-${suffix}`),
+                );
+            },
+        );
     });
 
     describe("castToText", () => {
@@ -488,7 +552,7 @@ describe("Utils", () => {
             ).toEqual(["x", "5", "", "1", "1.5", "Array"]);
 
             for (const [value, type] of [
-                [new Date(0), "Date"],
+                [new WeakMap(), "WeakMap"],
                 [(): string => "x", "Closure"],
             ] as const) {
                 expect(() => Utils.castToText(value)).toThrow(

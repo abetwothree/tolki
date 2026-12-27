@@ -1,7 +1,8 @@
 import { phpIntCast } from "./cast.js";
+import { objectText } from "./date-text.js";
 import { compareValues, looseEqual, strictEqual } from "./equality.js";
 import {
-    hasCustomToString,
+    hasOwnToString,
     isArray,
     isBoolean,
     isClassConstructor,
@@ -147,7 +148,7 @@ export function phpUniqueIndexes(values: readonly unknown[]): number[] {
  * @param strict - Whether to compare as PHP's `===` does, not its `==`
  * @returns A test to give the values one by one. It accepts a value, with true, when no accepted one equals it. An
  * accepted object that changes is compared as it is by then. A date still equals itself, but another Date or a text may
- * not be found equal to an accepted date that has changed since
+ * not be found equal to an accepted date that has changed since, nor a text once `setDateTimezone()` sets another zone
  *
  * @example
  * [1, "1", 2, 1].filter(newValueTest(false)); -> [1, 2]
@@ -404,7 +405,7 @@ function equalsDate(
     { datesByText, unreadDates }: AcceptedValues,
 ): boolean {
     for (const date of unreadDates.splice(0)) {
-        const dateKey = textKey(String(date));
+        const dateKey = textKey(objectText(date));
         const sharing = datesByText.get(dateKey);
 
         if (sharing) {
@@ -481,8 +482,8 @@ function equalsScalar(
     return (
         hasText &&
         !standsForArray(value) &&
-        hasCustomToString(value) &&
-        equalsAt(textKey(String(value)))
+        hasOwnToString(value) &&
+        equalsAt(textKey(objectText(value)))
     );
 }
 

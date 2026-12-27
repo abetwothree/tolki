@@ -1,13 +1,14 @@
 import vm from "node:vm";
 
 import * as Utils from "@tolki/utils";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
     farList,
     listOf,
     trailing,
 } from "../../arr/__tests__/missing-index-rows.js";
+import { carbon as newYear, dateZones } from "./date-rows.js";
 import { Hidden, textRows } from "./text-rows.js";
 import { transcript } from "./transcript.js";
 import { operatorRows } from "./where-operator-rows.js";
@@ -19,6 +20,15 @@ const textless = new Textless();
 
 /** A Date stands for a Carbon, which has a __toString(). */
 const carbon = new Date(0);
+
+const carbonRows = transcript("Php/carbon-text");
+const dateRows = transcript("Collection/date-as-text");
+
+// The probes write each date in UTC unless they name a zone.
+beforeEach(() => Utils.setDateTimezone("UTC"));
+
+// The tests of a worker share the setting.
+afterEach(() => Utils.setDateTimezone(null));
 
 /** A function stands for a Closure. */
 const closure = () => 1;
@@ -714,7 +724,7 @@ describe("Utils", () => {
             "rank-null-and-true": [null, true],
             "rank-Carbon-and-text": [carbon, "z"],
             "rank-Carbon-and-smaller-text": [carbon, "0"],
-            "rank-Carbon-and-own-text": [carbon, String(carbon)],
+            "rank-Carbon-and-own-text": [carbon, "1970-01-01 00:00:00"],
             "rank-Carbon-and-list": [carbon, [1]],
             "rank-Carbon-and-array": [carbon, { a: 1 }],
             "rank-Carbon-and-stdClass": [
@@ -1146,10 +1156,8 @@ describe("Utils", () => {
             expect(Utils.looseEqual(bare, "[object Object]")).toBe(false);
             expect(Utils.looseEqual(label, "hello")).toBe(true);
             // A Date counts as text here, this realm's or another's.
-            expect(Utils.looseEqual(date, String(date))).toBe(true);
-            expect(Utils.looseEqual(new Date(0), String(new Date(0)))).toBe(
-                true,
-            );
+            expect(Utils.looseEqual(date, "1970-01-01 00:00:00")).toBe(true);
+            expect(Utils.looseEqual(date, String(date))).toBe(false);
         });
 
         it("reads an instance as text when its toString() itself inherits nothing", () => {
@@ -1390,7 +1398,6 @@ describe("Utils", () => {
             "arrays-one-key-more": [{ a: 1 }, { a: 1, b: 2 }],
             "date-and-array": [new Date(0), { a: 1 }],
             "date-and-empty-array": [new Date(0), []],
-            "date-and-its-text": [new Date(0), "1970-01-01 00:00:00"],
         };
 
         // PHP raises a notice in both, which Laravel throws, so there is no answer to follow.
@@ -1407,6 +1414,8 @@ describe("Utils", () => {
             "diff-1.5e25-and-its-text",
             "diff-sum-and-0.3",
             "diff-NAN-and-its-text",
+            // A DateTime of PHP has no text, where the Carbon that a Date stands for has one: "diff-date-and-its-text".
+            "date-and-its-text",
             "where-date-text-rows-and-date",
             "whereBetween-date-text-rows-and-dates",
             "where-date-rows-and-date-text",
@@ -1995,6 +2004,66 @@ describe("Utils", () => {
     });
 
     describe("compareValues and looseEqual", () => {
+        describe.each(dateZones)(
+            "read a Date as its text in $timezone",
+            ({ timezone, suffix, text }) => {
+                beforeEach(() => Utils.setDateTimezone(timezone));
+
+                // docs/php-parity/Php/carbon-text.json, the row of each label for the zone
+                it.each([
+                    ["compare-datetime-text", "2026-01-01 00:00:00"],
+                    ["compare-new-york-datetime-text", "2025-12-31 19:00:00"],
+                    ["compare-date-text", "2026-01-01"],
+                    ["compare-iso-text", "2026-01-01T00:00:00.000000Z"],
+                    ["compare-offset-text", "2026-01-01T00:00:00+00:00"],
+                ])("%s", (label, other) => {
+                    expect({
+                        "$d == $t": Utils.looseEqual(newYear, other),
+                        "$t == $d": Utils.looseEqual(other, newYear),
+                        "$d <=> $t": Utils.compareValues(newYear, other),
+                        "$t <=> $d": Utils.compareValues(other, newYear),
+                    }).toEqual(carbonRows.get(`${label}-${suffix}`));
+                });
+
+                it("find it beside its text, and never as null", () => {
+                    // docs/php-parity/Collection/date-as-text.json, "contains-utc", "search-utc", "contains-null-utc",
+                    // "max-utc", "min-utc" and the same rows of New York
+                    expect(Utils.looseEqual(newYear, text)).toBe(
+                        dateRows.get(`contains-${suffix}`),
+                    );
+                    expect(dateRows.get(`search-${suffix}`)).toBe(0);
+                    expect(Utils.looseEqual(newYear, null)).toBe(
+                        dateRows.get(`contains-null-${suffix}`),
+                    );
+                    expect(dateRows.get(`max-${suffix}`)).toBe("2027");
+                    expect(dateRows.get(`min-${suffix}`)).toBe(
+                        `Carbon(${text})`,
+                    );
+                    expect(Utils.compareValues(newYear, "2027")).toBe(-1);
+                });
+            },
+        );
+
+        it("compare two dates by their time, also where they share a text", () => {
+            const [first, second] = [
+                new Date("2026-11-01T05:30:00Z"),
+                new Date("2026-11-01T06:30:00Z"),
+            ];
+            const text = "2026-11-01 01:30:00";
+
+            Utils.setDateTimezone("America/New_York");
+
+            // docs/php-parity/Php/carbon-text.json, "compare-repeated-hour" and "compare-dates-of-two-zones"
+            expect({
+                "$a == $b": Utils.looseEqual(first, second),
+                "$a <=> $b": Utils.compareValues(first, second),
+                "$a == $t": Utils.looseEqual(first, text),
+                "$b == $t": Utils.looseEqual(second, text),
+            }).toEqual(carbonRows.get("compare-repeated-hour"));
+            expect(Utils.looseEqual(newYear, new Date(newYear))).toBe(true);
+            expect(Utils.compareValues(newYear, new Date(newYear))).toBe(0);
+        });
+
         // Two names of one kind hold two values, of which some are equal.
         const values: Record<string, unknown> = {
             null: null,
@@ -2324,6 +2393,78 @@ describe("Utils", () => {
     });
 
     describe("operatorMatch", () => {
+        const dateOperators = {
+            equal: "=",
+            "not-equal": "!=",
+            less: "<",
+            greater: ">",
+            "less-or-equal": "<=",
+            "greater-or-equal": ">=",
+            identical: "===",
+            "not-identical": "!==",
+        };
+
+        describe.each(dateZones)(
+            "compares a text with a Date in $timezone",
+            ({ timezone, suffix }) => {
+                beforeEach(() => Utils.setDateTimezone(timezone));
+
+                // docs/php-parity/Collection/date-as-text.json, "where-equal-datetime-texts-utc" and the rows of the
+                // other operators, texts and zone
+                it.each([
+                    [
+                        "datetime",
+                        [
+                            "2025-12-31 19:00:00",
+                            "2025-12-31 23:59:59",
+                            "2026-01-01 00:00:00",
+                            "2026-01-01 00:00:01",
+                        ],
+                    ],
+                    ["date", ["2025-12-31", "2026-01-01", "2026-01-02"]],
+                    [
+                        "iso",
+                        [
+                            "2025-12-31T09:00:00.000000Z",
+                            "2025-12-31T23:59:59.000000Z",
+                            "2026-01-01T00:00:00.000000Z",
+                            "2026-01-01T09:00:00.000000Z",
+                            "2026-01-02T00:00:00.000000Z",
+                        ],
+                    ],
+                ])("with %s texts", (kind, texts) => {
+                    const nextDay = new Date("2026-01-02T00:00:00Z");
+                    const isBetween = (text: string) =>
+                        Utils.operatorMatch(text, ">=", newYear) &&
+                        Utils.operatorMatch(text, "<=", nextDay);
+                    const isOutside = (text: string) =>
+                        Utils.operatorMatch(text, "<", newYear) ||
+                        Utils.operatorMatch(text, ">", nextDay);
+
+                    for (const [name, operator] of Object.entries(
+                        dateOperators,
+                    )) {
+                        expect(
+                            texts.filter((text) =>
+                                Utils.operatorMatch(text, operator, newYear),
+                            ),
+                        ).toEqual(
+                            dateRows.get(
+                                `where-${name}-${kind}-texts-${suffix}`,
+                            ),
+                        );
+                    }
+
+                    expect(texts.filter(isBetween)).toEqual(
+                        dateRows.get(`whereBetween-${kind}-texts-${suffix}`),
+                    );
+                    expect(texts.filter(isOutside)).toEqual(
+                        dateRows.get(`whereNotBetween-${kind}-texts-${suffix}`),
+                    );
+                });
+            },
+        );
+
         it("compares two equal numbers with each of PHP's eleven operators", () => {
             // docs/php-parity/Collection/contains.json, "r3-operator-table",
             // "4 vs 4": the whole row, one assertion per recorded operator.

@@ -1,7 +1,8 @@
 import { toPhpKeyString } from "./cast.js";
+import { objectText } from "./date-text.js";
 import {
-    hasCustomToString,
     hasGap,
+    hasOwnToString,
     isArray,
     isBoolean,
     isClassConstructor,
@@ -236,8 +237,8 @@ interface OpenPair {
  *
  * A plain object, a `Map` and a `Set`, as the list of its values, stand for PHP arrays. A missing index of a list is no
  * item, as in a PHP array without that key, and an item that is `undefined` is one. An object with a `toString`
- * of its own, a `Date` too, compares with a text as its text, as one with `__toString` does in PHP. A function is an
- * object without text, as PHP's `Closure` is, and so is a symbol.
+ * of its own, a `Date` too, compares with a text as its `objectText()`, as one with `__toString` does in PHP. A
+ * function is an object without text, as PHP's `Closure` is, and so is a symbol.
  *
  * Two objects compare by their fields, and by the text of each when those are strictly equal, as `looseEqual()` does. A
  * function, a symbol or a `Date` is in no order with an object of another kind, nor a function with another one: the
@@ -448,7 +449,7 @@ function scalarOperand(value: unknown, other: unknown): unknown {
     }
 
     if (isString(other)) {
-        return hasCustomToString(value) ? String(value) : undefined;
+        return hasOwnToString(value) ? objectText(value) : undefined;
     }
 
     try {
@@ -545,12 +546,12 @@ function compareTexts(a: object, b: object): number {
 
     try {
         // A getter under "toString" can throw, so it is read inside the try.
-        if (!hasCustomToString(a) || !hasCustomToString(b)) {
+        if (!hasOwnToString(a) || !hasOwnToString(b)) {
             return 0;
         }
 
-        const left = String(a);
-        const right = String(b);
+        const left = objectText(a);
+        const right = objectText(b);
 
         // Fields that are only loosely equal explain two texts: PHP equates an object of 1 with one of "1".
         return left !== right && strictEqual({ ...a }, { ...b })
@@ -827,13 +828,12 @@ export function looseEqual(a: unknown, b: unknown): boolean {
     }
 
     // PHP casts an object with __toString against a string operand. What stands for a PHP array is excluded, as
-    // an array never casts, even one whose own "toString" key holds a closure. JS built-ins (Date, RegExp) do
-    // carry a platform toString, where PHP's equivalents lacking one would not.
+    // an array never casts, even one whose own "toString" key holds a closure.
     if (isString(a) !== isString(b)) {
         const object = isString(a) ? b : a;
 
-        if (!standsForArray(object) && hasCustomToString(object)) {
-            return looseEqual(String(object), isString(a) ? a : b);
+        if (!standsForArray(object) && hasOwnToString(object)) {
+            return looseEqual(objectText(object), isString(a) ? a : b);
         }
     }
 
@@ -1235,7 +1235,7 @@ export function operatorMatch(
         (item) =>
             isString(item) ||
             isClassConstructor(item) ||
-            (isPhpObject(item) && hasCustomToString(item)),
+            (isPhpObject(item) && hasOwnToString(item)),
     );
 
     if (stringish.length < 2 && operands.filter(isPhpObject).length === 1) {

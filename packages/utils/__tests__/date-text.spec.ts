@@ -1,0 +1,364 @@
+import { runInNewContext } from "node:vm";
+
+import * as Utils from "@tolki/utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { carbon, dateZones } from "./date-rows.js";
+import { transcript } from "./transcript.js";
+
+const recorded = transcript("Php/carbon-text");
+const setting = Symbol.for("@tolki/timezone");
+
+/** A date whose text is a number, as Carbon's is with the format "U". */
+class UnixDate extends Date {
+    override toString(): string {
+        return String(this.getTime() / 1000);
+    }
+}
+
+/** The start of a year in UTC, which Date.UTC() cannot give for the years 0 to 99. */
+function startOfYear(year: number): Date {
+    const date = new Date(0);
+
+    date.setUTCFullYear(year);
+
+    return date;
+}
+
+/** The text that a date's local getters spell. */
+function localText(date: Date): string {
+    const [month, day, hours, minutes, seconds] = [
+        date.getMonth() + 1,
+        date.getDate(),
+        date.getHours(),
+        date.getMinutes(),
+        date.getSeconds(),
+    ].map((part) => String(part).padStart(2, "0"));
+
+    return `${date.getFullYear()}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
+// The tests of a worker share the setting.
+afterEach(() => Utils.setDateTimezone(null));
+
+describe("dateText", () => {
+    it.each(dateZones)(
+        "gives the text of Carbon in $timezone",
+        ({ timezone, suffix }) => {
+            Utils.setDateTimezone(timezone);
+
+            // docs/php-parity/Php/carbon-text.json, "string-utc" and "string-new-york"
+            expect(Utils.dateText(carbon)).toBe(
+                recorded.get(`string-${suffix}`),
+            );
+            // The same file, "string-microseconds-utc" and "string-microseconds-new-york"
+            expect(Utils.dateText(new Date("2026-01-01T00:00:00.123Z"))).toBe(
+                recorded.get(`string-microseconds-${suffix}`),
+            );
+        },
+    );
+
+    // docs/php-parity/Php/carbon-text.json, the row of each year
+    it.each([
+        ["string-year-minus-1", -1],
+        ["string-year-0", 0],
+        ["string-year-99", 99],
+        ["string-year-12345", 12345],
+    ])("writes the year of %s as Carbon does", (label, year) => {
+        // JS-only for the last two: each name stands for the zone UTC, but only "UTC" is read with the UTC getters.
+        for (const timezone of ["UTC", "utc", "+00:00"]) {
+            Utils.setDateTimezone(timezone);
+
+            expect(Utils.dateText(startOfYear(year))).toBe(recorded.get(label));
+        }
+    });
+
+    it("gives two times one text in the hour that a clock change repeats", () => {
+        Utils.setDateTimezone("America/New_York");
+
+        // docs/php-parity/Php/carbon-text.json, "string-repeated-hour-first" and "string-repeated-hour-second"
+        expect(Utils.dateText(new Date("2026-11-01T05:30:00Z"))).toBe(
+            recorded.get("string-repeated-hour-first"),
+        );
+        expect(Utils.dateText(new Date("2026-11-01T06:30:00Z"))).toBe(
+            recorded.get("string-repeated-hour-second"),
+        );
+    });
+
+    // docs/php-parity/Php/carbon-text.json, the row of each label
+    it.each([
+        ["setTimezone-lower-utc", "utc"],
+        ["setTimezone-utc", "UTC"],
+        ["setTimezone-offset", "+02:00"],
+        ["setTimezone-lower-new-york", "america/new_york"],
+    ])("reads the zone of %s", (label, timezone) => {
+        const [, text] = recorded.get(label) as [string, string];
+
+        Utils.setDateTimezone(timezone);
+
+        expect(Utils.dateText(carbon)).toBe(text);
+    });
+
+    it("uses the user's zone until one is set", () => {
+        // JS-only: PHP has no zone of a user, only the one that its configuration names.
+        for (const month of ["01", "07"]) {
+            const date = new Date(`2026-${month}-15T03:04:05Z`);
+            const text = Utils.dateText(date);
+
+            expect(text).toBe(localText(date));
+
+            Utils.setDateTimezone(Utils.dateTimezone());
+
+            expect(Utils.dateText(date)).toBe(text);
+
+            Utils.setDateTimezone(null);
+        }
+    });
+
+    it.each([null, "UTC", "America/New_York"])(
+        "keeps the text of an invalid date in the zone %s",
+        (timezone) => {
+            Utils.setDateTimezone(timezone);
+
+            // JS-only: Carbon has no invalid date.
+            expect(Utils.dateText(new Date(NaN))).toBe("Invalid Date");
+        },
+    );
+
+    it("reads a date of another realm", () => {
+        const date = runInNewContext(
+            "new Date('2026-01-01T00:00:00Z')",
+        ) as Date;
+
+        // JS-only: PHP has no realms, so the date comes from Node's vm.
+        for (const { timezone, text } of dateZones) {
+            Utils.setDateTimezone(timezone);
+
+            expect(Utils.dateText(date)).toBe(text);
+        }
+    });
+});
+
+describe("dateTimezone", () => {
+    it("gives the user's zone until one is set", () => {
+        // JS-only: PHP has no zone of a user, only the one that its configuration names.
+        expect(Utils.dateTimezone()).toBe(
+            new Intl.DateTimeFormat().resolvedOptions().timeZone,
+        );
+    });
+
+    it("gives the zone that is set, by the name it was set with", () => {
+        const [name] = recorded.get("setTimezone-lower-new-york") as [string];
+
+        Utils.setDateTimezone("america/new_york");
+
+        // docs/php-parity/Php/carbon-text.json, "setTimezone-lower-new-york"
+        expect(Utils.dateTimezone()).toBe(name);
+    });
+
+    it.each([[5], [null], [{}], [["UTC"]]])(
+        "takes %j under the global key for no setting",
+        (value) => {
+            const zone = Utils.dateTimezone();
+
+            // JS-only: any script can write to globalThis.
+            Reflect.set(globalThis, setting, value);
+
+            expect(Utils.dateTimezone()).toBe(zone);
+            expect(Utils.dateText(carbon)).toBe(localText(carbon));
+        },
+    );
+});
+
+describe("setDateTimezone", () => {
+    it("goes back to the user's zone with null", () => {
+        const zone = Utils.dateTimezone();
+
+        Utils.setDateTimezone("+02:00");
+        Utils.setDateTimezone(null);
+
+        // JS-only: PHP has no zone of a user to go back to.
+        expect(Utils.dateTimezone()).toBe(zone);
+        expect(Utils.dateText(carbon)).toBe(localText(carbon));
+        expect(setting in globalThis).toBe(false);
+    });
+
+    it.each(["Nope", ""])(
+        "refuses the unknown zone '%s' and keeps the one before it",
+        (timezone) => {
+            Utils.setDateTimezone("America/New_York");
+
+            // docs/php-parity/Php/carbon-text.json, "setTimezone-unknown" and "setTimezone-empty"
+            expect(() => Utils.setDateTimezone(timezone)).toThrow(
+                new Error(`Unknown or bad timezone (${timezone})`),
+            );
+            expect(Utils.dateTimezone()).toBe("America/New_York");
+            expect(Utils.dateText(carbon)).toBe("2025-12-31 19:00:00");
+        },
+    );
+
+    it("names the error of Intl as the cause", () => {
+        let failure: unknown;
+
+        try {
+            Utils.setDateTimezone("Nope");
+        } catch (error) {
+            failure = error;
+        }
+
+        // JS-only: PHP has no Intl.
+        expect((failure as Error).cause).toBeInstanceOf(RangeError);
+    });
+
+    it("sets the zone of every installed copy of this package", async () => {
+        vi.resetModules();
+
+        const copy = await import("@tolki/utils");
+
+        // JS-only: npm can install two copies of a package, where PHP has one class of a name.
+        expect(copy.dateText).not.toBe(Utils.dateText);
+
+        Utils.setDateTimezone("America/New_York");
+
+        expect(copy.dateTimezone()).toBe("America/New_York");
+        expect(copy.dateText(carbon)).toBe("2025-12-31 19:00:00");
+
+        copy.setDateTimezone("+02:00");
+
+        expect(Utils.dateText(carbon)).toBe("2026-01-01 02:00:00");
+    });
+});
+
+describe("objectText", () => {
+    it.each(dateZones)(
+        "gives a date the text of Carbon in $timezone",
+        ({ timezone, text }) => {
+            // JS-only for the tag: PHP has no Symbol.toStringTag for a class to set.
+            class Stamp extends Date {
+                readonly [Symbol.toStringTag] = "Stamp";
+            }
+
+            Utils.setDateTimezone(timezone);
+
+            // docs/php-parity/Php/carbon-text.json, "string-utc" and "string-new-york"
+            expect(Utils.objectText(carbon)).toBe(text);
+            expect(Utils.objectText(new Stamp(carbon))).toBe(text);
+        },
+    );
+
+    it("gives a date of another realm the same text", () => {
+        const [date, stamp] = runInNewContext(`[
+            new Date("2026-01-01T00:00:00Z"),
+            new (class Stamp extends Date {})("2026-01-01T00:00:00Z"),
+        ]`) as [Date, Date];
+
+        Utils.setDateTimezone("UTC");
+
+        // JS-only: PHP has no realms, so the dates come from Node's vm.
+        expect(Utils.objectText(date)).toBe("2026-01-01 00:00:00");
+        expect(Utils.objectText(stamp)).toBe("2026-01-01 00:00:00");
+    });
+
+    it("keeps the text of a class of dates with a toString() of its own", () => {
+        const [stamp, labelled] = runInNewContext(`[
+            new (class extends Date { toString() { return "stamp"; } })(0),
+            Object.assign(new Date(0), { toString: () => "label" }),
+        ]`) as [Date, Date];
+
+        // JS-only: Carbon changes its text with a format, not with a method.
+        expect(Utils.objectText(new UnixDate(5000))).toBe("5");
+        expect(Utils.objectText(stamp)).toBe("stamp");
+        expect(Utils.objectText(labelled)).toBe("label");
+    });
+
+    it("gives any other object the text of its toString()", () => {
+        class Label {
+            readonly [Symbol.toStringTag] = "Date";
+
+            constructor(private readonly text: unknown) {}
+
+            toString(): unknown {
+                return this.text;
+            }
+        }
+
+        // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces"
+        expect(Utils.objectText(new Label("S:T"))).toBe("S:T");
+        // JS-only: PHP's __toString() gives a string, and PHP has no RegExp, no realms and no Symbol.toStringTag.
+        expect(Utils.objectText(new Label(5))).toBe("5");
+        expect(Utils.objectText(/a/)).toBe("/a/");
+        expect(
+            Utils.objectText(
+                runInNewContext(`new (class {
+                    get [Symbol.toStringTag]() { return "Date"; }
+                    toString() { return "a"; }
+                })()`) as object,
+            ),
+        ).toBe("a");
+        expect(
+            Utils.objectText(
+                Object.assign(Object.create(null) as object, {
+                    toString: () => "b",
+                }),
+            ),
+        ).toBe("b");
+    });
+
+    it("throws what a toString() throws, as PHP passes on an exception", () => {
+        // JS-only: a Proxy has no time to read, where PHP has no Proxy.
+        expect(() => Utils.objectText(new Proxy(new Date(0), {}))).toThrow(
+            TypeError,
+        );
+    });
+});
+
+describe("the zone that is set", () => {
+    const text = "2026-01-01 00:00:00";
+    const isNew = () => {
+        const test = Utils.newValueTest(false);
+
+        return [carbon, text].map((value) => test(value));
+    };
+
+    // JS-only: PHP keeps the zone in each date, where a JavaScript date has none, so one setting serves all.
+    it.each<[string, () => unknown, utc: unknown, newYork: unknown]>([
+        ["looseEqual", () => Utils.looseEqual(carbon, text), true, false],
+        ["compareValues", () => Utils.compareValues(carbon, text), 0, -1],
+        ["phpValueMatch", () => Utils.phpValueMatch(carbon, text), true, false],
+        [
+            "phpValueMatcher",
+            () => Utils.phpValueMatcher([carbon])(text),
+            true,
+            false,
+        ],
+        [
+            "phpUniqueIndexes",
+            () => Utils.phpUniqueIndexes([carbon, text]),
+            [0],
+            [0, 1],
+        ],
+        [
+            "phpSortBy",
+            () => Utils.phpSortBy([1, 2], [text, carbon]),
+            [1, 2],
+            [2, 1],
+        ],
+        ["newValueTest", isNew, [true, false], [true, true]],
+        [
+            "phpItemKey",
+            () => Utils.phpItemKey(carbon),
+            text,
+            "2025-12-31 19:00:00",
+        ],
+    ])("changes the next answer of %s()", (_name, call, utc, newYork) => {
+        for (const [timezone, answer] of [
+            ["UTC", utc],
+            ["America/New_York", newYork],
+            ["UTC", utc],
+        ] as const) {
+            Utils.setDateTimezone(timezone);
+
+            expect(call()).toEqual(answer);
+        }
+    });
+});
