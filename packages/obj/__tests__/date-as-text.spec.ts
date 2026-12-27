@@ -75,6 +75,46 @@ describe("has", () => {
     });
 });
 
+describe("a Map with a date as a key", () => {
+    // JS-only: no PHP array holds a date as its key.
+    it.each(dateZones)(
+        "is read and written under the text that keys() gives in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            const map = new Map([[carbon, 1]]);
+            const [key = ""] = Obj.keys(map);
+
+            expect(key).toBe(text);
+            expect(Obj.get(map, key)).toBe(1);
+            expect(Obj.get({ m: map }, `m.${key}`)).toBe(1);
+            expect(Obj.has(map, key)).toBe(true);
+            expect(Obj.has({ m: map }, `m.${key}`)).toBe(true);
+            expect(Obj.set({ m: map }, `m.${key}`, 7)).toEqual({
+                m: new Map([[carbon, 7]]),
+            });
+            expect(Obj.forget({ m: map }, `m.${key}`)).toEqual({
+                m: new Map(),
+            });
+        },
+    );
+
+    it("lists two dates of one second, of which a read gives the last and a write keeps one", () => {
+        const map = new Map([
+            [carbon, 1],
+            [new Date(carbon.getTime() + 1), 2],
+        ]);
+
+        expect(Obj.keys(map)).toEqual([text, text]);
+        expect(Obj.values(map)).toEqual([1, 2]);
+        expect(Obj.get(map, text)).toBe(2);
+        expect(Obj.set({ m: map }, `m.${text}`, 7)).toEqual({
+            m: new Map([[carbon, 7]]),
+        });
+        expect(Obj.forget({ m: map }, `m.${text}`)).toEqual({ m: new Map() });
+    });
+});
+
 describe.each(["hasAll", "hasAny"] as const)("%s", (name) => {
     it("is false for a date as the key and in a list of keys", () => {
         // docs/php-parity/Arr/date-as-text.json, "hasAll-utc" and "hasAny-utc"

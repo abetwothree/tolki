@@ -321,6 +321,8 @@ export function keyedEntries<TValue = unknown>(
  * Read a Map entry by the key PHP stores for the given key.
  *
  * Of several Map keys PHP stores as one, the last value wins, as in {@linkcode keyedEntries}.
+ * An object with a text of its own, such as a `Date`, counts as that text. Of two dates with one
+ * text the last value wins too, though {@linkcode keyedEntries} lists both.
  * A stored `null` or `undefined` counts as found.
  *
  * @param map - The Map to read.
@@ -330,16 +332,18 @@ export function keyedEntries<TValue = unknown>(
  * @example
  * readMapKey(new Map([[1, "a"]]), "1"); -> { found: true, value: "a" }
  * readMapKey(new Map([["01", "a"]]), 1); -> { found: false }
+ * readMapKey(new Map([[new URL("https://laravel.com"), "a"]]), "https://laravel.com/"); -> { found: true, value: "a" }
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function readMapKey(
     map: ReadonlyMap<unknown, unknown>,
     key: string | number,
 ): { found: boolean; value?: unknown } {
+    const phpKey = String(phpArrayKey(key));
     let result: { found: boolean; value?: unknown } = { found: false };
 
     for (const [mapKey, value] of map) {
-        if (isSamePhpKey(mapKey, key)) {
+        if (isStoredAs(mapKey, phpKey)) {
             result = { found: true, value };
         }
     }
@@ -350,7 +354,9 @@ export function readMapKey(
 /**
  * Set a Map entry under the key PHP stores for the given key.
  *
- * An existing key keeps its place, and any later key PHP stores as the same one is removed.
+ * An existing key keeps its place, and any later key PHP stores as the same one is removed. An
+ * object with a text of its own, such as a `Date`, counts as that text, so a write under it leaves
+ * one of two dates with one text, though {@linkcode keyedEntries} lists both.
  *
  * @sideEffects mutates - Writes the key into the given Map.
  * @param map - The Map to write into, changed in place.
@@ -367,10 +373,11 @@ export function writeMapKey(
     key: string | number,
     value: unknown,
 ): void {
+    const phpKey = String(phpArrayKey(key));
     let written = false;
 
     for (const mapKey of [...map.keys()]) {
-        if (!isSamePhpKey(mapKey, key)) {
+        if (!isStoredAs(mapKey, phpKey)) {
             continue;
         }
 
@@ -390,6 +397,8 @@ export function writeMapKey(
 /**
  * Delete every Map entry whose key PHP stores as the given key.
  *
+ * An object with a text of its own, such as a `Date`, counts as that text, so every date with it goes.
+ *
  * @sideEffects mutates - Deletes the key from the given Map.
  * @param map - The Map to remove from, changed in place.
  * @param key - The key to remove, cast as PHP casts an array key.
@@ -402,8 +411,10 @@ export function deleteMapKey(
     map: Map<unknown, unknown>,
     key: string | number,
 ): void {
+    const phpKey = String(phpArrayKey(key));
+
     for (const mapKey of [...map.keys()]) {
-        if (isSamePhpKey(mapKey, key)) {
+        if (isStoredAs(mapKey, phpKey)) {
             map.delete(mapKey);
         }
     }
@@ -438,17 +449,20 @@ export function nextIntegerKey(container: object): number {
 }
 
 /**
- * Determine whether a Map key is one PHP stores under the same array key as the given key.
+ * Determine whether a Map key is one PHP stores under the given array key.
+ *
+ * An object with a text of its own counts as that text, under which {@linkcode keyedEntries} lists it.
+ * Any other object, a function and a symbol match nothing.
  *
  * @param mapKey - The Map key to test.
- * @param key - The key being read, written or deleted.
- * @returns True when both cast to the same PHP array key.
+ * @param phpKey - The key PHP stores, as a string.
+ * @returns True when the Map key casts to that array key.
  */
-function isSamePhpKey(mapKey: unknown, key: string | number): boolean {
+function isStoredAs(mapKey: unknown, phpKey: string): boolean {
     // Compared as strings, as keyedEntries lists them: a bigint key casts to its digits, never to a number.
     return (
-        isPhpStorableKey(mapKey) &&
-        String(phpArrayKey(mapKey)) === String(phpArrayKey(key))
+        (isPhpStorableKey(mapKey) || hasOwnToString(mapKey)) &&
+        String(phpArrayKey(mapKey)) === phpKey
     );
 }
 

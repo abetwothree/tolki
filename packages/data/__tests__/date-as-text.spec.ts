@@ -328,6 +328,22 @@ describe.each(["dataHasAll", "dataHasAny"] as const)("%s", (name) => {
     });
 });
 
+describe("a Map with a date as a key", () => {
+    it("is read and written under the text of the date", () => {
+        // JS-only: no PHP array holds a date as its key.
+        const map = new Map([[carbon, 1]]);
+        const key = `m.${text}`;
+
+        expect(Data.dataGet(map, text)).toBe(1);
+        expect(Data.dataGet({ m: map }, key)).toBe(1);
+        expect(Data.dataHas({ m: map }, key)).toBe(true);
+        expect(Data.dataSet({ m: map }, key, 7)).toEqual({
+            m: new Map([[carbon, 7]]),
+        });
+        expect(Data.dataForget({ m: map }, key)).toEqual({ m: new Map() });
+    });
+});
+
 describe("dataPull", () => {
     it("throws for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "pull-utc"

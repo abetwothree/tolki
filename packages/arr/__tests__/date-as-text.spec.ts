@@ -85,6 +85,19 @@ describe.each(["hasAll", "hasAny"] as const)("%s", (name) => {
     });
 });
 
+describe("a Map in a list, with a date as a key", () => {
+    it("is read and written under the text of the date", () => {
+        // JS-only: no PHP array holds a date as its key.
+        const list = [new Map([[carbon, 1]])];
+        const key = `0.${text}`;
+
+        expect(Arr.get(list, key)).toBe(1);
+        expect(Arr.has(list, key)).toBe(true);
+        expect(Arr.set(list, key, 7)).toEqual([new Map([[carbon, 7]])]);
+        expect(Arr.forget(list, key)).toEqual([new Map()]);
+    });
+});
+
 describe("exists", () => {
     it("is false for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "exists-utc"

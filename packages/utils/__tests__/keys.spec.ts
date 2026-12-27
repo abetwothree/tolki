@@ -865,6 +865,48 @@ describe("Utils", () => {
             });
         });
 
+        it.each(dateZones)(
+            "finds a date under the text it has in $timezone",
+            ({ timezone, text }) => {
+                Utils.setDateTimezone(timezone);
+
+                // JS-only: no PHP array holds an object as its key. keys() lists this one under its text.
+                expect(
+                    Utils.readMapKey(new Map([[carbon, "a"]]), text),
+                ).toEqual({ found: true, value: "a" });
+            },
+        );
+
+        it("finds any object with a text of its own under that text", () => {
+            // JS-only: no PHP array holds an object as its key.
+            const url = new URL("https://laravel.com/docs");
+            const map = new Map([[url, "docs"]]);
+
+            expect(Utils.readMapKey(map, "https://laravel.com/docs")).toEqual({
+                found: true,
+                value: "docs",
+            });
+        });
+
+        it("gives the last value of two dates with one text, which keyedEntries() lists both", () => {
+            // JS-only: no PHP array holds an object as its key.
+            const map = new Map([
+                [new Date(0), "a"],
+                [new Date(1), "b"],
+            ]);
+
+            Utils.setDateTimezone("UTC");
+
+            expect(Utils.readMapKey(map, "1970-01-01 00:00:00")).toEqual({
+                found: true,
+                value: "b",
+            });
+            expect(Utils.keyedEntries(map)).toEqual([
+                ["1970-01-01 00:00:00", "a"],
+                ["1970-01-01 00:00:00", "b"],
+            ]);
+        });
+
         it("never matches an object or a symbol key", () => {
             expect(
                 Utils.readMapKey(new Map([[{}, "o"]]), "[object Object]"),
@@ -953,6 +995,48 @@ describe("Utils", () => {
             ]);
         });
 
+        it("overwrites a date and a URL under their texts, in their places", () => {
+            // JS-only: no PHP array holds an object as its key.
+            const url = new URL("https://laravel.com/docs");
+            const map = new Map<unknown, string>([
+                [carbon, "date"],
+                ["x", "x"],
+                [url, "url"],
+            ]);
+
+            Utils.setDateTimezone("UTC");
+            Utils.writeMapKey(map, "2026-01-01 00:00:00", "DATE");
+            Utils.writeMapKey(map, "https://laravel.com/docs", "URL");
+
+            const entries = [...map];
+
+            expect(entries).toEqual([
+                [carbon, "DATE"],
+                ["x", "x"],
+                [url, "URL"],
+            ]);
+            expect(entries[0]?.[0]).toBe(carbon);
+            expect(entries[2]?.[0]).toBe(url);
+        });
+
+        it("keeps the first of two dates with one text and drops the other", () => {
+            // JS-only: no PHP array holds an object as its key.
+            const first = new Date(0);
+            const map = new Map<unknown, unknown>([
+                [first, "a"],
+                ["x", 0],
+                [new Date(1), "b"],
+            ]);
+
+            Utils.setDateTimezone("UTC");
+            Utils.writeMapKey(map, "1970-01-01 00:00:00", "z");
+
+            expect([...map]).toEqual([
+                [first, "z"],
+                ["x", 0],
+            ]);
+        });
+
         it("leaves a symbol key alone", () => {
             const key = Symbol("s");
             const map = new Map<unknown, string>([[key, "s"]]);
@@ -1017,6 +1101,22 @@ describe("Utils", () => {
             Utils.deleteMapKey(map, "Symbol(s)");
 
             expect([...map]).toEqual([[key, "s"]]);
+        });
+
+        it("removes every date and URL with the given text", () => {
+            // JS-only: no PHP array holds an object as its key.
+            const map = new Map<unknown, unknown>([
+                [new Date(0), "a"],
+                ["x", 0],
+                [new Date(1), "b"],
+                [new URL("https://laravel.com/docs"), "docs"],
+            ]);
+
+            Utils.setDateTimezone("UTC");
+            Utils.deleteMapKey(map, "1970-01-01 00:00:00");
+            Utils.deleteMapKey(map, "https://laravel.com/docs");
+
+            expect([...map]).toEqual([["x", 0]]);
         });
 
         it("leaves the other keys in their order", () => {

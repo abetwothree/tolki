@@ -150,6 +150,16 @@ describe("pluck", () => {
     });
 });
 
+describe("a Map in an item, with a date as a key", () => {
+    it("is read under the text of the date", () => {
+        // JS-only: no PHP array holds a date as its key.
+        const items = collect([{ m: new Map([[carbon, 1]]) }]);
+
+        expect(items.pluck(`m.${text}`).all()).toEqual([1]);
+        expect(items.where(`m.${text}`, 1).count()).toBe(1);
+    });
+});
+
 describe("countBy", () => {
     it("throws for a date to count by", () => {
         const error = new TypeError(
