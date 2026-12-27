@@ -1,5 +1,7 @@
 import { isArray, isObject, isString, phpIntArgument } from "@tolki/utils";
 
+import { textOrSelf } from "../text/index.js";
+
 /**
  * Returns the portion of the string specified by the start and length parameters.
  *
@@ -52,6 +54,9 @@ export function substrCount(
     const chars = Array.from(haystack);
     const size = chars.length;
     const { start, end } = computeRange(size, offset, length);
+
+    // A needle of another type has no length for the count below to step by.
+    needle = String(textOrSelf(needle));
 
     // Laravel cuts the haystack with Str::substr() before substr_count() reads the needle.
     if (needle === "") {
@@ -113,6 +118,8 @@ export function substrReplace(
     offset: number | number[] = 0,
     length: number | number[] | null = null,
 ): string | string[] | Record<string, string> {
+    replace = textOrSelf(replace);
+
     const replacements: string[] | null = isArray(replace)
         ? replace
         : isObject<string, string>(replace)
@@ -129,7 +136,7 @@ export function substrReplace(
         const replacement =
             replacements === null
                 ? String(replace)
-                : String(replacements[0] ?? "");
+                : String(textOrSelf(replacements[0] ?? ""));
 
         return replaceSubstring(string, replacement, offset, length);
     }
@@ -142,7 +149,7 @@ export function substrReplace(
             value,
             replacements === null
                 ? String(replace)
-                : String(replacements[position] ?? ""),
+                : String(textOrSelf(replacements[position] ?? "")),
             offsets === null ? (offset as number) : (offsets[position] ?? 0),
             lengths === null
                 ? (length as number | null)

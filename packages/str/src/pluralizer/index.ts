@@ -2,6 +2,8 @@ import { format as numberFormat } from "@tolki/num";
 import { isNumber, isUndefined } from "@tolki/utils";
 import pluralize from "pluralize";
 
+import { textOrSelf } from "../text/index.js";
+
 export interface PluralizerRules {
     uncountable: string[];
 }
@@ -113,7 +115,7 @@ export function plural(
 
     return (
         (prependCount ? numberFormat(total) + " " : "") +
-        pluralValue(value, total)
+        pluralValue(textOrSelf(value), total)
     );
 }
 

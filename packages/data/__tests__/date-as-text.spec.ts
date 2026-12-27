@@ -146,6 +146,27 @@ describe("dataSelect", () => {
     });
 });
 
+describe("dataJoin", () => {
+    it("glues with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        for (const data of [["a", "b"], { x: "a", y: "b" }]) {
+            expect(apply(Data.dataJoin, data, carbon)).toBe(`a${text}b`);
+        }
+    });
+});
+
+describe("dataDot", () => {
+    it("prepends the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Data.dataDot, { b: { c: 2 } }, carbon)).toEqual({
+            [`${text}b.c`]: 2,
+        });
+        expect(apply(Data.dataDot, [["b"]], carbon)).toEqual({
+            [`${text}0.0`]: "b",
+        });
+    });
+});
+
 describe("dataPrependKeysWith", () => {
     it("prepends the text of a date", () => {
         // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-utc"

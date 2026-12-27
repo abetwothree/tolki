@@ -5860,6 +5860,33 @@ describe("Arr", () => {
                 Arr.prependKeysWith("abc" as unknown as unknown[], "prefix_"),
             ).toEqual({});
         });
+
+        it("casts a prefix of another type as PHP does", () => {
+            // Asked of PHP, as no row has it: it casts the prefix with the . operator.
+            for (const [prefix, text] of [
+                [true, "1"],
+                [null, ""],
+                [{}, "Array"],
+            ]) {
+                expect(
+                    Reflect.apply(Arr.prependKeysWith, undefined, [
+                        [1],
+                        prefix,
+                    ]),
+                ).toEqual({ [`${String(text)}0`]: 1 });
+            }
+        });
+
+        it("throws for a function as the prefix", () => {
+            // Asked of PHP, as no row has it.
+            expect(() => {
+                Reflect.apply(Arr.prependKeysWith, undefined, [[1], () => "a"]);
+            }).toThrow(
+                new Error(
+                    "Object of class Closure could not be converted to string",
+                ),
+            );
+        });
     });
 
     describe("map", () => {

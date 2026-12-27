@@ -2070,6 +2070,13 @@ describe("Str tests", () => {
             // Pattern that doesn't start with / uses whole pattern as source
             expect(Str.match("test", "test test")).toBe("test");
         });
+
+        it("reads a RegExp by its text, flags included", () => {
+            // JS-only: PHP has no RegExp, whose text is a pattern between delimiters.
+            expect(
+                Reflect.apply(Str.match, undefined, [/BAR/i, "foo bar"]),
+            ).toBe("bar");
+        });
     });
 
     describe("isMatch", () => {

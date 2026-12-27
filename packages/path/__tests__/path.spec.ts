@@ -4028,6 +4028,48 @@ describe("a Date key", () => {
     });
 });
 
+describe("rejectUnreadableKey", () => {
+    it("refuses a key that no array can hold", () => {
+        // docs/php-parity/Arr/date-as-text.json, "pull-utc"
+        // docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key"
+        for (const key of [carbon, ["a"], {}, () => 1]) {
+            expect(() => Path.rejectUnreadableKey(key)).toThrow(
+                new TypeError(
+                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
+                ),
+            );
+        }
+    });
+
+    it("lets a class and any key that an array can hold pass", () => {
+        // JS-only: PHP reads a class by its name, which a minifier changes here.
+        for (const key of ["a.b", 1.5, null, Point]) {
+            expect(Path.rejectUnreadableKey(key)).toBeUndefined();
+        }
+    });
+});
+
+describe("textOrSelf", () => {
+    afterEach(() => setDateTimezone(null));
+
+    it.each(dateZones)(
+        "gives the text a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
+
+            expect(Path.textOrSelf(carbon)).toBe(text);
+        },
+    );
+
+    it("gives any other value as it is", () => {
+        const list = ["a"];
+
+        for (const value of ["a", 1, null, undefined, list, Point]) {
+            expect(Path.textOrSelf(value)).toBe(value);
+        }
+    });
+});
+
 describe("writtenKey", () => {
     afterEach(() => setDateTimezone(null));
 

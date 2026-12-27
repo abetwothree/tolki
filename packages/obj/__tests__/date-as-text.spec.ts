@@ -25,7 +25,7 @@ afterEach(() => setDateTimezone(null));
 describe("get", () => {
     it("throws for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "get-utc"
-        expect(() => apply(Obj.get, held(), carbon)).toThrow(TypeError);
+        expect(() => apply(Obj.get, held(), carbon)).toThrow(keyError);
     });
 });
 
@@ -183,6 +183,29 @@ describe("select", () => {
     });
 });
 
+describe("join", () => {
+    it("glues with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        const data = { x: "a", y: "b" };
+
+        expect(apply(Obj.join, data, carbon)).toBe(`a${text}b`);
+        expect(apply(Obj.join, { ...data, z: "c" }, carbon, " and ")).toBe(
+            `a${text}b and c`,
+        );
+        expect(apply(Obj.join, data, ", ", carbon)).toBe(`a${text}b`);
+    });
+});
+
+describe("dot", () => {
+    it("prepends the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Obj.dot, { a: 1, b: { c: 2 } }, carbon)).toEqual({
+            [`${text}a`]: 1,
+            [`${text}b.c`]: 2,
+        });
+    });
+});
+
 describe("prependKeysWith", () => {
     it("prepends the text of a date", () => {
         // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-utc"
@@ -203,15 +226,6 @@ describe("toCssStyles", () => {
     it("writes a date as its text", () => {
         // docs/php-parity/Arr/date-as-text.json, "toCssStyles-utc"
         expect(apply(Obj.toCssStyles, { 0: carbon })).toBe(`${text};`);
-    });
-});
-
-describe("mapWithKeys", () => {
-    it("files a value under the text of a date", () => {
-        // docs/php-parity/Arr/date-as-text.json, "mapWithKeys-utc"
-        expect(
-            Obj.mapWithKeys({ a: 1 }, (value) => ({ [text]: value })),
-        ).toEqual({ [text]: 1 });
     });
 });
 

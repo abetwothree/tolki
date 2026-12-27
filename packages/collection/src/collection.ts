@@ -70,6 +70,7 @@ import {
     readItemPath,
     sortSpecsComparator,
     storedItems,
+    textOrSelf,
     usesJsonSerialize,
     withoutJsonMethods,
 } from "@tolki/path";
@@ -2608,7 +2609,7 @@ export class Collection<
         glue: string | null = null,
     ): string {
         const joinItems = (items: unknown[], separator: string | null) =>
-            items.map(phpStringCast).join(separator ?? "");
+            items.map(phpStringCast).join(textOrSelf(separator) ?? "");
 
         if (this.useAsCallable(value)) {
             const ordered = this.showsAllItems()
@@ -2939,7 +2940,7 @@ export class Collection<
         const finalItem = collection.pop();
 
         // PHP's . casts the last item as implode() casts the others.
-        return `${collection.implode(glue)}${finalGlue}${phpStringCast(finalItem)}`;
+        return `${collection.implode(glue)}${textOrSelf(finalGlue)}${phpStringCast(finalItem)}`;
     }
 
     /**

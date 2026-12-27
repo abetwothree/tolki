@@ -1125,6 +1125,7 @@ function dataFromImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to get
  * @param defaultValue - Default value if key doesn't exist
  * @returns The value or default, matching the delegate's own result
+ * @throws TypeError when the data is an object and so is the key, whose text is no key here, such as a `Date`.
  *
  * @example
  *
@@ -1402,6 +1403,8 @@ function dataKeyByImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to prepend keys to
  * @param prependWith - The prefix to prepend
  * @returns Data with prepended keys, matching the delegate's own result
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or an object
+ * without its own `toString`.
  *
  * @example
  *
@@ -1779,7 +1782,7 @@ function dataPrependImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to pull
  * @param defaultValue - Default value if key doesn't exist
  * @returns Object with the pulled value and modified data, matching the delegate's own result
- * @throws TypeError when the key is an array, a function or an object, which no array can hold.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *

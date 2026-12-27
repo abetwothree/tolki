@@ -252,6 +252,22 @@ describe("implode", () => {
         // docs/php-parity/Collection/date-as-text.json, "implode-callback-utc"
         expect(collect([row]).implode((item) => item.d, ",")).toBe(text);
     });
+
+    it("glues with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(call(collect(["a", "b"]), "implode", carbon)).toBe(`a${text}b`);
+        expect(
+            call(collect([{ v: "a" }, { v: "b" }]), "implode", "v", carbon),
+        ).toBe(`a${text}b`);
+        expect(
+            call(
+                collect(["a", "b"]),
+                "implode",
+                (item: string) => item,
+                carbon,
+            ),
+        ).toBe(`a${text}b`);
+    });
 });
 
 describe("join", () => {
@@ -278,6 +294,15 @@ describe("join", () => {
     it("hands back a lone date as it is", () => {
         // docs/php-parity/Collection/date-as-text.json, "join-final-glue-one-item-utc"
         expect(collect([carbon]).join(", ", " and ")).toBe(carbon);
+    });
+
+    it("glues with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        const items = collect(["a", "b", "c"]);
+
+        expect(call(items, "join", carbon)).toBe(`a${text}b${text}c`);
+        expect(call(items, "join", ", ", carbon)).toBe(`a, b${text}c`);
+        expect(call(items, "join", carbon, carbon)).toBe(`a${text}b${text}c`);
     });
 });
 

@@ -65,7 +65,7 @@ export function after(subject: string, search: string | number): string {
         return subject;
     }
 
-    const needle = String(search);
+    const needle = String(textOrSelf(search));
     const index = subject.indexOf(needle);
 
     if (index === -1) {
@@ -90,13 +90,14 @@ export function afterLast(subject: string, search: string | number): string {
         return subject;
     }
 
-    const position = subject.lastIndexOf(String(search));
+    const needle = String(textOrSelf(search));
+    const position = subject.lastIndexOf(needle);
 
     if (position === -1) {
         return subject;
     }
 
-    return subject.slice(position + String(search).length);
+    return subject.slice(position + needle.length);
 }
 
 /**
@@ -114,7 +115,7 @@ export function before(subject: string, search: string | number): string {
         return subject;
     }
 
-    const result = subject.indexOf(String(search));
+    const result = subject.indexOf(String(textOrSelf(search)));
 
     return result === -1 ? subject : subject.slice(0, result);
 }
@@ -134,7 +135,7 @@ export function beforeLast(subject: string, search: string | number): string {
         return subject;
     }
 
-    const pos = subject.lastIndexOf(String(search));
+    const pos = subject.lastIndexOf(String(textOrSelf(search)));
 
     if (pos === -1) {
         return subject;
@@ -199,6 +200,8 @@ export function betweenFirst(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function camel(value: string): string {
+    value = textOrSelf(value);
+
     if (camelCache.has(value)) {
         return camelCache.get(value)!;
     }
@@ -249,7 +252,9 @@ export function charAt(subject: string, index: number): string | false {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function chopStart(subject: string, needle: string | string[]): string {
-    for (const n of isArray(needle) ? needle : [needle]) {
+    for (const item of isArray(needle) ? needle : [needle]) {
+        const n = textOrSelf(item);
+
         if (n !== "" && subject.startsWith(n)) {
             // Use spread operator to properly handle multibyte characters
             const chars = [...subject];
@@ -272,7 +277,9 @@ export function chopStart(subject: string, needle: string | string[]): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function chopEnd(subject: string, needle: string | string[]): string {
-    for (const n of isArray(needle) ? needle : [needle]) {
+    for (const item of isArray(needle) ? needle : [needle]) {
+        const n = textOrSelf(item);
+
         if (n !== "" && subject.endsWith(n)) {
             // Use spread operator to properly handle multibyte characters
             const chars = [...subject];
@@ -345,7 +352,7 @@ export function excerpt(
 ): string | null {
     const { radius = 100, omission = "..." } = options;
 
-    const subject = String(text ?? "");
+    const subject = String(textOrSelf(text) ?? "");
     const phraseStr = phrase ?? "";
 
     // Build a unicode & case-insensitive regex matching first occurrence of the phrase
@@ -370,7 +377,7 @@ export function excerpt(
     const startSlice = substr(rawStart, Math.max(startLen - radius, 0), radius);
     let startOut = ltrim(startSlice);
     if (startOut !== rawStart) {
-        startOut = omission + startOut;
+        startOut = textOrSelf(omission) + startOut;
     }
 
     // Right segment after phrase
@@ -378,7 +385,7 @@ export function excerpt(
     const endSlice = substr(rawEnd, 0, radius);
     let endOut = rtrim(endSlice);
     if (endOut !== rawEnd) {
-        endOut = endOut + omission;
+        endOut = endOut + textOrSelf(omission);
     }
 
     // Middle phrase (may be empty string when phrase is empty)
@@ -486,15 +493,17 @@ export function endsWith(
         return false;
     }
 
-    haystack = String(haystack);
+    haystack = String(textOrSelf(haystack));
 
     if (!isArray(needles)) {
-        needles = [String(needles)];
+        needles = [String(textOrSelf(needles))];
     } else {
         needles = Array.from(needles) as string[];
     }
 
-    for (const needle of needles) {
+    for (const item of needles) {
+        const needle = textOrSelf(item);
+
         if (needle !== "" && haystack.endsWith(needle)) {
             return true;
         }
@@ -566,7 +575,7 @@ export function wrap(
     before: string,
     after: string | null = null,
 ): string {
-    return before + value + (after ?? before);
+    return textOrSelf(before) + textOrSelf(value) + textOrSelf(after ?? before);
 }
 
 /**
@@ -586,11 +595,11 @@ export function unwrap(
     after: string | null = null,
 ): string {
     if (startsWith(value, before)) {
-        value = substr(value, length(before));
+        value = substr(textOrSelf(value), length(textOrSelf(before)));
     }
 
     if (endsWith(value, (after ??= before))) {
-        value = substr(value, 0, -length(after));
+        value = substr(textOrSelf(value), 0, -length(textOrSelf(after)));
     }
 
     return value;
@@ -612,7 +621,7 @@ export function is(
     value: string | number,
     ignoreCase: boolean = false,
 ): boolean {
-    value = String(value);
+    value = String(textOrSelf(value));
     pattern = textOrSelf(pattern);
 
     let patterns: string[];
@@ -830,6 +839,8 @@ export function limit(
         return value;
     }
 
+    end = textOrSelf(end);
+
     if (!preserveWords) {
         return phpRtrim(strimWidth(value, limit)) + end;
     }
@@ -890,7 +901,7 @@ export function words(
         return value;
     }
 
-    return phpRtrim(matches[0]) + end;
+    return phpRtrim(matches[0]) + textOrSelf(end);
 }
 
 /**
@@ -951,6 +962,8 @@ export function match(pattern: string, subject: string): string {
     // - Accept PCRE-style patterns delimited with slashes (e.g. /foo (.*)/i)
     // - Return the first captured group if it exists; otherwise the full match
     // - Return empty string when there is no match or pattern invalid
+    pattern = textOrSelf(pattern);
+
     let flags = "u"; // always use unicode like Laravel's 'u' modifier
     let source = pattern;
 
@@ -988,7 +1001,7 @@ export function match(pattern: string, subject: string): string {
 
     try {
         const regex = new RegExp(source, flags);
-        const matches = regex.exec(subject);
+        const matches = regex.exec(textOrSelf(subject));
         if (!matches) {
             return "";
         }
@@ -1012,7 +1025,7 @@ export function isMatch(
     pattern: string | Iterable<string>,
     value: string,
 ): boolean {
-    value = String(value);
+    value = String(textOrSelf(value));
 
     const patterns: string[] =
         typeof pattern === "string" ? [pattern] : Array.from(pattern);
@@ -1076,6 +1089,9 @@ export function isMatch(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function matchAll(pattern: string, subject: string): string[] {
+    pattern = textOrSelf(pattern);
+    subject = textOrSelf(subject);
+
     let flags = "u"; // always unicode
     let source = pattern;
 
@@ -1562,7 +1578,7 @@ export function createRandomStringsUsingSequence(
 
     createRandomStringsUsing((length: number): string => {
         if (next < sequence.length) {
-            return String(sequence[next++]);
+            return String(textOrSelf(sequence[next++]));
         }
 
         return missingHandler(length);
@@ -1624,6 +1640,8 @@ export function replaceArray(
             ? ([...replace] as string[])
             : Array.from(replace);
     }
+
+    search = textOrSelf(search);
 
     const segments = subject.split(search);
 
@@ -1850,7 +1868,7 @@ export function replaceFirst(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
@@ -1885,14 +1903,14 @@ export function replaceStart(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
     }
 
     if (startsWith(subject, search)) {
-        return replaceFirst(search, replace, subject);
+        return replaceFirst(search, replace, textOrSelf(subject));
     }
 
     return subject;
@@ -1914,7 +1932,7 @@ export function replaceLast(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
@@ -1949,14 +1967,14 @@ export function replaceEnd(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
     }
 
     if (endsWith(subject, search)) {
-        return replaceLast(search, replace, subject);
+        return replaceLast(search, replace, textOrSelf(subject));
     }
 
     return subject;
@@ -2266,7 +2284,7 @@ export function start(value: string, prefix: string): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function headline(value: string): string {
-    const trimmed = String(value).trim();
+    const trimmed = String(textOrSelf(value)).trim();
     if (trimmed === "") {
         return "";
     }
@@ -2419,6 +2437,8 @@ export function apa(value: string): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function snake(value: string, delimiter: string = "_"): string {
+    delimiter = textOrSelf(delimiter);
+
     const key = value;
     const cacheKey = `${key}|${delimiter}`;
 
@@ -2492,7 +2512,7 @@ export function startsWith(
         list = [needles as string | number | null];
     }
 
-    const hay = String(haystack);
+    const hay = String(textOrSelf(haystack));
 
     for (const raw of list) {
         if (raw == null) {
@@ -2536,10 +2556,10 @@ export function doesntStartWith(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function studly(value: string, normalize: boolean = false): string {
-    let transformed = value;
+    let transformed = textOrSelf(value);
 
     if (normalize) {
-        transformed = value.replace(
+        transformed = transformed.replace(
             /(^|[-_ \s])([A-Z]+)(?=[-_ \s]|$)/gu,
             (_, sep: string, word: string) => sep + word.toLowerCase(),
         );
@@ -2692,7 +2712,9 @@ export function ucwords(
     separators: string | string[] = " \t\r\n\f\v",
 ): string {
     // Build a character class of separators, similar to PHP's preg_quote behavior.
-    const sepStr = isArray(separators) ? separators.join("") : separators;
+    const sepStr = isArray(separators)
+        ? separators.map((separator) => textOrSelf(separator)).join("")
+        : textOrSelf(separators);
     const escapeForCharClass = (s: string) =>
         s.replace(/[-\\^$*+?.()|[\]{}]/g, "\\$&");
 
@@ -2924,7 +2946,7 @@ export function wordWrap(
         }
     }
 
-    return out.join(breakStr);
+    return out.join(textOrSelf(breakStr));
 }
 
 /**

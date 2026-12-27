@@ -31,10 +31,12 @@ import {
     MAX_UNDOT_INDEX,
     pushWithPath,
     rejectIllegalKey,
+    rejectUnreadableKey,
     setMixed,
     setMixedImmutable,
     sortSpecsComparator,
     storedItems,
+    textOrSelf,
     undotExpandArray,
     writtenKey,
 } from "@tolki/path";
@@ -77,7 +79,6 @@ import type {
 import {
     arrayableItems,
     arrayableValues,
-    arrayKeyExistsError,
     arrayValueMessage,
     castableToArray,
     castToText,
@@ -2406,6 +2407,8 @@ export function join<TValue>(
     // a string, answers the string that item casts to.
     const items = values.map((value) => phpStringCast(value));
 
+    glue = textOrSelf(glue);
+
     if (finalGlue === "") {
         return items.join(glue);
     }
@@ -2422,7 +2425,7 @@ export function join<TValue>(
     const head = items.slice(0, -1).join(glue);
     const tail = items[length - 1] as string;
 
-    return head + finalGlue + tail;
+    return head + textOrSelf(finalGlue) + tail;
 }
 
 /**
@@ -2508,6 +2511,8 @@ export function keyBy<TValue extends object>(
  * @param data - The array to process.
  * @param prependWith - The string to prepend to each key.
  * @returns A new array with transformed string-based indices.
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or an object
+ * without its own `toString`.
  *
  * @example
  *
@@ -3254,11 +3259,7 @@ export function pull<TValue, TDefault = null>(
         };
     }
 
-    // Arr::pull reads the key with Arr::get, which asks array_key_exists() about it.
-    // JS-only: PHP takes a class by its name, which a minifier changes here, so a class is a key that is not held.
-    if (isIllegalOffset(key) && !isClassConstructor(key)) {
-        throw arrayKeyExistsError();
-    }
+    rejectUnreadableKey(key);
 
     const root = castableToArray(data)!;
     const { found, value } = getRaw(root, key as number | string);

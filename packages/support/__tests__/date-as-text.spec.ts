@@ -2,7 +2,15 @@ import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
-import { blank, e, filled, pregReplaceArray } from "../src/index.js";
+import {
+    blank,
+    e,
+    filled,
+    pregReplaceArray,
+    RuntimeException,
+    throwIf,
+    throwUnless,
+} from "../src/index.js";
 
 const text = "2026-01-01 00:00:00";
 
@@ -48,5 +56,27 @@ describe("pregReplaceArray", () => {
     it("writes the text of a date", () => {
         // docs/php-parity/Helpers/date-as-text.json, "preg_replace_array-replacement-utc"
         expect(pregReplaceArray(/x/, [carbon], "a x")).toBe(`a ${text}`);
+    });
+});
+
+describe("throwIf", () => {
+    it("throws with the text of a date as the message", () => {
+        // Asked of PHP, as no row has it.
+        expect(() => {
+            Reflect.apply(throwIf, undefined, [true, RuntimeException, carbon]);
+        }).toThrow(new RuntimeException(text));
+    });
+});
+
+describe("throwUnless", () => {
+    it("throws with the text of a date as the message", () => {
+        // Asked of PHP, as no row has it.
+        expect(() => {
+            Reflect.apply(throwUnless, undefined, [
+                false,
+                RuntimeException,
+                carbon,
+            ]);
+        }).toThrow(new RuntimeException(text));
     });
 });

@@ -7312,6 +7312,36 @@ describe("Obj", () => {
             expect(Obj.prependKeysWith([], "prefix_")).toEqual({});
         });
 
+        it("casts a prefix of another type as PHP does", () => {
+            // Asked of PHP, as no row has it: it casts the prefix with the . operator.
+            for (const [prefix, text] of [
+                [true, "1"],
+                [null, ""],
+                [{}, "Array"],
+            ]) {
+                expect(
+                    Reflect.apply(Obj.prependKeysWith, undefined, [
+                        { a: 1 },
+                        prefix,
+                    ]),
+                ).toEqual({ [`${String(text)}a`]: 1 });
+            }
+        });
+
+        it("throws for a function as the prefix", () => {
+            // Asked of PHP, as no row has it.
+            expect(() => {
+                Reflect.apply(Obj.prependKeysWith, undefined, [
+                    { a: 1 },
+                    () => "a",
+                ]);
+            }).toThrow(
+                new Error(
+                    "Object of class Closure could not be converted to string",
+                ),
+            );
+        });
+
         it("prefixes only top-level keys and leaves nested values alone", () => {
             // docs/php-parity/Arr/prependKeysWith.json, "prependKeysWith-literal"
             expect(

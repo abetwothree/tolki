@@ -18,6 +18,7 @@ import {
     hasOwnToString,
     InvalidArgumentException,
     isArray,
+    isClassConstructor,
     isDate,
     isFloat,
     isFunction,
@@ -1140,7 +1141,7 @@ export function dotFlattenObject<
         }
     };
 
-    walk(data as Record<TKey, TValue>, prepend, 0);
+    walk(data as Record<TKey, TValue>, textOrSelf(prepend), 0);
 
     return results;
 }
@@ -1214,7 +1215,7 @@ export function dotFlattenArray<TValue>(
         }
     };
 
-    walk(root, prepend, 0);
+    walk(root, textOrSelf(prepend), 0);
 
     return out;
 }
@@ -1705,6 +1706,41 @@ export function rejectIllegalKey(key: unknown): void {
 
         throw new TypeError(`Cannot access offset of type ${type} on array`);
     }
+}
+
+/**
+ * Refuse a key no PHP array can hold as the key to read, which Arr::pull() hands to Arr::get().
+ *
+ * @sideEffects asserts
+ * @param key - The key about to be read.
+ * @throws TypeError when the key is an array, an object or a function that is no class.
+ *
+ * @example
+ *
+ * rejectUnreadableKey(new Date()); -> throws TypeError
+ * rejectUnreadableKey("a.b"); -> returns without throwing
+ */
+export function rejectUnreadableKey(key: unknown): void {
+    // JS-only: PHP takes a class by its name, which a minifier changes here, so a class is a key that is not held.
+    if (isIllegalOffset(key) && !isClassConstructor(key)) {
+        throw arrayKeyExistsError();
+    }
+}
+
+/**
+ * Get the text of an object that a caller without types gives for a string, such as a glue or a prefix.
+ *
+ * @param value - The value given for a string.
+ * @returns The text of an object that has one, such as a date, and any other value as it is.
+ *
+ * @example
+ *
+ * textOrSelf(", "); -> ", "
+ * textOrSelf(new Date(2026, 0, 1)); -> "2026-01-01 00:00:00"
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function textOrSelf<TValue>(value: TValue): TValue | string {
+    return hasOwnToString(value) ? objectText(value) : value;
 }
 
 /**

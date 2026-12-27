@@ -15,9 +15,11 @@ import {
     readItemKey,
     readLiteralKey,
     rejectIllegalKey,
+    rejectUnreadableKey,
     setObjectValue,
     sortSpecsComparator,
     storedItems,
+    textOrSelf,
     undotExpandObject,
     walkedItems,
     writtenKey,
@@ -2469,6 +2471,7 @@ export function from(items: unknown): Record<string, unknown> {
  * @param  key - The key or dot-notated path of the item to get.
  * @param  defaultValue - The default value if key is not found
  * @returns The value or the default
+ * @throws TypeError when the key is an object whose text is no key here, such as a `Date`.
  *
  * @example
  *
@@ -2554,6 +2557,11 @@ export function get<
         return !isUndefined(literal.value)
             ? (literal.value as TDefault)
             : resolveValue(defaultValue);
+    }
+
+    // Arr::get asks array_key_exists() about the key, which throws for one that no array can hold.
+    if (isObject(key)) {
+        throw arrayKeyExistsError();
     }
 
     // A simple (dot-free) or numeric key that isn't present literally can't
@@ -2895,6 +2903,8 @@ export function join(
     // a string, answers the string that item casts to.
     const items = keyedEntries(data).map(([, value]) => phpStringCast(value));
 
+    glue = textOrSelf(glue);
+
     if (finalGlue === "") {
         return items.join(glue);
     }
@@ -2911,7 +2921,7 @@ export function join(
     const head = items.slice(0, -1).join(glue);
     const tail = items[length - 1] as string;
 
-    return head + finalGlue + tail;
+    return head + textOrSelf(finalGlue) + tail;
 }
 
 /**
@@ -3038,6 +3048,8 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
  * @param data - The object or Map to process.
  * @param prependWith - The string to prepend to each key.
  * @returns A new object with prepended keys.
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or an object
+ * without its own `toString`.
  *
  * @example
  *
@@ -4294,11 +4306,7 @@ export function pull<
         return { value: resolveDefault(defaultValue), data: original };
     }
 
-    // Arr::pull reads the key with Arr::get, which asks array_key_exists() about it.
-    // JS-only: PHP takes a class by its name, which a minifier changes here, so a class is a key that is not held.
-    if (isIllegalOffset(key) && !isClassConstructor(key)) {
-        throw arrayKeyExistsError();
-    }
+    rejectUnreadableKey(key);
 
     const obj = rootRecord(data) as Record<string, unknown>;
     const value = getObjectValue(obj, key);

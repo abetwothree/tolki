@@ -1,6 +1,7 @@
 import { transliterate as transliteration } from "transliteration";
 
 import { lower } from "../str.js";
+import { textOrSelf } from "../text/index.js";
 
 /**
  * Transliterate a UTF-8 value to ASCII.
@@ -14,7 +15,7 @@ import { lower } from "../str.js";
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function ascii(value: string): string {
-    return transliteration(value);
+    return transliteration(textOrSelf(value));
 }
 
 /**
@@ -54,7 +55,7 @@ export function slug(
         // Replace dictionary words (surrounded by separators per Laravel)
         const replaced: Record<string, string> = {};
         for (const [key, value] of Object.entries(dictionary)) {
-            replaced[key] = sep + value + sep;
+            replaced[key] = sep + textOrSelf(value) + sep;
         }
 
         for (const [key, value] of Object.entries(replaced)) {

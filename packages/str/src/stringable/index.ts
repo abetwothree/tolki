@@ -145,6 +145,8 @@ function basename(path: string, suffix: string): string {
     const trimmed = withoutTrailingSlashes(path, 0);
     const name = trimmed.slice(trimmed.lastIndexOf("/") + 1);
 
+    suffix = textOrSelf(suffix);
+
     if (suffix !== "" && name !== suffix && name.endsWith(suffix)) {
         return name.slice(0, -suffix.length);
     }
@@ -519,6 +521,8 @@ export class Stringable {
         // limit < 0: return all elements except the last 'limit' elements
         // limit = 0: same as no limit
 
+        delimiter = textOrSelf(delimiter);
+
         const parts = this._value.split(delimiter);
 
         if (limit > 0 && parts.length > limit) {
@@ -559,7 +563,7 @@ export class Stringable {
         }
 
         const segments = this._value.split(
-            new RegExp(String(pattern)),
+            new RegExp(String(textOrSelf(pattern))),
             limit ?? undefined,
         );
 

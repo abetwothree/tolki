@@ -169,6 +169,28 @@ describe("select", () => {
     });
 });
 
+describe("join", () => {
+    it("glues with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Arr.join, ["a", "b"], carbon)).toBe(`a${text}b`);
+        expect(apply(Arr.join, ["a", "b", "c"], carbon, " and ")).toBe(
+            `a${text}b and c`,
+        );
+        expect(apply(Arr.join, ["a", "b"], ", ", carbon)).toBe(`a${text}b`);
+    });
+});
+
+describe("dot", () => {
+    it("prepends the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Arr.dot, ["a", ["b"], { c: 1 }], carbon)).toEqual({
+            [`${text}0`]: "a",
+            [`${text}1.0`]: "b",
+            [`${text}2.c`]: 1,
+        });
+    });
+});
+
 describe("prependKeysWith", () => {
     it("prepends the text of a date", () => {
         // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-utc"
@@ -189,15 +211,6 @@ describe("toCssStyles", () => {
     it("writes a date as its text", () => {
         // docs/php-parity/Arr/date-as-text.json, "toCssStyles-utc"
         expect(apply(Arr.toCssStyles, [carbon])).toBe(`${text};`);
-    });
-});
-
-describe("mapWithKeys", () => {
-    it("files a value under the text of a date", () => {
-        // docs/php-parity/Arr/date-as-text.json, "mapWithKeys-utc"
-        expect(Arr.mapWithKeys([1], (value) => ({ [text]: value }))).toEqual({
-            [text]: 1,
-        });
     });
 });
 

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
 
 const text = "2026-01-01 00:00:00";
+const twice = `at ${text} or ${text} on`;
 
 // The types take a string, where a caller without types may hand over a date.
 const apply = (
@@ -57,11 +58,17 @@ describe("contains", () => {
     it("finds the text of a date", () => {
         // docs/php-parity/Str/date-as-text.json, "contains-utc"
         expect(apply(Str.contains, text, [carbon])).toBe(true);
-        expect(apply(Str.contains, text, carbon)).toBe(true);
         expect(apply(Str.contains, "2027", [carbon])).toBe(false);
     });
 
+    it("finds the text of a date outside a list", () => {
+        // JS-only: Laravel loops over (array) $date, the fields of the object, so even contains("abc", $date) is true.
+        expect(apply(Str.contains, text, carbon)).toBe(true);
+        expect(apply(Str.contains, "abc", carbon)).toBe(false);
+    });
+
     it("finds the text of a date, whatever the case", () => {
+        // Asked of PHP, as no row has it.
         expect(apply(Str.contains, text, [carbon], true)).toBe(true);
     });
 });
@@ -72,6 +79,373 @@ describe("startsWith", () => {
         expect(apply(Str.startsWith, text, carbon)).toBe(true);
         expect(apply(Str.startsWith, "2027", carbon)).toBe(false);
     });
+
+    it("reads a date as the haystack by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.startsWith, carbon, "2026-01-01")).toBe(true);
+        expect(apply(Str.startsWith, carbon, carbon)).toBe(true);
+    });
+});
+
+describe("doesntStartWith", () => {
+    it("reads a date as the haystack by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.doesntStartWith, carbon, "2026-01-01")).toBe(false);
+    });
+});
+
+describe("endsWith", () => {
+    it("finds the text of a date in a list", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.endsWith, `at ${text}`, [carbon])).toBe(true);
+        expect(apply(Str.endsWith, "2027", [carbon])).toBe(false);
+    });
+
+    it("finds the text of a date outside a list", () => {
+        // JS-only: Laravel loops over (array) $date, the fields of the object, and throws for the first list in them.
+        expect(apply(Str.endsWith, `at ${text}`, carbon)).toBe(true);
+    });
+
+    it("reads a date as the haystack by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.endsWith, carbon, "01 00:00:00")).toBe(true);
+    });
+});
+
+describe("doesntEndWith", () => {
+    it("reads a date by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.doesntEndWith, `at ${text}`, [carbon])).toBe(false);
+    });
+});
+
+describe("after", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.after, twice, carbon)).toBe(` or ${text} on`);
+    });
+});
+
+describe("afterLast", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.afterLast, twice, carbon)).toBe(" on");
+    });
+});
+
+describe("before", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.before, twice, carbon)).toBe("at ");
+    });
+});
+
+describe("beforeLast", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.beforeLast, twice, carbon)).toBe(`at ${text} or `);
+    });
+});
+
+describe("between", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.between, twice, carbon, "on")).toBe(` or ${text} `);
+        expect(apply(Str.between, twice, "at", carbon)).toBe(` ${text} or `);
+    });
+});
+
+describe("betweenFirst", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.betweenFirst, twice, carbon, "on")).toBe(
+            ` or ${text} `,
+        );
+        expect(apply(Str.betweenFirst, twice, "at", carbon)).toBe(" ");
+    });
+});
+
+describe("chopStart", () => {
+    it("removes the text of a date in a list", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.chopStart, `${text} on`, [carbon])).toBe(" on");
+    });
+
+    it("removes the text of a date outside a list", () => {
+        // JS-only: Laravel loops over (array) $date, the fields of the object, so it removes nothing here.
+        expect(apply(Str.chopStart, `${text} on`, carbon)).toBe(" on");
+    });
+});
+
+describe("chopEnd", () => {
+    it("removes the text of a date in a list", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.chopEnd, `at ${text}`, [carbon])).toBe("at ");
+    });
+
+    it("removes the text of a date outside a list", () => {
+        // JS-only: Laravel loops over (array) $date, the fields of the object, so it gives "" here.
+        expect(apply(Str.chopEnd, `at ${text}`, carbon)).toBe("at ");
+    });
+});
+
+describe("excerpt", () => {
+    it("reads a date as the text by its own", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.excerpt, carbon, "01-01", { radius: 2 })).toBe(
+            "...6-01-01 0...",
+        );
+    });
+
+    it("writes the text of a date where it cut", () => {
+        // Asked of PHP, as no row has it.
+        expect(
+            apply(Str.excerpt, "a long text here", "text", {
+                radius: 2,
+                omission: carbon,
+            }),
+        ).toBe(`${text}g text h${text}`);
+    });
+});
+
+describe("wrap", () => {
+    it("writes the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.wrap, carbon, "<", ">")).toBe(`<${text}>`);
+        expect(apply(Str.wrap, "a", carbon)).toBe(`${text}a${text}`);
+        expect(apply(Str.wrap, "a", "<", carbon)).toBe(`<a${text}`);
+    });
+});
+
+describe("unwrap", () => {
+    it("reads a date as the value by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.unwrap, carbon, "2026", "00")).toBe("-01-01 00:00:");
+    });
+
+    it("gives a date it takes nothing from as it is", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.unwrap, carbon, "x")).toBe(carbon);
+    });
+
+    it("removes the text of a date", () => {
+        // JS-only: Laravel's endsWith() throws for a date outside a list.
+        expect(apply(Str.unwrap, `${text}a${text}`, carbon)).toBe("a");
+        expect(apply(Str.unwrap, `xa${text}`, "x", carbon)).toBe("a");
+    });
+});
+
+describe("isMatch", () => {
+    it("reads a date as the value by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.isMatch, "/^2026-01/", carbon)).toBe(true);
+    });
+});
+
+describe("match", () => {
+    it("reads a date as the subject by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.match, "/^\\d+/", carbon)).toBe("2026");
+    });
+
+    it("reads a date as the pattern by its text", () => {
+        // JS-only: PHP gives "" for a pattern without delimiters, which a pattern here may leave out.
+        expect(apply(Str.match, carbon, twice)).toBe(text);
+    });
+});
+
+describe("matchAll", () => {
+    it("reads a date as the subject by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.matchAll, "/\\d+/", carbon)).toEqual([
+            "2026",
+            "01",
+            "01",
+            "00",
+            "00",
+            "00",
+        ]);
+    });
+
+    it("reads a date as the pattern by its text", () => {
+        // JS-only: PHP gives nothing for a pattern without delimiters, which a pattern here may leave out.
+        expect(apply(Str.matchAll, carbon, twice)).toEqual([text, text]);
+    });
+});
+
+describe("limit", () => {
+    it("ends with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.limit, "abc", 1, carbon)).toBe(`a${text}`);
+        expect(apply(Str.limit, "ab cd ef", 4, carbon, true)).toBe(`ab${text}`);
+        expect(apply(Str.limit, "ab cd", 2, carbon, true)).toBe(`ab${text}`);
+    });
+});
+
+describe("words", () => {
+    it("ends with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.words, "ab cd", 1, carbon)).toBe(`ab${text}`);
+    });
+});
+
+describe("wordWrap", () => {
+    it("breaks with the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.wordWrap, "ab cd", 2, carbon)).toBe(`ab${text}cd`);
+    });
+});
+
+describe("random", () => {
+    afterEach(() => Str.createRandomStringsNormally());
+
+    it("gives the text of a date in the sequence", () => {
+        // JS-only: Laravel gives the date itself, where random() here answers a string.
+        apply(Str.createRandomStringsUsingSequence, [carbon]);
+
+        expect(Str.random()).toBe(text);
+    });
+});
+
+describe("snake", () => {
+    it("writes the text of a date as the delimiter", () => {
+        // JS-only: Laravel throws, as its cache takes no object as a key.
+        expect(apply(Str.snake, "aB", carbon)).toBe(`a${text}b`);
+    });
+});
+
+describe("camel", () => {
+    afterEach(() => Str.flushCache());
+
+    it("reads a date by its text", () => {
+        // JS-only: Laravel throws, as its cache takes no object as a key.
+        expect(apply(Str.camel, carbon)).toBe("2026010100:00:00");
+    });
+
+    it("keeps no date in its cache", () => {
+        const date = new Date(carbon);
+
+        apply(Str.camel, date);
+        date.setUTCFullYear(2027);
+
+        expect(apply(Str.camel, date)).toMatch(/^2027/);
+    });
+});
+
+describe("studly", () => {
+    afterEach(() => Str.flushCache());
+
+    it("reads a date by its text", () => {
+        // JS-only: Laravel throws, as its cache takes no object as a key.
+        expect(apply(Str.studly, carbon)).toBe("2026010100:00:00");
+    });
+
+    it("reads a date by its text when it normalizes", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.studly, carbon, true)).toBe("2026010100:00:00");
+    });
+});
+
+describe("pascal", () => {
+    it("reads a date by its text", () => {
+        // JS-only: Laravel throws, as its cache takes no object as a key.
+        expect(apply(Str.pascal, carbon)).toBe("2026010100:00:00");
+    });
+});
+
+describe("headline", () => {
+    it("reads a date by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.headline, carbon)).toBe("2026 01 01 00:00:00");
+    });
+});
+
+describe("ascii", () => {
+    it("reads a date by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.ascii, carbon)).toBe(text);
+    });
+});
+
+describe("slug", () => {
+    it("writes the text of a date in the dictionary", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.slug, "a@b", "-", { "@": carbon })).toBe(
+            "a-2026-01-01-000000-b",
+        );
+    });
+});
+
+describe("toBase64", () => {
+    it("encodes the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.toBase64, carbon)).toBe(
+            "MjAyNi0wMS0wMSAwMDowMDowMA==",
+        );
+    });
+});
+
+describe("fromBase64", () => {
+    it("decodes the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.fromBase64, carbon)).toBe(Str.fromBase64(text));
+        expect(apply(Str.fromBase64, carbon, true)).toBe(false);
+    });
+});
+
+describe("plural", () => {
+    it("reads a date by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.plural, carbon)).toBe(`${text}s`);
+        expect(apply(Str.plural, carbon, 1, true)).toBe(`1 ${text}`);
+    });
+});
+
+describe("counted", () => {
+    it("reads a date by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.counted, carbon, 1)).toBe(`1 ${text}`);
+    });
+});
+
+describe("substrCount", () => {
+    it("counts the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.substrCount, twice, carbon)).toBe(2);
+        expect(apply(Str.substrCount, "a1b1", 1)).toBe(2);
+    });
+});
+
+describe("substrReplace", () => {
+    it("writes the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.substrReplace, "abc", carbon, 1, 1)).toBe(`a${text}c`);
+    });
+
+    it("writes the text of a date in a list", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.substrReplace, ["abc"], [carbon], 1, 1)).toEqual([
+            `a${text}c`,
+        ]);
+        expect(apply(Str.substrReplace, "abc", [carbon], 1, 1)).toBe(
+            `a${text}c`,
+        );
+        expect(apply(Str.substrReplace, { a: "abc" }, carbon, 1, 1)).toEqual({
+            a: `a${text}c`,
+        });
+    });
+});
+
+describe("ucwords", () => {
+    it("separates at the characters in the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.ucwords, "a-b", carbon)).toBe("A-B");
+    });
+
+    it("separates at the characters in the text of a date in a list", () => {
+        // JS-only: Laravel takes its separators in one string, never in a list.
+        expect(apply(Str.ucwords, "a-b", [carbon])).toBe("A-B");
+    });
 });
 
 describe("is", () => {
@@ -80,6 +454,13 @@ describe("is", () => {
         expect(apply(Str.is, carbon, text)).toBe(true);
         expect(apply(Str.is, [carbon], text)).toBe(true);
         expect(apply(Str.is, carbon, "2027")).toBe(false);
+    });
+
+    it("reads a date as the value by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.is, "2026-*", carbon)).toBe(true);
+        expect(apply(Str.is, text, carbon)).toBe(true);
+        expect(apply(Str.is, carbon, carbon)).toBe(true);
     });
 });
 
@@ -127,6 +508,13 @@ describe("replaceArray", () => {
         // docs/php-parity/Str/date-as-text.json, "replaceArray-utc"
         expect(apply(Str.replaceArray, "?", [carbon], "a ?")).toBe(`a ${text}`);
     });
+
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceArray, carbon, ["x"], twice)).toBe(
+            `at x or ${text} on`,
+        );
+    });
 });
 
 describe("replaceMatches", () => {
@@ -166,13 +554,66 @@ describe("replaceFirst", () => {
             `a ${text} x`,
         );
     });
+
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceFirst, carbon, "x", twice)).toBe(
+            `at x or ${text} on`,
+        );
+    });
+});
+
+describe("replaceStart", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceStart, carbon, "x", `${text} on`)).toBe("x on");
+    });
+
+    it("reads a date as the subject by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceStart, "2026", "x", carbon)).toBe(
+            "x-01-01 00:00:00",
+        );
+    });
+
+    it("gives a date without the search text as it is", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceStart, "x", "y", carbon)).toBe(carbon);
+    });
 });
 
 describe("replaceLast", () => {
     it("writes the text of a date, as replaceFirst() does", () => {
+        // Asked of PHP, as no row has it.
         expect(apply(Str.replaceLast, "x", carbon, "a x x")).toBe(
             `a x ${text}`,
         );
+    });
+
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceLast, carbon, "x", twice)).toBe(
+            `at ${text} or x on`,
+        );
+    });
+});
+
+describe("replaceEnd", () => {
+    it("searches for the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceEnd, carbon, "x", `at ${text}`)).toBe("at x");
+    });
+
+    it("reads a date as the subject by its text", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceEnd, "00", "x", carbon)).toBe(
+            "2026-01-01 00:00:x",
+        );
+    });
+
+    it("gives a date without the search text as it is", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.replaceEnd, "x", "y", carbon)).toBe(carbon);
     });
 });
 
@@ -220,5 +661,39 @@ describe("Stringable", () => {
                 .pipe(() => carbon)
                 .toString(),
         ).toBe(text);
+    });
+
+    it("explodes at the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        const stringable = Str.of(twice);
+
+        expect(Reflect.apply(stringable.explode, stringable, [carbon])).toEqual(
+            ["at ", " or ", " on"],
+        );
+        expect(
+            Reflect.apply(stringable.explode, stringable, [carbon, 2]),
+        ).toEqual(["at ", ` or ${text} on`]);
+    });
+
+    it("splits at the text of a date", () => {
+        // JS-only: PHP throws for a pattern without delimiters, which a pattern here never has.
+        const stringable = Str.of(twice);
+
+        expect(Reflect.apply(stringable.split, stringable, [carbon])).toEqual([
+            "at ",
+            " or ",
+            " on",
+        ]);
+    });
+
+    it("removes the text of a date from the end of a basename", () => {
+        // Asked of PHP, as no row has it.
+        expect(fluent(`a/b${text}`, "basename", carbon)).toBe("b");
+    });
+
+    it("reads a date by its text in the methods it shares with Str", () => {
+        // Asked of PHP, as no row has it.
+        expect(fluent(twice, "before", carbon)).toBe("at ");
+        expect(fluent("a", "wrap", carbon)).toBe(`${text}a${text}`);
     });
 });
