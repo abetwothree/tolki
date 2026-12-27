@@ -1966,17 +1966,22 @@ replaceMatches("/(/", "X", ["a", "b"]);
 TypeScript refuses the values below as the replacement. They matter in plain JavaScript and for data without types:
 
 - A class is written as its source code. Laravel writes the name of the class. To write the name, pass it as a string. <!-- docs/php-parity/Str/replaceMatches.json, "replaceMatches-class-name" -->
-- A `Date`, or an instance without a `toString()`, throws an `Error`. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "object-replacement" -->
+- A `Date` is written as Laravel writes a date, such as `1970-01-01 00:00:00`: see [Dates](../arrays-objects/php-semantics.md#dates). <!-- docs/php-parity/Str/date-as-text.json, "replaceMatches-utc" -->
+- An instance without a `toString()` throws an `Error`. Laravel throws a `TypeError`. <!-- docs/php-parity/Str/replaceMatches.json, "object-replacement" -->
 
 ```javascript
 import { replaceMatches } from "@tolki/str";
+import { withTimezone } from "@tolki/support";
 
 class Panel {}
 
 replaceMatches(/a/g, Panel, "a") === String(Panel);
 // => true
 
-replaceMatches(/a/g, new Date(0), "a");
+withTimezone("UTC", () => replaceMatches(/a/g, new Date(0), "a"));
+// => "1970-01-01 00:00:00"
+
+replaceMatches(/a/g, new Panel(), "a");
 // => throws Error
 ```
 
