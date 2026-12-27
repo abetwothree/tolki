@@ -175,6 +175,7 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
     }
 }
 
+probe('has-stringable-key', '[Arr::has([\'a\'], Str::of(\'0\')), Arr::has([\'a\'], Str::of(\'1\')), Arr::has([\'b\' => 1], Str::of(\'b\')), Arr::has([\'b\' => 1], Str::of(\'c\'))]', fn () => [Arr::has(['a'], Str::of('0')), Arr::has(['a'], Str::of('1')), Arr::has(['b' => 1], Str::of('b')), Arr::has(['b' => 1], Str::of('c'))]);
 probe('prepend-stringable-key', 'Arr::prepend([\'a\' => 1], 2, Str::of(\'k\'))', fn () => Arr::prepend(['a' => 1], 2, Str::of('k')));
 probe('prepend-array-key', 'Arr::prepend([\'a\' => 1], 2, [1])', fn () => Arr::prepend(['a' => 1], 2, [1]));
 probe('prepend-object-key', 'Arr::prepend([\'a\' => 1], 2, new D4Point(1))', fn () => Arr::prepend(['a' => 1], 2, new D4Point(1)));

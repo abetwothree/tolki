@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+
 import * as Arr from "@tolki/arr";
 import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -73,6 +75,24 @@ describe("has", () => {
             expect(apply(Arr.has, data, [carbon])).toBe(false);
         }
     });
+
+    it("is false for a date of another realm", () => {
+        const date: unknown = runInNewContext(
+            "new Date('2026-01-01T00:00:00Z')",
+        );
+
+        // docs/php-parity/Arr/date-as-text.json, "has-utc"
+        // JS-only: PHP has no realms, so the date comes from Node's vm.
+        for (const data of dateHolders) {
+            expect(apply(Arr.has, data, date)).toBe(false);
+        }
+    });
+
+    it("takes any other object with a text by that text", () => {
+        // docs/php-parity/Arr/date-as-text.json, "has-stringable-key"
+        expect(apply(Arr.has, ["a"], new Text("0"))).toBe(true);
+        expect(apply(Arr.has, ["a"], new Text("1"))).toBe(false);
+    });
 });
 
 describe.each(["hasAll", "hasAny"] as const)("%s", (name) => {
@@ -112,6 +132,18 @@ describe("set", () => {
         // JS-only: a list holds only indices, so an empty one takes a record for the text, as for any other text.
         expect(apply(Arr.set, [], carbon, 9)).toEqual([{ [text]: 9 }]);
         expect(Arr.set([], text, 9)).toEqual([{ [text]: 9 }]);
+    });
+
+    it("keeps the value off the items of a list that has some", () => {
+        const list = apply(Arr.set, [1], carbon, 9) as unknown[];
+
+        // docs/php-parity/Arr/date-as-text.json, "set-utc"
+        // JS-only: the text is a property of the list, as any other text that is no index. toEqual() does not see it.
+        expect(Object.entries(list)).toEqual([
+            ["0", 1],
+            [text, 9],
+        ]);
+        expect(Arr.get(list, text, "none")).toBe("none");
     });
 });
 

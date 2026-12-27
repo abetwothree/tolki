@@ -83,8 +83,8 @@ export function dateText(date: Date): string {
  *
  * @param text - The text, such as one that `dateText()` wrote for a date of any year
  * @returns The time, or NaN for a text that has none. The set zone is for a day (`2026-01-01` or `-0001-01-01`), alone
- * or with a time (`10:30`, `10:30:15` or `10:30:15.5`) after a space or a `T`. Without a zone set, such a time is in the
- * user's zone, and a day alone in UTC, as `Date.parse()` reads them. Any other text goes to `Date.parse()`
+ * or with a time (`10:30`, `10:30:15` or `10:30:15.5`) after a space or a `T`. Without a zone set, such a time is in
+ * the user's zone, and a day alone in UTC, as `Date.parse()` reads them. Any other text goes to `Date.parse()`
  *
  * @example
  * dateTextTime("2026-01-01 00:00:00"); -> 1767225600000 (with the zone "UTC" set)

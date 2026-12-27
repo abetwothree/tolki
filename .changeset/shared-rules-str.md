@@ -19,7 +19,7 @@
 - `replace()` and `replaceMatches()` take a `Date` as the replacement, and `finish()` and `start()` as the text to add. They threw an error.
 - The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package. With pnpm or Yarn Plug'n'Play, add it to the `package.json` of your app too.
 - `toDate()` reads a text such as `2026-01-01 00:00:00` or `2026-01-01`, which names no time zone, in the zone that you set with `useTimezone()`. Until you set one, nothing changes for the years 100 to 9999.
-- `toDate()` reads the text of a `Date` of any year back as the same date. In Node, `0099-06-15 03:04:05` gave the year 1999, and `-0001-01-01 00:00:00` the year 2001. A day alone, such as `12345-01-01`, is midnight in UTC until you set a zone, as any other day is.
+- `toDate()` reads the text of a `Date` back in any year. The text holds no milliseconds, so they are gone. When the clocks go back, one hour comes twice, and `toDate()` gives one of the two times. In Node, `0099-06-15 03:04:05` gave the year 1999, and `-0001-01-01 00:00:00` the year 2001. A day alone, such as `12345-01-01`, is midnight in UTC until you set a zone, as any other day is.
 - A callback gets `""` instead of `undefined` for a group that took no part in the match, and such groups at the end are left out.
 - `replaceMatches()` accepts an object, a `Map`, a collection or an iterable of strings as the subject, as `replace()` does.
 - `replaceMatches()` keeps the flags of a `RegExp` from an iframe, such as `i`.

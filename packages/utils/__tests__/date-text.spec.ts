@@ -104,10 +104,10 @@ function startOfYear(year: number): Date {
     return date;
 }
 
-/** Dates whose years are written with a sign, with zeros before them, with four digits and with five. */
-const datesOfAnyYear = [-12345, -1, 0, 1, 31, 50, 99, 100, 9999, 12345].map(
-    startOfYear,
-);
+/** Dates whose years are written with a sign, with zeros before them, and with four digits, with five and with six. */
+const datesOfAnyYear = [
+    -12345, -1, 0, 1, 31, 50, 99, 100, 9999, 12345, 123456,
+].map(startOfYear);
 
 /** The time that the text of a date is read back as, as the rows of toDate() write it. */
 function readBackText(date: Date): string {
@@ -350,7 +350,7 @@ describe("dateTextTime", () => {
     });
 
     it.each([null, "UTC", "Asia/Kolkata", "America/New_York"])(
-        "reads the text of a date of any year back in the zone %s",
+        "reads the text of a date back to its second in any year, in the zone %s",
         (timezone) => {
             Utils.setDateTimezone(timezone);
 
@@ -391,7 +391,7 @@ describe("dateTextTime", () => {
             },
         );
 
-        it("reads the text of a date of any year back", () => {
+        it("reads the text of a date back to its second in any year", () => {
             // JS-only: PHP always has a zone.
             expect(datesOfAnyYear.map(readBackText)).toEqual(
                 datesOfAnyYear.map((date) => isoText(date.getTime())),

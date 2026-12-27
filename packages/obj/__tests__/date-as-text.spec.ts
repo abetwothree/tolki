@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+
 import * as Obj from "@tolki/obj";
 import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -72,6 +74,24 @@ describe("has", () => {
         for (const data of dateHolders) {
             expect(apply(Obj.has, data, [carbon])).toBe(false);
         }
+    });
+
+    it("is false for a date of another realm", () => {
+        const date: unknown = runInNewContext(
+            "new Date('2026-01-01T00:00:00Z')",
+        );
+
+        // docs/php-parity/Arr/date-as-text.json, "has-utc"
+        // JS-only: PHP has no realms, so the date comes from Node's vm.
+        for (const data of dateHolders) {
+            expect(apply(Obj.has, data, date)).toBe(false);
+        }
+    });
+
+    it("takes any other object with a text by that text", () => {
+        // docs/php-parity/Arr/date-as-text.json, "has-stringable-key"
+        expect(apply(Obj.has, { b: 1 }, new Text("b"))).toBe(true);
+        expect(apply(Obj.has, { b: 1 }, new Text("c"))).toBe(false);
     });
 });
 

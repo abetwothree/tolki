@@ -448,6 +448,16 @@
             "value": "a, 2025-12-31 19:00:00"
         },
         {
+            "label": "has-stringable-key",
+            "php": "[Arr::has(['a'], Str::of('0')), Arr::has(['a'], Str::of('1')), Arr::has(['b' => 1], Str::of('b')), Arr::has(['b' => 1], Str::of('c'))]",
+            "value": [
+                true,
+                false,
+                true,
+                false
+            ]
+        },
+        {
             "label": "prepend-stringable-key",
             "php": "Arr::prepend(['a' => 1], 2, Str::of('k'))",
             "threw": "TypeError",
