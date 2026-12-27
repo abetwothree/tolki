@@ -382,6 +382,7 @@ describe("phpSortBy", () => {
                 expect(phpSortBy(places(keys), keys)).toEqual(
                     text < early ? [1, 3, 2, 0] : [2, 1, 3, 0],
                 );
+                // The same file, "sortBy-date-and-its-text-utc" and "sortBy-date-and-its-text-new-york"
                 expect(phpSortBy([0, 1], [text, carbon])).toEqual([0, 1]);
             });
         },

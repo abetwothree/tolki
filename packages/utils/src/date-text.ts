@@ -4,6 +4,12 @@ const TIMEZONE_KEY = /* @__PURE__ */ Symbol.for("@tolki/timezone");
 /** The formatter of the last zone that needed one, as to make one takes far longer than to use it. */
 let zoned: { timezone: string; formatter: Intl.DateTimeFormat } | undefined;
 
+/** The last text of each date that needed a formatter, as sort() and where() ask for the same one again and again. */
+const zonedTexts = /* @__PURE__ */ new WeakMap<
+    Date,
+    { time: number; timezone: string; text: string }
+>();
+
 /**
  * Get the text that Laravel's Carbon gives a date, in the zone that is set, else in the user's.
  *
@@ -16,13 +22,15 @@ let zoned: { timezone: string; formatter: Intl.DateTimeFormat } | undefined;
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function dateText(date: Date): string {
-    if (Number.isNaN(date.getTime())) {
+    const time = date.getTime();
+
+    if (Number.isNaN(time)) {
         return "Invalid Date";
     }
 
     const timezone = chosenTimezone();
 
-    if (timezone === undefined) {
+    if (timezone === null) {
         return writeDate(
             date.getFullYear(),
             date.getMonth() + 1,
@@ -45,7 +53,33 @@ export function dateText(date: Date): string {
         );
     }
 
-    return zonedText(date, timezone);
+    const known = zonedTexts.get(date);
+
+    // The date can have another time by now, and another copy of this package can have set the zone.
+    if (known?.time === time && known.timezone === timezone) {
+        return known.text;
+    }
+
+    const text = zonedText(time, timezone);
+
+    zonedTexts.set(date, { time, timezone, text });
+
+    return text;
+}
+
+/**
+ * Get the zone that `setDateTimezone()` set.
+ *
+ * @returns Its name, or null when none is set and dates are written in the user's zone
+ *
+ * @example
+ * chosenTimezone(); -> null
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function chosenTimezone(): string | null {
+    const timezone: unknown = Reflect.get(globalThis, TIMEZONE_KEY);
+
+    return typeof timezone === "string" ? timezone : null;
 }
 
 /**
@@ -75,7 +109,8 @@ export function dateTimezone(): string {
  * setDateTimezone(null);
  */
 export function setDateTimezone(timezone: string | null): void {
-    if (timezone === null) {
+    // A caller without types can pass undefined, and what Intl makes of it would depend on the formatter kept above.
+    if (timezone === null || timezone === undefined) {
         Reflect.deleteProperty(globalThis, TIMEZONE_KEY);
 
         return;
@@ -94,7 +129,7 @@ export function setDateTimezone(timezone: string | null): void {
  * Get the text of an object that has one of its own, as `hasOwnToString()` tells.
  *
  * @param value - The object
- * @returns What its `toString()` gives, or `dateText()` for a date that has only the `toString()` of every `Date`
+ * @returns What its `toString()` gives, or `dateText()` for a date whose text is that of every `Date`
  *
  * @example
  * objectText(new URL("https://a.test")); -> "https://a.test/"
@@ -102,71 +137,43 @@ export function setDateTimezone(timezone: string | null): void {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function objectText(value: { toString(): unknown }): string {
-    return hasDateToString(value) ? dateText(value) : String(value.toString());
+    // Nearly every date has this method, and one look at it is far faster than the tag below.
+    if (value.toString === Date.prototype.toString) {
+        return dateText(value as Date);
+    }
+
+    const text = String(value.toString());
+
+    // Svelte's SvelteDate has a toString() of its own that gives the text of every Date, as one of another realm does.
+    return hasDateTag(value) && text === Date.prototype.toString.call(value)
+        ? dateText(value)
+        : text;
 }
 
 /**
- * Check if an object is a date that has only the `toString()` of every `Date`.
+ * Check if an object is a `Date` of any realm by its tag, which needs no exception for any other object.
  *
  * @param value - The object
- * @returns True for a `Date` of any realm, unless its class or the date itself has a `toString()` of its own
+ * @returns True if it is, and false for one that sets its own `Symbol.toStringTag`
  */
-function hasDateToString(value: object): value is Date {
-    // Nearly every other object is of this realm, so the rare case has a function of its own.
+function hasDateTag(value: object): value is Date {
     return (
-        value.toString === Date.prototype.toString ||
-        (!(value instanceof Object) && hasForeignDateToString(value))
-    );
-}
-
-/**
- * Check if an object of another realm is a date that has only the `toString()` of every `Date` there.
- *
- * @param value - The object
- * @returns True if it is, and false for one that sets its own `Symbol.toStringTag`, as `isDate()` does not know it
- */
-function hasForeignDateToString(value: object): boolean {
-    return (
-        !(Symbol.toStringTag in value) &&
         Object.prototype.toString.call(value) === "[object Date]" &&
-        value.toString === basePrototype(value).toString
+        !(Symbol.toStringTag in value)
     );
 }
 
 /**
- * Get the prototype below the last one of an object, which for a date of any realm is the `Date.prototype` there.
+ * Get the text of a time in a zone that JavaScript has no getters for.
  *
- * @param value - The object
- * @returns The prototype, or the object itself when there is none between it and the last one
- */
-function basePrototype(value: object): object {
-    const next = Object.getPrototypeOf(value) as object | null;
-
-    return next && Object.getPrototypeOf(next) ? basePrototype(next) : value;
-}
-
-/**
- * Get the zone that is set.
- *
- * @returns Its name, or undefined when none is
- */
-function chosenTimezone(): string | undefined {
-    const timezone: unknown = Reflect.get(globalThis, TIMEZONE_KEY);
-
-    return typeof timezone === "string" ? timezone : undefined;
-}
-
-/**
- * Get the text of a date in a zone that JavaScript has no getters for.
- *
- * @param date - The date
+ * @param time - The time of a date
  * @param timezone - The name of the zone
  * @returns The text
  */
-function zonedText(date: Date, timezone: string): string {
+function zonedText(time: number, timezone: string): string {
     const parts = Object.fromEntries(
         zoneFormatter(timezone)
-            .formatToParts(date)
+            .formatToParts(time)
             .map(({ type, value }) => [type, value]),
     );
     const year = Number(parts["year"]);

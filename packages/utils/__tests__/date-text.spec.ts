@@ -16,6 +16,34 @@ class UnixDate extends Date {
     }
 }
 
+/**
+ * Make a class of dates as Svelte makes its SvelteDate, which writes the methods that read a date anew.
+ *
+ * @param Original - The Date of a realm
+ * @returns The class
+ */
+function copyOf(Original: DateConstructor): DateConstructor {
+    class Copy extends Original {}
+
+    for (const method of Object.getOwnPropertyNames(Original.prototype)) {
+        if (/^(get|to|valueOf)/.test(method)) {
+            const original = Reflect.get(Original.prototype, method) as (
+                ...args: unknown[]
+            ) => unknown;
+
+            Reflect.set(
+                Copy.prototype,
+                method,
+                function (this: Date, ...args: unknown[]) {
+                    return original.apply(this, args);
+                },
+            );
+        }
+    }
+
+    return Copy as unknown as DateConstructor;
+}
+
 /** The start of a year in UTC, which Date.UTC() cannot give for the years 0 to 99. */
 function startOfYear(year: number): Date {
     const date = new Date(0);
@@ -70,6 +98,48 @@ describe("dateText", () => {
             Utils.setDateTimezone(timezone);
 
             expect(Utils.dateText(startOfYear(year))).toBe(recorded.get(label));
+        }
+    });
+
+    it.each([
+        ["UTC", "2026-07-15 03:04:05"],
+        ["utc", "2026-07-15 03:04:05"],
+        ["America/New_York", "2026-07-14 23:04:05"],
+    ])("writes each part of a date in its place in %s", (timezone, text) => {
+        Utils.setDateTimezone(timezone);
+
+        // No two parts are equal, so none can stand for another one, whatever the machine's zone is.
+        expect(Utils.dateText(new Date("2026-07-15T03:04:05Z"))).toBe(text);
+    });
+
+    it("gives a date that changed its new text", () => {
+        const date = new Date(carbon);
+
+        // Only a zone other than the user's and "UTC" keeps the text of a date.
+        Utils.setDateTimezone("America/New_York");
+
+        // docs/php-parity/Php/carbon-text.json, "string-new-york" and "string-repeated-hour-first"
+        expect(Utils.dateText(date)).toBe(recorded.get("string-new-york"));
+
+        date.setTime(Date.parse("2026-11-01T05:30:00Z"));
+
+        expect(Utils.dateText(date)).toBe(
+            recorded.get("string-repeated-hour-first"),
+        );
+    });
+
+    it("gives a date its new text once another zone is set", () => {
+        // docs/php-parity/Php/carbon-text.json, the row of each label
+        for (const label of [
+            "setTimezone-offset",
+            "setTimezone-lower-new-york",
+            "setTimezone-offset",
+        ]) {
+            const [timezone, text] = recorded.get(label) as [string, string];
+
+            Utils.setDateTimezone(timezone);
+
+            expect(Utils.dateText(carbon)).toBe(text);
         }
     });
 
@@ -139,6 +209,31 @@ describe("dateText", () => {
     });
 });
 
+describe("chosenTimezone", () => {
+    it("gives the zone that is set, or null when none is", () => {
+        // JS-only: PHP has no zone of a user, so one is always set there.
+        expect(Utils.chosenTimezone()).toBe(null);
+
+        Utils.setDateTimezone("+02:00");
+
+        expect(Utils.chosenTimezone()).toBe("+02:00");
+
+        Utils.setDateTimezone(null);
+
+        expect(Utils.chosenTimezone()).toBe(null);
+    });
+
+    it.each([[5], [null], [{}], [["UTC"]]])(
+        "gives null for %j under the global key",
+        (value) => {
+            // JS-only: any script can write to globalThis.
+            Reflect.set(globalThis, setting, value);
+
+            expect(Utils.chosenTimezone()).toBe(null);
+        },
+    );
+});
+
 describe("dateTimezone", () => {
     it("gives the user's zone until one is set", () => {
         // JS-only: PHP has no zone of a user, only the one that its configuration names.
@@ -182,6 +277,18 @@ describe("setDateTimezone", () => {
         expect(Utils.dateText(carbon)).toBe(localText(carbon));
         expect(setting in globalThis).toBe(false);
     });
+
+    it.each([null, "America/New_York"])(
+        "takes undefined for null after the zone %s",
+        (timezone) => {
+            Utils.setDateTimezone(timezone);
+            Reflect.apply(Utils.setDateTimezone, undefined, [undefined]);
+
+            // JS-only: PHP throws for null, and has no zone of a user to go back to.
+            expect(Utils.chosenTimezone()).toBe(null);
+            expect(setting in globalThis).toBe(false);
+        },
+    );
 
     it.each(["Nope", ""])(
         "refuses the unknown zone '%s' and keeps the one before it",
@@ -257,6 +364,27 @@ describe("objectText", () => {
         // JS-only: PHP has no realms, so the dates come from Node's vm.
         expect(Utils.objectText(date)).toBe("2026-01-01 00:00:00");
         expect(Utils.objectText(stamp)).toBe("2026-01-01 00:00:00");
+    });
+
+    it("gives a class that only copies the methods of Date the same text", () => {
+        // JS-only: PHP has no class that writes the methods of its parent anew. Its text is still that of every Date.
+        const copies = [
+            copyOf(Date),
+            copyOf(runInNewContext("Date") as DateConstructor),
+        ];
+
+        for (const { timezone, text } of dateZones) {
+            Utils.setDateTimezone(timezone);
+
+            for (const Copy of copies) {
+                expect(Utils.objectText(new Copy(carbon.getTime()))).toBe(text);
+            }
+        }
+
+        expect(copies.map((Copy) => Utils.objectText(new Copy(NaN)))).toEqual([
+            "Invalid Date",
+            "Invalid Date",
+        ]);
     });
 
     it("keeps the text of a class of dates with a toString() of its own", () => {
