@@ -309,6 +309,28 @@
             }
         },
         {
+            "label": "data_get-list-unreached-each",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "[['a' => 1]], ['*', 'x', $d]": [
+                    null
+                ],
+                "[['a' => 1]], ['*', 'a', $d]": [
+                    null
+                ]
+            }
+        },
+        {
+            "label": "data_get-list-generator",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "['g' => (fn () => yield from [1, 2])()], ['g', '*', null]": [
+                    1,
+                    2
+                ]
+            }
+        },
+        {
             "label": "data_get-list-empty",
             "php": "[data_get($data, [], 'none') === $data, data_get($data, [null], 'none') === $data] for each key of the value",
             "value": {

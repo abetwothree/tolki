@@ -1139,8 +1139,8 @@ function dataFromImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * object that has a text by that text
  * @param defaultValue - Default value if key doesn't exist
  * @returns The value or default, matching the delegate's own result
- * @throws TypeError when an array as the key holds an array, an object or a function, and the path reaches it. When the
- * data is an object or a Map, also for an object without a text as the key.
+ * @throws TypeError when an array as the key holds an array, an object or a function, and the path reaches it or a `*`
+ * comes before it. When the data is an object or a Map, also for an object without a text as the key.
  * @throws InvalidArgumentException when `{first}` or `{last}` in an array as the key meets a scalar or null.
  *
  * @example
@@ -1196,16 +1196,19 @@ function readNamedItem(data: unknown, names: readonly unknown[]): unknown {
         (name) => isNull(name ?? null) || isIllegalOffset(name),
     );
 
-    if (end !== -1) {
-        const reached = readItemPath(target, names.slice(0, end), absent);
-
-        // Laravel throws for a key that no array can hold only once the path is at an array.
-        if (isPhpAccessible(reached) || isKeyedCollection(reached)) {
-            rejectIllegalOffset(names[end]);
-        }
+    // No key is refused before the end of the list or its null. A generator gives its items once, so this reads once.
+    if (isNull(names[end] ?? null)) {
+        return readItemPath(target, names, absent);
     }
 
-    return readItemPath(target, names, absent);
+    const reached = readItemPath(target, names.slice(0, end), absent);
+
+    // Laravel throws for a key that no array can hold only once the path is at an array.
+    if (isPhpAccessible(reached) || isKeyedCollection(reached)) {
+        rejectIllegalOffset(names[end]);
+    }
+
+    return absent;
 }
 
 /**

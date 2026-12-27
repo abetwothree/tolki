@@ -153,6 +153,18 @@ describe("dataGet", () => {
         expect(apply(Data.dataGet, [[1], [2]], ["{last}", "{first}"])).toBe(2);
     });
 
+    it("reads the path to a null once, so a generator on it keeps its items", () => {
+        const g = (function* () {
+            yield 1;
+            yield 2;
+        })();
+
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-generator"
+        expect(apply(Data.dataGet, { g }, ["g", "*", null], "none")).toEqual([
+            1, 2,
+        ]);
+    });
+
     it("reads any other object by its text", () => {
         const data = { a: { b: 1 } };
 
@@ -226,13 +238,16 @@ describe("dataGet", () => {
         expect(apply(Data.dataGet, 5, [0], "none")).toBe("none");
     });
 
-    it("throws for a date under a *, also where no item is an array", () => {
-        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-unreached"
-        // JS-only: Laravel gives [] and [null], as it refuses a key only once an item has to hold it.
-        for (const data of [[], [1]]) {
-            expect(() => apply(Data.dataGet, data, ["*", carbon])).toThrow(
-                offsetError,
-            );
+    it("throws for a date anywhere after a *, also where no array has to hold it", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-unreached" and "data_get-list-unreached-each"
+        // JS-only: Laravel gives [] for no item, and null for an item whose path ends before the date.
+        for (const [data, key] of [
+            [[], ["*", carbon]],
+            [[1], ["*", carbon]],
+            [[{ a: 1 }], ["*", "x", carbon]],
+            [[{ a: 1 }], ["*", "a", carbon]],
+        ]) {
+            expect(() => apply(Data.dataGet, data, key)).toThrow(offsetError);
         }
     });
 

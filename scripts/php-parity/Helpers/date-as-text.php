@@ -177,6 +177,13 @@ $lists = [
         'null, [$d]' => [null, [$date]],
         '5, [0]' => [5, [0]],
     ],
+    'unreached-each' => [
+        "[['a' => 1]], ['*', 'x', \$d]" => [[['a' => 1]], ['*', 'x', $date]],
+        "[['a' => 1]], ['*', 'a', \$d]" => [[['a' => 1]], ['*', 'a', $date]],
+    ],
+    'generator' => [
+        "['g' => (fn () => yield from [1, 2])()], ['g', '*', null]" => [['g' => (fn () => yield from [1, 2])()], ['g', '*', null]],
+    ],
 ];
 
 foreach ($lists as $name => $calls) {
