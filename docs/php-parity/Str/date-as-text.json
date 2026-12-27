@@ -1,0 +1,179 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "of-utc",
+            "php": "$d = carbonDate('UTC'); Str::of($d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "contains-utc",
+            "php": "$d = carbonDate('UTC'); Str::contains($t, [$d])",
+            "value": true
+        },
+        {
+            "label": "startsWith-utc",
+            "php": "$d = carbonDate('UTC'); Str::startsWith($t, $d)",
+            "value": true
+        },
+        {
+            "label": "is-utc",
+            "php": "$d = carbonDate('UTC'); Str::is($d, $t)",
+            "value": true
+        },
+        {
+            "label": "replace-utc",
+            "php": "$d = carbonDate('UTC'); Str::replace('x', $d, 'a x')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "replaceArray-utc",
+            "php": "$d = carbonDate('UTC'); Str::replaceArray('?', [$d], 'a ?')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "replaceMatches-utc",
+            "php": "$d = carbonDate('UTC'); Str::replaceMatches('/x/', $d, 'a x')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "replaceMatches-callback-utc",
+            "php": "$d = carbonDate('UTC'); Str::replaceMatches('/x/', fn () => $d, 'a x')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "swap-utc",
+            "php": "$d = carbonDate('UTC'); Str::swap(['x' => $d], 'a x')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "replaceFirst-utc",
+            "php": "$d = carbonDate('UTC'); Str::replaceFirst('x', $d, 'a x')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "upper-utc",
+            "php": "$d = carbonDate('UTC'); Str::upper($d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "length-utc",
+            "php": "$d = carbonDate('UTC'); Str::length($d)",
+            "value": 19
+        },
+        {
+            "label": "slug-utc",
+            "php": "$d = carbonDate('UTC'); Str::slug($d)",
+            "value": "2026-01-01-000000"
+        },
+        {
+            "label": "finish-utc",
+            "php": "$d = carbonDate('UTC'); Str::finish('a', $d)",
+            "value": "a2026-01-01 00:00:00"
+        },
+        {
+            "label": "of-append-utc",
+            "php": "$d = carbonDate('UTC'); Str::of('a ')->append($d)",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "of-exactly-utc",
+            "php": "$d = carbonDate('UTC'); Str::of($t)->exactly($d)",
+            "value": false
+        },
+        {
+            "label": "of-replace-utc",
+            "php": "$d = carbonDate('UTC'); Str::of('x')->replace('x', $d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "of-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::of($d)",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "contains-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::contains($t, [$d])",
+            "value": true
+        },
+        {
+            "label": "startsWith-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::startsWith($t, $d)",
+            "value": true
+        },
+        {
+            "label": "is-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::is($d, $t)",
+            "value": true
+        },
+        {
+            "label": "replace-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::replace('x', $d, 'a x')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "replaceArray-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::replaceArray('?', [$d], 'a ?')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "replaceMatches-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::replaceMatches('/x/', $d, 'a x')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "replaceMatches-callback-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::replaceMatches('/x/', fn () => $d, 'a x')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "swap-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::swap(['x' => $d], 'a x')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "replaceFirst-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::replaceFirst('x', $d, 'a x')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "upper-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::upper($d)",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "length-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::length($d)",
+            "value": 19
+        },
+        {
+            "label": "slug-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::slug($d)",
+            "value": "2025-12-31-190000"
+        },
+        {
+            "label": "finish-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::finish('a', $d)",
+            "value": "a2025-12-31 19:00:00"
+        },
+        {
+            "label": "of-append-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::of('a ')->append($d)",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "of-exactly-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::of($t)->exactly($d)",
+            "value": false
+        },
+        {
+            "label": "of-replace-new-york",
+            "php": "$d = carbonDate('America/New_York'); Str::of('x')->replace('x', $d)",
+            "value": "2025-12-31 19:00:00"
+        }
+    ]
+}

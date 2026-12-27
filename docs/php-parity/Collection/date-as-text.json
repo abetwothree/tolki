@@ -1,0 +1,1253 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "only-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t => 1, 'x' => 2])->only([$d])",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "array_flip(): Can only flip string and integer values, entry skipped"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "except-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t => 1, 'x' => 2])->except([$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "put-utc",
+            "php": "$d = carbonDate('UTC'); collect([])->put($d, 1)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "pull-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t => 1, 'x' => 2])->pull($d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "forget-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t => 1, 'x' => 2])->forget($d)",
+            "value": {
+                "2026-01-01 00:00:00": 1,
+                "x": 2
+            }
+        },
+        {
+            "label": "forget-list-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t => 1, 'x' => 2])->forget([$d])",
+            "threw": "TypeError",
+            "message": "Cannot unset offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "has-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t => 1, 'x' => 2])->has($d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "pluck-key-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $d, 'v' => 1]])->pluck('v', 'd')",
+            "value": {
+                "2026-01-01 00:00:00": 1
+            }
+        },
+        {
+            "label": "countBy-key-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $d, 'v' => 1]])->countBy('d')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon in isset or empty"
+        },
+        {
+            "label": "countBy-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d])->countBy()",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon in isset or empty"
+        },
+        {
+            "label": "mode-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $d])->mode()",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon in isset or empty"
+        },
+        {
+            "label": "groupBy-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $d, 'v' => 1]])->groupBy('d')",
+            "value": {
+                "2026-01-01 00:00:00": [
+                    {
+                        "d": "Carbon(2026-01-01 00:00:00)",
+                        "v": 1
+                    }
+                ]
+            }
+        },
+        {
+            "label": "groupBy-callback-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $d, 'v' => 1]])->groupBy(fn ($r) => $r['d'])",
+            "value": {
+                "2026-01-01 00:00:00": [
+                    {
+                        "d": "Carbon(2026-01-01 00:00:00)",
+                        "v": 1
+                    }
+                ]
+            }
+        },
+        {
+            "label": "groupBy-other-milliseconds-utc",
+            "php": "$d = carbonDate('UTC'); collect([['id' => 1, 'at' => $d + 100 ms], ['id' => 2, 'at' => $d + 200 ms]])->groupBy('at')",
+            "value": {
+                "2026-01-01 00:00:00": [
+                    {
+                        "id": 1,
+                        "at": "Carbon(2026-01-01 00:00:00)"
+                    },
+                    {
+                        "id": 2,
+                        "at": "Carbon(2026-01-01 00:00:00)"
+                    }
+                ]
+            }
+        },
+        {
+            "label": "groupBy-preserveKeys-utc",
+            "php": "$d = carbonDate('UTC'); collect(['a' => ['d' => $d], 'b' => ['d' => $d]])->groupBy('d', true)",
+            "value": {
+                "2026-01-01 00:00:00": {
+                    "a": {
+                        "d": "Carbon(2026-01-01 00:00:00)"
+                    },
+                    "b": {
+                        "d": "Carbon(2026-01-01 00:00:00)"
+                    }
+                }
+            }
+        },
+        {
+            "label": "keyBy-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $d, 'v' => 1]])->keyBy('d')",
+            "value": {
+                "2026-01-01 00:00:00": {
+                    "d": "Carbon(2026-01-01 00:00:00)",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "label": "keyBy-shared-text-utc",
+            "php": "$d = carbonDate('UTC'); collect([['id' => 1, 'at' => $d + 100 ms], ['id' => 2, 'at' => $d + 200 ms]])->keyBy('at')",
+            "value": {
+                "2026-01-01 00:00:00": {
+                    "id": 2,
+                    "at": "Carbon(2026-01-01 00:00:00)"
+                }
+            }
+        },
+        {
+            "label": "mapToDictionary-utc",
+            "php": "$d = carbonDate('UTC'); collect([1])->mapToDictionary(fn () => ['a' => $d])",
+            "value": {
+                "a": [
+                    "Carbon(2026-01-01 00:00:00)"
+                ]
+            }
+        },
+        {
+            "label": "flip-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d])->flip()",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "array_flip(): Can only flip string and integer values, entry skipped"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "combine-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d])->combine([1])",
+            "value": {
+                "2026-01-01 00:00:00": 1
+            }
+        },
+        {
+            "label": "toJson-utc",
+            "php": "$d = carbonDate('UTC'); collect(['d' => $d])->toJson()",
+            "value": "{\"d\":\"2026-01-01T00:00:00.000000Z\"}"
+        },
+        {
+            "label": "implode-date-first-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $d])->implode(',')",
+            "value": ""
+        },
+        {
+            "label": "implode-text-first-utc",
+            "php": "$d = carbonDate('UTC'); collect(['a', $d])->implode(',')",
+            "value": "a,2026-01-01 00:00:00"
+        },
+        {
+            "label": "implode-key-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $d, 'v' => 1]])->implode('d', ',')",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "implode-key-two-rows-utc",
+            "php": "$d = carbonDate('UTC'); collect([['at' => $d], ['at' => $d]])->implode('at', ', ')",
+            "value": "2026-01-01 00:00:00, 2026-01-01 00:00:00"
+        },
+        {
+            "label": "implode-callback-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $d, 'v' => 1]])->implode(fn ($r) => $r['d'], ',')",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "join-date-first-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $d])->join(', ')",
+            "value": ""
+        },
+        {
+            "label": "join-text-first-utc",
+            "php": "$d = carbonDate('UTC'); collect(['a', $d])->join(', ')",
+            "value": "a, 2026-01-01 00:00:00"
+        },
+        {
+            "label": "join-final-glue-utc",
+            "php": "$d = carbonDate('UTC'); collect(['a', $d])->join(', ', ' and ')",
+            "value": "a and 2026-01-01 00:00:00"
+        },
+        {
+            "label": "join-final-glue-date-first-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $d])->join(', ', ' and ')",
+            "value": " and 2026-01-01 00:00:00"
+        },
+        {
+            "label": "join-final-glue-one-item-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d])->join(', ', ' and ')",
+            "value": "Carbon(2026-01-01 00:00:00)"
+        },
+        {
+            "label": "sum-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d])->sum()",
+            "threw": "TypeError",
+            "message": "Unsupported operand types: int + Illuminate\\Support\\Carbon"
+        },
+        {
+            "label": "max-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, '2027'])->max()",
+            "value": "2027"
+        },
+        {
+            "label": "min-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, '2027'])->min()",
+            "value": "Carbon(2026-01-01 00:00:00)"
+        },
+        {
+            "label": "search-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t])->search($d)",
+            "value": 0
+        },
+        {
+            "label": "contains-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d])->contains($t)",
+            "value": true
+        },
+        {
+            "label": "contains-null-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d])->contains(null)",
+            "value": false
+        },
+        {
+            "label": "intersect-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t])->intersect([$d])",
+            "value": [
+                "2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "diff-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t])->diff([$d])",
+            "value": []
+        },
+        {
+            "label": "sortBy-date-and-its-text-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $t], ['d' => $d]])->sortBy('d')",
+            "value": [
+                {
+                    "d": "2026-01-01 00:00:00"
+                },
+                {
+                    "d": "Carbon(2026-01-01 00:00:00)"
+                }
+            ]
+        },
+        {
+            "label": "sortBy-mixed-utc",
+            "php": "$d = carbonDate('UTC'); collect([['at' => '2026-01-01 00:00:01'], ['at' => $d], ['at' => '2025-12-31 23:59:59'], ['at' => $t]])->sortBy('at')",
+            "value": {
+                "2": {
+                    "at": "2025-12-31 23:59:59"
+                },
+                "1": {
+                    "at": "Carbon(2026-01-01 00:00:00)"
+                },
+                "3": {
+                    "at": "2026-01-01 00:00:00"
+                },
+                "0": {
+                    "at": "2026-01-01 00:00:01"
+                }
+            }
+        },
+        {
+            "label": "whereIn-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $t]])->whereIn('d', [$d])",
+            "value": [
+                {
+                    "d": "2026-01-01 00:00:00"
+                }
+            ]
+        },
+        {
+            "label": "whereInStrict-utc",
+            "php": "$d = carbonDate('UTC'); collect([['d' => $t]])->whereInStrict('d', [$d])",
+            "value": []
+        },
+        {
+            "label": "duplicates-text-then-date-utc",
+            "php": "$d = carbonDate('UTC'); collect([$t, $d])->duplicates()",
+            "value": {
+                "1": "Carbon(2026-01-01 00:00:00)"
+            }
+        },
+        {
+            "label": "duplicates-date-then-text-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $t])->duplicates()",
+            "value": {
+                "1": "2026-01-01 00:00:00"
+            }
+        },
+        {
+            "label": "duplicates-other-zone-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $d in the other zone])->duplicates()",
+            "value": {
+                "1": "Carbon(2025-12-31 19:00:00)"
+            }
+        },
+        {
+            "label": "unique-text-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $t])->unique()",
+            "value": [
+                "Carbon(2026-01-01 00:00:00)"
+            ]
+        },
+        {
+            "label": "unique-other-zone-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, $d in the other zone])->unique()",
+            "value": [
+                "Carbon(2026-01-01 00:00:00)"
+            ]
+        },
+        {
+            "label": "only-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t => 1, 'x' => 2])->only([$d])",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "array_flip(): Can only flip string and integer values, entry skipped"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "except-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t => 1, 'x' => 2])->except([$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "put-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([])->put($d, 1)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "pull-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t => 1, 'x' => 2])->pull($d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "forget-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t => 1, 'x' => 2])->forget($d)",
+            "value": {
+                "2025-12-31 19:00:00": 1,
+                "x": 2
+            }
+        },
+        {
+            "label": "forget-list-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t => 1, 'x' => 2])->forget([$d])",
+            "threw": "TypeError",
+            "message": "Cannot unset offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "has-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t => 1, 'x' => 2])->has($d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "pluck-key-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $d, 'v' => 1]])->pluck('v', 'd')",
+            "value": {
+                "2025-12-31 19:00:00": 1
+            }
+        },
+        {
+            "label": "countBy-key-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $d, 'v' => 1]])->countBy('d')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon in isset or empty"
+        },
+        {
+            "label": "countBy-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d])->countBy()",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon in isset or empty"
+        },
+        {
+            "label": "mode-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $d])->mode()",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon in isset or empty"
+        },
+        {
+            "label": "groupBy-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $d, 'v' => 1]])->groupBy('d')",
+            "value": {
+                "2025-12-31 19:00:00": [
+                    {
+                        "d": "Carbon(2025-12-31 19:00:00)",
+                        "v": 1
+                    }
+                ]
+            }
+        },
+        {
+            "label": "groupBy-callback-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $d, 'v' => 1]])->groupBy(fn ($r) => $r['d'])",
+            "value": {
+                "2025-12-31 19:00:00": [
+                    {
+                        "d": "Carbon(2025-12-31 19:00:00)",
+                        "v": 1
+                    }
+                ]
+            }
+        },
+        {
+            "label": "groupBy-other-milliseconds-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['id' => 1, 'at' => $d + 100 ms], ['id' => 2, 'at' => $d + 200 ms]])->groupBy('at')",
+            "value": {
+                "2025-12-31 19:00:00": [
+                    {
+                        "id": 1,
+                        "at": "Carbon(2025-12-31 19:00:00)"
+                    },
+                    {
+                        "id": 2,
+                        "at": "Carbon(2025-12-31 19:00:00)"
+                    }
+                ]
+            }
+        },
+        {
+            "label": "groupBy-preserveKeys-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect(['a' => ['d' => $d], 'b' => ['d' => $d]])->groupBy('d', true)",
+            "value": {
+                "2025-12-31 19:00:00": {
+                    "a": {
+                        "d": "Carbon(2025-12-31 19:00:00)"
+                    },
+                    "b": {
+                        "d": "Carbon(2025-12-31 19:00:00)"
+                    }
+                }
+            }
+        },
+        {
+            "label": "keyBy-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $d, 'v' => 1]])->keyBy('d')",
+            "value": {
+                "2025-12-31 19:00:00": {
+                    "d": "Carbon(2025-12-31 19:00:00)",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "label": "keyBy-shared-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['id' => 1, 'at' => $d + 100 ms], ['id' => 2, 'at' => $d + 200 ms]])->keyBy('at')",
+            "value": {
+                "2025-12-31 19:00:00": {
+                    "id": 2,
+                    "at": "Carbon(2025-12-31 19:00:00)"
+                }
+            }
+        },
+        {
+            "label": "mapToDictionary-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([1])->mapToDictionary(fn () => ['a' => $d])",
+            "value": {
+                "a": [
+                    "Carbon(2025-12-31 19:00:00)"
+                ]
+            }
+        },
+        {
+            "label": "flip-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d])->flip()",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "array_flip(): Can only flip string and integer values, entry skipped"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "combine-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d])->combine([1])",
+            "value": {
+                "2025-12-31 19:00:00": 1
+            }
+        },
+        {
+            "label": "toJson-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect(['d' => $d])->toJson()",
+            "value": "{\"d\":\"2026-01-01T00:00:00.000000Z\"}"
+        },
+        {
+            "label": "implode-date-first-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $d])->implode(',')",
+            "value": ""
+        },
+        {
+            "label": "implode-text-first-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect(['a', $d])->implode(',')",
+            "value": "a,2025-12-31 19:00:00"
+        },
+        {
+            "label": "implode-key-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $d, 'v' => 1]])->implode('d', ',')",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "implode-key-two-rows-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['at' => $d], ['at' => $d]])->implode('at', ', ')",
+            "value": "2025-12-31 19:00:00, 2025-12-31 19:00:00"
+        },
+        {
+            "label": "implode-callback-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $d, 'v' => 1]])->implode(fn ($r) => $r['d'], ',')",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "join-date-first-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $d])->join(', ')",
+            "value": ""
+        },
+        {
+            "label": "join-text-first-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect(['a', $d])->join(', ')",
+            "value": "a, 2025-12-31 19:00:00"
+        },
+        {
+            "label": "join-final-glue-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect(['a', $d])->join(', ', ' and ')",
+            "value": "a and 2025-12-31 19:00:00"
+        },
+        {
+            "label": "join-final-glue-date-first-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $d])->join(', ', ' and ')",
+            "value": " and 2025-12-31 19:00:00"
+        },
+        {
+            "label": "join-final-glue-one-item-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d])->join(', ', ' and ')",
+            "value": "Carbon(2025-12-31 19:00:00)"
+        },
+        {
+            "label": "sum-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d])->sum()",
+            "threw": "TypeError",
+            "message": "Unsupported operand types: int + Illuminate\\Support\\Carbon"
+        },
+        {
+            "label": "max-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, '2027'])->max()",
+            "value": "2027"
+        },
+        {
+            "label": "min-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, '2027'])->min()",
+            "value": "Carbon(2025-12-31 19:00:00)"
+        },
+        {
+            "label": "search-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t])->search($d)",
+            "value": 0
+        },
+        {
+            "label": "contains-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d])->contains($t)",
+            "value": true
+        },
+        {
+            "label": "contains-null-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d])->contains(null)",
+            "value": false
+        },
+        {
+            "label": "intersect-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t])->intersect([$d])",
+            "value": [
+                "2025-12-31 19:00:00"
+            ]
+        },
+        {
+            "label": "diff-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t])->diff([$d])",
+            "value": []
+        },
+        {
+            "label": "sortBy-date-and-its-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $t], ['d' => $d]])->sortBy('d')",
+            "value": [
+                {
+                    "d": "2025-12-31 19:00:00"
+                },
+                {
+                    "d": "Carbon(2025-12-31 19:00:00)"
+                }
+            ]
+        },
+        {
+            "label": "sortBy-mixed-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['at' => '2026-01-01 00:00:01'], ['at' => $d], ['at' => '2025-12-31 23:59:59'], ['at' => $t]])->sortBy('at')",
+            "value": {
+                "1": {
+                    "at": "Carbon(2025-12-31 19:00:00)"
+                },
+                "3": {
+                    "at": "2025-12-31 19:00:00"
+                },
+                "2": {
+                    "at": "2025-12-31 23:59:59"
+                },
+                "0": {
+                    "at": "2026-01-01 00:00:01"
+                }
+            }
+        },
+        {
+            "label": "whereIn-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $t]])->whereIn('d', [$d])",
+            "value": [
+                {
+                    "d": "2025-12-31 19:00:00"
+                }
+            ]
+        },
+        {
+            "label": "whereInStrict-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([['d' => $t]])->whereInStrict('d', [$d])",
+            "value": []
+        },
+        {
+            "label": "duplicates-text-then-date-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$t, $d])->duplicates()",
+            "value": {
+                "1": "Carbon(2025-12-31 19:00:00)"
+            }
+        },
+        {
+            "label": "duplicates-date-then-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $t])->duplicates()",
+            "value": {
+                "1": "2025-12-31 19:00:00"
+            }
+        },
+        {
+            "label": "duplicates-other-zone-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $d in the other zone])->duplicates()",
+            "value": {
+                "1": "Carbon(2026-01-01 00:00:00)"
+            }
+        },
+        {
+            "label": "unique-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $t])->unique()",
+            "value": [
+                "Carbon(2025-12-31 19:00:00)"
+            ]
+        },
+        {
+            "label": "unique-other-zone-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, $d in the other zone])->unique()",
+            "value": [
+                "Carbon(2025-12-31 19:00:00)"
+            ]
+        },
+        {
+            "label": "where-equal-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '=', $d)",
+            "value": [
+                "2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "where-not-equal-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '!=', $d)",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-less-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '<', $d)",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59"
+            ]
+        },
+        {
+            "label": "where-greater-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '>', $d)",
+            "value": [
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-less-or-equal-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '<=', $d)",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "where-greater-or-equal-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '>=', $d)",
+            "value": [
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-identical-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '===', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-identical-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '!==', $d)",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "whereBetween-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->whereBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "whereNotBetween-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->whereNotBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59"
+            ]
+        },
+        {
+            "label": "sort-datetime-texts-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, ...array_reverse(['2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'])])->sort()->values()",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "Carbon(2026-01-01 00:00:00)",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-equal-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '=', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-equal-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '!=', $d)",
+            "value": [
+                "2025-12-31",
+                "2026-01-01",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-less-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '<', $d)",
+            "value": [
+                "2025-12-31",
+                "2026-01-01"
+            ]
+        },
+        {
+            "label": "where-greater-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '>', $d)",
+            "value": [
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-less-or-equal-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '<=', $d)",
+            "value": [
+                "2025-12-31",
+                "2026-01-01"
+            ]
+        },
+        {
+            "label": "where-greater-or-equal-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '>=', $d)",
+            "value": [
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-identical-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '===', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-identical-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '!==', $d)",
+            "value": [
+                "2025-12-31",
+                "2026-01-01",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "whereBetween-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->whereBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "whereNotBetween-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->whereNotBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2025-12-31",
+                "2026-01-01"
+            ]
+        },
+        {
+            "label": "sort-date-texts-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, ...array_reverse(['2025-12-31', '2026-01-01', '2026-01-02'])])->sort()->values()",
+            "value": [
+                "2025-12-31",
+                "2026-01-01",
+                "Carbon(2026-01-01 00:00:00)",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-equal-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '=', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-equal-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '!=', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "where-less-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '<', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z"
+            ]
+        },
+        {
+            "label": "where-greater-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '>', $d)",
+            "value": [
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "where-less-or-equal-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '<=', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z"
+            ]
+        },
+        {
+            "label": "where-greater-or-equal-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '>=', $d)",
+            "value": [
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "where-identical-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '===', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-identical-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '!==', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "whereBetween-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->whereBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "whereNotBetween-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->whereNotBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "sort-iso-texts-utc",
+            "php": "$d = carbonDate('UTC'); collect([$d, ...array_reverse(['2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'])])->sort()->values()",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "Carbon(2026-01-01 00:00:00)",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "where-equal-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '=', $d)",
+            "value": [
+                "2025-12-31 19:00:00"
+            ]
+        },
+        {
+            "label": "where-not-equal-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '!=', $d)",
+            "value": [
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-less-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '<', $d)",
+            "value": []
+        },
+        {
+            "label": "where-greater-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '>', $d)",
+            "value": [
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-less-or-equal-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '<=', $d)",
+            "value": [
+                "2025-12-31 19:00:00"
+            ]
+        },
+        {
+            "label": "where-greater-or-equal-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '>=', $d)",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-identical-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '===', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-identical-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->where('at', '!==', $d)",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "whereBetween-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->whereBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "whereNotBetween-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'; $rows->whereNotBetween('at', [$d, $d->copy()->addDay()])",
+            "value": []
+        },
+        {
+            "label": "sort-datetime-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, ...array_reverse(['2025-12-31 19:00:00', '2025-12-31 23:59:59', '2026-01-01 00:00:00', '2026-01-01 00:00:01'])])->sort()->values()",
+            "value": [
+                "Carbon(2025-12-31 19:00:00)",
+                "2025-12-31 19:00:00",
+                "2025-12-31 23:59:59",
+                "2026-01-01 00:00:00",
+                "2026-01-01 00:00:01"
+            ]
+        },
+        {
+            "label": "where-equal-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '=', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-equal-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '!=', $d)",
+            "value": [
+                "2025-12-31",
+                "2026-01-01",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-less-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '<', $d)",
+            "value": [
+                "2025-12-31"
+            ]
+        },
+        {
+            "label": "where-greater-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '>', $d)",
+            "value": [
+                "2026-01-01",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-less-or-equal-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '<=', $d)",
+            "value": [
+                "2025-12-31"
+            ]
+        },
+        {
+            "label": "where-greater-or-equal-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '>=', $d)",
+            "value": [
+                "2026-01-01",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-identical-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '===', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-identical-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->where('at', '!==', $d)",
+            "value": [
+                "2025-12-31",
+                "2026-01-01",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "whereBetween-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->whereBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2026-01-01"
+            ]
+        },
+        {
+            "label": "whereNotBetween-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31', '2026-01-01', '2026-01-02'; $rows->whereNotBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2025-12-31",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "sort-date-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, ...array_reverse(['2025-12-31', '2026-01-01', '2026-01-02'])])->sort()->values()",
+            "value": [
+                "2025-12-31",
+                "Carbon(2025-12-31 19:00:00)",
+                "2026-01-01",
+                "2026-01-02"
+            ]
+        },
+        {
+            "label": "where-equal-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '=', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-equal-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '!=', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "where-less-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '<', $d)",
+            "value": []
+        },
+        {
+            "label": "where-greater-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '>', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "where-less-or-equal-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '<=', $d)",
+            "value": []
+        },
+        {
+            "label": "where-greater-or-equal-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '>=', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "where-identical-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '===', $d)",
+            "value": []
+        },
+        {
+            "label": "where-not-identical-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->where('at', '!==', $d)",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "whereBetween-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->whereBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z"
+            ]
+        },
+        {
+            "label": "whereNotBetween-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); $rows of 'at' => '2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'; $rows->whereNotBetween('at', [$d, $d->copy()->addDay()])",
+            "value": [
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        },
+        {
+            "label": "sort-iso-texts-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect([$d, ...array_reverse(['2025-12-31T09:00:00.000000Z', '2025-12-31T23:59:59.000000Z', '2026-01-01T00:00:00.000000Z', '2026-01-01T09:00:00.000000Z', '2026-01-02T00:00:00.000000Z'])])->sort()->values()",
+            "value": [
+                "Carbon(2025-12-31 19:00:00)",
+                "2025-12-31T09:00:00.000000Z",
+                "2025-12-31T23:59:59.000000Z",
+                "2026-01-01T00:00:00.000000Z",
+                "2026-01-01T09:00:00.000000Z",
+                "2026-01-02T00:00:00.000000Z"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,159 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "data_get-utc",
+            "php": "$d = carbonDate('UTC'); data_get([$t => 1, 'x' => 2], $d)",
+            "value": 1
+        },
+        {
+            "label": "data_get-list-utc",
+            "php": "$d = carbonDate('UTC'); data_get([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "data_has-utc",
+            "php": "$d = carbonDate('UTC'); data_has([$t => 1, 'x' => 2], $d)",
+            "value": true
+        },
+        {
+            "label": "data_set-utc",
+            "php": "$d = carbonDate('UTC'); $a = []; data_set($a, $d, 1); $a",
+            "value": {
+                "2026-01-01 00:00:00": 1
+            }
+        },
+        {
+            "label": "data_fill-missing-utc",
+            "php": "$d = carbonDate('UTC'); $a = []; data_fill($a, $d, 9); $a",
+            "value": {
+                "2026-01-01 00:00:00": 9
+            }
+        },
+        {
+            "label": "data_fill-existing-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; data_fill($a, $d, 9); $a",
+            "value": {
+                "2026-01-01 00:00:00": 1,
+                "x": 2
+            }
+        },
+        {
+            "label": "data_forget-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; data_forget($a, $d); $a",
+            "value": {
+                "x": 2
+            }
+        },
+        {
+            "label": "e-utc",
+            "php": "$d = carbonDate('UTC'); e($d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "blank-utc",
+            "php": "$d = carbonDate('UTC'); blank($d)",
+            "value": false
+        },
+        {
+            "label": "filled-utc",
+            "php": "$d = carbonDate('UTC'); filled($d)",
+            "value": true
+        },
+        {
+            "label": "str-utc",
+            "php": "$d = carbonDate('UTC'); str($d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "preg_replace_array-replacement-utc",
+            "php": "$d = carbonDate('UTC'); preg_replace_array('/x/', [$d], 'a x')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "preg_replace_array-subject-utc",
+            "php": "$d = carbonDate('UTC'); preg_replace_array('/2026|2025/', ['y'], $d)",
+            "value": "y-01-01 00:00:00"
+        },
+        {
+            "label": "data_get-new-york",
+            "php": "$d = carbonDate('America/New_York'); data_get([$t => 1, 'x' => 2], $d)",
+            "value": 1
+        },
+        {
+            "label": "data_get-list-new-york",
+            "php": "$d = carbonDate('America/New_York'); data_get([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "data_has-new-york",
+            "php": "$d = carbonDate('America/New_York'); data_has([$t => 1, 'x' => 2], $d)",
+            "value": true
+        },
+        {
+            "label": "data_set-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = []; data_set($a, $d, 1); $a",
+            "value": {
+                "2025-12-31 19:00:00": 1
+            }
+        },
+        {
+            "label": "data_fill-missing-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = []; data_fill($a, $d, 9); $a",
+            "value": {
+                "2025-12-31 19:00:00": 9
+            }
+        },
+        {
+            "label": "data_fill-existing-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; data_fill($a, $d, 9); $a",
+            "value": {
+                "2025-12-31 19:00:00": 1,
+                "x": 2
+            }
+        },
+        {
+            "label": "data_forget-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; data_forget($a, $d); $a",
+            "value": {
+                "x": 2
+            }
+        },
+        {
+            "label": "e-new-york",
+            "php": "$d = carbonDate('America/New_York'); e($d)",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "blank-new-york",
+            "php": "$d = carbonDate('America/New_York'); blank($d)",
+            "value": false
+        },
+        {
+            "label": "filled-new-york",
+            "php": "$d = carbonDate('America/New_York'); filled($d)",
+            "value": true
+        },
+        {
+            "label": "str-new-york",
+            "php": "$d = carbonDate('America/New_York'); str($d)",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "preg_replace_array-replacement-new-york",
+            "php": "$d = carbonDate('America/New_York'); preg_replace_array('/x/', [$d], 'a x')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "preg_replace_array-subject-new-york",
+            "php": "$d = carbonDate('America/New_York'); preg_replace_array('/2026|2025/', ['y'], $d)",
+            "value": "y-12-31 19:00:00"
+        }
+    ]
+}

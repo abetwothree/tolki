@@ -1,0 +1,233 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "string-utc",
+            "php": "$d = carbonDate('UTC'); (string) $d",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "string-microseconds-utc",
+            "php": "(string) Carbon::parse('2026-01-01T00:00:00.123456Z')->setTimezone('UTC')",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "compare-datetime-text-utc",
+            "php": "$d = carbonDate('UTC'); $t = '2026-01-01 00:00:00'",
+            "value": {
+                "$d == $t": true,
+                "$t == $d": true,
+                "$d <=> $t": 0,
+                "$t <=> $d": 0
+            }
+        },
+        {
+            "label": "compare-new-york-datetime-text-utc",
+            "php": "$d = carbonDate('UTC'); $t = '2025-12-31 19:00:00'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": 1,
+                "$t <=> $d": -1
+            }
+        },
+        {
+            "label": "compare-date-text-utc",
+            "php": "$d = carbonDate('UTC'); $t = '2026-01-01'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": 1,
+                "$t <=> $d": -1
+            }
+        },
+        {
+            "label": "compare-iso-text-utc",
+            "php": "$d = carbonDate('UTC'); $t = '2026-01-01T00:00:00.000000Z'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": -1,
+                "$t <=> $d": 1
+            }
+        },
+        {
+            "label": "compare-offset-text-utc",
+            "php": "$d = carbonDate('UTC'); $t = '2026-01-01T00:00:00+00:00'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": -1,
+                "$t <=> $d": 1
+            }
+        },
+        {
+            "label": "string-new-york",
+            "php": "$d = carbonDate('America/New_York'); (string) $d",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "string-microseconds-new-york",
+            "php": "(string) Carbon::parse('2026-01-01T00:00:00.123456Z')->setTimezone('America/New_York')",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "compare-datetime-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t = '2026-01-01 00:00:00'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": -1,
+                "$t <=> $d": 1
+            }
+        },
+        {
+            "label": "compare-new-york-datetime-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t = '2025-12-31 19:00:00'",
+            "value": {
+                "$d == $t": true,
+                "$t == $d": true,
+                "$d <=> $t": 0,
+                "$t <=> $d": 0
+            }
+        },
+        {
+            "label": "compare-date-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t = '2026-01-01'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": -1,
+                "$t <=> $d": 1
+            }
+        },
+        {
+            "label": "compare-iso-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t = '2026-01-01T00:00:00.000000Z'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": -1,
+                "$t <=> $d": 1
+            }
+        },
+        {
+            "label": "compare-offset-text-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t = '2026-01-01T00:00:00+00:00'",
+            "value": {
+                "$d == $t": false,
+                "$t == $d": false,
+                "$d <=> $t": -1,
+                "$t <=> $d": 1
+            }
+        },
+        {
+            "label": "compare-dates-of-two-zones",
+            "php": "$a = carbonDate('UTC'); $b = carbonDate('America/New_York')",
+            "value": {
+                "$a == $b": true,
+                "$a <=> $b": 0,
+                "$b <=> $a": 0
+            }
+        },
+        {
+            "label": "string-year-minus-1",
+            "php": "(string) Carbon::parse('1970-01-01T00:00:00Z')->setYear(-1)",
+            "value": "-0001-01-01 00:00:00"
+        },
+        {
+            "label": "string-year-0",
+            "php": "(string) Carbon::parse('1970-01-01T00:00:00Z')->setYear(0)",
+            "value": "0000-01-01 00:00:00"
+        },
+        {
+            "label": "string-year-99",
+            "php": "(string) Carbon::parse('1970-01-01T00:00:00Z')->setYear(99)",
+            "value": "0099-01-01 00:00:00"
+        },
+        {
+            "label": "string-year-12345",
+            "php": "(string) Carbon::parse('1970-01-01T00:00:00Z')->setYear(12345)",
+            "value": "12345-01-01 00:00:00"
+        },
+        {
+            "label": "string-repeated-hour-first",
+            "php": "(string) Carbon::parse('2026-11-01T05:30:00Z')->setTimezone('America/New_York')",
+            "value": "2026-11-01 01:30:00"
+        },
+        {
+            "label": "string-repeated-hour-second",
+            "php": "(string) Carbon::parse('2026-11-01T06:30:00Z')->setTimezone('America/New_York')",
+            "value": "2026-11-01 01:30:00"
+        },
+        {
+            "label": "compare-repeated-hour",
+            "php": "$a and $b = 2026-11-01T05:30:00Z and 06:30:00Z in America/New_York; $t = '2026-11-01 01:30:00'",
+            "value": {
+                "$a == $b": false,
+                "$a <=> $b": -1,
+                "$a == $t": true,
+                "$b == $t": true
+            }
+        },
+        {
+            "label": "setTimezone-lower-utc",
+            "php": "$d = carbonDate()->setTimezone('utc'); [$d->timezoneName, (string) $d]",
+            "value": [
+                "UTC",
+                "2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "setTimezone-utc",
+            "php": "$d = carbonDate()->setTimezone('UTC'); [$d->timezoneName, (string) $d]",
+            "value": [
+                "UTC",
+                "2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "setTimezone-offset",
+            "php": "$d = carbonDate()->setTimezone('+02:00'); [$d->timezoneName, (string) $d]",
+            "value": [
+                "+02:00",
+                "2026-01-01 02:00:00"
+            ]
+        },
+        {
+            "label": "setTimezone-lower-new-york",
+            "php": "$d = carbonDate()->setTimezone('america/new_york'); [$d->timezoneName, (string) $d]",
+            "value": [
+                "america/new_york",
+                "2025-12-31 19:00:00"
+            ]
+        },
+        {
+            "label": "setTimezone-unknown",
+            "php": "$d = carbonDate()->setTimezone('Nope'); [$d->timezoneName, (string) $d]",
+            "threw": "Carbon\\Exceptions\\InvalidTimeZoneException",
+            "message": "Unknown or bad timezone (Nope)"
+        },
+        {
+            "label": "setTimezone-empty",
+            "php": "$d = carbonDate()->setTimezone(''); [$d->timezoneName, (string) $d]",
+            "threw": "Carbon\\Exceptions\\InvalidTimeZoneException",
+            "message": "Unknown or bad timezone ()"
+        },
+        {
+            "label": "compare-plain-DateTime-and-its-text",
+            "php": "$d = new DateTime('2026-01-01 00:00:00'); $d == '2026-01-01 00:00:00' and (string) $d",
+            "value": {
+                "$d == $t": false,
+                "(string) $d": [
+                    "Error",
+                    "Object of class DateTime could not be converted to string"
+                ]
+            }
+        }
+    ]
+}
