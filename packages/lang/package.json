@@ -60,6 +60,7 @@
     "dependencies": {
         "@tolki/data": "workspace:^",
         "@tolki/str": "workspace:^",
+        "@tolki/support": "workspace:^",
         "@tolki/types": "workspace:^",
         "@tolki/utils": "workspace:^"
     },

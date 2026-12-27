@@ -208,6 +208,9 @@ importers:
       "@tolki/str":
         specifier: workspace:^
         version: link:../str
+      "@tolki/support":
+        specifier: workspace:^
+        version: link:../support
       "@tolki/types":
         specifier: workspace:^
         version: link:../types
@@ -226,6 +229,9 @@ importers:
       "@tolki/path":
         specifier: workspace:^
         version: link:../path
+      "@tolki/support":
+        specifier: workspace:^
+        version: link:../support
       "@tolki/types":
         specifier: workspace:^
         version: link:../types
@@ -251,6 +257,9 @@ importers:
       "@tolki/path":
         specifier: workspace:^
         version: link:../path
+      "@tolki/support":
+        specifier: workspace:^
+        version: link:../support
       "@tolki/types":
         specifier: workspace:^
         version: link:../types
@@ -279,6 +288,9 @@ importers:
       "@tolki/str":
         specifier: workspace:^
         version: link:../str
+      "@tolki/support":
+        specifier: workspace:^
+        version: link:../support
       "@tolki/types":
         specifier: workspace:^
         version: link:../types
@@ -349,6 +361,9 @@ importers:
       "@tolki/str":
         specifier: workspace:^
         version: link:../str
+      "@tolki/support":
+        specifier: workspace:^
+        version: link:../support
       "@tolki/types":
         specifier: workspace:^
         version: link:../types
@@ -374,6 +389,9 @@ importers:
       "@tolki/num":
         specifier: workspace:^
         version: link:../num
+      "@tolki/support":
+        specifier: workspace:^
+        version: link:../support
       "@tolki/types":
         specifier: workspace:^
         version: link:../types

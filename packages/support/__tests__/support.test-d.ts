@@ -14,6 +14,7 @@ import { describe, expectTypeOf, it } from "vitest";
 
 import {
     blank,
+    defaultTimezone,
     e,
     filled,
     optional,
@@ -22,8 +23,10 @@ import {
     throwIf,
     throwUnless,
     transform,
+    useTimezone,
     value,
     when,
+    withTimezone,
     withValue,
 } from "../src/index.js";
 
@@ -1137,5 +1140,39 @@ describe("a function that answers a class with literal and array parameters", ()
         }
 
         expectTypeOf(check).toBeFunction();
+    });
+});
+
+describe("useTimezone", () => {
+    it("takes a name or null", () => {
+        expectTypeOf(useTimezone).parameters.toEqualTypeOf<
+            [timezone: string | null]
+        >();
+        expectTypeOf(useTimezone).returns.toEqualTypeOf<void>();
+        expectTypeOf(useTimezone).parameters.not.toEqualTypeOf<
+            [timezone: string]
+        >();
+    });
+});
+
+describe("withTimezone", () => {
+    it("returns what the callback returns", () => {
+        function check(): void {
+            const result = withTimezone("UTC", () => 1);
+
+            expectTypeOf(result).toEqualTypeOf<number>();
+            expectTypeOf(result).not.toEqualTypeOf<number | void>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+});
+
+describe("defaultTimezone", () => {
+    it("returns a name", () => {
+        expectTypeOf(defaultTimezone).returns.toEqualTypeOf<string>();
+        expectTypeOf(defaultTimezone).returns.not.toEqualTypeOf<
+            string | null
+        >();
     });
 });
