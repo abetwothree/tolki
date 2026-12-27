@@ -9,6 +9,6 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - **Breaking:** a `RuntimeException` that gets a `Date` as its message uses the new text, instead of JavaScript's `Thu Jan 01 2026 …`. TypeScript refuses a `Date` there, so this matters in plain JavaScript.
 - New `useTimezone()` sets the time zone of dates, such as `useTimezone("UTC")`. Until you call it, dates are in the time zone of the machine.
 - New `withTimezone()` uses another time zone while a callback runs, and `defaultTimezone()` gives the current one.
-- `e()` writes a `Date` as text, and `pregReplaceArray()` takes one as a replacement. Both threw an error.
+- `e()` writes a `Date` as text, and TypeScript accepts one there. `pregReplaceArray()` takes a `Date` as a replacement. Both threw an error.
 - `e()` and `pregReplaceArray()` write `Array` for a plain object from an iframe, not `[object Object]`.
 - `pregReplaceArray()` writes a class in the list of replacements as its source code, instead of throwing.

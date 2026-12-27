@@ -1469,6 +1469,18 @@ of("2026-01-02T03:04:05Z").toDate()?.toISOString();
 // => "2026-01-02T03:04:05.000Z"
 ```
 
+A text such as `2026-01-02 03:04:05` or `2026-01-02` names no time zone, so it is read in the zone that you set with [`useTimezone()`](../support/helpers-list.md#usetimezone) or [`withTimezone()`](../support/helpers-list.md#withtimezone). If you set none, a day alone is midnight in UTC, where Laravel takes midnight in the zone of your app: see [The time zone of a date](../arrays-objects/php-semantics.md#the-time-zone-of-a-date). Any other text, such as `July 1, 2026`, is read by JavaScript's own rules. <!-- docs/php-parity/Str/date-as-text.json, "toDate-round-trip-new-york", "toDate-day" -->
+
+```javascript
+import { of } from "@tolki/str";
+import { withTimezone } from "@tolki/support";
+
+withTimezone("America/New_York", () =>
+  of("2026-01-02 03:04:05").toDate()?.toISOString(),
+);
+// => "2026-01-02T08:04:05.000Z"
+```
+
 ### toFloat
 
 Get the underlying string value as a float.

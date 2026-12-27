@@ -11,16 +11,16 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - **Breaking:** `sort()` and `sortDesc()` place `undefined` items where they place `null`, instead of last, and pass them to a function in a list of sort rules. Filter them out first if you need the old order, or if your function cannot take `undefined`.
 - **Breaking:** `keyBy()` throws for an item whose key is an array, a class, or an object that keeps the default `toString()`. Pass a callback that returns text or a number.
 - **Breaking:** `add()`, `set()` and `push()` throw a `TypeError` for an array, or an object that keeps the default `toString()`, as the key. An array of one key, such as `["0.name"]`, used to work, and any other such key was ignored. Write the path as text, such as `"0.name"`. `add()` also throws for a `Date`.
-- **Breaking:** `pull()` throws a `TypeError` for an array, a function or an object as the key. An array of one key, such as `[0]`, used to work, and any other gave the default. Pass the key itself.
+- **Breaking:** `pull()` throws a `TypeError` for an array, a function or an object as the key. An array of one key, such as `[0]`, used to work, and most others gave the default. Pass the key itself.
 - **Breaking:** `prepend()` throws a `TypeError` for an array, a function or an object, such as a `Date`, as the key. It used the text of that key. Pass the key as text or a number. TypeScript refuses these keys, so this matters in plain JavaScript.
 - **Breaking:** a `Date` beside a string is compared and sorted by its new text, as in `contains()`, `diff()`, `intersect()` and `sort()`. A string that you made with `String(date)` no longer matches the date.
-- **Breaking:** the keys that `keyBy()`, `combine()` and `set()` write, the prefix of `dot()` and `prependKeysWith()`, and the texts of `toCssClasses()` and `toCssStyles()` use the new text of a `Date`, instead of JavaScript's `Thu Jan 01 2026 …`. If you look up such a key, write `2026-01-01 00:00:00`.
+- **Breaking:** the keys that `from()`, `keyBy()`, `combine()` and `set()` write, the prefix of `dot()` and `prependKeysWith()`, the glue of `join()`, and the texts of `toCssClasses()` and `toCssStyles()` use the new text of a `Date`, instead of JavaScript's `Thu Jan 01 2026 …`. If you look up such a key, write `2026-01-01 00:00:00`.
 - **Breaking:** `prependKeysWith()` turns a prefix that is not a string into text as PHP does. A number goes before each index and is no longer added to it, `true` gives `1`, an array or a plain object gives `Array`, and a function throws an error. TypeScript refuses these values, so this matters in plain JavaScript.
 - **Breaking:** `exists()` is `false` for an array or an object as the key, instead of matching an index that is spelled like it. Pass the key as text or a number.
 - A key can go through a collection or an object that answers like one, such as `contains(orders, "items.total", 5)` where `items` is a collection.
 - A path such as `"orders.7.total"` finds item `7` of a nested collection even when that collection is your own subclass and its `all()` leaves the item out, as in Laravel.
 - `keyBy()` accepts a list of keys, such as `keyBy(orders, ["customer", "id"])`.
-- TypeScript accepts a `keyBy()` callback that returns a boolean, an enum case, a `Date`, or another object that defines `toString()`. It still refuses one that returns an array, a `Map` or a `Set`.
+- TypeScript accepts a `keyBy()` callback that returns a boolean, an enum case, a `Date`, or another object that defines `toString()`. It still refuses one that returns an array, a `Map` or a `Set`. The key of a `Date` has the type `string`, not `string | number`.
 - `"\\*"` reads a key that is spelled `*`.
 - A `*` over a keyed collection gives its items in the order they were stored, not sorted by a numeric key.
 - `sort()` and `sortDesc()` by one key, such as `sort(rows, "name")`, are faster on long lists, because they read each item's key once.
