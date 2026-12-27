@@ -174,6 +174,106 @@
             "label": "of-replace-new-york",
             "php": "$d = carbonDate('America/New_York'); Str::of('x')->replace('x', $d)",
             "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "toDate-round-trip-utc",
+            "php": "date_default_timezone_set('UTC'); Str::of(carbonDate('UTC'))->toDate()",
+            "value": "2026-01-01T00:00:00.000Z"
+        },
+        {
+            "label": "toDate-round-trip-new-york",
+            "php": "date_default_timezone_set('America/New_York'); Str::of(carbonDate('America/New_York'))->toDate()",
+            "value": "2026-01-01T00:00:00.000Z"
+        },
+        {
+            "label": "toDate-day",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01')->toDate()",
+            "value": "2026-01-01T05:00:00.000Z"
+        },
+        {
+            "label": "toDate-minutes",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01 10:30')->toDate()",
+            "value": "2026-01-01T15:30:00.000Z"
+        },
+        {
+            "label": "toDate-minutes-t",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01T10:30')->toDate()",
+            "value": "2026-01-01T15:30:00.000Z"
+        },
+        {
+            "label": "toDate-seconds",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-07-01T10:30:15')->toDate()",
+            "value": "2026-07-01T14:30:15.000Z"
+        },
+        {
+            "label": "toDate-fraction",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01 10:30:15.123456')->toDate()",
+            "value": "2026-01-01T15:30:15.123Z"
+        },
+        {
+            "label": "toDate-midnight-24",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01 24:00:00')->toDate()",
+            "value": "2026-01-02T05:00:00.000Z"
+        },
+        {
+            "label": "toDate-no-such-day",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-02-31')->toDate()",
+            "value": "2026-03-03T05:00:00.000Z"
+        },
+        {
+            "label": "toDate-no-such-day-time",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-02-31 10:30:00')->toDate()",
+            "value": "2026-03-03T15:30:00.000Z"
+        },
+        {
+            "label": "toDate-year-99",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('0099-01-01 00:00:00')->toDate()",
+            "value": "0099-01-01T04:56:02.000Z"
+        },
+        {
+            "label": "toDate-own-zone-utc",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01T00:00:00Z')->toDate()",
+            "value": "2026-01-01T00:00:00.000Z"
+        },
+        {
+            "label": "toDate-own-zone-offset",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01 00:00:00+02:00')->toDate()",
+            "value": "2025-12-31T22:00:00.000Z"
+        },
+        {
+            "label": "toDate-half-hour-zone",
+            "php": "date_default_timezone_set('Asia/Kolkata'); Str::of('2026-01-01 05:30:00')->toDate()",
+            "value": "2026-01-01T00:00:00.000Z"
+        },
+        {
+            "label": "toDate-repeated-hour-new-york",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-11-01 01:30:00')->toDate()",
+            "value": "2026-11-01T05:30:00.000Z"
+        },
+        {
+            "label": "toDate-repeated-hour-berlin",
+            "php": "date_default_timezone_set('Europe/Berlin'); Str::of('2026-10-25 02:30:00')->toDate()",
+            "value": "2026-10-25T01:30:00.000Z"
+        },
+        {
+            "label": "toDate-repeated-hour-lord-howe",
+            "php": "date_default_timezone_set('Australia/Lord_Howe'); Str::of('2026-04-05 01:45:00')->toDate()",
+            "value": "2026-04-04T15:15:00.000Z"
+        },
+        {
+            "label": "toDate-skipped-hour-new-york",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-03-08 02:30:00')->toDate()",
+            "value": "2026-03-08T07:30:00.000Z"
+        },
+        {
+            "label": "toDate-skipped-hour-berlin",
+            "php": "date_default_timezone_set('Europe/Berlin'); Str::of('2026-03-29 02:30:00')->toDate()",
+            "value": "2026-03-29T01:30:00.000Z"
+        },
+        {
+            "label": "toDate-skipped-hour-lord-howe",
+            "php": "date_default_timezone_set('Australia/Lord_Howe'); Str::of('2026-10-04 02:15:00')->toDate()",
+            "value": "2026-10-03T15:45:00.000Z"
         }
     ]
 }

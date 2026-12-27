@@ -1635,6 +1635,19 @@ function carbonShown(mixed $value): mixed
     };
 }
 
+/** What `Str::of($value)->toDate()` gives in an app whose zone is $timezone, as ISO text in UTC. */
+function toDateIn(string $timezone, string|Carbon $value): string
+{
+    $before = date_default_timezone_get();
+    date_default_timezone_set($timezone);
+
+    try {
+        return Str::of($value)->toDate()->utc()->format('Y-m-d\TH:i:s.v\Z');
+    } finally {
+        date_default_timezone_set($before);
+    }
+}
+
 /** gh201Noted() without Carbon's own spl_object_hash() deprecation, which says nothing about the answer. */
 function carbonNoted(Closure $run): mixed
 {

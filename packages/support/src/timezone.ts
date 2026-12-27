@@ -3,11 +3,13 @@ import { chosenTimezone, dateTimezone, setDateTimezone } from "@tolki/utils";
 /**
  * Set the time zone that dates are written in, or go back to the user's own with null.
  *
+ * Every request of a server shares the zone, so use `withTimezone()` for a zone of one request.
+ *
  * @sideEffects state sets the time zone that every package writes dates in
  *
  * @param timezone - A name such as "UTC", "America/New_York" or "+02:00", or null.
  * @returns void
- * @throws Error `Unknown or bad timezone (Nope)` for a name that the runtime does not know, and keeps the zone.
+ * @throws Error `Unknown or bad timezone (Nope)` for a zone that the runtime does not know, and keeps the one set.
  *
  * @example
  * useTimezone("UTC");

@@ -3,7 +3,9 @@ import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
+import { transcript } from "../../utils/__tests__/transcript.js";
 
+const recorded = transcript("Str/date-as-text");
 const text = "2026-01-01 00:00:00";
 const twice = `at ${text} or ${text} on`;
 
@@ -715,6 +717,35 @@ describe("Stringable", () => {
         expect(
             Reflect.apply(stringable.explode, stringable, [carbon, 2]),
         ).toEqual(["at ", ` or ${text} on`]);
+    });
+
+    it.each(dateZones)(
+        "reads the text of a date back in $timezone",
+        ({ timezone, suffix }) => {
+            setDateTimezone(timezone);
+
+            const stringable = apply(Str.of, carbon) as Str.Stringable;
+
+            // docs/php-parity/Str/date-as-text.json, "toDate-round-trip-utc" and "toDate-round-trip-new-york"
+            expect(stringable.toDate()?.toISOString()).toBe(
+                recorded.get(`toDate-round-trip-${suffix}`),
+            );
+        },
+    );
+
+    it("reads a text without a zone in the zone that is set", () => {
+        setDateTimezone("America/New_York");
+
+        // docs/php-parity/Str/date-as-text.json, "toDate-day", "toDate-minutes" and "toDate-own-zone-utc"
+        expect(Str.of("2026-01-01").toDate()?.toISOString()).toBe(
+            recorded.get("toDate-day"),
+        );
+        expect(Str.of("2026-01-01 10:30").toDate()?.toISOString()).toBe(
+            recorded.get("toDate-minutes"),
+        );
+        expect(Str.of("2026-01-01T00:00:00Z").toDate()?.toISOString()).toBe(
+            recorded.get("toDate-own-zone-utc"),
+        );
     });
 
     it("splits at the text of a date", () => {

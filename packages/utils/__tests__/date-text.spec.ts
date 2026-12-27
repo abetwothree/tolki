@@ -7,6 +7,7 @@ import { carbon, dateZones } from "./date-rows.js";
 import { transcript } from "./transcript.js";
 
 const recorded = transcript("Php/carbon-text");
+const readBack = transcript("Str/date-as-text");
 const setting = Symbol.for("@tolki/timezone");
 
 /** A date whose text is a number, as Carbon's is with the format "U". */
@@ -245,6 +246,100 @@ describe("dateText", () => {
     });
 });
 
+describe("dateTextTime", () => {
+    // docs/php-parity/Str/date-as-text.json, the row of each label
+    it.each([
+        ["toDate-round-trip-utc", "UTC", "2026-01-01 00:00:00"],
+        [
+            "toDate-round-trip-new-york",
+            "America/New_York",
+            "2025-12-31 19:00:00",
+        ],
+        ["toDate-day", "America/New_York", "2026-01-01"],
+        ["toDate-minutes", "America/New_York", "2026-01-01 10:30"],
+        ["toDate-minutes-t", "America/New_York", "2026-01-01T10:30"],
+        ["toDate-seconds", "America/New_York", "2026-07-01T10:30:15"],
+        ["toDate-fraction", "America/New_York", "2026-01-01 10:30:15.123456"],
+        ["toDate-midnight-24", "America/New_York", "2026-01-01 24:00:00"],
+        ["toDate-no-such-day", "America/New_York", "2026-02-31"],
+        ["toDate-no-such-day-time", "America/New_York", "2026-02-31 10:30:00"],
+        ["toDate-year-99", "America/New_York", "0099-01-01 00:00:00"],
+        ["toDate-own-zone-utc", "America/New_York", "2026-01-01T00:00:00Z"],
+        [
+            "toDate-own-zone-offset",
+            "America/New_York",
+            "2026-01-01 00:00:00+02:00",
+        ],
+        ["toDate-half-hour-zone", "Asia/Kolkata", "2026-01-01 05:30:00"],
+        [
+            "toDate-repeated-hour-new-york",
+            "America/New_York",
+            "2026-11-01 01:30:00",
+        ],
+        ["toDate-repeated-hour-berlin", "Europe/Berlin", "2026-10-25 02:30:00"],
+        [
+            "toDate-repeated-hour-lord-howe",
+            "Australia/Lord_Howe",
+            "2026-04-05 01:45:00",
+        ],
+        [
+            "toDate-skipped-hour-new-york",
+            "America/New_York",
+            "2026-03-08 02:30:00",
+        ],
+        ["toDate-skipped-hour-berlin", "Europe/Berlin", "2026-03-29 02:30:00"],
+        [
+            "toDate-skipped-hour-lord-howe",
+            "Australia/Lord_Howe",
+            "2026-10-04 02:15:00",
+        ],
+    ])("reads the text of %s in the zone %s", (label, timezone, text) => {
+        Utils.setDateTimezone(timezone);
+
+        expect(new Date(Utils.dateTextTime(text)).toISOString()).toBe(
+            readBack.get(label),
+        );
+    });
+
+    it.each([
+        "2026-07-15 03:04:05",
+        "2026-07-15 03:04",
+        "2026-07-15T03:04:05.678",
+        "2026-07-15",
+        "2026-02-31",
+        "2026-07-15T03:04:05Z",
+        "July 15, 2026",
+    ])("reads '%s' as Date.parse() does until a zone is set", (text) => {
+        // JS-only: PHP always has a zone, where JavaScript reads a text in the user's, or a day alone in UTC.
+        expect(Utils.dateTextTime(text)).toBe(Date.parse(text));
+    });
+
+    it("leaves a text of another format to Date.parse()", () => {
+        Utils.setDateTimezone("Asia/Kolkata");
+
+        // JS-only: Laravel reads each of these in its zone too.
+        for (const text of ["July 15, 2026", "2026-07", "2026-7-15 03:04"]) {
+            expect(Utils.dateTextTime(text)).toBe(Date.parse(text));
+        }
+    });
+
+    it.each([null, "UTC", "America/New_York"])(
+        "gives NaN for a text without a time in the zone %s",
+        (timezone) => {
+            Utils.setDateTimezone(timezone);
+
+            // JS-only: Laravel throws for each of these.
+            for (const text of [
+                "not a date",
+                "2026-13-01",
+                "2026-01-01 25:00",
+            ]) {
+                expect(Utils.dateTextTime(text)).toBe(NaN);
+            }
+        },
+    );
+});
+
 describe("chosenTimezone", () => {
     it("gives the zone that is set, or null when none is", () => {
         // JS-only: PHP has no zone of a user, so one is always set there.
@@ -339,6 +434,46 @@ describe("setDateTimezone", () => {
             expect(Utils.dateText(carbon)).toBe("2025-12-31 19:00:00");
         },
     );
+
+    it.each([
+        ["number", 5],
+        ["boolean", true],
+        ["object", ["Asia/Tokyo"]],
+        ["object", new String("Asia/Tokyo")],
+        ["object", Object.create(null) as unknown],
+        ["symbol", Symbol("Asia/Tokyo")],
+    ])(
+        "refuses a zone of the type %s and keeps the one before it",
+        (type, timezone) => {
+            Utils.setDateTimezone("America/New_York");
+
+            // JS-only: Carbon takes a number, and an object by its text, which Intl would take too without a way back.
+            expect(() =>
+                Reflect.apply(Utils.setDateTimezone, undefined, [timezone]),
+            ).toThrow(new Error(`Unknown or bad timezone (${type})`));
+            expect(Utils.dateTimezone()).toBe("America/New_York");
+            expect(Utils.dateText(carbon)).toBe("2025-12-31 19:00:00");
+        },
+    );
+
+    it("makes no formatter for UTC, and keeps the one of another zone", () => {
+        const made = vi.spyOn(Intl, "DateTimeFormat");
+
+        try {
+            // JS-only: PHP has no formatter, which takes far longer to make than to use. No other test names Chatham.
+            for (const timezone of ["Pacific/Chatham", "UTC"]) {
+                Utils.setDateTimezone(timezone);
+                Utils.dateText(new Date(carbon));
+                Utils.dateTextTime("2026-01-01 00:00:00");
+            }
+
+            Utils.setDateTimezone("Pacific/Chatham");
+
+            expect(made).toHaveBeenCalledTimes(1);
+        } finally {
+            made.mockRestore();
+        }
+    });
 
     it("names the error of Intl as the cause", () => {
         let failure: unknown;
@@ -567,6 +702,18 @@ describe("objectText", () => {
             );
         },
     );
+
+    it("never reads the tag of an object that sets one", () => {
+        const value = {
+            get [Symbol.toStringTag](): string {
+                throw new Error("read");
+            },
+            toString: () => "a",
+        };
+
+        // JS-only: PHP has no Symbol.toStringTag, so nothing of an object is read but its __toString().
+        expect(Utils.objectText(value)).toBe("a");
+    });
 
     it("throws what a toString() throws, as PHP passes on an exception", () => {
         // JS-only: a Proxy has no time to read, where PHP has no Proxy.

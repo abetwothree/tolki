@@ -5,6 +5,10 @@ const TIMEZONE_KEY = /* @__PURE__ */ Symbol.for("@tolki/timezone");
 const DATE_FORMAT =
     /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d\d? -?\d{4,6} \d\d:\d\d:\d\d GMT[+-]\d{4}(?: \(.*\))?$/;
 
+/** A day, alone or with a time of the clock after it, and without a zone: the texts that PHP reads in its own zone. */
+const CLOCK_TEXT =
+    /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?))?$/;
+
 /** The formatter of the last zone that needed one, as to make one takes far longer than to use it. */
 let zoned: { timezone: string; formatter: Intl.DateTimeFormat } | undefined;
 
@@ -64,11 +68,46 @@ export function dateText(date: Date): string {
         return known.text;
     }
 
-    const text = zonedText(time, timezone);
+    const text = writeDate(...zonedParts(time, timezone));
 
     zonedTexts.set(date, { time, timezone, text });
 
     return text;
+}
+
+/**
+ * Get the time of a text that names no zone, read in the zone that is set, as Laravel's Carbon reads it.
+ *
+ * @param text - The text, such as one that `dateText()` wrote
+ * @returns The time, or NaN for a text that has none. Without a zone set, or for any text but a day (`2026-01-01`),
+ * alone or with a time (`10:30`, `10:30:15` or `10:30:15.5`) after a space or a `T`, it is what `Date.parse()` gives
+ *
+ * @example
+ * dateTextTime("2026-01-01 00:00:00"); -> 1767225600000 (with the zone "UTC" set)
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function dateTextTime(text: string): number {
+    const timezone = chosenTimezone();
+    const [, day, clock = "00:00"] = CLOCK_TEXT.exec(text) ?? [];
+
+    if (timezone === null || day === undefined) {
+        return Date.parse(text);
+    }
+
+    const time = Date.parse(`${day}T${clock}Z`);
+
+    if (timezone === "UTC" || Number.isNaN(time)) {
+        return time;
+    }
+
+    // PHP's own steps: around a clock change they give the first of two times west of UTC and the second one east of
+    // it, and move a time that the change skips on.
+    const offset = zoneOffset(time, timezone);
+    const nearer = zoneOffset(time - offset, timezone);
+
+    return nearer > offset && zoneOffset(time - nearer, timezone) !== nearer
+        ? time - offset
+        : time - nearer;
 }
 
 /**
@@ -106,7 +145,8 @@ export function dateTimezone(): string {
  *
  * @sideEffects state - Sets the zone on globalThis.
  * @param timezone - A name such as "UTC", "America/New_York" or "+02:00", or null to go back to the user's zone
- * @throws Error `Unknown or bad timezone (Nope)` for a name that the runtime does not know, and keeps the zone
+ * @throws Error `Unknown or bad timezone (Nope)` for a name that the runtime does not know, and with the type in place
+ * of the name, as `(object)`, for a value that is no string. The zone that was set stays
  *
  * @example
  * setDateTimezone("UTC");
@@ -120,10 +160,18 @@ export function setDateTimezone(timezone: string | null): void {
         return;
     }
 
-    try {
-        zoneFormatter(timezone);
-    } catch (cause) {
-        throw new Error(`Unknown or bad timezone (${timezone})`, { cause });
+    // Intl also takes an object that it can write as text, which chosenTimezone() would not read back.
+    if (typeof timezone !== "string") {
+        throw new Error(`Unknown or bad timezone (${typeof timezone})`);
+    }
+
+    // UTC needs no formatter, and to make one here would drop the one that is kept for another zone.
+    if (timezone !== "UTC") {
+        try {
+            zoneFormatter(timezone);
+        } catch (cause) {
+            throw new Error(`Unknown or bad timezone (${timezone})`, { cause });
+        }
     }
 
     Reflect.set(globalThis, TIMEZONE_KEY, timezone);
@@ -160,20 +208,47 @@ export function objectText(value: { toString(): unknown }): string {
  * @returns True if it is, and false for one that sets its own `Symbol.toStringTag`
  */
 function hasDateTag(value: object): value is Date {
+    // The key is looked for first, as the call below runs a getter of that name, which can throw.
     return (
-        Object.prototype.toString.call(value) === "[object Date]" &&
-        !(Symbol.toStringTag in value)
+        !(Symbol.toStringTag in value) &&
+        Object.prototype.toString.call(value) === "[object Date]"
     );
 }
 
 /**
- * Get the text of a time in a zone that JavaScript has no getters for.
+ * Get how far the clocks of a zone are ahead of UTC.
+ *
+ * @param time - The time to ask for
+ * @param timezone - The name of the zone
+ * @returns The milliseconds, below 0 for a zone behind UTC
+ */
+function zoneOffset(time: number, timezone: string): number {
+    // The clock below has no milliseconds.
+    const seconds = Math.floor(time / 1000) * 1000;
+    const [year, month, day, hour, minute, second] = zonedParts(
+        seconds,
+        timezone,
+    );
+    const clock = new Date(0);
+
+    // Date.UTC() would read a year from 0 to 99 as one of the 20th century.
+    clock.setUTCFullYear(year, month - 1, day);
+    clock.setUTCHours(hour, minute, second);
+
+    return clock.getTime() - seconds;
+}
+
+/**
+ * Get the parts of a time in a zone that JavaScript has no getters for.
  *
  * @param time - The time of a date
  * @param timezone - The name of the zone
- * @returns The text
+ * @returns The parts, as `writeDate()` takes them
  */
-function zonedText(time: number, timezone: string): string {
+function zonedParts(
+    time: number,
+    timezone: string,
+): Parameters<typeof writeDate> {
     const parts = Object.fromEntries(
         zoneFormatter(timezone)
             .formatToParts(time)
@@ -181,15 +256,15 @@ function zonedText(time: number, timezone: string): string {
     );
     const year = Number(parts["year"]);
 
-    // Intl counts the years before 1 from 1 BC on, which is the year 0 of PHP.
-    return writeDate(
+    return [
+        // Intl counts the years before 1 from 1 BC on, which is the year 0 of PHP.
         parts["era"] === "BC" ? 1 - year : year,
         Number(parts["month"]),
         Number(parts["day"]),
         Number(parts["hour"]),
         Number(parts["minute"]),
         Number(parts["second"]),
-    );
+    ];
 }
 
 /**

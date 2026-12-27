@@ -1,6 +1,7 @@
 import {
     conditionableUnless,
     conditionableWhen,
+    dateTextTime,
     isInteger,
     phpTrim,
 } from "@tolki/utils";
@@ -1961,10 +1962,12 @@ export class Stringable {
     /**
      * Get the underlying string value as a Date instance.
      *
+     * A text without a zone is read in the zone that `useTimezone()` set, as Laravel reads it in the app's.
+     *
      * @returns The Date instance or null if parsing fails.
      */
     toDate(): Date | null {
-        const parsed = Date.parse(this._value);
+        const parsed = dateTextTime(this._value);
         return isNaN(parsed) ? null : new Date(parsed);
     }
 
