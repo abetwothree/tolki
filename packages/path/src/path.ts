@@ -2159,7 +2159,8 @@ export function setMixedImmutable<TValue>(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function hasMixed(data: unknown, key: PathKey): boolean {
-    if (isFunction(key)) {
+    // A date is no key of an array, and the text that the look-up below would take for it is JavaScript's.
+    if (isFunction(key) || isDate(key)) {
         return false;
     }
 

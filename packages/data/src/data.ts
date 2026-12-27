@@ -195,6 +195,7 @@ import type {
 } from "@tolki/types";
 import {
     isArray,
+    isIllegalOffset,
     isMap,
     isNull,
     isPhpFalsy,
@@ -1122,10 +1123,10 @@ function dataFromImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * Get a value from data by key.
  *
  * @param data - The data to get from
- * @param key - The key to get
+ * @param key - The key to get. Without types, an array is read as a path, and an object that has a text by that text
  * @param defaultValue - Default value if key doesn't exist
  * @returns The value or default, matching the delegate's own result
- * @throws TypeError when the data is an object and the key is an array or an object, such as a `Date`.
+ * @throws TypeError when the data is an object, for a key that is an object without a text or an array of any objects.
  *
  * @example
  *
@@ -1139,15 +1140,35 @@ export const dataGet = dataGetImpl as unknown as Dispatched<
 
 /** Forwards `dataGet` to its delegate. */
 /* @__NO_SIDE_EFFECTS__ */
-function dataGetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
+function dataGetImpl(
+    data: unknown,
+    key: unknown,
+    defaultValue: unknown,
+): unknown {
     return forwardData(
         arrGet,
         objGet,
         data,
-        rest,
+        [pathOf(key), defaultValue],
         toPositionalBacking,
         toKeyedData,
     );
+}
+
+/**
+ * Get the path that a key of `data_get()` stands for, where `Arr::get()` refuses an array and an object.
+ *
+ * @param key - The key, as a caller without types can give it
+ * @returns The path of a list, or null for an empty one, which reads the data itself. Else the text of an object that
+ * has one, and any other key as it is
+ */
+function pathOf(key: unknown): unknown {
+    // A list with an item that no array can hold as a key stays as it is, for get() to refuse: join() would cast it.
+    if (!isArray(key) || key.some(isIllegalOffset)) {
+        return textOrSelf(key);
+    }
+
+    return key.length === 0 ? null : key.join(".");
 }
 
 /**

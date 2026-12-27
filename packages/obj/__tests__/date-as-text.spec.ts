@@ -19,6 +19,13 @@ const offsetError = new TypeError("Cannot access offset of type Date on array");
 /** The array of the probes, which holds a value under the text of the date. */
 const held = () => ({ [text]: 1, x: 2 });
 
+/** Objects that hold a value under Laravel's text of the date and under JavaScript's, which no key of an array is. */
+const dateHolders = [
+    held(),
+    { [String(carbon)]: 1 },
+    new Map([[String(carbon), 1]]),
+];
+
 // For keys the types reject.
 const apply = (
     method: (...args: never[]) => unknown,
@@ -54,13 +61,27 @@ describe("get", () => {
 describe("has", () => {
     it("is false for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "has-utc"
-        expect(apply(Obj.has, held(), carbon)).toBe(false);
+        for (const data of dateHolders) {
+            expect(apply(Obj.has, data, carbon)).toBe(false);
+        }
     });
 
     it("is false for a date in a list of keys", () => {
         // docs/php-parity/Arr/date-as-text.json, "has-list-utc"
         // JS-only: PHP throws, where has() here finds nothing under a key that no array can hold.
-        expect(apply(Obj.has, held(), [carbon])).toBe(false);
+        for (const data of dateHolders) {
+            expect(apply(Obj.has, data, [carbon])).toBe(false);
+        }
+    });
+});
+
+describe.each(["hasAll", "hasAny"] as const)("%s", (name) => {
+    it("is false for a date as the key and in a list of keys", () => {
+        // docs/php-parity/Arr/date-as-text.json, "hasAll-utc" and "hasAny-utc"
+        for (const data of dateHolders) {
+            expect(apply(Obj[name], data, carbon)).toBe(false);
+            expect(apply(Obj[name], data, [carbon])).toBe(false);
+        }
     });
 });
 

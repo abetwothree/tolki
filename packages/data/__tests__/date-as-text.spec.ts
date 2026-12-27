@@ -2,11 +2,13 @@ import * as Data from "@tolki/data";
 import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { ItemsTarget } from "../../path/__tests__/item-rows.js";
 import {
     carbon,
     dateZones,
     refusedKeys,
 } from "../../utils/__tests__/date-rows.js";
+import { Text } from "../../utils/__tests__/text-rows.js";
 
 const text = "2026-01-01 00:00:00";
 const row = { d: carbon, v: 1 };
@@ -55,18 +57,105 @@ describe("dataAdd", () => {
 });
 
 describe("dataGet", () => {
-    it("throws for a date as the key of a record, held or not", () => {
-        // docs/php-parity/Arr/date-as-text.json, "get-utc"
-        // JS-only: the message names the class that the key has in JavaScript, Date, where PHP names Carbon.
-        const [keyed] = arrays();
+    it.each(dateZones)(
+        "finds a value by the text that a date has in $timezone",
+        ({ timezone, text }) => {
+            setDateTimezone(timezone);
 
-        for (const data of [keyed, { [String(carbon)]: 1 }]) {
-            expect(() => apply(Data.dataGet, data, carbon)).toThrow(
-                offsetError,
+            // docs/php-parity/Helpers/date-as-text.json, "data_get-utc" and "data_get-new-york"
+            for (const data of [
+                { [text]: 1, x: 2 },
+                new Map([[text, 1]]),
+                new ItemsTarget({ [text]: 1 }),
+            ]) {
+                expect(apply(Data.dataGet, data, carbon)).toBe(1);
+            }
+
+            // JS-only: JavaScript's text of a date is no key of Laravel's.
+            expect(
+                apply(Data.dataGet, { [String(carbon)]: 1 }, carbon, "none"),
+            ).toBe("none");
+        },
+    );
+
+    it("reads a list as a path", () => {
+        const nested = { a: { b: 1 } };
+
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-key" and "data_get-collection-data"
+        for (const data of [
+            nested,
+            new Map(Object.entries(nested)),
+            new ItemsTarget(nested),
+        ]) {
+            expect(apply(Data.dataGet, data, ["a", "b"], "none")).toBe(1);
+            expect(apply(Data.dataGet, data, ["a"], "none")).toEqual({ b: 1 });
+            expect(apply(Data.dataGet, data, ["z"], "none")).toBe("none");
+        }
+
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-data"
+        expect(apply(Data.dataGet, [["x"]], [0, 0], "none")).toBe("x");
+        expect(apply(Data.dataGet, [["x"]], ["0"], "none")).toEqual(["x"]);
+        expect(apply(Data.dataGet, [["x"]], [5], "none")).toBe("none");
+    });
+
+    it("gives the data itself for a path without a segment", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-key"
+        for (const data of [{ a: { b: 1 } }, [["x"]]]) {
+            expect(apply(Data.dataGet, data, [], "none")).toBe(data);
+        }
+    });
+
+    it("reads any other object by its text", () => {
+        const data = { a: { b: 1 } };
+
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-stringable-key" and "data_get-list-data"
+        expect(apply(Data.dataGet, data, new Text("a.b"))).toBe(1);
+        expect(apply(Data.dataGet, data, new Text("a"))).toEqual({ b: 1 });
+        expect(apply(Data.dataGet, data, new Text("z"), "none")).toBe("none");
+        expect(apply(Data.dataGet, [["x"]], new Text("0.0"))).toBe("x");
+    });
+
+    it("throws for an object without a text", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-object-key"
+        // JS-only: the message is the one of get(), where PHP names the explode() that splits the text.
+        class Point {}
+
+        for (const data of [{ a: 1 }, new Map([["a", 1]])]) {
+            expect(() => apply(Data.dataGet, data, new Point())).toThrow(
+                new TypeError("Cannot access offset of type Point on array"),
+            );
+        }
+    });
+
+    it("throws for a list that holds a date", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-utc"
+        // JS-only: the message names the list, where PHP names the date in it.
+        for (const key of [text, String(carbon)]) {
+            expect(() =>
+                apply(Data.dataGet, { [key]: 1 }, [carbon], "none"),
+            ).toThrow(
+                new TypeError("Cannot access offset of type array on array"),
             );
         }
     });
 });
+
+describe.each(["dataHas", "dataHasAll", "dataHasAny"] as const)(
+    "%s",
+    (name) => {
+        it("finds nothing under JavaScript's text of a date", () => {
+            // docs/php-parity/Helpers/date-as-text.json, "data_has-utc", which finds the date by Laravel's text of it
+            // docs/php-parity/Arr/date-as-text.json, "hasAll-utc" and "hasAny-utc"
+            for (const data of [
+                { [String(carbon)]: 1 },
+                new Map([[String(carbon), 1]]),
+            ]) {
+                expect(apply(Data[name], data, carbon)).toBe(false);
+                expect(apply(Data[name], data, [carbon])).toBe(false);
+            }
+        });
+    },
+);
 
 describe("dataPull", () => {
     it("throws for a date as the key", () => {

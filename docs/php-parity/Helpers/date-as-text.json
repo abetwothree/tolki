@@ -166,6 +166,64 @@
             "php": "$d = carbonDate(); throw_unless(false, RuntimeException::class, $d)",
             "threw": "RuntimeException",
             "message": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "data_get-list-key",
+            "php": "data_get(['a' => ['b' => 1]], $key, 'none') for each $key of [['a', 'b'], ['a'], ['z'], []]",
+            "value": [
+                1,
+                {
+                    "b": 1
+                },
+                "none",
+                {
+                    "a": {
+                        "b": 1
+                    }
+                }
+            ]
+        },
+        {
+            "label": "data_get-stringable-key",
+            "php": "data_get(['a' => ['b' => 1]], $key, 'none') for each $key of [Str::of('a.b'), Str::of('a'), Str::of('z')]",
+            "value": [
+                1,
+                {
+                    "b": 1
+                },
+                "none"
+            ]
+        },
+        {
+            "label": "data_get-object-key",
+            "php": "data_get(['a' => ['b' => 1]], $key, 'none') for each $key of [new D4Point(1)]",
+            "value": [
+                [
+                    "TypeError",
+                    "explode(): Argument #2 ($string) must be of type string, D4Point given"
+                ]
+            ]
+        },
+        {
+            "label": "data_get-list-data",
+            "php": "data_get([['x']], $key, 'none') for each $key of [[0, 0], ['0'], Str::of('0.0'), [5]]",
+            "value": [
+                "x",
+                [
+                    "x"
+                ],
+                "x",
+                "none"
+            ]
+        },
+        {
+            "label": "data_get-collection-data",
+            "php": "data_get(collect(['a' => ['b' => 1]]), $key, 'none') for each $key of [['a', 'b'], Str::of('a.b'), ['z']]",
+            "value": [
+                1,
+                1,
+                "none"
+            ]
         }
     ]
 }

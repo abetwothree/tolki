@@ -23,6 +23,22 @@
             "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
         },
         {
+            "label": "hasAll-utc",
+            "php": "$d = carbonDate('UTC'); [Arr::hasAll([$t => 1, 'x' => 2], $d), Arr::hasAll([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
+        },
+        {
+            "label": "hasAny-utc",
+            "php": "$d = carbonDate('UTC'); [Arr::hasAny([$t => 1, 'x' => 2], $d), Arr::hasAny([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
+        },
+        {
             "label": "exists-utc",
             "php": "$d = carbonDate('UTC'); Arr::exists([$t => 1, 'x' => 2], $d)",
             "threw": "TypeError",
@@ -226,6 +242,22 @@
             "php": "$d = carbonDate('America/New_York'); Arr::has([$t => 1, 'x' => 2], [$d])",
             "threw": "TypeError",
             "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "hasAll-new-york",
+            "php": "$d = carbonDate('America/New_York'); [Arr::hasAll([$t => 1, 'x' => 2], $d), Arr::hasAll([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
+        },
+        {
+            "label": "hasAny-new-york",
+            "php": "$d = carbonDate('America/New_York'); [Arr::hasAny([$t => 1, 'x' => 2], $d), Arr::hasAny([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
         },
         {
             "label": "exists-new-york",

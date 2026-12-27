@@ -33,6 +33,13 @@ class Held {
     }
 }
 
+/** A list, and collections that hold a value under Laravel's text of the date and under JavaScript's. */
+const dateHolders = [
+    [1, 2],
+    new Held({ [text]: 1 }),
+    new Held({ [String(carbon)]: 1 }),
+];
+
 // For keys the types reject.
 const apply = (
     method: (...args: never[]) => unknown,
@@ -54,13 +61,27 @@ describe("get", () => {
 describe("has", () => {
     it("is false for a date as the key", () => {
         // docs/php-parity/Arr/date-as-text.json, "has-utc"
-        expect(apply(Arr.has, [1, 2], carbon)).toBe(false);
+        for (const data of dateHolders) {
+            expect(apply(Arr.has, data, carbon)).toBe(false);
+        }
     });
 
     it("is false for a date in a list of keys", () => {
         // docs/php-parity/Arr/date-as-text.json, "has-list-utc"
         // JS-only: PHP throws, where a read here finds nothing under a key that no array can hold.
-        expect(apply(Arr.has, [1, 2], [carbon])).toBe(false);
+        for (const data of dateHolders) {
+            expect(apply(Arr.has, data, [carbon])).toBe(false);
+        }
+    });
+});
+
+describe.each(["hasAll", "hasAny"] as const)("%s", (name) => {
+    it("is false for a date as the key and in a list of keys", () => {
+        // docs/php-parity/Arr/date-as-text.json, "hasAll-utc" and "hasAny-utc"
+        for (const data of dateHolders) {
+            expect(apply(Arr[name], data, carbon)).toBe(false);
+            expect(apply(Arr[name], data, [carbon])).toBe(false);
+        }
     });
 });
 

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 require __DIR__ . '/../bootstrap.php';
 
+use Illuminate\Support\Str;
+
 date_default_timezone_set('UTC');
 
 foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezone) {
@@ -113,5 +115,31 @@ $rows = [
 foreach ($rows as $label => [$expression, $run]) {
     probe($label, "\$d = carbonDate(); {$expression}", fn () => carbonNoted(fn () => carbonShown($run())));
 }
+
+// data_get() reads a list as a path and any other key as a text, where Arr::get() throws for both.
+$nested = ['a' => ['b' => 1]];
+
+foreach ([
+    'list' => ['[\'a\', \'b\'], [\'a\'], [\'z\'], []', [['a', 'b'], ['a'], ['z'], []]],
+    'stringable' => ['Str::of(\'a.b\'), Str::of(\'a\'), Str::of(\'z\')', [Str::of('a.b'), Str::of('a'), Str::of('z')]],
+    'object' => ['new D4Point(1)', [new D4Point(1)]],
+] as $name => [$shown, $keys]) {
+    probe(
+        "data_get-{$name}-key",
+        "data_get(['a' => ['b' => 1]], \$key, 'none') for each \$key of [{$shown}]",
+        fn () => array_map(fn (mixed $key) => attempt(fn () => data_get($nested, $key, 'none')), $keys),
+    );
+}
+
+probe(
+    'data_get-list-data',
+    'data_get([[\'x\']], $key, \'none\') for each $key of [[0, 0], [\'0\'], Str::of(\'0.0\'), [5]]',
+    fn () => array_map(fn (mixed $key) => data_get([['x']], $key, 'none'), [[0, 0], ['0'], Str::of('0.0'), [5]]),
+);
+probe(
+    'data_get-collection-data',
+    'data_get(collect([\'a\' => [\'b\' => 1]]), $key, \'none\') for each $key of [[\'a\', \'b\'], Str::of(\'a.b\'), [\'z\']]',
+    fn () => array_map(fn (mixed $key) => data_get(collect($nested), $key, 'none'), [['a', 'b'], Str::of('a.b'), ['z']]),
+);
 
 emit();

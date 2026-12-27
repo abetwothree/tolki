@@ -32,6 +32,14 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
             'Arr::has([$t => 1, \'x\' => 2], [$d])',
             fn () => Arr::has($keyed, [$date]),
         ],
+        'hasAll' => [
+            '[Arr::hasAll([$t => 1, \'x\' => 2], $d), Arr::hasAll([$t => 1, \'x\' => 2], [$d])]',
+            fn () => [Arr::hasAll($keyed, $date), Arr::hasAll($keyed, [$date])],
+        ],
+        'hasAny' => [
+            '[Arr::hasAny([$t => 1, \'x\' => 2], $d), Arr::hasAny([$t => 1, \'x\' => 2], [$d])]',
+            fn () => [Arr::hasAny($keyed, $date), Arr::hasAny($keyed, [$date])],
+        ],
         'exists' => [
             'Arr::exists([$t => 1, \'x\' => 2], $d)',
             fn () => Arr::exists($keyed, $date),
