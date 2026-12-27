@@ -29,7 +29,7 @@ export function useTimezone(timezone: string | null): void {
  * @param timezone - The zone for the callback, or null for the user's own.
  * @param callback - The callback to execute.
  * @returns The result of the callback.
- * @throws Error `Unknown or bad timezone (Nope)` for a name that the runtime does not know, without running the callback.
+ * @throws Error `Unknown or bad timezone (Nope)` for a name that the runtime does not know, before the callback runs.
  *
  * @example
  * withTimezone("UTC", () => Arr.join([new Date(0)], ", ")); -> "1970-01-01 00:00:00"

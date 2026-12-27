@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import * as Arr from "@tolki/arr";
 import { collect } from "@tolki/collection";
 import * as Str from "@tolki/str";
@@ -146,4 +148,24 @@ describe("defaultTimezone", () => {
 
         expect(defaultTimezone()).toBe("+02:00");
     });
+});
+
+describe("the packages that write dates", () => {
+    it.each(["arr", "obj", "data", "collection", "str", "lang"])(
+        "installs @tolki/support with @tolki/%s",
+        (name) => {
+            const manifest = JSON.parse(
+                readFileSync(
+                    new URL(`../../${name}/package.json`, import.meta.url),
+                    "utf8",
+                ),
+            ) as { dependencies: Record<string, string> };
+
+            // Their code never imports it. It is there so that an app that has one of them can call useTimezone().
+            expect(manifest.dependencies).toHaveProperty(
+                ["@tolki/support"],
+                "workspace:^",
+            );
+        },
+    );
 });
