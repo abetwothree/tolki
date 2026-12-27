@@ -14,7 +14,7 @@ A plain object, a `Date` or a class instance from another frame, such as an ifra
 - **Breaking:** the keys that `combine()` writes, the keys of a `Map` that you pass to `collect()` or to a method such as `merge()`, `replace()` or `union()`, or return from a `mapWithKeys()` callback, and the glue of `join()` and `implode()` use the new text of a `Date`, instead of JavaScript's `Thu Jan 01 2026 …`. If you look up such a key, write `2026-01-01 00:00:00`.
 - **Breaking:** `prepend()` throws a `TypeError` for an array, a function or an object, such as a `Date`, as the key. It used the text of that key. Pass the key as text or a number. TypeScript refuses these keys, so this matters in plain JavaScript.
 - `groupBy()`, `keyBy()`, and `pluck()` with a key take a `Date` as the key of an item, and `implode()` and `join()` write one as text. They threw an error.
-- TypeScript types the key of a `Date` as `string`, not `string | number`, in `groupBy()`, `keyBy()`, `pluck()` and `keys()`.
+- TypeScript types the key of a `Date` as `string`, not `string | number`, in `groupBy()`, `keyBy()`, `pluck()`, `combine()` and `keys()`.
 - The text of a `Date` is in the time zone of the machine. To choose another one, call `useTimezone()` from `@tolki/support`, which is now installed with this package. With pnpm or Yarn Plug'n'Play, add it to the `package.json` of your app too.
 - `groupBy()` files an item under each value of a plain object from an iframe, not under `[object Object]`.
 - `dot()`, `flatten()`, `collapse()`, `mergeRecursive()` and `replaceRecursive()` look inside a plain object from an iframe, `filter()` drops an empty one, and `implode()` writes `Array` for one.

@@ -1708,6 +1708,29 @@ describe("collection mapping, keying and grouping type tests", () => {
         });
     });
 
+    describe("combine", () => {
+        it("keys by the text of a date", () => {
+            const combined = collect([new Date(0)]).combine([1]);
+
+            expectTypeOf(combined.keys().all()).toEqualTypeOf<string[]>();
+            // The control: a string that may read as an integer keeps both key types.
+            expectTypeOf(
+                collect(["a" as string])
+                    .combine([1])
+                    .keys()
+                    .all(),
+            ).not.toEqualTypeOf<string[]>();
+        });
+
+        it("keys by a date or by a number", () => {
+            const values: (Date | number)[] = [new Date(0), 1];
+
+            expectTypeOf(
+                collect(values).combine(["a", "b"]).keys().all(),
+            ).toEqualTypeOf<(string | number)[]>();
+        });
+    });
+
     describe("flip", () => {
         it("keys each key by its value, the way PHP stores it", () => {
             expectTypeOf(collect({ a: 1, b: 2 }).flip()).toEqualTypeOf<

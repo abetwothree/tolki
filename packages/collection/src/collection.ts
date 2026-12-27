@@ -883,7 +883,9 @@ type CombinedKey<TValue> = unknown extends TValue
           ? 1
           : TValue extends false | null | undefined
             ? ""
-            : string | number;
+            : TValue extends Date
+              ? string
+              : string | number;
 
 /**
  * The shape of each chunk that keeps its keys. It is a record, since it keeps a list's positions, and one that may
