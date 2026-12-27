@@ -216,6 +216,14 @@ foreach ([
             Arr::prependKeysWith(['a' => 1], []),
         ],
     ],
+    'prependKeysWith-list-other-types' => [
+        '[Arr::prependKeysWith([1], true), Arr::prependKeysWith([1], null), Arr::prependKeysWith([1], [])]',
+        fn () => [
+            Arr::prependKeysWith([1], true),
+            Arr::prependKeysWith([1], null),
+            Arr::prependKeysWith([1], []),
+        ],
+    ],
     'prependKeysWith-closure' => [
         'Arr::prependKeysWith([1], fn () => \'a\')',
         fn () => Arr::prependKeysWith([1], fn () => 'a'),

@@ -7334,7 +7334,7 @@ describe("Obj", () => {
             // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-closure"
             expect(() => {
                 Reflect.apply(Obj.prependKeysWith, undefined, [
-                    { a: 1 },
+                    { 0: 1 },
                     () => "a",
                 ]);
             }).toThrow(
@@ -8209,10 +8209,11 @@ describe("Obj", () => {
             ["an array", ["a"], "array"],
             ["a plain object", {}, "array"],
             ["an object with a text", new Text("a"), "Text"],
+            ["an object without a text", new (class Point {})(), "Point"],
             ["a closure", () => 1, "Closure"],
         ])("throws for %s as the key", (_kind, key, type) => {
             // docs/php-parity/Arr/date-as-text.json, "pull-array-key", "pull-empty-array-key", "pull-stringable-key",
-            // "pull-closure-key"
+            // "pull-object-key", "pull-closure-key"
             // JS-only: the message names the class that the key has in JavaScript, such as Text for a Stringable.
             const data = { a: 1, b: 2 };
 

@@ -295,6 +295,10 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
 // One zone is enough for these rows: another one changes only the text of the date.
 $date = carbonDate();
 $rows = [
+    'get-date-key' => [
+        'collect([(string) $d => 1, \'x\' => 2])->get($d)',
+        fn () => collect([(string) $date => 1, 'x' => 2])->get($date),
+    ],
     'implode-glue' => [
         '[collect([\'a\', \'b\'])->implode($d), collect([[\'v\' => \'a\'], [\'v\' => \'b\']])->implode(\'v\', $d), collect([\'a\', \'b\'])->implode(fn ($i) => $i, $d)]',
         fn () => [

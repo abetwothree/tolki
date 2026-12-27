@@ -3671,10 +3671,11 @@ describe("Arr", () => {
             ["an array", ["a"], "array"],
             ["a plain object", {}, "array"],
             ["an object with a text", new Text("0"), "Text"],
+            ["an object without a text", new (class Point {})(), "Point"],
             ["a closure", () => 1, "Closure"],
         ])("throws for %s as the key", (_kind, key, type) => {
             // docs/php-parity/Arr/date-as-text.json, "pull-array-key", "pull-empty-array-key", "pull-stringable-key",
-            // "pull-closure-key"
+            // "pull-object-key", "pull-closure-key"
             // JS-only: the message names the class that the key has in JavaScript, such as Text for a Stringable.
             const data = ["a", "b"];
 
@@ -5865,7 +5866,7 @@ describe("Arr", () => {
         });
 
         it("casts a prefix of another type as PHP does", () => {
-            // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-other-types"
+            // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-list-other-types"
             for (const [prefix, text] of [
                 [true, "1"],
                 [null, ""],

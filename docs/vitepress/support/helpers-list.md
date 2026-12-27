@@ -391,7 +391,7 @@ transform(null, (n) => n * 2);
 
 ### useTimezone
 
-Set the time zone that dates are written in. Every `@tolki` package uses it where it gives a `Date` the text of a Laravel date, such as `2026-01-01 00:00:00`. [Dates](../arrays-objects/php-semantics.md#dates) shows the main places.
+Set the time zone that dates are written in. Every `@tolki` package uses it where it gives a `Date` the text of a Laravel date, such as `2026-01-01 00:00:00`. [Dates](../arrays-objects/php-semantics.md#dates) shows the main places. [`toDate()`](../strings/stringable-utilities-list.md#todate) of `@tolki/str` reads such a text in this zone too.
 
 Call it once, when your app starts. If your rows hold such texts, set the zone of your Laravel app, which is UTC unless you changed `timezone` in `config/app.php`.
 

@@ -499,6 +499,29 @@
             }
         },
         {
+            "label": "prependKeysWith-list-other-types",
+            "php": "[Arr::prependKeysWith([1], true), Arr::prependKeysWith([1], null), Arr::prependKeysWith([1], [])]",
+            "value": {
+                "result": [
+                    {
+                        "10": 1
+                    },
+                    [
+                        1
+                    ],
+                    {
+                        "Array0": 1
+                    }
+                ],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Array to string conversion"
+                    ]
+                ]
+            }
+        },
+        {
             "label": "prependKeysWith-closure",
             "php": "Arr::prependKeysWith([1], fn () => 'a')",
             "threw": "Error",

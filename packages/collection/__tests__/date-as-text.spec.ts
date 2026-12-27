@@ -66,6 +66,13 @@ describe("put", () => {
     });
 });
 
+describe("get", () => {
+    it("throws for a date as the key", () => {
+        // docs/php-parity/Collection/date-as-text.json, "get-date-key"
+        expect(() => call(held(), "get", carbon)).toThrow(keyError);
+    });
+});
+
 describe("pull", () => {
     it("throws for a date as the key", () => {
         // docs/php-parity/Collection/date-as-text.json, "pull-utc"
