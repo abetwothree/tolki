@@ -231,6 +231,36 @@
             "value": "0099-01-01T04:56:02.000Z"
         },
         {
+            "label": "toDate-year-minus-1",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('-0001-01-01 00:00:00')->toDate()",
+            "value": "-0001-01-01T04:56:02.000Z"
+        },
+        {
+            "label": "toDate-year-minus-1-day",
+            "php": "date_default_timezone_set('Asia/Kolkata'); Str::of('-0001-01-01')->toDate()",
+            "value": "-0002-12-31T18:06:32.000Z"
+        },
+        {
+            "label": "toDate-year-minus-1-no-such-day",
+            "php": "date_default_timezone_set('UTC'); Str::of('-0001-02-29 10:30')->toDate()",
+            "value": "-0001-03-01T10:30:00.000Z"
+        },
+        {
+            "label": "toDate-year-minus-12345",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('-12345-01-01 00:00:00')->toDate()",
+            "value": "-12345-01-01T04:56:02.000Z"
+        },
+        {
+            "label": "toDate-year-plus-12345",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('+12345-01-01 00:00:00')->toDate()",
+            "value": "12345-01-01T05:00:00.000Z"
+        },
+        {
+            "label": "toDate-year-plus-012345",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('+012345-01-01 00:00:00')->toDate()",
+            "value": "12345-01-01T05:00:00.000Z"
+        },
+        {
             "label": "toDate-own-zone-utc",
             "php": "date_default_timezone_set('America/New_York'); Str::of('2026-01-01T00:00:00Z')->toDate()",
             "value": "2026-01-01T00:00:00.000Z"
@@ -263,6 +293,11 @@
         {
             "label": "toDate-skipped-hour-new-york",
             "php": "date_default_timezone_set('America/New_York'); Str::of('2026-03-08 02:30:00')->toDate()",
+            "value": "2026-03-08T07:30:00.000Z"
+        },
+        {
+            "label": "toDate-after-skipped-hour-new-york",
+            "php": "date_default_timezone_set('America/New_York'); Str::of('2026-03-08 03:30:00')->toDate()",
             "value": "2026-03-08T07:30:00.000Z"
         },
         {

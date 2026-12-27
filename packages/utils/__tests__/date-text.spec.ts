@@ -10,6 +10,20 @@ const recorded = transcript("Php/carbon-text");
 const readBack = transcript("Str/date-as-text");
 const setting = Symbol.for("@tolki/timezone");
 
+/**
+ * Write a time as the rows of toDate() do: a year has four digits at least, where toISOString() gives some six.
+ *
+ * @param time - The time
+ * @returns The ISO text in UTC
+ */
+function isoText(time: number): string {
+    return new Date(time).toISOString().replace(/^[+-]\d{6}/, (year) => {
+        const digits = String(Math.abs(Number(year))).padStart(4, "0");
+
+        return Number(year) < 0 ? `-${digits}` : digits;
+    });
+}
+
 /** A date whose text is a number, as Carbon's is with the format "U". */
 class UnixDate extends Date {
     override toString(): string {
@@ -271,6 +285,20 @@ describe("dateTextTime", () => {
         ["toDate-no-such-day", "America/New_York", "2026-02-31"],
         ["toDate-no-such-day-time", "America/New_York", "2026-02-31 10:30:00"],
         ["toDate-year-99", "America/New_York", "0099-01-01 00:00:00"],
+        ["toDate-year-minus-1", "America/New_York", "-0001-01-01 00:00:00"],
+        ["toDate-year-minus-1-day", "Asia/Kolkata", "-0001-01-01"],
+        ["toDate-year-minus-1-no-such-day", "UTC", "-0001-02-29 10:30"],
+        [
+            "toDate-year-minus-12345",
+            "America/New_York",
+            "-12345-01-01 00:00:00",
+        ],
+        ["toDate-year-plus-12345", "America/New_York", "+12345-01-01 00:00:00"],
+        [
+            "toDate-year-plus-012345",
+            "America/New_York",
+            "+012345-01-01 00:00:00",
+        ],
         ["toDate-own-zone-utc", "America/New_York", "2026-01-01T00:00:00Z"],
         [
             "toDate-own-zone-offset",
@@ -294,6 +322,11 @@ describe("dateTextTime", () => {
             "America/New_York",
             "2026-03-08 02:30:00",
         ],
+        [
+            "toDate-after-skipped-hour-new-york",
+            "America/New_York",
+            "2026-03-08 03:30:00",
+        ],
         ["toDate-skipped-hour-berlin", "Europe/Berlin", "2026-03-29 02:30:00"],
         [
             "toDate-skipped-hour-lord-howe",
@@ -303,10 +336,42 @@ describe("dateTextTime", () => {
     ])("reads the text of %s in the zone %s", (label, timezone, text) => {
         Utils.setDateTimezone(timezone);
 
-        expect(new Date(Utils.dateTextTime(text)).toISOString()).toBe(
-            readBack.get(label),
+        expect(isoText(Utils.dateTextTime(text))).toBe(readBack.get(label));
+    });
+
+    it.each([null, "UTC", "Asia/Kolkata", "America/New_York"])(
+        "reads the text of a date before the year 0 back in the zone %s",
+        (timezone) => {
+            const date = new Date("-000001-06-15T03:04:05Z");
+
+            Utils.setDateTimezone(timezone);
+
+            // JS-only: Date.parse() takes the minus of such a text for a dash, and gives the year 2001.
+            expect(Utils.dateTextTime(Utils.dateText(date))).toBe(
+                date.getTime(),
+            );
+        },
+    );
+
+    it("reads a day before the year 0 as Date.parse() reads a day until a zone is set", () => {
+        // JS-only: a day alone is in UTC, as "2026-01-01" is.
+        expect(Utils.dateTextTime("-0001-01-01")).toBe(
+            Date.parse("-000001-01-01"),
         );
     });
+
+    it.each([
+        ["America/New_York", "+275760-09-13 00:00:00"],
+        ["Asia/Kolkata", "-271821-04-20 00:00:00"],
+    ])(
+        "gives NaN for a text past the last date in the zone %s",
+        (timezone, text) => {
+            Utils.setDateTimezone(timezone);
+
+            // JS-only: PHP has no last date, where these have none left for the hours of their zone.
+            expect(Utils.dateTextTime(text)).toBe(NaN);
+        },
+    );
 
     it.each([
         "2026-07-15 03:04:05",

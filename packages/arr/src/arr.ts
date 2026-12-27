@@ -2551,11 +2551,7 @@ export function prependKeysWith<TValue>(
         }
 
         // The callback of Arr::prependKeysWith() casts the prefix for each item, so an empty list takes any prefix.
-        const prefix = isString(prependWith)
-            ? prependWith
-            : castToText(prependWith);
-
-        result[prefix + i] = value;
+        result[castToText(prependWith) + i] = value;
     }
 
     return result;

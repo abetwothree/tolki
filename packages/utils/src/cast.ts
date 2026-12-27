@@ -13,6 +13,7 @@ import {
     isObject,
     isPhpAccessible,
     isPlainObject,
+    isString,
     isUndefined,
     isWeakMap,
     isWeakSet,
@@ -505,6 +506,11 @@ export function phpStringCast(value: unknown): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function castToText(value: unknown): string {
+    // Most values are text already, and some callers cast the same one for each item of a list.
+    if (isString(value)) {
+        return value;
+    }
+
     // PHP writes a class's name, which a minifier changes here, so a class is its source text.
     return isClassConstructor(value) ? String(value) : phpStringCast(value);
 }

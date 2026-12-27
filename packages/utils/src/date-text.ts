@@ -5,9 +5,12 @@ const TIMEZONE_KEY = /* @__PURE__ */ Symbol.for("@tolki/timezone");
 const DATE_FORMAT =
     /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d\d? -?\d{4,6} \d\d:\d\d:\d\d GMT[+-]\d{4}(?: \(.*\))?$/;
 
-/** A day, alone or with a time of the clock after it, and without a zone: the texts that PHP reads in its own zone. */
+/**
+ * A day, alone or with a time of the clock after it, and without a zone: the texts that PHP reads in its own zone. PHP
+ * reads a year of more than four digits, or below 0, after its sign only.
+ */
 const CLOCK_TEXT =
-    /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?))?$/;
+    /^(\d{4}|[+-]\d{4,6})(-\d\d-\d\d)(?:[ T](\d\d:\d\d(?::\d\d(?:\.\d+)?)?))?$/;
 
 /** The formatter of the last zone that needed one, as to make one takes far longer than to use it. */
 let zoned: { timezone: string; formatter: Intl.DateTimeFormat } | undefined;
@@ -79,8 +82,9 @@ export function dateText(date: Date): string {
  * Get the time of a text that names no zone, read in the zone that is set, as Laravel's Carbon reads it.
  *
  * @param text - The text, such as one that `dateText()` wrote
- * @returns The time, or NaN for a text that has none. Without a zone set, or for any text but a day (`2026-01-01`),
- * alone or with a time (`10:30`, `10:30:15` or `10:30:15.5`) after a space or a `T`, it is what `Date.parse()` gives
+ * @returns The time, or NaN for a text that has none. The set zone is for a day (`2026-01-01` or `-0001-01-01`), alone
+ * or with a time (`10:30`, `10:30:15` or `10:30:15.5`) after a space or a `T`. Without a zone set, and for any other
+ * text, the rules of `Date.parse()` apply
  *
  * @example
  * dateTextTime("2026-01-01 00:00:00"); -> 1767225600000 (with the zone "UTC" set)
@@ -88,13 +92,22 @@ export function dateText(date: Date): string {
 /* @__NO_SIDE_EFFECTS__ */
 export function dateTextTime(text: string): number {
     const timezone = chosenTimezone();
-    const [, day, clock = "00:00"] = CLOCK_TEXT.exec(text) ?? [];
+    const [, year, monthAndDay, clock] = CLOCK_TEXT.exec(text) ?? [];
 
-    if (timezone === null || day === undefined) {
+    if (year === undefined || (timezone === null && year.length === 4)) {
         return Date.parse(text);
     }
 
-    const time = Date.parse(`${day}T${clock}Z`);
+    // The language reads a year with a sign only when it has six digits, and Node drops the minus of any other.
+    const sign = Number(year) < 0 ? "-" : "+";
+    const digits = String(Math.abs(Number(year))).padStart(6, "0");
+    const day = `${sign}${digits}${monthAndDay}`;
+
+    if (timezone === null) {
+        return Date.parse(clock === undefined ? day : `${day}T${clock}`);
+    }
+
+    const time = Date.parse(`${day}T${clock ?? "00:00"}Z`);
 
     if (timezone === "UTC" || Number.isNaN(time)) {
         return time;
@@ -220,9 +233,13 @@ function hasDateTag(value: object): value is Date {
  *
  * @param time - The time to ask for
  * @param timezone - The name of the zone
- * @returns The milliseconds, below 0 for a zone behind UTC
+ * @returns The milliseconds, below 0 for a zone behind UTC, or NaN for a time past the last date, which has no clock
  */
 function zoneOffset(time: number, timezone: string): number {
+    if (Number.isNaN(new Date(time).getTime())) {
+        return NaN;
+    }
+
     // The clock below has no milliseconds.
     const seconds = Math.floor(time / 1000) * 1000;
     const [year, month, day, hour, minute, second] = zonedParts(
