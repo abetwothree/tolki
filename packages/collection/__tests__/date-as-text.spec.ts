@@ -35,6 +35,14 @@ const entriesOf = (result: unknown) => {
 beforeEach(() => setDateTimezone("UTC"));
 afterEach(() => setDateTimezone(null));
 
+describe("collect", () => {
+    it("has no items for a date", () => {
+        // docs/php-parity/Collection/date-as-text.json, "collect-date-utc"
+        // JS-only: Laravel collects the JSON of a Carbon, a text; a date here is no array, so it has no items.
+        expect(entriesOf(collect(carbon))).toEqual([[], []]);
+    });
+});
+
 describe("only", () => {
     it("keeps nothing for a date", () => {
         // docs/php-parity/Collection/date-as-text.json, "only-utc"

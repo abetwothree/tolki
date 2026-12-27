@@ -250,6 +250,11 @@ describe("unwrap", () => {
         expect(apply(Str.unwrap, carbon, "2026", "00")).toBe("-01-01 00:00:");
     });
 
+    it("takes only the end from the text of a date", () => {
+        // Asked of PHP, as no row has it.
+        expect(apply(Str.unwrap, carbon, "x", "00")).toBe("2026-01-01 00:00:");
+    });
+
     it("gives a date it takes nothing from as it is", () => {
         // Asked of PHP, as no row has it.
         expect(apply(Str.unwrap, carbon, "x")).toBe(carbon);

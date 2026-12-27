@@ -206,6 +206,13 @@ describe("dateText", () => {
         expect(Utils.dateText(carbon)).toBe(text);
     });
 
+    it("writes the minutes of a zone that is set and has a half hour", () => {
+        Utils.setDateTimezone("Asia/Kolkata");
+
+        // Asked of PHP, as no row has it.
+        expect(Utils.dateText(carbon)).toBe("2026-01-01 05:30:00");
+    });
+
     it("uses the user's zone until one is set", () => {
         // JS-only: PHP has no zone of a user, only the one that its configuration names.
         for (const month of ["01", "07"]) {
@@ -597,6 +604,15 @@ describe("objectText", () => {
 
             expect(Utils.objectText(date)).toBe(text);
         }
+    });
+
+    it("gives a date in a zone of its own with a half hour the minutes there", () => {
+        const date = dateAt(5.5, () => {
+            return "Thu Jan 01 2026 05:30:00 GMT+0530 (India Standard Time)";
+        });
+
+        // JS-only: a Date itself has no zone, so only the zone of its class is the same on every machine.
+        expect(Utils.objectText(date)).toBe("2026-01-01 05:30:00");
     });
 
     it("gives a date that writes its day without a zero the text of Carbon", () => {

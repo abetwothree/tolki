@@ -13,6 +13,8 @@ import {
 } from "@tolki/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { Text } from "../../utils/__tests__/text-rows.js";
+
 /**
  * Wrap items in the smallest Collection-like operand, which arr unwraps through `all()` as Laravel does.
  *
@@ -3668,6 +3670,7 @@ describe("Arr", () => {
         it.each([
             ["an array", ["a"], "array"],
             ["a plain object", {}, "array"],
+            ["an object with a text", new Text("0"), "Text"],
             ["a closure", () => 1, "Closure"],
         ])("throws for %s as the key", (_kind, key, type) => {
             // Asked of PHP, as the only row, docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key", is older

@@ -6,7 +6,7 @@ import type MarkdownIt from "markdown-it";
 import type { PluginSimple, PluginWithOptions } from "markdown-it";
 import { describe, expect, it } from "vitest";
 
-/** Stands in for a @tolki/collection Collection: all() holds the items, and iterating yields their values. */
+/** Stands in for a @tolki/collection Collection: all() holds the items, iterating yields them, its text is JSON. */
 class FakeCollection<T> {
     constructor(private readonly items: T[] | Record<string, T>) {}
 
@@ -16,6 +16,10 @@ class FakeCollection<T> {
 
     *[Symbol.iterator](): Generator<T> {
         yield* Object.values(this.items);
+    }
+
+    toString(): string {
+        return JSON.stringify(this.items);
     }
 }
 
@@ -500,6 +504,16 @@ describe("Str tests", () => {
                     expected,
                 );
             });
+        });
+
+        it("reads a collection as a list, though it has a text", () => {
+            // Asked of PHP, as no row has it.
+            expect(Str.contains("taylor", new FakeCollection(["ylo"]))).toBe(
+                true,
+            );
+            expect(Str.contains("taylor", new FakeCollection(["x"]))).toBe(
+                false,
+            );
         });
 
         it("contains with iterable input", () => {
@@ -1060,6 +1074,14 @@ describe("Str tests", () => {
     });
 
     describe("is", () => {
+        it("reads a collection as a list, though it has a text", () => {
+            // Asked of PHP, as no row has it.
+            const patterns = new FakeCollection(["foo*"]);
+
+            expect(Str.is(patterns, "foobar")).toBe(true);
+            expect(Str.is(patterns, "bar")).toBe(false);
+        });
+
         it("Laravel tests", () => {
             expect(Str.is("/", "/")).toBe(true);
             expect(Str.is("/", " /")).toBe(false);
@@ -2914,6 +2936,17 @@ describe("Str tests", () => {
         it("applies a single replacement to every search term", () => {
             expect(Str.replace(["a", "b"], "X", "a b c")).toBe("X X c");
             expect(Str.replace(["a", "b"], "X", "A b c", false)).toBe("X X c");
+        });
+
+        it("reads a collection as a list, though it has a text", () => {
+            // Asked of PHP, as no row has it.
+            expect(
+                Str.replace(
+                    new FakeCollection(["?1", "?2"]),
+                    new FakeCollection(["a", "b"]),
+                    "?1 ?2",
+                ),
+            ).toBe("a b");
         });
 
         it("replace with iterable search, replacement and subject", () => {
