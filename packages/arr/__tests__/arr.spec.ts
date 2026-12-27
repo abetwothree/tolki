@@ -3673,8 +3673,9 @@ describe("Arr", () => {
             ["an object with a text", new Text("0"), "Text"],
             ["a closure", () => 1, "Closure"],
         ])("throws for %s as the key", (_kind, key, type) => {
-            // Asked of PHP, as the only row, docs/php-parity/Collection/pull.json, "C32-B-pull-illegal-key", is older
-            // than this message.
+            // docs/php-parity/Arr/date-as-text.json, "pull-array-key", "pull-empty-array-key", "pull-stringable-key",
+            // "pull-closure-key"
+            // JS-only: the message names the class that the key has in JavaScript, such as Text for a Stringable.
             const data = ["a", "b"];
 
             expect(() =>
@@ -5864,7 +5865,7 @@ describe("Arr", () => {
         });
 
         it("casts a prefix of another type as PHP does", () => {
-            // Asked of PHP, as no row has it: it casts the prefix with the . operator.
+            // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-other-types"
             for (const [prefix, text] of [
                 [true, "1"],
                 [null, ""],
@@ -5880,7 +5881,7 @@ describe("Arr", () => {
         });
 
         it("throws for a function as the prefix", () => {
-            // Asked of PHP, as no row has it.
+            // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-closure"
             expect(() => {
                 Reflect.apply(Arr.prependKeysWith, undefined, [[1], () => "a"]);
             }).toThrow(

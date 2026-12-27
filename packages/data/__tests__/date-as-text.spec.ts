@@ -197,7 +197,7 @@ describe("dataSelect", () => {
 
 describe("dataJoin", () => {
     it("glues with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "join-glue"
         for (const data of [["a", "b"], { x: "a", y: "b" }]) {
             expect(apply(Data.dataJoin, data, carbon)).toBe(`a${text}b`);
         }
@@ -206,7 +206,7 @@ describe("dataJoin", () => {
 
 describe("dataDot", () => {
     it("prepends the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "dot-prepend-keyed" and "dot-prepend-list"
         expect(apply(Data.dataDot, { b: { c: 2 } }, carbon)).toEqual({
             [`${text}b.c`]: 2,
         });

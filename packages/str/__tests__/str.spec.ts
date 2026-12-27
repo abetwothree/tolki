@@ -507,7 +507,7 @@ describe("Str tests", () => {
         });
 
         it("reads a collection as a list, though it has a text", () => {
-            // Asked of PHP, as no row has it.
+            // docs/php-parity/Str/date-as-text.json, "contains-collection"
             expect(Str.contains("taylor", new FakeCollection(["ylo"]))).toBe(
                 true,
             );
@@ -1075,7 +1075,7 @@ describe("Str tests", () => {
 
     describe("is", () => {
         it("reads a collection as a list, though it has a text", () => {
-            // Asked of PHP, as no row has it.
+            // docs/php-parity/Str/date-as-text.json, "is-collection"
             const patterns = new FakeCollection(["foo*"]);
 
             expect(Str.is(patterns, "foobar")).toBe(true);
@@ -2939,7 +2939,7 @@ describe("Str tests", () => {
         });
 
         it("reads a collection as a list, though it has a text", () => {
-            // Asked of PHP, as no row has it.
+            // docs/php-parity/Str/date-as-text.json, "replace-collections"
             expect(
                 Str.replace(
                     new FakeCollection(["?1", "?2"]),

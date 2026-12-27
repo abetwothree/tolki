@@ -290,7 +290,7 @@ describe("implode", () => {
     });
 
     it("glues with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Collection/date-as-text.json, "implode-glue"
         expect(call(collect(["a", "b"]), "implode", carbon)).toBe(`a${text}b`);
         expect(
             call(collect([{ v: "a" }, { v: "b" }]), "implode", "v", carbon),
@@ -333,7 +333,7 @@ describe("join", () => {
     });
 
     it("glues with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Collection/date-as-text.json, "join-glue"
         const items = collect(["a", "b", "c"]);
 
         expect(call(items, "join", carbon)).toBe(`a${text}b${text}c`);

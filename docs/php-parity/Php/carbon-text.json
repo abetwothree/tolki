@@ -126,6 +126,11 @@
             }
         },
         {
+            "label": "string-half-hour-zone",
+            "php": "$d = carbonDate('Asia/Kolkata'); (string) $d",
+            "value": "2026-01-01 05:30:00"
+        },
+        {
             "label": "compare-dates-of-two-zones",
             "php": "$a = carbonDate('UTC'); $b = carbonDate('America/New_York')",
             "value": {

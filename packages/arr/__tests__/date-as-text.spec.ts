@@ -203,7 +203,7 @@ describe("select", () => {
 
 describe("join", () => {
     it("glues with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "join-glue"
         expect(apply(Arr.join, ["a", "b"], carbon)).toBe(`a${text}b`);
         expect(apply(Arr.join, ["a", "b", "c"], carbon, " and ")).toBe(
             `a${text}b and c`,
@@ -212,7 +212,7 @@ describe("join", () => {
     });
 
     it("reads a glue only where it stands between two items", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "join-unread-glue"
         for (const [data, text] of [
             [[], ""],
             [["a"], "a"],
@@ -225,7 +225,7 @@ describe("join", () => {
 
 describe("dot", () => {
     it("prepends the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "dot-prepend-list"
         expect(apply(Arr.dot, ["a", ["b"], { c: 1 }], carbon)).toEqual({
             [`${text}0`]: "a",
             [`${text}1.0`]: "b",
@@ -243,13 +243,13 @@ describe("prependKeysWith", () => {
     });
 
     it("reads the prefix for each item, and never for no item", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-reads-each-time" and "prependKeysWith-no-items"
         expect(apply(Arr.prependKeysWith, ["a", "b"], new Reads())).toEqual({
             "1-0": "a",
             "2-1": "b",
         });
 
-        // A missing index is no item.
+        // JS-only: PHP has no list with a missing index, which is no item here.
         for (const data of [[], new Array(2)]) {
             expect(apply(Arr.prependKeysWith, data, new Mute())).toEqual({});
         }

@@ -895,6 +895,17 @@ class Gh201Mute
     }
 }
 
+/** A class that counts how often its text is read, and gives the number as the text. */
+class Gh201Reads
+{
+    private int $count = 0;
+
+    public function __toString(): string
+    {
+        return ++$this->count . '-';
+    }
+}
+
 enum SupportTestEnum: string
 {
     case A = 'a';

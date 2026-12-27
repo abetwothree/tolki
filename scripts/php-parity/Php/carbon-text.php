@@ -44,6 +44,12 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
 }
 
 probe(
+    'string-half-hour-zone',
+    "\$d = carbonDate('Asia/Kolkata'); (string) \$d",
+    fn () => (string) carbonDate('Asia/Kolkata'),
+);
+
+probe(
     'compare-dates-of-two-zones',
     "\$a = carbonDate('UTC'); \$b = carbonDate('America/New_York')",
     function () {

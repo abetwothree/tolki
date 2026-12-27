@@ -274,6 +274,398 @@
             "label": "toDate-skipped-hour-lord-howe",
             "php": "date_default_timezone_set('Australia/Lord_Howe'); Str::of('2026-10-04 02:15:00')->toDate()",
             "value": "2026-10-03T15:45:00.000Z"
+        },
+        {
+            "label": "contains-ignoreCase",
+            "php": "$d = carbonDate(); Str::contains($t, [$d], true)",
+            "value": true
+        },
+        {
+            "label": "startsWith-haystack",
+            "php": "$d = carbonDate(); [Str::startsWith($d, '2026-01-01'), Str::startsWith($d, $d)]",
+            "value": [
+                true,
+                true
+            ]
+        },
+        {
+            "label": "doesntStartWith",
+            "php": "$d = carbonDate(); Str::doesntStartWith($d, '2026-01-01')",
+            "value": false
+        },
+        {
+            "label": "endsWith-list",
+            "php": "$d = carbonDate(); [Str::endsWith(\"at $t\", [$d]), Str::endsWith('2027', [$d])]",
+            "value": [
+                true,
+                false
+            ]
+        },
+        {
+            "label": "endsWith-haystack",
+            "php": "$d = carbonDate(); Str::endsWith($d, '01 00:00:00')",
+            "value": true
+        },
+        {
+            "label": "doesntEndWith-list",
+            "php": "$d = carbonDate(); Str::doesntEndWith(\"at $t\", [$d])",
+            "value": false
+        },
+        {
+            "label": "after",
+            "php": "$d = carbonDate(); Str::after($w, $d)",
+            "value": " or 2026-01-01 00:00:00 on"
+        },
+        {
+            "label": "afterLast",
+            "php": "$d = carbonDate(); Str::afterLast($w, $d)",
+            "value": " on"
+        },
+        {
+            "label": "before",
+            "php": "$d = carbonDate(); Str::before($w, $d)",
+            "value": "at "
+        },
+        {
+            "label": "beforeLast",
+            "php": "$d = carbonDate(); Str::beforeLast($w, $d)",
+            "value": "at 2026-01-01 00:00:00 or "
+        },
+        {
+            "label": "between",
+            "php": "$d = carbonDate(); [Str::between($w, $d, 'on'), Str::between($w, 'at', $d)]",
+            "value": [
+                " or 2026-01-01 00:00:00 ",
+                " 2026-01-01 00:00:00 or "
+            ]
+        },
+        {
+            "label": "betweenFirst",
+            "php": "$d = carbonDate(); [Str::betweenFirst($w, $d, 'on'), Str::betweenFirst($w, 'at', $d)]",
+            "value": [
+                " or 2026-01-01 00:00:00 ",
+                " "
+            ]
+        },
+        {
+            "label": "chopStart-list",
+            "php": "$d = carbonDate(); Str::chopStart(\"$t on\", [$d])",
+            "value": " on"
+        },
+        {
+            "label": "chopEnd-list",
+            "php": "$d = carbonDate(); Str::chopEnd(\"at $t\", [$d])",
+            "value": "at "
+        },
+        {
+            "label": "excerpt-text",
+            "php": "$d = carbonDate(); Str::excerpt($d, '01-01', ['radius' => 2])",
+            "value": "...6-01-01 0..."
+        },
+        {
+            "label": "excerpt-omission",
+            "php": "$d = carbonDate(); Str::excerpt('a long text here', 'text', ['radius' => 2, 'omission' => $d])",
+            "value": "2026-01-01 00:00:00g text h2026-01-01 00:00:00"
+        },
+        {
+            "label": "wrap",
+            "php": "$d = carbonDate(); [Str::wrap($d, '<', '>'), Str::wrap('a', $d), Str::wrap('a', '<', $d)]",
+            "value": [
+                "<2026-01-01 00:00:00>",
+                "2026-01-01 00:00:00a2026-01-01 00:00:00",
+                "<a2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "unwrap-value",
+            "php": "$d = carbonDate(); Str::unwrap($d, '2026', '00')",
+            "value": "-01-01 00:00:"
+        },
+        {
+            "label": "unwrap-value-end-only",
+            "php": "$d = carbonDate(); Str::unwrap($d, 'x', '00')",
+            "value": "2026-01-01 00:00:"
+        },
+        {
+            "label": "unwrap-value-unchanged",
+            "php": "$d = carbonDate(); Str::unwrap($d, 'x')",
+            "value": "Carbon(2026-01-01 00:00:00)"
+        },
+        {
+            "label": "isMatch-value",
+            "php": "$d = carbonDate(); Str::isMatch('/^2026-01/', $d)",
+            "value": true
+        },
+        {
+            "label": "match-subject",
+            "php": "$d = carbonDate(); Str::match('/^\\d+/', $d)",
+            "value": "2026"
+        },
+        {
+            "label": "matchAll-subject",
+            "php": "$d = carbonDate(); Str::matchAll('/\\d+/', $d)",
+            "value": [
+                "2026",
+                "01",
+                "01",
+                "00",
+                "00",
+                "00"
+            ]
+        },
+        {
+            "label": "limit",
+            "php": "$d = carbonDate(); [Str::limit('abc', 1, $d), Str::limit('ab cd ef', 4, $d, true), Str::limit('ab cd', 2, $d, true)]",
+            "value": [
+                "a2026-01-01 00:00:00",
+                "ab2026-01-01 00:00:00",
+                "ab2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "words",
+            "php": "$d = carbonDate(); Str::words('ab cd', 1, $d)",
+            "value": "ab2026-01-01 00:00:00"
+        },
+        {
+            "label": "wordWrap",
+            "php": "$d = carbonDate(); Str::wordWrap('ab cd', 2, $d)",
+            "value": "ab2026-01-01 00:00:00cd"
+        },
+        {
+            "label": "studly-normalize",
+            "php": "$d = carbonDate(); Str::studly($d, true)",
+            "value": "2026010100:00:00"
+        },
+        {
+            "label": "headline",
+            "php": "$d = carbonDate(); Str::headline($d)",
+            "value": "2026 01 01 00:00:00"
+        },
+        {
+            "label": "ascii",
+            "php": "$d = carbonDate(); Str::ascii($d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "slug-dictionary",
+            "php": "$d = carbonDate(); Str::slug('a@b', '-', 'en', ['@' => $d])",
+            "value": "a-2026-01-01-000000-b"
+        },
+        {
+            "label": "toBase64",
+            "php": "$d = carbonDate(); Str::toBase64($d)",
+            "value": "MjAyNi0wMS0wMSAwMDowMDowMA=="
+        },
+        {
+            "label": "fromBase64",
+            "php": "$d = carbonDate(); [Str::fromBase64($d) === Str::fromBase64($t), Str::fromBase64($d, true)]",
+            "value": [
+                true,
+                false
+            ]
+        },
+        {
+            "label": "plural",
+            "php": "$d = carbonDate(); [Str::plural($d), Str::plural($d, 1, prependCount: true)]",
+            "value": [
+                "2026-01-01 00:00:00s",
+                "1 2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "counted",
+            "php": "$d = carbonDate(); Str::counted($d, 1)",
+            "value": "1 2026-01-01 00:00:00"
+        },
+        {
+            "label": "substrCount",
+            "php": "$d = carbonDate(); Str::substrCount($w, $d)",
+            "value": 2
+        },
+        {
+            "label": "substrReplace",
+            "php": "$d = carbonDate(); Str::substrReplace('abc', $d, 1, 1)",
+            "value": "a2026-01-01 00:00:00c"
+        },
+        {
+            "label": "substrReplace-list",
+            "php": "$d = carbonDate(); [Str::substrReplace(['abc'], [$d], 1, 1), Str::substrReplace('abc', [$d], 1, 1), Str::substrReplace(['a' => 'abc'], $d, 1, 1)]",
+            "value": [
+                [
+                    "a2026-01-01 00:00:00c"
+                ],
+                "a2026-01-01 00:00:00c",
+                {
+                    "a": "a2026-01-01 00:00:00c"
+                }
+            ]
+        },
+        {
+            "label": "ucwords",
+            "php": "$d = carbonDate(); Str::ucwords('a-b', $d)",
+            "value": "A-B"
+        },
+        {
+            "label": "is-value",
+            "php": "$d = carbonDate(); [Str::is('2026-*', $d), Str::is($t, $d), Str::is($d, $d)]",
+            "value": [
+                true,
+                true,
+                true
+            ]
+        },
+        {
+            "label": "replaceArray-search",
+            "php": "$d = carbonDate(); Str::replaceArray($d, ['x'], $w)",
+            "value": "at x or 2026-01-01 00:00:00 on"
+        },
+        {
+            "label": "replaceFirst-search",
+            "php": "$d = carbonDate(); Str::replaceFirst($d, 'x', $w)",
+            "value": "at x or 2026-01-01 00:00:00 on"
+        },
+        {
+            "label": "replaceStart-search",
+            "php": "$d = carbonDate(); Str::replaceStart($d, 'x', \"$t on\")",
+            "value": "x on"
+        },
+        {
+            "label": "replaceStart-subject",
+            "php": "$d = carbonDate(); Str::replaceStart('2026', 'x', $d)",
+            "value": "x-01-01 00:00:00"
+        },
+        {
+            "label": "replaceStart-subject-unchanged",
+            "php": "$d = carbonDate(); Str::replaceStart('x', 'y', $d)",
+            "value": "Carbon(2026-01-01 00:00:00)"
+        },
+        {
+            "label": "replaceLast",
+            "php": "$d = carbonDate(); Str::replaceLast('x', $d, 'a x x')",
+            "value": "a x 2026-01-01 00:00:00"
+        },
+        {
+            "label": "replaceLast-search",
+            "php": "$d = carbonDate(); Str::replaceLast($d, 'x', $w)",
+            "value": "at 2026-01-01 00:00:00 or x on"
+        },
+        {
+            "label": "replaceEnd-search",
+            "php": "$d = carbonDate(); Str::replaceEnd($d, 'x', \"at $t\")",
+            "value": "at x"
+        },
+        {
+            "label": "replaceEnd-subject",
+            "php": "$d = carbonDate(); Str::replaceEnd('00', 'x', $d)",
+            "value": "2026-01-01 00:00:x"
+        },
+        {
+            "label": "replaceEnd-subject-unchanged",
+            "php": "$d = carbonDate(); Str::replaceEnd('x', 'y', $d)",
+            "value": "Carbon(2026-01-01 00:00:00)"
+        },
+        {
+            "label": "of-exactly-javascript-text",
+            "php": "$d = carbonDate(); Str::of('Thu Jan 01 2026 00:00:00 GMT+0000 (Coordinated Universal Time)')->exactly($d)",
+            "value": false
+        },
+        {
+            "label": "of-explode",
+            "php": "$d = carbonDate(); [Str::of($w)->explode($d), Str::of($w)->explode($d, 2)]",
+            "value": [
+                [
+                    "at ",
+                    " or ",
+                    " on"
+                ],
+                [
+                    "at ",
+                    " or 2026-01-01 00:00:00 on"
+                ]
+            ]
+        },
+        {
+            "label": "of-basename",
+            "php": "$d = carbonDate(); Str::of(\"a/b$t\")->basename($d)",
+            "value": "b"
+        },
+        {
+            "label": "of-before-wrap",
+            "php": "$d = carbonDate(); [Str::of($w)->before($d), Str::of('a')->wrap($d)]",
+            "value": [
+                "at ",
+                "2026-01-01 00:00:00a2026-01-01 00:00:00"
+            ]
+        },
+        {
+            "label": "isMatch-stringable-pattern",
+            "php": "[Str::isMatch(Str::of('/BAR/i'), 'foo bar'), Str::isMatch(['/x/', Str::of('/BAR/i')], 'foo bar')]",
+            "value": [
+                true,
+                true
+            ]
+        },
+        {
+            "label": "substrCount-number",
+            "php": "Str::substrCount('a1b1', 1)",
+            "value": 2
+        },
+        {
+            "label": "substrCount-true",
+            "php": "Str::substrCount('a1b1 true', true)",
+            "value": 2
+        },
+        {
+            "label": "substrCount-stringable",
+            "php": "Str::substrCount('a1b1', Str::of('1'))",
+            "value": 2
+        },
+        {
+            "label": "substrCount-null",
+            "php": "Str::substrCount('null or false', null)",
+            "threw": "ValueError",
+            "message": "substr_count(): Argument #2 ($needle) must not be empty"
+        },
+        {
+            "label": "substrCount-false",
+            "php": "Str::substrCount('null or false', false)",
+            "threw": "ValueError",
+            "message": "substr_count(): Argument #2 ($needle) must not be empty"
+        },
+        {
+            "label": "contains-collection",
+            "php": "[Str::contains('taylor', collect(['ylo'])), Str::contains('taylor', collect(['x']))]",
+            "value": [
+                true,
+                false
+            ]
+        },
+        {
+            "label": "is-collection",
+            "php": "[Str::is(collect(['foo*']), 'foobar'), Str::is(collect(['foo*']), 'bar')]",
+            "value": [
+                true,
+                false
+            ]
+        },
+        {
+            "label": "replace-collections",
+            "php": "Str::replace(collect(['?1', '?2']), collect(['a', 'b']), '?1 ?2')",
+            "value": "a b"
+        },
+        {
+            "label": "of-exactly-number",
+            "php": "[Str::of('5')->exactly(5), Str::of('5')->exactly('5')]",
+            "value": [
+                false,
+                true
+            ]
+        },
+        {
+            "label": "of-exactly-object",
+            "php": "Str::of('a')->exactly(new SupportTestToString('a'))",
+            "value": false
         }
     ]
 }

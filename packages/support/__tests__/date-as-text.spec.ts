@@ -61,7 +61,7 @@ describe("pregReplaceArray", () => {
 
 describe("throwIf", () => {
     it("throws with the text of a date as the message", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Helpers/date-as-text.json, "throw_if-message"
         expect(() => {
             Reflect.apply(throwIf, undefined, [true, RuntimeException, carbon]);
         }).toThrow(new RuntimeException(text));
@@ -70,7 +70,7 @@ describe("throwIf", () => {
 
 describe("throwUnless", () => {
     it("throws with the text of a date as the message", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Helpers/date-as-text.json, "throw_unless-message"
         expect(() => {
             Reflect.apply(throwUnless, undefined, [
                 false,

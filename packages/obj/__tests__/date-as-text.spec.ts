@@ -29,11 +29,13 @@ beforeEach(() => setDateTimezone("UTC"));
 afterEach(() => setDateTimezone(null));
 
 describe("get", () => {
+    // docs/php-parity/Arr/date-as-text.json, "get-closure-key"
     // JS-only: PHP throws for a closure too, where a function as the key gives the default here, as a class does.
     const keys = refusedKeys.filter(({ kind }) => kind !== "a function");
 
     it.each(keys)("throws for $kind as the key", ({ key, error }) => {
-        // docs/php-parity/Arr/date-as-text.json, "get-utc". Asked of PHP for the other keys, as no row has them.
+        // docs/php-parity/Arr/date-as-text.json, "get-utc", "get-stringable-key", "get-object-key", "get-array-key" and
+        // "get-empty-array-key"
         // JS-only: the message names the class that the key has in JavaScript, such as Date for a Carbon.
         for (const data of [held(), { [String(key)]: 1 }]) {
             expect(() => apply(Obj.get, data, key)).toThrow(error);
@@ -42,7 +44,7 @@ describe("get", () => {
     });
 
     it("gives the default for any key over data that is no array", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "get-no-array"
         for (const { key } of refusedKeys) {
             expect(apply(Obj.get, 5, key, "none")).toBe("none");
         }
@@ -217,7 +219,7 @@ describe("select", () => {
 
 describe("join", () => {
     it("glues with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "join-glue"
         const data = { x: "a", y: "b" };
 
         expect(apply(Obj.join, data, carbon)).toBe(`a${text}b`);
@@ -228,7 +230,7 @@ describe("join", () => {
     });
 
     it("reads a glue only where it stands between two items", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "join-unread-glue"
         for (const [data, text] of [
             [{}, ""],
             [{ x: "a" }, "a"],
@@ -241,7 +243,7 @@ describe("join", () => {
 
 describe("dot", () => {
     it("prepends the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "dot-prepend-keyed"
         expect(apply(Obj.dot, { a: 1, b: { c: 2 } }, carbon)).toEqual({
             [`${text}a`]: 1,
             [`${text}b.c`]: 2,
@@ -258,7 +260,7 @@ describe("prependKeysWith", () => {
     });
 
     it("reads the prefix for each item, and never for no item", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-reads-each-time" and "prependKeysWith-no-items"
         expect(
             apply(Obj.prependKeysWith, { x: "a", y: "b" }, new Reads()),
         ).toEqual({ "1-x": "a", "2-y": "b" });

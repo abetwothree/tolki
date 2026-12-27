@@ -154,6 +154,18 @@
             "label": "preg_replace_array-subject-new-york",
             "php": "$d = carbonDate('America/New_York'); preg_replace_array('/2026|2025/', ['y'], $d)",
             "value": "y-12-31 19:00:00"
+        },
+        {
+            "label": "throw_if-message",
+            "php": "$d = carbonDate(); throw_if(true, RuntimeException::class, $d)",
+            "threw": "RuntimeException",
+            "message": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "throw_unless-message",
+            "php": "$d = carbonDate(); throw_unless(false, RuntimeException::class, $d)",
+            "threw": "RuntimeException",
+            "message": "2026-01-01 00:00:00"
         }
     ]
 }

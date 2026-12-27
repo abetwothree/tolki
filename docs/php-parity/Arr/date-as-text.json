@@ -438,6 +438,302 @@
             "php": "Arr::prepend(['a' => 1], 2, fn () => 'k')",
             "threw": "TypeError",
             "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "join-glue",
+            "php": "$d = carbonDate(); [Arr::join(['a', 'b'], $d), Arr::join(['a', 'b', 'c'], $d, ' and '), Arr::join(['a', 'b'], ', ', $d)]",
+            "value": [
+                "a2026-01-01 00:00:00b",
+                "a2026-01-01 00:00:00b and c",
+                "a2026-01-01 00:00:00b"
+            ]
+        },
+        {
+            "label": "dot-prepend-list",
+            "php": "$d = carbonDate(); Arr::dot(['a', ['b'], ['c' => 1]], $d)",
+            "value": {
+                "2026-01-01 00:00:000": "a",
+                "2026-01-01 00:00:001.0": "b",
+                "2026-01-01 00:00:002.c": 1
+            }
+        },
+        {
+            "label": "dot-prepend-keyed",
+            "php": "$d = carbonDate(); Arr::dot(['a' => 1, 'b' => ['c' => 2]], $d)",
+            "value": {
+                "2026-01-01 00:00:00a": 1,
+                "2026-01-01 00:00:00b.c": 2
+            }
+        },
+        {
+            "label": "join-unread-glue",
+            "php": "[Arr::join([], new Gh201Mute, ' and '), Arr::join(['a'], new Gh201Mute, ' and '), Arr::join([], ', ', new Gh201Mute), Arr::join(['a'], ', ', new Gh201Mute)]",
+            "value": [
+                "",
+                "a",
+                "",
+                "a"
+            ]
+        },
+        {
+            "label": "prependKeysWith-other-types",
+            "php": "[Arr::prependKeysWith(['a' => 1], true), Arr::prependKeysWith(['a' => 1], null), Arr::prependKeysWith(['a' => 1], [])]",
+            "value": {
+                "result": [
+                    {
+                        "1a": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "Arraya": 1
+                    }
+                ],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Array to string conversion"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "prependKeysWith-closure",
+            "php": "Arr::prependKeysWith([1], fn () => 'a')",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "prependKeysWith-reads-each-time",
+            "php": "[Arr::prependKeysWith(['a', 'b'], new Gh201Reads), Arr::prependKeysWith(['x' => 'a', 'y' => 'b'], new Gh201Reads)]",
+            "value": [
+                {
+                    "1-0": "a",
+                    "2-1": "b"
+                },
+                {
+                    "1-x": "a",
+                    "2-y": "b"
+                }
+            ]
+        },
+        {
+            "label": "prependKeysWith-no-items",
+            "php": "Arr::prependKeysWith([], new Gh201Mute)",
+            "value": []
+        },
+        {
+            "label": "get-no-array",
+            "php": "array_map(fn ($key) => Arr::get(5, $key, 'none'), [carbonDate(), Str::of('k'), new D4Point(1), [1], [], fn () => 'k'])",
+            "value": [
+                "none",
+                "none",
+                "none",
+                "none",
+                "none",
+                "none"
+            ]
+        },
+        {
+            "label": "get-array-key",
+            "php": "Arr::get(['a'], ['a']) and Arr::get(['b' => 1], ['a'], 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-array-key",
+            "php": "Arr::pull($a, ['a']) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-empty-array-key",
+            "php": "Arr::get(['a'], []) and Arr::get(['b' => 1], [], 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-empty-array-key",
+            "php": "Arr::pull($a, []) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-stringable-key",
+            "php": "Arr::get(['a'], Str::of('0')) and Arr::get(['b' => 1], Str::of('0'), 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-stringable-key",
+            "php": "Arr::pull($a, Str::of('0')) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-object-key",
+            "php": "Arr::get(['a'], new D4Point(1)) and Arr::get(['b' => 1], new D4Point(1), 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type D4Point on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type D4Point on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-object-key",
+            "php": "Arr::pull($a, new D4Point(1)) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type D4Point on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type D4Point on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-closure-key",
+            "php": "Arr::get(['a'], fn () => '0') and Arr::get(['b' => 1], fn () => '0', 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type Closure on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type Closure on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-closure-key",
+            "php": "Arr::pull($a, fn () => '0') and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Closure on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Closure on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
         }
     ]
 }

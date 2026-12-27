@@ -209,7 +209,7 @@ describe("dateText", () => {
     it("writes the minutes of a zone that is set and has a half hour", () => {
         Utils.setDateTimezone("Asia/Kolkata");
 
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Php/carbon-text.json, "string-half-hour-zone"
         expect(Utils.dateText(carbon)).toBe("2026-01-01 05:30:00");
     });
 

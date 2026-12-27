@@ -1290,6 +1290,24 @@
                 "2026-01-01T09:00:00.000000Z",
                 "2026-01-02T00:00:00.000000Z"
             ]
+        },
+        {
+            "label": "implode-glue",
+            "php": "$d = carbonDate(); [collect(['a', 'b'])->implode($d), collect([['v' => 'a'], ['v' => 'b']])->implode('v', $d), collect(['a', 'b'])->implode(fn ($i) => $i, $d)]",
+            "value": [
+                "a2026-01-01 00:00:00b",
+                "a2026-01-01 00:00:00b",
+                "a2026-01-01 00:00:00b"
+            ]
+        },
+        {
+            "label": "join-glue",
+            "php": "$d = carbonDate(); [collect(['a', 'b', 'c'])->join($d), collect(['a', 'b', 'c'])->join(', ', $d), collect(['a', 'b', 'c'])->join($d, $d)]",
+            "value": [
+                "a2026-01-01 00:00:00b2026-01-01 00:00:00c",
+                "a, b2026-01-01 00:00:00c",
+                "a2026-01-01 00:00:00b2026-01-01 00:00:00c"
+            ]
         }
     ]
 }

@@ -95,7 +95,7 @@ describe("contains", () => {
     });
 
     it("finds the text of a date, whatever the case", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "contains-ignoreCase"
         expect(apply(Str.contains, text, [carbon], true)).toBe(true);
     });
 });
@@ -108,7 +108,7 @@ describe("startsWith", () => {
     });
 
     it("reads a date as the haystack by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "startsWith-haystack"
         expect(apply(Str.startsWith, carbon, "2026-01-01")).toBe(true);
         expect(apply(Str.startsWith, carbon, carbon)).toBe(true);
     });
@@ -116,14 +116,14 @@ describe("startsWith", () => {
 
 describe("doesntStartWith", () => {
     it("reads a date as the haystack by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "doesntStartWith"
         expect(apply(Str.doesntStartWith, carbon, "2026-01-01")).toBe(false);
     });
 });
 
 describe("endsWith", () => {
     it("finds the text of a date in a list", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "endsWith-list"
         expect(apply(Str.endsWith, `at ${text}`, [carbon])).toBe(true);
         expect(apply(Str.endsWith, "2027", [carbon])).toBe(false);
     });
@@ -134,49 +134,49 @@ describe("endsWith", () => {
     });
 
     it("reads a date as the haystack by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "endsWith-haystack"
         expect(apply(Str.endsWith, carbon, "01 00:00:00")).toBe(true);
     });
 });
 
 describe("doesntEndWith", () => {
     it("reads a date by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "doesntEndWith-list"
         expect(apply(Str.doesntEndWith, `at ${text}`, [carbon])).toBe(false);
     });
 });
 
 describe("after", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "after"
         expect(apply(Str.after, twice, carbon)).toBe(` or ${text} on`);
     });
 });
 
 describe("afterLast", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "afterLast"
         expect(apply(Str.afterLast, twice, carbon)).toBe(" on");
     });
 });
 
 describe("before", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "before"
         expect(apply(Str.before, twice, carbon)).toBe("at ");
     });
 });
 
 describe("beforeLast", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "beforeLast"
         expect(apply(Str.beforeLast, twice, carbon)).toBe(`at ${text} or `);
     });
 });
 
 describe("between", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "between"
         expect(apply(Str.between, twice, carbon, "on")).toBe(` or ${text} `);
         expect(apply(Str.between, twice, "at", carbon)).toBe(` ${text} or `);
     });
@@ -184,7 +184,7 @@ describe("between", () => {
 
 describe("betweenFirst", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "betweenFirst"
         expect(apply(Str.betweenFirst, twice, carbon, "on")).toBe(
             ` or ${text} `,
         );
@@ -194,7 +194,7 @@ describe("betweenFirst", () => {
 
 describe("chopStart", () => {
     it("removes the text of a date in a list", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "chopStart-list"
         expect(apply(Str.chopStart, `${text} on`, [carbon])).toBe(" on");
     });
 
@@ -206,7 +206,7 @@ describe("chopStart", () => {
 
 describe("chopEnd", () => {
     it("removes the text of a date in a list", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "chopEnd-list"
         expect(apply(Str.chopEnd, `at ${text}`, [carbon])).toBe("at ");
     });
 
@@ -218,14 +218,14 @@ describe("chopEnd", () => {
 
 describe("excerpt", () => {
     it("reads a date as the text by its own", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "excerpt-text"
         expect(apply(Str.excerpt, carbon, "01-01", { radius: 2 })).toBe(
             "...6-01-01 0...",
         );
     });
 
     it("writes the text of a date where it cut", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "excerpt-omission"
         expect(
             apply(Str.excerpt, "a long text here", "text", {
                 radius: 2,
@@ -237,7 +237,7 @@ describe("excerpt", () => {
 
 describe("wrap", () => {
     it("writes the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "wrap"
         expect(apply(Str.wrap, carbon, "<", ">")).toBe(`<${text}>`);
         expect(apply(Str.wrap, "a", carbon)).toBe(`${text}a${text}`);
         expect(apply(Str.wrap, "a", "<", carbon)).toBe(`<a${text}`);
@@ -246,17 +246,17 @@ describe("wrap", () => {
 
 describe("unwrap", () => {
     it("reads a date as the value by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "unwrap-value"
         expect(apply(Str.unwrap, carbon, "2026", "00")).toBe("-01-01 00:00:");
     });
 
     it("takes only the end from the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "unwrap-value-end-only"
         expect(apply(Str.unwrap, carbon, "x", "00")).toBe("2026-01-01 00:00:");
     });
 
     it("gives a date it takes nothing from as it is", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "unwrap-value-unchanged"
         expect(apply(Str.unwrap, carbon, "x")).toBe(carbon);
     });
 
@@ -269,7 +269,7 @@ describe("unwrap", () => {
 
 describe("isMatch", () => {
     it("reads a date as the value by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "isMatch-value"
         expect(apply(Str.isMatch, "/^2026-01/", carbon)).toBe(true);
     });
 
@@ -280,7 +280,7 @@ describe("isMatch", () => {
     });
 
     it("reads a Stringable as the pattern by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "isMatch-stringable-pattern"
         const pattern = Str.of("/BAR/i");
 
         expect(apply(Str.isMatch, pattern, "foo bar")).toBe(true);
@@ -297,7 +297,7 @@ describe("isMatch", () => {
 
 describe("match", () => {
     it("reads a date as the subject by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "match-subject"
         expect(apply(Str.match, "/^\\d+/", carbon)).toBe("2026");
     });
 
@@ -309,7 +309,7 @@ describe("match", () => {
 
 describe("matchAll", () => {
     it("reads a date as the subject by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "matchAll-subject"
         expect(apply(Str.matchAll, "/\\d+/", carbon)).toEqual([
             "2026",
             "01",
@@ -328,7 +328,7 @@ describe("matchAll", () => {
 
 describe("limit", () => {
     it("ends with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "limit"
         expect(apply(Str.limit, "abc", 1, carbon)).toBe(`a${text}`);
         expect(apply(Str.limit, "ab cd ef", 4, carbon, true)).toBe(`ab${text}`);
         expect(apply(Str.limit, "ab cd", 2, carbon, true)).toBe(`ab${text}`);
@@ -337,14 +337,14 @@ describe("limit", () => {
 
 describe("words", () => {
     it("ends with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "words"
         expect(apply(Str.words, "ab cd", 1, carbon)).toBe(`ab${text}`);
     });
 });
 
 describe("wordWrap", () => {
     it("breaks with the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "wordWrap"
         expect(apply(Str.wordWrap, "ab cd", 2, carbon)).toBe(`ab${text}cd`);
     });
 });
@@ -394,7 +394,7 @@ describe("studly", () => {
     });
 
     it("reads a date by its text when it normalizes", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "studly-normalize"
         expect(apply(Str.studly, carbon, true)).toBe("2026010100:00:00");
     });
 });
@@ -408,21 +408,21 @@ describe("pascal", () => {
 
 describe("headline", () => {
     it("reads a date by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "headline"
         expect(apply(Str.headline, carbon)).toBe("2026 01 01 00:00:00");
     });
 });
 
 describe("ascii", () => {
     it("reads a date by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "ascii"
         expect(apply(Str.ascii, carbon)).toBe(text);
     });
 });
 
 describe("slug", () => {
     it("writes the text of a date in the dictionary", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "slug-dictionary"
         expect(apply(Str.slug, "a@b", "-", { "@": carbon })).toBe(
             "a-2026-01-01-000000-b",
         );
@@ -431,7 +431,7 @@ describe("slug", () => {
 
 describe("toBase64", () => {
     it("encodes the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "toBase64"
         expect(apply(Str.toBase64, carbon)).toBe(
             "MjAyNi0wMS0wMSAwMDowMDowMA==",
         );
@@ -440,7 +440,7 @@ describe("toBase64", () => {
 
 describe("fromBase64", () => {
     it("decodes the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "fromBase64"
         expect(apply(Str.fromBase64, carbon)).toBe(Str.fromBase64(text));
         expect(apply(Str.fromBase64, carbon, true)).toBe(false);
     });
@@ -448,7 +448,7 @@ describe("fromBase64", () => {
 
 describe("plural", () => {
     it("reads a date by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "plural"
         expect(apply(Str.plural, carbon)).toBe(`${text}s`);
         expect(apply(Str.plural, carbon, 1, true)).toBe(`1 ${text}`);
     });
@@ -456,26 +456,26 @@ describe("plural", () => {
 
 describe("counted", () => {
     it("reads a date by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "counted"
         expect(apply(Str.counted, carbon, 1)).toBe(`1 ${text}`);
     });
 });
 
 describe("substrCount", () => {
     it("counts the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "substrCount" and "substrCount-number"
         expect(apply(Str.substrCount, twice, carbon)).toBe(2);
         expect(apply(Str.substrCount, "a1b1", 1)).toBe(2);
     });
 
     it("counts the text PHP gives a needle that is no text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "substrCount-true" and "substrCount-stringable"
         expect(apply(Str.substrCount, "a1b1 true", true)).toBe(2);
         expect(apply(Str.substrCount, "a1b1", Str.of("1"))).toBe(2);
     });
 
     it.each([null, false])("throws for %s, whose text is empty", (needle) => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "substrCount-null" and "substrCount-false"
         expect(() => apply(Str.substrCount, "null or false", needle)).toThrow(
             "substr_count(): Argument #2 ($needle) must not be empty",
         );
@@ -484,12 +484,12 @@ describe("substrCount", () => {
 
 describe("substrReplace", () => {
     it("writes the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "substrReplace"
         expect(apply(Str.substrReplace, "abc", carbon, 1, 1)).toBe(`a${text}c`);
     });
 
     it("writes the text of a date in a list", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "substrReplace-list"
         expect(apply(Str.substrReplace, ["abc"], [carbon], 1, 1)).toEqual([
             `a${text}c`,
         ]);
@@ -504,7 +504,7 @@ describe("substrReplace", () => {
 
 describe("ucwords", () => {
     it("separates at the characters in the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "ucwords"
         expect(apply(Str.ucwords, "a-b", carbon)).toBe("A-B");
     });
 
@@ -523,7 +523,7 @@ describe("is", () => {
     });
 
     it("reads a date as the value by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "is-value"
         expect(apply(Str.is, "2026-*", carbon)).toBe(true);
         expect(apply(Str.is, text, carbon)).toBe(true);
         expect(apply(Str.is, carbon, carbon)).toBe(true);
@@ -576,7 +576,7 @@ describe("replaceArray", () => {
     });
 
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceArray-search"
         expect(apply(Str.replaceArray, carbon, ["x"], twice)).toBe(
             `at x or ${text} on`,
         );
@@ -622,7 +622,7 @@ describe("replaceFirst", () => {
     });
 
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceFirst-search"
         expect(apply(Str.replaceFirst, carbon, "x", twice)).toBe(
             `at x or ${text} on`,
         );
@@ -631,33 +631,33 @@ describe("replaceFirst", () => {
 
 describe("replaceStart", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceStart-search"
         expect(apply(Str.replaceStart, carbon, "x", `${text} on`)).toBe("x on");
     });
 
     it("reads a date as the subject by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceStart-subject"
         expect(apply(Str.replaceStart, "2026", "x", carbon)).toBe(
             "x-01-01 00:00:00",
         );
     });
 
     it("gives a date without the search text as it is", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceStart-subject-unchanged"
         expect(apply(Str.replaceStart, "x", "y", carbon)).toBe(carbon);
     });
 });
 
 describe("replaceLast", () => {
     it("writes the text of a date, as replaceFirst() does", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceLast"
         expect(apply(Str.replaceLast, "x", carbon, "a x x")).toBe(
             `a x ${text}`,
         );
     });
 
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceLast-search"
         expect(apply(Str.replaceLast, carbon, "x", twice)).toBe(
             `at ${text} or x on`,
         );
@@ -666,19 +666,19 @@ describe("replaceLast", () => {
 
 describe("replaceEnd", () => {
     it("searches for the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceEnd-search"
         expect(apply(Str.replaceEnd, carbon, "x", `at ${text}`)).toBe("at x");
     });
 
     it("reads a date as the subject by its text", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceEnd-subject"
         expect(apply(Str.replaceEnd, "00", "x", carbon)).toBe(
             "2026-01-01 00:00:x",
         );
     });
 
     it("gives a date without the search text as it is", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "replaceEnd-subject-unchanged"
         expect(apply(Str.replaceEnd, "x", "y", carbon)).toBe(carbon);
     });
 });
@@ -707,12 +707,12 @@ describe("Stringable", () => {
     it("is not exactly a date, whose text it holds", () => {
         // docs/php-parity/Str/date-as-text.json, "of-exactly-utc"
         expect(fluent(text, "exactly", carbon)).toBe("false");
-        // Asked of PHP too, with the text that JavaScript gives a date.
+        // docs/php-parity/Str/date-as-text.json, "of-exactly-javascript-text"
         expect(fluent(String(carbon), "exactly", carbon)).toBe("false");
     });
 
     it("is not exactly a number, whose text it holds", () => {
-        // Asked of PHP: Str::of('5')->exactly(5) is false, and exactly('5') is true.
+        // docs/php-parity/Str/date-as-text.json, "of-exactly-number"
         expect(fluent("5", "exactly", 5)).toBe("false");
         expect(fluent("5", "exactly", "5")).toBe("true");
     });
@@ -733,7 +733,7 @@ describe("Stringable", () => {
     });
 
     it("is not exactly another object, whose text it holds", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "of-exactly-object"
         expect(fluent("a", "exactly", new Text("a"))).toBe("false");
     });
 
@@ -758,7 +758,7 @@ describe("Stringable", () => {
     });
 
     it("explodes at the text of a date", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "of-explode"
         const stringable = Str.of(twice);
 
         expect(Reflect.apply(stringable.explode, stringable, [carbon])).toEqual(
@@ -810,12 +810,12 @@ describe("Stringable", () => {
     });
 
     it("removes the text of a date from the end of a basename", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "of-basename"
         expect(fluent(`a/b${text}`, "basename", carbon)).toBe("b");
     });
 
     it("reads a date by its text in the methods it shares with Str", () => {
-        // Asked of PHP, as no row has it.
+        // docs/php-parity/Str/date-as-text.json, "of-before-wrap"
         expect(fluent(twice, "before", carbon)).toBe("at ");
         expect(fluent("a", "wrap", carbon)).toBe(`${text}a${text}`);
     });

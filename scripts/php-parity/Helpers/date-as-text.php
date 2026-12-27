@@ -2,7 +2,7 @@
 
 /**
  * Ground truth for a Carbon date given to Laravel's global helpers as a path or a value.
- * $d is carbonDate() in the zone the label ends with, and $t is its text.
+ * $d is carbonDate() in the zone the label ends with, else in UTC, and $t is its text.
  */
 
 declare(strict_types=1);
@@ -95,6 +95,23 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
             fn () => carbonNoted(fn () => carbonShown($run())),
         );
     }
+}
+
+// One zone is enough for these rows: another one changes only the text of the date.
+$date = carbonDate();
+$rows = [
+    'throw_if-message' => [
+        'throw_if(true, RuntimeException::class, $d)',
+        fn () => throw_if(true, RuntimeException::class, $date),
+    ],
+    'throw_unless-message' => [
+        'throw_unless(false, RuntimeException::class, $d)',
+        fn () => throw_unless(false, RuntimeException::class, $date),
+    ],
+];
+
+foreach ($rows as $label => [$expression, $run]) {
+    probe($label, "\$d = carbonDate(); {$expression}", fn () => carbonNoted(fn () => carbonShown($run())));
 }
 
 emit();

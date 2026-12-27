@@ -2,7 +2,7 @@
 
 /**
  * Ground truth for a Carbon date in a Collection: as a key, a piece of text, and beside date texts.
- * $d is carbonDate() in the zone the label ends with, and $t is its text.
+ * $d is carbonDate() in the zone the label ends with, else in UTC, and $t is its text.
  */
 
 declare(strict_types=1);
@@ -290,6 +290,31 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
             fn () => carbonShown(collect([$date, ...array_reverse($texts)])->sort()->values()),
         );
     }
+}
+
+// One zone is enough for these rows: another one changes only the text of the date.
+$date = carbonDate();
+$rows = [
+    'implode-glue' => [
+        '[collect([\'a\', \'b\'])->implode($d), collect([[\'v\' => \'a\'], [\'v\' => \'b\']])->implode(\'v\', $d), collect([\'a\', \'b\'])->implode(fn ($i) => $i, $d)]',
+        fn () => [
+            collect(['a', 'b'])->implode($date),
+            collect([['v' => 'a'], ['v' => 'b']])->implode('v', $date),
+            collect(['a', 'b'])->implode(fn ($i) => $i, $date),
+        ],
+    ],
+    'join-glue' => [
+        '[collect([\'a\', \'b\', \'c\'])->join($d), collect([\'a\', \'b\', \'c\'])->join(\', \', $d), collect([\'a\', \'b\', \'c\'])->join($d, $d)]',
+        fn () => [
+            collect(['a', 'b', 'c'])->join($date),
+            collect(['a', 'b', 'c'])->join(', ', $date),
+            collect(['a', 'b', 'c'])->join($date, $date),
+        ],
+    ],
+];
+
+foreach ($rows as $label => [$expression, $run]) {
+    probe($label, "\$d = carbonDate(); {$expression}", fn () => carbonNoted(fn () => carbonShown($run())));
 }
 
 emit();
