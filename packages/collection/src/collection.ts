@@ -68,6 +68,7 @@ import {
     jsonSerialized,
     readItemKey,
     readItemPath,
+    rejectUnwritableKey,
     sortSpecsComparator,
     storedItems,
     textOrSelf,
@@ -3704,6 +3705,7 @@ export class Collection<
      * @param key - The key to prepend the value at, cast as PHP casts an array key (null files it under "");
      *   a list backing given any key but 0 becomes object-backed, as PHP's keyed array does
      * @returns The collection instance for chaining
+     * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
      *
      * @example
      *
@@ -3754,6 +3756,9 @@ export class Collection<
 
             return this;
         }
+
+        // Checked here, as a collection that keeps its own order never asks dataPrepend().
+        rejectUnwritableKey(key);
 
         // `[$key => $value] + $array`: the new pair leads, and wins its key outright.
         const ownKey = phpArrayKey(key ?? null);

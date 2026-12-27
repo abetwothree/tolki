@@ -49,6 +49,12 @@
             "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
         },
         {
+            "label": "prepend-date-key-utc",
+            "php": "$d = carbonDate('UTC'); Arr::prepend(['a' => 1], 2, $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
             "label": "forget-utc",
             "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; Arr::forget($a, $d); $a",
             "threw": "TypeError",
@@ -248,6 +254,12 @@
             "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
         },
         {
+            "label": "prepend-date-key-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::prepend(['a' => 1], 2, $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
             "label": "forget-new-york",
             "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; Arr::forget($a, $d); $a",
             "threw": "TypeError",
@@ -402,6 +414,30 @@
             "label": "join-text-first-new-york",
             "php": "$d = carbonDate('America/New_York'); Arr::join(['a', $d], ', ')",
             "value": "a, 2025-12-31 19:00:00"
+        },
+        {
+            "label": "prepend-stringable-key",
+            "php": "Arr::prepend(['a' => 1], 2, Str::of('k'))",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+        },
+        {
+            "label": "prepend-array-key",
+            "php": "Arr::prepend(['a' => 1], 2, [1])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "prepend-object-key",
+            "php": "Arr::prepend(['a' => 1], 2, new D4Point(1))",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type D4Point on array"
+        },
+        {
+            "label": "prepend-closure-key",
+            "php": "Arr::prepend(['a' => 1], 2, fn () => 'k')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
         }
     ]
 }

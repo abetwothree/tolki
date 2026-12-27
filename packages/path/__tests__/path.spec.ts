@@ -4,7 +4,11 @@ import * as Path from "@tolki/path";
 import { InvalidArgumentException, setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
+import {
+    carbon,
+    dateZones,
+    refusedKeys,
+} from "../../utils/__tests__/date-rows.js";
 
 /**
  * A class instance with own fields, which PHP's array helpers keep whole instead of walking.
@@ -4045,6 +4049,22 @@ describe("rejectUnreadableKey", () => {
         // JS-only: PHP reads a class by its name, which a minifier changes here.
         for (const key of ["a.b", 1.5, null, Point]) {
             expect(Path.rejectUnreadableKey(key)).toBeUndefined();
+        }
+    });
+});
+
+describe("rejectUnwritableKey", () => {
+    it.each(refusedKeys)("refuses $kind", ({ key, error }) => {
+        // docs/php-parity/Arr/date-as-text.json, "prepend-date-key-utc", "prepend-stringable-key",
+        // "prepend-object-key", "prepend-array-key", "prepend-closure-key"
+        expect(() => Path.rejectUnwritableKey(key)).toThrow(error);
+    });
+
+    it("lets a class and any key that an array can hold pass", () => {
+        // docs/php-parity/Arr/prepend.json, "prepend-key-cast"
+        // JS-only: PHP writes under the name of a class, which a minifier changes here.
+        for (const key of ["a.b", 1.5, true, null, undefined, Point]) {
+            expect(Path.rejectUnwritableKey(key)).toBeUndefined();
         }
     });
 });

@@ -3133,6 +3133,7 @@ export function mapSpread<TMapReturn>(
  * `Arr::prepend` does with two arguments. `[$key => $value] + $list` stays a list only for key 0, which replaces the
  * first item; any other key makes the result an object, as PHP's array is then keyed.
  * @returns A new array with the value prepended, or the object PHP's keyed array becomes.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *

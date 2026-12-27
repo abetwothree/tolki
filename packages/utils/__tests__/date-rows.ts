@@ -3,6 +3,7 @@
  * pattern, so it is never collected as a test.
  */
 
+import { Text } from "./text-rows.js";
 import { transcript } from "./transcript.js";
 
 /** The date that `carbonDate()` of the probes gives, in every zone. */
@@ -17,4 +18,30 @@ export const dateZones = [
 ].map((zone) => {
     // docs/php-parity/Php/carbon-text.json, "string-utc" and "string-new-york"
     return { ...zone, text: written.get(`string-${zone.suffix}`) as string };
+});
+
+/** Each kind of key that `Arr::prepend()` throws for, and the error, which names the type of the key. */
+export const refusedKeys = [
+    // docs/php-parity/Arr/date-as-text.json, "prepend-date-key-utc" and "prepend-date-key-new-york"
+    { kind: "a date", key: carbon, type: "Date" },
+    // docs/php-parity/Arr/date-as-text.json, "prepend-stringable-key"
+    { kind: "an object with a text", key: new Text("k"), type: "Text" },
+    // docs/php-parity/Arr/date-as-text.json, "prepend-object-key"
+    {
+        kind: "an object without a text",
+        key: new (class Point {})(),
+        type: "Point",
+    },
+    // docs/php-parity/Arr/date-as-text.json, "prepend-array-key"
+    { kind: "a list", key: [1], type: "array" },
+    { kind: "a plain object", key: {}, type: "array" },
+    { kind: "a Map", key: new Map(), type: "array" },
+    // docs/php-parity/Arr/date-as-text.json, "prepend-closure-key"
+    { kind: "a function", key: () => "k", type: "Closure" },
+].map(({ kind, key, type }) => {
+    const error = new TypeError(
+        `Cannot access offset of type ${type} on array`,
+    );
+
+    return { kind, key, error };
 });

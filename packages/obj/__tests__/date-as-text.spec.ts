@@ -2,7 +2,11 @@ import * as Obj from "@tolki/obj";
 import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
+import {
+    carbon,
+    dateZones,
+    refusedKeys,
+} from "../../utils/__tests__/date-rows.js";
 
 const text = "2026-01-01 00:00:00";
 const row = { d: carbon, v: 1 };
@@ -80,6 +84,17 @@ describe("pull", () => {
         const data = held();
 
         expect(() => apply(Obj.pull, data, carbon)).toThrow(keyError);
+        expect(data).toEqual(held());
+    });
+});
+
+describe("prepend", () => {
+    it.each(refusedKeys)("throws for $kind as the key", ({ key, error }) => {
+        // docs/php-parity/Arr/date-as-text.json, "prepend-date-key-utc", "prepend-stringable-key",
+        // "prepend-object-key", "prepend-array-key", "prepend-closure-key"
+        const data = held();
+
+        expect(() => apply(Obj.prepend, data, 9, key)).toThrow(error);
         expect(data).toEqual(held());
     });
 });

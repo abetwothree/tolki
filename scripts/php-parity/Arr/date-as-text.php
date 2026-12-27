@@ -10,6 +10,7 @@ declare(strict_types=1);
 require __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 date_default_timezone_set('UTC');
 
@@ -54,6 +55,10 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
 
                 return [$pulled, $keyed];
             },
+        ],
+        'prepend-date-key' => [
+            'Arr::prepend([\'a\' => 1], 2, $d)',
+            fn () => Arr::prepend(['a' => 1], 2, $date),
         ],
         'forget' => [
             '$a = [$t => 1, \'x\' => 2]; Arr::forget($a, $d); $a',
@@ -161,5 +166,10 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
         );
     }
 }
+
+probe('prepend-stringable-key', 'Arr::prepend([\'a\' => 1], 2, Str::of(\'k\'))', fn () => Arr::prepend(['a' => 1], 2, Str::of('k')));
+probe('prepend-array-key', 'Arr::prepend([\'a\' => 1], 2, [1])', fn () => Arr::prepend(['a' => 1], 2, [1]));
+probe('prepend-object-key', 'Arr::prepend([\'a\' => 1], 2, new D4Point(1))', fn () => Arr::prepend(['a' => 1], 2, new D4Point(1)));
+probe('prepend-closure-key', 'Arr::prepend([\'a\' => 1], 2, fn () => \'k\')', fn () => Arr::prepend(['a' => 1], 2, fn () => 'k'));
 
 emit();

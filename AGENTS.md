@@ -543,7 +543,7 @@ export function dataCollapse(data: unknown): unknown {
 
 - Path helpers for working with paths in objects and arrays
 - Read an item's key with `itemReader(value)` (a callback or a path) or `itemPathReader(path)` (always a path), which follow `data_get()`; build a sort list's comparator with `sortSpecsComparator(specs, forceDescending)` and pass it to `phpSortUsing()`, which reads the bool or fraction that it can answer; `getNestedValue()` and `getObjectValue()` are for `get` and `has`, which follow `Arr::get()`
-- Check a key that a caller gives with `writtenKey(key)` before a write under it, which gives an object's text and throws where `Arr::set()` throws; use `rejectIllegalKey(key)` where `Arr::add()` throws, and `rejectUnreadableKey(key)` where `Arr::pull()` throws
+- Check a key that a caller gives with `writtenKey(key)` before a write under it, which gives an object's text and throws where `Arr::set()` throws; use `rejectIllegalKey(key)` where `Arr::add()` throws, `rejectUnwritableKey(key)` where `Arr::prepend()` throws, for an object with a text too, and `rejectUnreadableKey(key)` where `Arr::pull()` throws
 - Read the items of a collection that is given to a function or held inside other data the way Laravel does, as a subclass may leave items out of its own `all()`. The functions below keep the stored order, which `all()` loses for integer keys:
   - `enumerableItems(value)` where Laravel calls `all()`: the items a subclass shows
   - `storedItems(value)` where Laravel loops (`foreach`, `...$chunk`): the items it holds, hidden ones too

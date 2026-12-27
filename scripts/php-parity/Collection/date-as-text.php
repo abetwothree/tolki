@@ -41,6 +41,10 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
             'collect([$t => 1, \'x\' => 2])->pull($d)',
             fn () => collect($keyed)->pull($date),
         ],
+        'prepend-date-key' => [
+            'collect([\'a\' => 1])->prepend(2, $d)',
+            fn () => collect(['a' => 1])->prepend(2, $date),
+        ],
         'forget' => [
             'collect([$t => 1, \'x\' => 2])->forget($d)',
             fn () => collect($keyed)->forget($date),

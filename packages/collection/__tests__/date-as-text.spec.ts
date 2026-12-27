@@ -2,7 +2,11 @@ import { collect, type Collection } from "@tolki/collection";
 import { setDateTimezone } from "@tolki/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { carbon, dateZones } from "../../utils/__tests__/date-rows.js";
+import {
+    carbon,
+    dateZones,
+    refusedKeys,
+} from "../../utils/__tests__/date-rows.js";
 import { transcript } from "../../utils/__tests__/transcript.js";
 import { call } from "./helpers.js";
 
@@ -58,6 +62,30 @@ describe("pull", () => {
     it("throws for a date as the key", () => {
         // docs/php-parity/Collection/date-as-text.json, "pull-utc"
         expect(() => call(held(), "pull", carbon)).toThrow(keyError);
+    });
+});
+
+describe("prepend", () => {
+    /** Keys that a record would sort, so the collection keeps their order itself. */
+    const outOfOrder = () => {
+        return collect(
+            new Map([
+                [2, "c"],
+                [0, "a"],
+            ]),
+        );
+    };
+
+    it.each(refusedKeys)("throws for $kind as the key", ({ key, error }) => {
+        // docs/php-parity/Collection/date-as-text.json, "prepend-date-key-utc"
+        // docs/php-parity/Arr/date-as-text.json, "prepend-date-key-utc", "prepend-stringable-key",
+        // "prepend-object-key", "prepend-array-key", "prepend-closure-key"
+        for (const make of [() => collect([1, 2]), held, outOfOrder]) {
+            const collection = make();
+
+            expect(() => call(collection, "prepend", 9, key)).toThrow(error);
+            expect(entriesOf(collection)).toEqual(entriesOf(make()));
+        }
     });
 });
 

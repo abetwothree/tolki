@@ -37,6 +37,12 @@
             "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
         },
         {
+            "label": "prepend-date-key-utc",
+            "php": "$d = carbonDate('UTC'); collect(['a' => 1])->prepend(2, $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
             "label": "forget-utc",
             "php": "$d = carbonDate('UTC'); collect([$t => 1, 'x' => 2])->forget($d)",
             "value": {
@@ -404,6 +410,12 @@
         {
             "label": "pull-new-york",
             "php": "$d = carbonDate('America/New_York'); collect([$t => 1, 'x' => 2])->pull($d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "prepend-date-key-new-york",
+            "php": "$d = carbonDate('America/New_York'); collect(['a' => 1])->prepend(2, $d)",
             "threw": "TypeError",
             "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
         },

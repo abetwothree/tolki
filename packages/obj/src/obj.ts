@@ -16,6 +16,7 @@ import {
     readLiteralKey,
     rejectIllegalKey,
     rejectUnreadableKey,
+    rejectUnwritableKey,
     setObjectValue,
     sortSpecsComparator,
     storedItems,
@@ -4131,6 +4132,7 @@ export function mapSpread<
  * @param key - The key for the prepended value, cast as PHP casts an array key (a float truncates, a boolean
  * becomes 0 or 1, null becomes ""); omit it to unshift under key 0, as `Arr::prepend` does with two arguments.
  * @returns A new object with the value prepended.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -4202,6 +4204,8 @@ export function prepend<TValue, TKey extends PropertyKey = PropertyKey>(
 
     const [key] = rest;
     const result: Record<string, TValue> = {};
+
+    rejectUnwritableKey(key);
 
     // `[$key => $value] + $array` casts the key as PHP casts an array key; a symbol stays one, as keyBy keeps it.
     defineKey(result, isSymbol(key) ? key : phpArrayKey(key), value);

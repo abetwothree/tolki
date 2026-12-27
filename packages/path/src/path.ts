@@ -1701,11 +1701,40 @@ function isWritableContainer(value: unknown): boolean {
 export function rejectIllegalKey(key: unknown): void {
     // JS-only: Arr::add throws for every object, where only a date and one without a text are refused here.
     if (isIllegalOffset(key) && (isDate(key) || !hasOwnToString(key))) {
-        // A Map stands for a PHP array, though phpDebugType() names it by its class.
-        const type = isMap(key) ? "array" : phpDebugType(key);
-
-        throw new TypeError(`Cannot access offset of type ${type} on array`);
+        throw illegalKeyError(key);
     }
+}
+
+/**
+ * Refuse a key no PHP array can hold as the key to write, which Arr::prepend() puts in an array as it is.
+ *
+ * @sideEffects asserts
+ * @param key - The key about to be written.
+ * @throws TypeError when the key is an array, an object or a function that is no class.
+ *
+ * @example
+ *
+ * rejectUnwritableKey(new Date()); -> throws TypeError
+ * rejectUnwritableKey("a.b"); -> returns without throwing
+ */
+export function rejectUnwritableKey(key: unknown): void {
+    // JS-only: PHP writes under the name of a class, which a minifier changes here, so its source text is the key.
+    if (isIllegalOffset(key) && !isClassConstructor(key)) {
+        throw illegalKeyError(key);
+    }
+}
+
+/**
+ * Build the error PHP throws when an array is written under a key it cannot hold.
+ *
+ * @param key - The key that was refused.
+ * @returns The TypeError, which names the type of the key.
+ */
+function illegalKeyError(key: unknown): TypeError {
+    // A Map stands for a PHP array, though phpDebugType() names it by its class.
+    const type = isMap(key) ? "array" : phpDebugType(key);
+
+    return new TypeError(`Cannot access offset of type ${type} on array`);
 }
 
 /**

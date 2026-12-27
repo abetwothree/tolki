@@ -1757,6 +1757,7 @@ function dataMapSpreadImpl(
  * @param key - The key; omit it to unshift under key 0, as `Arr::prepend` does with two arguments.
  * A list given any key but 0 comes back as an object, as PHP's `[$key => $value] + $list` is keyed
  * @returns Data with prepended value, matching the delegate's own result
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
