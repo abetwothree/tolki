@@ -2,6 +2,7 @@ import * as Utils from "@tolki/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { carbon, dateZones } from "./date-rows.js";
+import { mutes } from "./text-rows.js";
 import { transcript } from "./transcript.js";
 
 const dateKeys = transcript("Collection/date-as-text");
@@ -877,14 +878,25 @@ describe("Utils", () => {
             },
         );
 
-        it("finds any object with a text of its own under that text", () => {
-            // JS-only: no PHP array holds an object as its key.
+        it("passes over any other object, whether it has a text or not", () => {
+            // JS-only: no PHP array holds an object as its key. Only a date counts as its text.
             const url = new URL("https://laravel.com/docs");
-            const map = new Map([[url, "docs"]]);
 
-            expect(Utils.readMapKey(map, "https://laravel.com/docs")).toEqual({
+            expect(
+                Utils.readMapKey(new Map([[url, "docs"]]), url.href),
+            ).toEqual({ found: false });
+        });
+
+        it.each(mutes)("reads the other keys beside %s", (_kind, make) => {
+            // JS-only: no PHP array holds an object as its key.
+            const map = new Map<unknown, unknown>([
+                [make(), "m"],
+                ["b", 2],
+            ]);
+
+            expect(Utils.readMapKey(map, "b")).toEqual({
                 found: true,
-                value: "docs",
+                value: 2,
             });
         });
 
@@ -995,45 +1007,78 @@ describe("Utils", () => {
             ]);
         });
 
-        it("overwrites a date and a URL under their texts, in their places", () => {
+        it("overwrites a date under its text, in its place", () => {
             // JS-only: no PHP array holds an object as its key.
-            const url = new URL("https://laravel.com/docs");
             const map = new Map<unknown, string>([
                 [carbon, "date"],
                 ["x", "x"],
-                [url, "url"],
             ]);
 
             Utils.setDateTimezone("UTC");
             Utils.writeMapKey(map, "2026-01-01 00:00:00", "DATE");
-            Utils.writeMapKey(map, "https://laravel.com/docs", "URL");
 
             const entries = [...map];
 
             expect(entries).toEqual([
                 [carbon, "DATE"],
                 ["x", "x"],
-                [url, "URL"],
             ]);
             expect(entries[0]?.[0]).toBe(carbon);
-            expect(entries[2]?.[0]).toBe(url);
         });
 
-        it("keeps the first of two dates with one text and drops the other", () => {
+        it.each([
+            ["two dates with one text", new Date(0), new Date(1)],
+            ["a date and its text", new Date(0), "1970-01-01 00:00:00"],
+            ["a text and its date", "1970-01-01 00:00:00", new Date(0)],
+        ])(
+            "writes the last of %s, which a read gives, and keeps the first",
+            (_kind, first, last) => {
+                // JS-only: no PHP array holds an object as its key.
+                const map = new Map<unknown, unknown>([
+                    [first, "a"],
+                    ["x", 0],
+                    [last, "b"],
+                ]);
+
+                Utils.setDateTimezone("UTC");
+                Utils.writeMapKey(map, "1970-01-01 00:00:00", "z");
+
+                expect([...map]).toEqual([
+                    [first, "a"],
+                    ["x", 0],
+                    [last, "z"],
+                ]);
+                expect(Utils.readMapKey(map, "1970-01-01 00:00:00")).toEqual({
+                    found: true,
+                    value: "z",
+                });
+            },
+        );
+
+        it.each(mutes)("writes another key beside %s", (_kind, make) => {
             // JS-only: no PHP array holds an object as its key.
-            const first = new Date(0);
+            const key = make();
             const map = new Map<unknown, unknown>([
-                [first, "a"],
-                ["x", 0],
-                [new Date(1), "b"],
+                [key, "m"],
+                ["b", 2],
             ]);
 
-            Utils.setDateTimezone("UTC");
-            Utils.writeMapKey(map, "1970-01-01 00:00:00", "z");
+            Utils.writeMapKey(map, "b", 3);
+
+            expect([...map.keys()]).toEqual([key, "b"]);
+            expect([...map.values()]).toEqual(["m", 3]);
+        });
+
+        it("adds a text beside another object that has it", () => {
+            // JS-only: no PHP array holds an object as its key. Only a date counts as its text.
+            const url = new URL("https://laravel.com/docs");
+            const map = new Map<unknown, string>([[url, "url"]]);
+
+            Utils.writeMapKey(map, url.href, "text");
 
             expect([...map]).toEqual([
-                [first, "z"],
-                ["x", 0],
+                [url, "url"],
+                [url.href, "text"],
             ]);
         });
 
@@ -1103,20 +1148,41 @@ describe("Utils", () => {
             expect([...map]).toEqual([[key, "s"]]);
         });
 
-        it("removes every date and URL with the given text", () => {
+        it("removes every date with the given text", () => {
             // JS-only: no PHP array holds an object as its key.
             const map = new Map<unknown, unknown>([
                 [new Date(0), "a"],
                 ["x", 0],
                 [new Date(1), "b"],
-                [new URL("https://laravel.com/docs"), "docs"],
             ]);
 
             Utils.setDateTimezone("UTC");
             Utils.deleteMapKey(map, "1970-01-01 00:00:00");
-            Utils.deleteMapKey(map, "https://laravel.com/docs");
 
             expect([...map]).toEqual([["x", 0]]);
+        });
+
+        it("keeps any other object with the given text", () => {
+            // JS-only: no PHP array holds an object as its key. Only a date counts as its text.
+            const url = new URL("https://laravel.com/docs");
+            const map = new Map([[url, "docs"]]);
+
+            Utils.deleteMapKey(map, url.href);
+
+            expect([...map]).toEqual([[url, "docs"]]);
+        });
+
+        it.each(mutes)("removes another key beside %s", (_kind, make) => {
+            // JS-only: no PHP array holds an object as its key.
+            const key = make();
+            const map = new Map<unknown, unknown>([
+                [key, "m"],
+                ["b", 2],
+            ]);
+
+            Utils.deleteMapKey(map, "b");
+
+            expect([...map.keys()]).toEqual([key]);
         });
 
         it("leaves the other keys in their order", () => {

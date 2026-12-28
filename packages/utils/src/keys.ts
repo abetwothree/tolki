@@ -3,6 +3,7 @@ import {
     hasOwnToString,
     isArray,
     isBoolean,
+    isDate,
     isEnumCase,
     isFunction,
     isInteger,
@@ -321,8 +322,8 @@ export function keyedEntries<TValue = unknown>(
  * Read a Map entry by the key PHP stores for the given key.
  *
  * Of several Map keys PHP stores as one, the last value wins, as in {@linkcode keyedEntries}.
- * An object with a text of its own, such as a `Date`, counts as that text. Of two dates with one
- * text the last value wins too, though {@linkcode keyedEntries} lists both.
+ * A `Date` counts as its text. Of two dates with one text the last value wins too, though
+ * {@linkcode keyedEntries} lists both. Any other object, a function and a symbol are passed over.
  * A stored `null` or `undefined` counts as found.
  *
  * @param map - The Map to read.
@@ -332,7 +333,7 @@ export function keyedEntries<TValue = unknown>(
  * @example
  * readMapKey(new Map([[1, "a"]]), "1"); -> { found: true, value: "a" }
  * readMapKey(new Map([["01", "a"]]), 1); -> { found: false }
- * readMapKey(new Map([[new URL("https://laravel.com"), "a"]]), "https://laravel.com/"); -> { found: true, value: "a" }
+ * readMapKey(new Map([[new Date(2026, 0, 1), "a"]]), "2026-01-01 00:00:00"); -> { found: true, value: "a" }
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function readMapKey(
@@ -354,9 +355,9 @@ export function readMapKey(
 /**
  * Set a Map entry under the key PHP stores for the given key.
  *
- * An existing key keeps its place, and any later key PHP stores as the same one is removed. An
- * object with a text of its own, such as a `Date`, counts as that text, so a write under it leaves
- * one of two dates with one text, though {@linkcode keyedEntries} lists both.
+ * An existing key keeps its place, and any later key PHP stores as the same one is removed. A `Date`
+ * counts as its text, but it is never removed: of two dates with one text, the last one gets the value,
+ * as {@linkcode readMapKey} reads it.
  *
  * @sideEffects mutates - Writes the key into the given Map.
  * @param map - The Map to write into, changed in place.
@@ -374,30 +375,28 @@ export function writeMapKey(
     value: unknown,
 ): void {
     const phpKey = String(phpArrayKey(key));
-    let written = false;
+    let held: { key: unknown } | undefined;
 
-    for (const mapKey of [...map.keys()]) {
+    for (const mapKey of map.keys()) {
         if (!isStoredAs(mapKey, phpKey)) {
             continue;
         }
 
-        if (written) {
-            map.delete(mapKey);
+        // Two dates of one text are two entries, and so are a date and its text, where 1 and "1" are one.
+        if (held === undefined || isDate(held.key) || isDate(mapKey)) {
+            held = { key: mapKey };
         } else {
-            map.set(mapKey, value);
-            written = true;
+            map.delete(mapKey);
         }
     }
 
-    if (!written) {
-        map.set(phpArrayKey(key), value);
-    }
+    map.set(held === undefined ? phpArrayKey(key) : held.key, value);
 }
 
 /**
  * Delete every Map entry whose key PHP stores as the given key.
  *
- * An object with a text of its own, such as a `Date`, counts as that text, so every date with it goes.
+ * A `Date` counts as its text, so every date with that text goes.
  *
  * @sideEffects mutates - Deletes the key from the given Map.
  * @param map - The Map to remove from, changed in place.
@@ -451,8 +450,8 @@ export function nextIntegerKey(container: object): number {
 /**
  * Determine whether a Map key is one PHP stores under the given array key.
  *
- * An object with a text of its own counts as that text, under which {@linkcode keyedEntries} lists it.
- * Any other object, a function and a symbol match nothing.
+ * A `Date` counts as its text, under which {@linkcode keyedEntries} lists it. Any other object, a
+ * function and a symbol match nothing, so no text is asked of an object that may have none to give.
  *
  * @param mapKey - The Map key to test.
  * @param phpKey - The key PHP stores, as a string.
@@ -461,7 +460,7 @@ export function nextIntegerKey(container: object): number {
 function isStoredAs(mapKey: unknown, phpKey: string): boolean {
     // Compared as strings, as keyedEntries lists them: a bigint key casts to its digits, never to a number.
     return (
-        (isPhpStorableKey(mapKey) || hasOwnToString(mapKey)) &&
+        (isPhpStorableKey(mapKey) || isDate(mapKey)) &&
         String(phpArrayKey(mapKey)) === phpKey
     );
 }

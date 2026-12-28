@@ -96,6 +96,11 @@ describe("has", () => {
 });
 
 describe("a Map with a date as a key", () => {
+    /** The values of the Map under m, in its order. */
+    const items = (data: unknown): unknown[] => [
+        ...(data as { m: Map<unknown, unknown> }).m.values(),
+    ];
+
     // JS-only: no PHP array holds a date as its key.
     it.each(dateZones)(
         "is read and written under the text that keys() gives in $timezone",
@@ -119,7 +124,7 @@ describe("a Map with a date as a key", () => {
         },
     );
 
-    it("lists two dates of one second, of which a read gives the last and a write keeps one", () => {
+    it("lists two dates of one second, of which a read and a write take the last", () => {
         const map = new Map([
             [carbon, 1],
             [new Date(carbon.getTime() + 1), 2],
@@ -128,10 +133,28 @@ describe("a Map with a date as a key", () => {
         expect(Obj.keys(map)).toEqual([text, text]);
         expect(Obj.values(map)).toEqual([1, 2]);
         expect(Obj.get(map, text)).toBe(2);
-        expect(Obj.set({ m: map }, `m.${text}`, 7)).toEqual({
-            m: new Map([[carbon, 7]]),
-        });
+        expect(items(Obj.set({ m: map }, `m.${text}`, 7))).toEqual([1, 7]);
         expect(Obj.forget({ m: map }, `m.${text}`)).toEqual({ m: new Map() });
+    });
+
+    it("keeps the other of two dates of one second when a path goes below them", () => {
+        const map = new Map([
+            [carbon, { a: 1 }],
+            [new Date(carbon.getTime() + 1), { b: 2 }],
+        ]);
+
+        expect(items(Obj.forget({ m: map }, `m.${text}.zzz`))).toEqual([
+            { a: 1 },
+            { b: 2 },
+        ]);
+        expect(items(Obj.forget({ m: map }, `m.${text}.b`))).toEqual([
+            { a: 1 },
+            {},
+        ]);
+        expect(items(Obj.set({ m: map }, `m.${text}.c`, 3))).toEqual([
+            { a: 1 },
+            { b: 2, c: 3 },
+        ]);
     });
 });
 
