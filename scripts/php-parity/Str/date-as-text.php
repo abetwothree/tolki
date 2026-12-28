@@ -206,9 +206,18 @@ $rows = [
         'Str::excerpt($d, \'01-01\', [\'radius\' => 2])',
         fn () => Str::excerpt($date, '01-01', ['radius' => 2]),
     ],
+    'excerpt-phrase' => [
+        'Str::excerpt($w, $d, [\'radius\' => 2])',
+        fn () => Str::excerpt($twice, $date, ['radius' => 2]),
+    ],
     'excerpt-omission' => [
         'Str::excerpt(\'a long text here\', \'text\', [\'radius\' => 2, \'omission\' => $d])',
         fn () => Str::excerpt('a long text here', 'text', ['radius' => 2, 'omission' => $date]),
+    ],
+    // array_map is an internal caller, so array|string takes a date, as it does in a file without strict_types.
+    'deduplicate' => [
+        'array_map(Str::deduplicate(...), ["{$t}00", "{$t}00--"], [$d, [$d, \'-\']])',
+        fn () => array_map(Str::deduplicate(...), ["{$text}00", "{$text}00--"], [$date, [$date, '-']]),
     ],
     'wrap' => [
         '[Str::wrap($d, \'<\', \'>\'), Str::wrap(\'a\', $d), Str::wrap(\'a\', \'<\', $d)]',
@@ -225,6 +234,26 @@ $rows = [
     'unwrap-value-unchanged' => [
         'Str::unwrap($d, \'x\')',
         fn () => Str::unwrap($date, 'x'),
+    ],
+    'mask' => [
+        'Str::mask(\'abcdef\', $d, 2)',
+        fn () => Str::mask('abcdef', $date, 2),
+    ],
+    'padBoth' => [
+        'Str::padBoth(\'a\', 5, $d)',
+        fn () => Str::padBoth('a', 5, $date),
+    ],
+    'padLeft' => [
+        'Str::padLeft(\'a\', 5, $d)',
+        fn () => Str::padLeft('a', 5, $date),
+    ],
+    'padRight' => [
+        'Str::padRight(\'a\', 5, $d)',
+        fn () => Str::padRight('a', 5, $date),
+    ],
+    'position' => [
+        '[Str::position($w, $d), Str::position($w, $d, 4), Str::position(\'2027\', $d)]',
+        fn () => [Str::position($twice, $date), Str::position($twice, $date, 4), Str::position('2027', $date)],
     ],
     'isMatch-value' => [
         'Str::isMatch(\'/^2026-01/\', $d)',
@@ -270,6 +299,22 @@ $rows = [
         'Str::slug(\'a@b\', \'-\', \'en\', [\'@\' => $d])',
         fn () => Str::slug('a@b', '-', 'en', ['@' => $date]),
     ],
+    'slug-separator' => [
+        'Str::slug(\'a b\', $d)',
+        fn () => Str::slug('a b', $date),
+    ],
+    'trim' => [
+        'Str::trim("{$t}a$t", $d)',
+        fn () => Str::trim("{$text}a$text", $date),
+    ],
+    'ltrim' => [
+        'Str::ltrim("{$t}a$t", $d)',
+        fn () => Str::ltrim("{$text}a$text", $date),
+    ],
+    'rtrim' => [
+        'Str::rtrim("{$t}a$t", $d)',
+        fn () => Str::rtrim("{$text}a$text", $date),
+    ],
     'toBase64' => [
         'Str::toBase64($d)',
         fn () => Str::toBase64($date),
@@ -305,6 +350,10 @@ $rows = [
     'ucwords' => [
         'Str::ucwords(\'a-b\', $d)',
         fn () => Str::ucwords('a-b', $date),
+    ],
+    'wordCount' => [
+        'Str::wordCount(\'aaa bbb\', $d)',
+        fn () => Str::wordCount('aaa bbb', $date),
     ],
     'is-value' => [
         '[Str::is(\'2026-*\', $d), Str::is($t, $d), Str::is($d, $d)]',
@@ -365,6 +414,14 @@ $rows = [
     'of-before-wrap' => [
         '[Str::of($w)->before($d), Str::of(\'a\')->wrap($d)]',
         fn () => [Str::of($twice)->before($date), Str::of('a')->wrap($date)],
+    ],
+    'of-mask-pad-position' => [
+        '[Str::of(\'abcdef\')->mask($d, 2), Str::of(\'a\')->padLeft(5, $d), Str::of($w)->position($d)]',
+        fn () => [
+            Str::of('abcdef')->mask($date, 2),
+            Str::of('a')->padLeft(5, $date),
+            Str::of($twice)->position($date),
+        ],
     ],
 ];
 

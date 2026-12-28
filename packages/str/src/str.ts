@@ -353,7 +353,7 @@ export function excerpt(
     const { radius = 100, omission = "..." } = options;
 
     const subject = String(textOrSelf(text) ?? "");
-    const phraseStr = phrase ?? "";
+    const phraseStr = textOrSelf(phrase) ?? "";
 
     // Build a unicode & case-insensitive regex matching first occurrence of the phrase
     const pattern = new RegExp(`^(.*?)(${escapeRegExp(phraseStr)})(.*)$`, "iu");
@@ -454,25 +454,15 @@ export function doesntContain(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function deduplicate(value: string, character: string | string[] = " ") {
-    if (isArray(character)) {
-        character.forEach((char) => {
-            value = value.replace(
-                new RegExp(`${escapeRegExp(char)}+`, "gu"),
-                () => {
-                    return char;
-                },
-            );
+    const characters = isArray(character) ? character : [character];
+
+    return characters.reduce((carry, item) => {
+        const char = textOrSelf(item);
+
+        return carry.replace(new RegExp(`${escapeRegExp(char)}+`, "gu"), () => {
+            return char;
         });
-
-        return value;
-    }
-
-    return value.replace(
-        new RegExp(`${escapeRegExp(character)}+`, "gu"),
-        () => {
-            return character;
-        },
-    );
+    }, value);
 }
 
 /**
@@ -944,7 +934,7 @@ export function mask(
     const segmentLen = Array.from(segment).length;
     const end = substr(value, startIndex + segmentLen);
 
-    return start + substr(character, 0, 1).repeat(segmentLen) + end;
+    return start + substr(textOrSelf(character), 0, 1).repeat(segmentLen) + end;
 }
 
 /**
@@ -1187,6 +1177,8 @@ export function padBoth(
     length: number,
     pad: string = " ",
 ): string {
+    pad = textOrSelf(pad);
+
     const total = paddingNeeded(value, length, pad);
     const left = Math.floor(total / 2);
     const right = total - left; // right gets the extra char when odd (Laravel / PHP str_pad behavior)
@@ -1212,6 +1204,8 @@ export function padLeft(
     length: number,
     pad: string = " ",
 ): string {
+    pad = textOrSelf(pad);
+
     return makePad(pad, paddingNeeded(value, length, pad)) + value;
 }
 
@@ -1233,6 +1227,8 @@ export function padRight(
     length: number,
     pad: string = " ",
 ): string {
+    pad = textOrSelf(pad);
+
     return value + makePad(pad, paddingNeeded(value, length, pad));
 }
 
@@ -1477,6 +1473,8 @@ export function position(
     needle: string,
     offset: number = 0,
 ): number | false {
+    needle = textOrSelf(needle);
+
     const haystackPoints = Array.from(haystack);
     const needlePoints = Array.from(needle);
 
@@ -2745,6 +2743,8 @@ export function wordCount(
     value: string,
     characters: string | null = null,
 ): number {
+    characters = textOrSelf(characters);
+
     // Emulate PHP's str_word_count($string, 0, $characters) using Unicode-aware regex.
     const extra =
         characters && characters.length > 0

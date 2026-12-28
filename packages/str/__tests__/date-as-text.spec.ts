@@ -224,6 +224,13 @@ describe("excerpt", () => {
         );
     });
 
+    it("searches for the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "excerpt-phrase"
+        expect(apply(Str.excerpt, twice, carbon, { radius: 2 })).toBe(
+            `...t ${text} o...`,
+        );
+    });
+
     it("writes the text of a date where it cut", () => {
         // docs/php-parity/Str/date-as-text.json, "excerpt-omission"
         expect(
@@ -232,6 +239,16 @@ describe("excerpt", () => {
                 omission: carbon,
             }),
         ).toBe(`${text}g text h${text}`);
+    });
+});
+
+describe("deduplicate", () => {
+    it("reads a date by its text, and one in a list too", () => {
+        // docs/php-parity/Str/date-as-text.json, "deduplicate"
+        expect(apply(Str.deduplicate, `${text}00`, carbon)).toBe(text);
+        expect(apply(Str.deduplicate, `${text}00--`, [carbon, "-"])).toBe(
+            `${text}-`,
+        );
     });
 });
 
@@ -264,6 +281,43 @@ describe("unwrap", () => {
         // JS-only: Laravel's endsWith() throws for a date outside a list.
         expect(apply(Str.unwrap, `${text}a${text}`, carbon)).toBe("a");
         expect(apply(Str.unwrap, `xa${text}`, "x", carbon)).toBe("a");
+    });
+});
+
+describe("mask", () => {
+    it("repeats the first character of the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "mask"
+        expect(apply(Str.mask, "abcdef", carbon, 2)).toBe("ab2222");
+    });
+});
+
+describe("padBoth", () => {
+    it("pads with the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "padBoth"
+        expect(apply(Str.padBoth, "a", 5, carbon)).toBe("20a20");
+    });
+});
+
+describe("padLeft", () => {
+    it("pads with the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "padLeft"
+        expect(apply(Str.padLeft, "a", 5, carbon)).toBe("2026a");
+    });
+});
+
+describe("padRight", () => {
+    it("pads with the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "padRight"
+        expect(apply(Str.padRight, "a", 5, carbon)).toBe("a2026");
+    });
+});
+
+describe("position", () => {
+    it("finds the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "position"
+        expect(apply(Str.position, twice, carbon)).toBe(3);
+        expect(apply(Str.position, twice, carbon, 4)).toBe(26);
+        expect(apply(Str.position, "2027", carbon)).toBe(false);
     });
 });
 
@@ -421,11 +475,24 @@ describe("ascii", () => {
 });
 
 describe("slug", () => {
+    it("separates with the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "slug-separator"
+        expect(apply(Str.slug, "a b", carbon)).toBe(`a${text}b`);
+    });
+
     it("writes the text of a date in the dictionary", () => {
         // docs/php-parity/Str/date-as-text.json, "slug-dictionary"
         expect(apply(Str.slug, "a@b", "-", { "@": carbon })).toBe(
             "a-2026-01-01-000000-b",
         );
+    });
+});
+
+describe.each(["trim", "ltrim", "rtrim"] as const)("%s", (name) => {
+    it("throws for a date as the characters", () => {
+        // docs/php-parity/Str/date-as-text.json, "trim", "ltrim" and "rtrim"
+        // JS-only: Laravel removes the characters of the date's text, where a date here is no string.
+        expect(() => apply(Str[name], `${text}a`, carbon)).toThrow(TypeError);
     });
 });
 
@@ -511,6 +578,13 @@ describe("ucwords", () => {
     it("separates at the characters in the text of a date in a list", () => {
         // JS-only: Laravel takes its separators in one string, never in a list.
         expect(apply(Str.ucwords, "a-b", [carbon])).toBe("A-B");
+    });
+});
+
+describe("wordCount", () => {
+    it("counts the characters in the text of a date as part of a word", () => {
+        // docs/php-parity/Str/date-as-text.json, "wordCount"
+        expect(apply(Str.wordCount, "aaa bbb", carbon)).toBe(1);
     });
 });
 
@@ -755,6 +829,13 @@ describe("Stringable", () => {
                 .pipe(() => carbon)
                 .toString(),
         ).toBe(text);
+    });
+
+    it("masks, pads and searches with the text of a date", () => {
+        // docs/php-parity/Str/date-as-text.json, "of-mask-pad-position"
+        expect(fluent("abcdef", "mask", carbon, 2)).toBe("ab2222");
+        expect(fluent("a", "padLeft", 5, carbon)).toBe("2026a");
+        expect(fluent(twice, "position", carbon)).toBe("3");
     });
 
     it("explodes at the text of a date", () => {

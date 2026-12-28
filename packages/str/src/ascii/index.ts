@@ -36,7 +36,7 @@ export function slug(
     separator: string = "-",
     dictionary: Record<string, string> = { "@": "at" },
 ): string {
-    const sep = separator;
+    const sep = textOrSelf(separator);
 
     const escapeForCharClass = (s: string) =>
         s.replace(/[-\\^$*+?.()|[\]{}]/g, "\\$&");
