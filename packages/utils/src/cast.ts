@@ -1,4 +1,6 @@
+import { objectText } from "./date-text.js";
 import {
+    hasOwnToString,
     isArray,
     isBoolean,
     isClassConstructor,
@@ -11,17 +13,13 @@ import {
     isObject,
     isPhpAccessible,
     isPlainObject,
+    isString,
     isUndefined,
     isWeakMap,
     isWeakSet,
     listItems,
 } from "./guards.js";
-import {
-    defineKey,
-    hasOwnToString,
-    isPhpArrayKey,
-    keyedEntries,
-} from "./keys.js";
+import { defineKey, isPhpArrayKey, keyedEntries } from "./keys.js";
 import { phpDebugType } from "./reflect.js";
 
 /** PHP's default `precision` ini setting: the significant digits its `(string)` cast prints for a float. */
@@ -30,7 +28,8 @@ const PHP_FLOAT_PRECISION = 14;
 /**
  * Cast a value to the string key PHP's `array_combine` stores it under:
  * `null`, `undefined` and `false` become `""`, `true` becomes `"1"`, a number prints the way PHP's
- * `(string)` cast prints it (`INF`, `-0`, `1.0E+21`, 14 significant digits), anything else is stringified.
+ * `(string)` cast prints it (`INF`, `-0`, `1.0E+21`, 14 significant digits), an object with a text of its own gives
+ * its `objectText()`, and anything else is stringified.
  *
  * A whole-number JS number always prints as an integer: JS has one number type, so it can't tell
  * PHP's float `123456789012345.0` from the integer `123456789012345`.
@@ -52,9 +51,11 @@ export function toPhpKeyString(value: unknown): string {
         return "1";
     }
 
-    return isNumber(value) || Number.isNaN(value)
-        ? phpNumberToString(value as number)
-        : String(value);
+    if (isNumber(value) || Number.isNaN(value)) {
+        return phpNumberToString(value as number);
+    }
+
+    return hasOwnToString(value) ? objectText(value) : String(value);
 }
 
 /**
@@ -389,7 +390,8 @@ export function arrayableItems(items: unknown): Record<string, unknown> {
 /**
  * Cast a CSS-list value the way PHP casts it when pushed raw into
  * `implode()`/`Str::finish()`: `null` becomes `""`, a boolean becomes
- * `"1"`/`""`, and everything else goes through `String()`.
+ * `"1"`/`""`, an object with a text of its own gives its `objectText()`, and
+ * everything else goes through `String()`.
  *
  * @param value - The CSS class or style fragment to cast.
  * @returns The string PHP would have interpolated.
@@ -404,7 +406,7 @@ export function cssListItemToString(value: unknown): string {
         return value ? "1" : "";
     }
 
-    return String(value);
+    return hasOwnToString(value) ? objectText(value) : String(value);
 }
 
 /**
@@ -461,8 +463,8 @@ export function phpIntCast(value: number): number {
  * Cast a value to a string as PHP's `(string)` cast does, as `implode()` casts each piece and `.` its operands.
  *
  * @param value - The value to cast
- * @returns "Array" for an array or what stands for one, an object's own toString, else toPhpKeyString()'s cast of a
- * scalar: true to "1", false and null to "", a float to 14 digits
+ * @returns "Array" for an array or what stands for one, objectText() for an object with a text of its own, else
+ * toPhpKeyString()'s cast of a scalar: true to "1", false and null to "", a float to 14 digits
  * @throws Error `Object of class X could not be converted to string` for any other object and for a closure
  *
  * @example
@@ -478,7 +480,7 @@ export function phpStringCast(value: unknown): string {
     }
 
     if (hasOwnToString(value)) {
-        return String(value.toString());
+        return objectText(value);
     }
 
     if (isObject(value) || isFunction(value)) {
@@ -504,6 +506,11 @@ export function phpStringCast(value: unknown): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function castToText(value: unknown): string {
+    // Most values are text already, and some callers cast the same one for each item of a list.
+    if (isString(value)) {
+        return value;
+    }
+
     // PHP writes a class's name, which a minifier changes here, so a class is its source text.
     return isClassConstructor(value) ? String(value) : phpStringCast(value);
 }

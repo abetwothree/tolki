@@ -4599,15 +4599,18 @@ describe("Collection", () => {
                 .each((group) => expectShape(group, "keyed"));
         });
 
-        it("throws for a Date of another realm under the key", () => {
+        it("groups by the text of a Date of another realm", () => {
+            // docs/php-parity/Collection/date-as-text.json, "groupBy-utc"
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
-            const date: unknown = vm.runInNewContext("new Date(0)");
+            const date: unknown = vm.runInNewContext("new Date(2026, 0, 1)");
 
-            expect(() => collect([{ k: date }]).groupBy("k")).toThrow(
-                new TypeError(
-                    "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
-                ),
-            );
+            expect(
+                collect([{ k: date }])
+                    .groupBy("k")
+                    .toArray(),
+            ).toEqual({
+                "2026-01-01 00:00:00": [{ k: date }],
+            });
         });
     });
 
@@ -4824,17 +4827,18 @@ describe("Collection", () => {
             expectShape(collect<{ id: number }>([]).keyBy("id"), "keyed");
         });
 
-        it("throws for a Date or a plain object of another realm under the key", () => {
+        it("keys by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Collection/date-as-text.json, "keyBy-utc"
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => collect([{ k: date }]).keyBy("k")).toThrow(
-                new Error(
-                    "Object of class Date could not be converted to string",
-                ),
-            );
+            expect(
+                collect([{ k: date }])
+                    .keyBy("k")
+                    .all(),
+            ).toEqual({ "2026-01-01 00:00:00": { k: date } });
             expect(() => collect([{ k: plain }]).keyBy("k")).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
@@ -5196,19 +5200,19 @@ describe("Collection", () => {
 
         it("throws PHP's Error for an object piece without its own toString, or a closure", () => {
             class stdClass {}
+            class DateTime {}
 
             const failure = (type: string) =>
                 new Error(
                     `Object of class ${type} could not be converted to string`,
                 );
 
-            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces": a JS Date
-            // names its own class, where PHP's message names DateTime.
+            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces"
             expect(() => collect([1, new stdClass()]).implode(",")).toThrow(
                 failure("stdClass"),
             );
-            expect(() => collect([1, new Date(0)]).implode(",")).toThrow(
-                failure("Date"),
+            expect(() => collect([1, new DateTime()]).implode(",")).toThrow(
+                failure("DateTime"),
             );
             expect(() => collect([1, () => 1]).implode(",")).toThrow(
                 failure("Closure"),
@@ -6818,15 +6822,18 @@ describe("Collection", () => {
             );
         });
 
-        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+        it("keys an item by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Collection/date-as-text.json, "pluck-key-utc"
             // JS-only: PHP has no realms, so the keys come from Node's vm.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => collect([{ k: date, v: 1 }]).pluck("v", "k")).toThrow(
-                new TypeError("Cannot access offset of type Date on array"),
-            );
+            expect(
+                collect([{ k: date, v: 1 }])
+                    .pluck("v", "k")
+                    .all(),
+            ).toEqual({ "2026-01-01 00:00:00": 1 });
             expect(() => collect([{ k: plain, v: 1 }]).pluck("v", "k")).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
@@ -25432,6 +25439,9 @@ describe("Collection", () => {
     });
 
     describe("computed keys follow PHP's array-key rules", () => {
+        /** A class without a text, as PHP's DateTime; a JS Date has the text of Laravel's Carbon. */
+        class DateTime {}
+
         /** An object with its own toString, as PHP's anonymous class with a __toString. */
         const framework = () =>
             new (class {
@@ -25555,11 +25565,10 @@ describe("Collection", () => {
         it.each([
             [
                 "keyBy throws an Error for an object without its own toString",
-                // docs/php-parity/Collection/keyBy.json, "C32-E-keyBy-date-key": a JS Date
-                // names its own class, where PHP's message names DateTime.
-                () => collect([1]).keyBy(() => new Date(0)),
+                // docs/php-parity/Collection/keyBy.json, "C32-E-keyBy-date-key"
+                () => collect([1]).keyBy(() => new DateTime()),
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    "Object of class DateTime could not be converted to string",
                 ),
             ],
             [
@@ -25579,9 +25588,9 @@ describe("Collection", () => {
                 ),
             ],
             [
-                "groupBy throws for a Date key",
+                "groupBy throws for an object without its own toString",
                 // docs/php-parity/Collection/groupBy.json, "C32-E-groupBy-date-key"
-                () => collect([1]).groupBy(() => new Date(0)),
+                () => collect([1]).groupBy(() => new DateTime()),
                 new TypeError(
                     "array_key_exists(): Argument #1 ($key) must be a valid array offset type",
                 ),
@@ -25625,11 +25634,10 @@ describe("Collection", () => {
                 new TypeError("Cannot access offset of type array on array"),
             ],
             [
-                "pluck throws for a Date key",
-                // docs/php-parity/Collection/pluck.json, "C32-E-pluck-date-key": a JS Date
-                // names its own class, where PHP's message names DateTime.
-                () => collect([{ v: 1 }]).pluck("v", () => new Date(0)),
-                new TypeError("Cannot access offset of type Date on array"),
+                "pluck throws for an object key without its own toString",
+                // docs/php-parity/Collection/pluck.json, "C32-E-pluck-date-key"
+                () => collect([{ v: 1 }]).pluck("v", () => new DateTime()),
+                new TypeError("Cannot access offset of type DateTime on array"),
             ],
             [
                 "pluck throws for a closure key, which PHP names Closure",

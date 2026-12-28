@@ -1,5 +1,6 @@
 import { collect, Collection } from "@tolki/collection";
-import { describe, expect, it } from "vitest";
+import { setDateTimezone } from "@tolki/utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { listOf } from "../../arr/__tests__/missing-index-rows.js";
 import { Hidden, mutes, textRows } from "../../utils/__tests__/text-rows.js";
@@ -71,7 +72,6 @@ const pairs: Record<string, [left: unknown, right: unknown]> = {
     "arrays-one-key-more": [{ a: 1 }, { a: 1, b: 2 }],
     "date-and-array": [new Date(0), { a: 1 }],
     "date-and-empty-array": [new Date(0), []],
-    "date-and-its-text": [new Date(0), "1970-01-01 00:00:00"],
     "arrays-list-and-other-order": [[1, 2], { 1: 2, 0: 1 }],
     "arrays-missing-index-and-null": [listOf({ 1: 1 }), [null, 1]],
     "arrays-missing-index-and-unset": [listOf({ 1: 1 }), listOf({ 1: 1 })],
@@ -125,6 +125,8 @@ describe("loose equality of two values", () => {
         expect(
             [
                 ...Object.keys({ ...pairs, ...raised }),
+                // A DateTime of PHP has no text, where the Carbon that a Date stands for equals its own.
+                "date-and-its-text",
                 "objects-of-two-classes",
                 "where-component",
                 "where-class-name-and-text-object",
@@ -521,25 +523,17 @@ describe("a date beside a date text", () => {
         return Object.fromEntries(kept);
     };
 
-    it("sorts a date as the text that JavaScript gives it, beside a date text", () => {
+    beforeEach(() => setDateTimezone("UTC"));
+    afterEach(() => setDateTimezone(null));
+
+    it("compares each date text with the text of a date", () => {
         // docs/php-parity/Collection/loose-equality.json, "where-date-text-rows-and-date"
-        expect(laravelAnswers("where-date-text-rows-and-date")).toMatchObject({
-            "<": [1],
-            ">": [0, 2],
-        });
-        // Recorded difference: Laravel compares the text of a Carbon date, which starts with the year.
-        expect(keptBy("where-date-text-rows-and-date", texts, date)).toEqual({
-            "=": [],
-            "!=": [0, 1, 2],
-            "<": [0, 1, 2],
-            ">": [],
-            "<=": [0, 1, 2],
-            ">=": [],
-            "<=>": [0, 1, 2],
-        });
+        expect(keptBy("where-date-text-rows-and-date", texts, date)).toEqual(
+            laravelAnswers("where-date-text-rows-and-date"),
+        );
     });
 
-    it("finds no date text between two dates", () => {
+    it("finds the date texts between the texts of two dates", () => {
         const rows = collect({ ...texts.map((k) => ({ k })) });
         const range = [
             new Date("2025-06-01T00:00:00Z"),
@@ -547,34 +541,21 @@ describe("a date beside a date text", () => {
         ];
 
         // docs/php-parity/Collection/loose-equality.json, "whereBetween-date-text-rows-and-dates"
-        expect(recorded.get("whereBetween-date-text-rows-and-dates")).toEqual({
-            whereBetween: [0],
-            whereNotBetween: [1, 2],
-        });
-        // Recorded difference: Laravel compares the text of a Carbon date, which starts with the year.
-        expect(keysOf(rows.whereBetween("k", range))).toEqual([]);
-        expect(keysOf(rows.whereNotBetween("k", range))).toEqual([0, 1, 2]);
+        expect({
+            whereBetween: keysOf(rows.whereBetween("k", range)),
+            whereNotBetween: keysOf(rows.whereNotBetween("k", range)),
+        }).toEqual(recorded.get("whereBetween-date-text-rows-and-dates"));
     });
 
     it.each([
         ["where-date-rows-and-date-text", "2026-01-01"],
         ["where-date-rows-and-laravel-date-text", "2026-01-01 00:00:00"],
-    ])("puts every date after a date text: %s", (label, text) => {
+    ])("compares the text of each date with a date text: %s", (label, text) => {
         const items = dates.map((iso) => new Date(iso));
 
         // docs/php-parity/Collection/loose-equality.json, "where-date-rows-and-date-text",
         // "where-date-rows-and-laravel-date-text"
-        expect(laravelAnswers(label)["<"]).toEqual([1]);
-        // Recorded difference: Laravel compares the text of a Carbon date, so its own text equals it.
-        expect(keptBy(label, items, text)).toEqual({
-            "=": [],
-            "!=": [0, 1, 2, 3],
-            "<": [],
-            ">": [0, 1, 2, 3],
-            "<=": [],
-            ">=": [0, 1, 2, 3],
-            "<=>": [0, 1, 2, 3],
-        });
+        expect(keptBy(label, items, text)).toEqual(laravelAnswers(label));
     });
 
     it("finds the rows Laravel finds when a filter compares two dates", () => {

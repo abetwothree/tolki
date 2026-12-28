@@ -1,5 +1,6 @@
 export * from "./cast.js";
 export * from "./conditionable.js";
+export * from "./date-text.js";
 export * from "./equality.js";
 export * from "./exceptions.js";
 export * from "./guards.js";

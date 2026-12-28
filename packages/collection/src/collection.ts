@@ -68,8 +68,10 @@ import {
     jsonSerialized,
     readItemKey,
     readItemPath,
+    rejectIllegalOffset,
     sortSpecsComparator,
     storedItems,
+    textOrSelf,
     usesJsonSerialize,
     withoutJsonMethods,
 } from "@tolki/path";
@@ -107,13 +109,13 @@ import {
     defineKey,
     escapeHtml,
     hasGap,
-    hasOwnToString,
     InvalidArgumentException,
     isArray,
     isBoolean,
     isEnumCase,
     isFiniteNumber,
     isFloat,
+    isFluentString,
     isFunction,
     isIllegalOffset,
     isInteger,
@@ -881,7 +883,9 @@ type CombinedKey<TValue> = unknown extends TValue
           ? 1
           : TValue extends false | null | undefined
             ? ""
-            : string | number;
+            : TValue extends Date
+              ? string
+              : string | number;
 
 /**
  * The shape of each chunk that keeps its keys. It is a record, since it keeps a list's positions, and one that may
@@ -2419,7 +2423,7 @@ export class Collection<
      * @returns A new collection with keyed items
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
      * @throws TypeError for an array, a Map, or a plain object without its own `toString` as the key, enum cases aside
-     * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included
+     * @throws Error when an item's key is a function or a class instance without its own `toString`
      *
      * @example
      *
@@ -2608,7 +2612,7 @@ export class Collection<
         glue: string | null = null,
     ): string {
         const joinItems = (items: unknown[], separator: string | null) =>
-            items.map(phpStringCast).join(separator ?? "");
+            items.map(phpStringCast).join(textOrSelf(separator) ?? "");
 
         if (this.useAsCallable(value)) {
             const ordered = this.showsAllItems()
@@ -2627,7 +2631,7 @@ export class Collection<
 
         const first = this.first();
 
-        if (isArray(first) || (isObject(first) && !joinsAsString(first))) {
+        if (isArray(first) || (isObject(first) && !isFluentString(first))) {
             // PHP plucks here, and Arr::pluck asks no override of useAsCallable().
             const readPiece = itemReader(value);
 
@@ -2939,7 +2943,7 @@ export class Collection<
         const finalItem = collection.pop();
 
         // PHP's . casts the last item as implode() casts the others.
-        return `${collection.implode(glue)}${finalGlue}${phpStringCast(finalItem)}`;
+        return `${collection.implode(glue)}${textOrSelf(finalGlue)}${phpStringCast(finalItem)}`;
     }
 
     /**
@@ -3019,8 +3023,7 @@ export class Collection<
      * @param key - The key path or callback giving each value's key, or null to list the values
      * @returns A new collection with plucked values: a list without a key, else keyed by each item's key
      * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar, or a null that is no instance's field
-     * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own
-     * `toString`
+     * @throws TypeError when an item's key is an array, a function or an object without its own `toString`
      *
      * @example
      *
@@ -3704,6 +3707,7 @@ export class Collection<
      * @param key - The key to prepend the value at, cast as PHP casts an array key (null files it under "");
      *   a list backing given any key but 0 becomes object-backed, as PHP's keyed array does
      * @returns The collection instance for chaining
+     * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
      *
      * @example
      *
@@ -3754,6 +3758,9 @@ export class Collection<
 
             return this;
         }
+
+        // Checked here, as a collection that keeps its own order never asks dataPrepend().
+        rejectIllegalOffset(key);
 
         // `[$key => $value] + $array`: the new pair leads, and wins its key outright.
         const ownKey = phpArrayKey(key ?? null);
@@ -9944,23 +9951,6 @@ function looseKey(value: unknown): string | number | undefined {
 
     // Past 2^53 a double drops the digits PHP compares an integer string by, and INF compares by rules of its own.
     return Math.abs(number) <= Number.MAX_SAFE_INTEGER ? number : undefined;
-}
-
-/**
- * Determine whether implode() joins an item as it is, as PHP's does an Illuminate\Support\Stringable, over plucking it.
- *
- * @param item - The collection's first item, an object
- * @returns True for an `@tolki/str` Stringable, the port of Illuminate\Support\Stringable; any other object is plucked
- */
-function joinsAsString(item: Record<PropertyKey, unknown>): boolean {
-    // Laravel's unqualified Stringable there is its own fluent string class, which @tolki/str ports. That package is
-    // no dependency here, so its Stringable is known by a toString and fluent members no other class carries.
-    return (
-        hasOwnToString(item) &&
-        ["afterLast", "beforeLast", "squish"].every((member) =>
-            isFunction(item[member]),
-        )
-    );
 }
 
 /**

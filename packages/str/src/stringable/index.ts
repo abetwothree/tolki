@@ -1,6 +1,8 @@
 import {
     conditionableUnless,
     conditionableWhen,
+    dateTextTime,
+    isFluentString,
     isInteger,
     phpTrim,
 } from "@tolki/utils";
@@ -88,6 +90,7 @@ import {
     wordWrap,
     wrap,
 } from "../str.js";
+import { joinTexts, textOrSelf } from "../text/index.js";
 import { transliterate } from "../transliterate/index.js";
 import { ltrim, rtrim, trim } from "../trimmer/index.js";
 import { isUlid } from "../ulid/index.js";
@@ -109,26 +112,26 @@ export type ConditionableClosure<
 /**
  * Get a new stringable object from the given string.
  *
- * @param value - The string value to wrap in a Stringable instance.
+ * @param value - The string to wrap in a Stringable instance, or a date, which is wrapped as its text.
  * @returns A new Stringable instance.
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#of
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function of(value: string = ""): Stringable {
+export function of(value: string | Date = ""): Stringable {
     return new Stringable(value);
 }
 
 /**
  * Get a new stringable object from the given string.
  *
- * @param value - The string value to wrap in a Stringable instance.
+ * @param value - The string to wrap in a Stringable instance, or a date, which is wrapped as its text.
  * @returns A new Stringable instance.
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#str
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function str(value: string = ""): Stringable {
+export function str(value: string | Date = ""): Stringable {
     return new Stringable(value);
 }
 
@@ -143,6 +146,8 @@ export function str(value: string = ""): Stringable {
 function basename(path: string, suffix: string): string {
     const trimmed = withoutTrailingSlashes(path, 0);
     const name = trimmed.slice(trimmed.lastIndexOf("/") + 1);
+
+    suffix = textOrSelf(suffix);
 
     if (suffix !== "" && name !== suffix && name.endsWith(suffix)) {
         return name.slice(0, -suffix.length);
@@ -228,11 +233,18 @@ function withoutTrailingSlashes(path: string, keep: number): string {
 
 export class Stringable {
     /**
+     * The underlying string value.
+     */
+    private readonly _value: string;
+
+    /**
      * Create a new instance of the class.
      *
-     * @param _value - The initial string value. Defaults to an empty string.
+     * @param value - The initial string value, or a date, which gives its text. Defaults to an empty string.
      */
-    constructor(private readonly _value: string = "") {}
+    constructor(value: string | Date = "") {
+        this._value = textOrSelf(value);
+    }
 
     /**
      * Return the remainder of a string after the first occurrence of a given value.
@@ -261,7 +273,7 @@ export class Stringable {
      * @returns The updated Stringable instance.
      */
     append(...values: Array<string | number>): Stringable {
-        return new Stringable(this._value + values.map(String).join(""));
+        return new Stringable(this._value + joinTexts(values));
     }
 
     /**
@@ -478,10 +490,9 @@ export class Stringable {
      * @returns True if the strings are exactly the same, false otherwise.
      */
     exactly(value: Stringable | string): boolean {
-        const other =
-            value instanceof Stringable ? value.toString() : String(value);
-
-        return this._value === other;
+        return (
+            this._value === (isFluentString(value) ? value.toString() : value)
+        );
     }
 
     /**
@@ -510,6 +521,8 @@ export class Stringable {
         // limit > 0: return at most 'limit' elements (last element contains rest)
         // limit < 0: return all elements except the last 'limit' elements
         // limit = 0: same as no limit
+
+        delimiter = textOrSelf(delimiter);
 
         const parts = this._value.split(delimiter);
 
@@ -551,7 +564,7 @@ export class Stringable {
         }
 
         const segments = this._value.split(
-            new RegExp(String(pattern)),
+            new RegExp(String(textOrSelf(pattern))),
             limit ?? undefined,
         );
 
@@ -846,7 +859,9 @@ export class Stringable {
     pipe<T = Stringable | string>(callback: (s: Stringable) => T): Stringable {
         const res = callback(this) as T;
 
-        return res instanceof Stringable ? res : new Stringable(String(res));
+        return res instanceof Stringable
+            ? res
+            : new Stringable(String(textOrSelf(res)));
     }
 
     /**
@@ -903,7 +918,7 @@ export class Stringable {
      * @returns The updated Stringable instance.
      */
     prepend(...values: Array<string | number>): Stringable {
-        return new Stringable(values.map(String).join("") + this._value);
+        return new Stringable(joinTexts(values) + this._value);
     }
 
     /**
@@ -1947,10 +1962,12 @@ export class Stringable {
     /**
      * Get the underlying string value as a Date instance.
      *
+     * A text without a zone is read in the zone that `useTimezone()` set, as Laravel reads it in the app's.
+     *
      * @returns The Date instance or null if parsing fails.
      */
     toDate(): Date | null {
-        const parsed = Date.parse(this._value);
+        const parsed = dateTextTime(this._value);
         return isNaN(parsed) ? null : new Date(parsed);
     }
 

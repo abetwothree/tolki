@@ -1,5 +1,7 @@
 import type { DataItems } from "@tolki/types";
 
+import { objectText } from "./date-text.js";
+
 /**
  * Check if a value is an array.
  *
@@ -117,7 +119,7 @@ export function isBuiltInToString(value: unknown): boolean {
 }
 
 /**
- * Check if a value is an object with a text of its own, as one with PHP's `__toString()` has.
+ * Check if a value is an object with a text of its own, as one with PHP's `__toString()` has. `objectText()` gives it.
  *
  * @param value - The value to check
  * @returns True for an object whose `toString()` is not the one that every plain object inherits. A `Date` has one, as
@@ -125,18 +127,44 @@ export function isBuiltInToString(value: unknown): boolean {
  *
  * @example
  *
- * hasCustomToString(new Date()); -> true
- * hasCustomToString({ a: 1 }); -> false
- * hasCustomToString([1]); -> false
+ * hasOwnToString(new Date()); -> true
+ * hasOwnToString({ a: 1 }); -> false
+ * hasOwnToString([1]); -> false
  */
 /* @__NO_SIDE_EFFECTS__ */
-export function hasCustomToString(
+export function hasOwnToString(
     value: unknown,
 ): value is { toString(): unknown } {
     return (
         isObject(value) &&
         isFunction(value["toString"]) &&
         !isBuiltInToString(value["toString"])
+    );
+}
+
+/**
+ * Check if a value is a `Stringable` of `@tolki/str`, the port of `Illuminate\Support\Stringable`, of any installed
+ * copy of that package. PHP asks `instanceof` where the port asks this.
+ *
+ * @param value - The value to check
+ * @returns True for a `Stringable`; false for a string and for any other object, whether it has a text or not
+ *
+ * @example
+ *
+ * isFluentString(of("a")); -> true
+ * isFluentString("a"); -> false
+ * isFluentString(new Date()); -> false
+ */
+/* @__NO_SIDE_EFFECTS__ */
+export function isFluentString(value: unknown): boolean {
+    // @tolki/str depends on this package, and a second copy of it has a class of its own. So its Stringable is known
+    // by a toString and fluent members no other class carries.
+    return (
+        isObject(value) &&
+        hasOwnToString(value) &&
+        ["afterLast", "beforeLast", "squish"].every((member) =>
+            isFunction(value[member]),
+        )
     );
 }
 
@@ -979,7 +1007,7 @@ function toPhpScalarString(value: unknown): string | null {
 
     try {
         // A getter under "toString" can throw, so it is read inside the try.
-        return hasCustomToString(value) ? String(value.toString()) : null;
+        return hasOwnToString(value) ? objectText(value) : null;
     } catch {
         // A collection that JSON cannot write, or a proxy of an object with a private text, matches itself only.
         return null;

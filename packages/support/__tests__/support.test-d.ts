@@ -14,6 +14,7 @@ import { describe, expectTypeOf, it } from "vitest";
 
 import {
     blank,
+    defaultTimezone,
     e,
     filled,
     optional,
@@ -22,8 +23,10 @@ import {
     throwIf,
     throwUnless,
     transform,
+    useTimezone,
     value,
     when,
+    withTimezone,
     withValue,
 } from "../src/index.js";
 
@@ -1057,13 +1060,14 @@ describe("throwUnless", () => {
 });
 
 describe("e", () => {
-    it("takes a markup source, an enum case or a scalar", () => {
+    it("takes a markup source, an enum case, a date or a scalar", () => {
         expectTypeOf(e)
             .parameter(0)
             .toEqualTypeOf<
                 | Htmlable
                 | DeferringDisplayableValue
                 | { readonly name: string; readonly value: string | number }
+                | Date
                 | string
                 | number
                 | null
@@ -1071,6 +1075,13 @@ describe("e", () => {
             >();
         expectTypeOf(e).parameter(0).not.toEqualTypeOf<string>();
         expectTypeOf(e).returns.toEqualTypeOf<string>();
+    });
+
+    it("rejects any other object with a text", () => {
+        // @ts-expect-error a list has no markup
+        e(["<b>"]);
+        // @ts-expect-error only a date is read as its text
+        e(new RegExp("<b>"));
     });
 
     it("rejects an enum-shaped value with a numeric name", () => {
@@ -1137,5 +1148,39 @@ describe("a function that answers a class with literal and array parameters", ()
         }
 
         expectTypeOf(check).toBeFunction();
+    });
+});
+
+describe("useTimezone", () => {
+    it("takes a name or null", () => {
+        expectTypeOf(useTimezone).parameters.toEqualTypeOf<
+            [timezone: string | null]
+        >();
+        expectTypeOf(useTimezone).returns.toEqualTypeOf<void>();
+        expectTypeOf(useTimezone).parameters.not.toEqualTypeOf<
+            [timezone: string]
+        >();
+    });
+});
+
+describe("withTimezone", () => {
+    it("returns what the callback returns", () => {
+        function check(): void {
+            const result = withTimezone("UTC", () => 1);
+
+            expectTypeOf(result).toEqualTypeOf<number>();
+            expectTypeOf(result).not.toEqualTypeOf<number | void>();
+        }
+
+        expectTypeOf(check).toBeFunction();
+    });
+});
+
+describe("defaultTimezone", () => {
+    it("returns a name", () => {
+        expectTypeOf(defaultTimezone).returns.toEqualTypeOf<string>();
+        expectTypeOf(defaultTimezone).returns.not.toEqualTypeOf<
+            string | null
+        >();
     });
 });

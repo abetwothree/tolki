@@ -15,11 +15,14 @@ import {
     readItemKey,
     readLiteralKey,
     rejectIllegalKey,
+    rejectIllegalOffset,
     setObjectValue,
     sortSpecsComparator,
     storedItems,
+    textOrSelf,
     undotExpandObject,
     walkedItems,
+    writtenKey,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
 import type {
@@ -73,6 +76,7 @@ import {
     arrayableValues,
     arrayKeyExistsError,
     arrayValueMessage,
+    castToText,
     className,
     cssListItemToString,
     defineKey,
@@ -711,6 +715,8 @@ export function objectItem<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): Record<TKey, TValue> {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isObject(value)) {
@@ -754,6 +760,8 @@ export function boolean<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): boolean {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isBoolean(value)) {
@@ -2284,6 +2292,8 @@ export function float<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isNumber(value)) {
@@ -2467,6 +2477,7 @@ export function from(items: unknown): Record<string, unknown> {
  * @param  key - The key or dot-notated path of the item to get.
  * @param  defaultValue - The default value if key is not found
  * @returns The value or the default
+ * @throws TypeError when the key is an array or an object, such as a `Date`, over data that is an object.
  *
  * @example
  *
@@ -2528,11 +2539,6 @@ export function get<
     key: PathKey | null | undefined,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): TDefault | null {
-    // get reads the key itself, not through @tolki/path, so it needs its own function-key check.
-    if (isFunction(key)) {
-        return resolveValue(defaultValue);
-    }
-
     if (isNull(key) || isUndefined(key)) {
         return isObject(object)
             ? (object as TDefault)
@@ -2540,6 +2546,15 @@ export function get<
     }
 
     if (!isObject(object)) {
+        return resolveValue(defaultValue);
+    }
+
+    if (isIllegalOffset(key)) {
+        // JS-only: PHP throws for a closure too, where any function as the key gives the default here, as a class does.
+        if (!isFunction(key)) {
+            rejectIllegalOffset(key);
+        }
+
         return resolveValue(defaultValue);
     }
 
@@ -2843,6 +2858,8 @@ export function integer<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isInteger(value)) {
@@ -2894,7 +2911,7 @@ export function join(
     const items = keyedEntries(data).map(([, value]) => phpStringCast(value));
 
     if (finalGlue === "") {
-        return items.join(glue);
+        return items.join(textOrSelf(glue));
     }
 
     const length = items.length;
@@ -2906,10 +2923,10 @@ export function join(
         return items[0] as string;
     }
 
-    const head = items.slice(0, -1).join(glue);
+    const head = items.slice(0, -1).join(textOrSelf(glue));
     const tail = items[length - 1] as string;
 
-    return head + finalGlue + tail;
+    return head + textOrSelf(finalGlue) + tail;
 }
 
 /**
@@ -2923,7 +2940,7 @@ export function join(
  * @param keyBy - The path to key by, or a callback function.
  * @returns A new object keyed by the specified path or callback result.
  * @throws TypeError for a key that is an array, a Map, or a plain object without its own `toString`, enum cases aside.
- * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -3036,6 +3053,8 @@ export function keyBy<TValue extends Record<PropertyKey, unknown>>(
  * @param data - The object or Map to process.
  * @param prependWith - The string to prepend to each key.
  * @returns A new object with prepended keys.
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or a class
+ * instance without its own `toString`.
  *
  * @example
  *
@@ -3077,8 +3096,14 @@ export function prependKeysWith<TValue, TKey extends PropertyKey = PropertyKey>(
     }
 
     const result: Record<TKey, TValue> = {} as Record<TKey, TValue>;
+
     for (const [key, value] of keyedEntries<TValue>(data)) {
-        defineKey(result as Record<string, TValue>, prependWith + key, value);
+        // The callback of Arr::prependKeysWith() casts the prefix for each item, so an empty array takes any prefix.
+        defineKey(
+            result as Record<string, TValue>,
+            castToText(prependWith) + key,
+            value,
+        );
     }
 
     return result;
@@ -3310,7 +3335,7 @@ export function select<TValue extends Record<PropertyKey, unknown>>(
  *   `*` wildcard path), a callback, or `null`/`undefined` to keep each whole item.
  * @param key - Optional key path (string, array of segments, or callback) to use as keys in the result.
  * @returns A new array with plucked values or object with key-value pairs.
- * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when an item's key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -4115,6 +4140,7 @@ export function mapSpread<
  * @param key - The key for the prepended value, cast as PHP casts an array key (a float truncates, a boolean
  * becomes 0 or 1, null becomes ""); omit it to unshift under key 0, as `Arr::prepend` does with two arguments.
  * @returns A new object with the value prepended.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -4187,6 +4213,8 @@ export function prepend<TValue, TKey extends PropertyKey = PropertyKey>(
     const [key] = rest;
     const result: Record<string, TValue> = {};
 
+    rejectIllegalOffset(key);
+
     // `[$key => $value] + $array` casts the key as PHP casts an array key; a symbol stays one, as keyBy keeps it.
     defineKey(result, isSymbol(key) ? key : phpArrayKey(key), value);
 
@@ -4239,6 +4267,7 @@ function unshiftMap(
  * @param key - The key or dot-notated path of the item to pull.
  * @param defaultValue - The default value if key is not found.
  * @returns An object containing the pulled value (or default) and the updated object.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -4288,6 +4317,8 @@ export function pull<
         const original = { ...(rootRecord(data) as Record<string, unknown>) };
         return { value: resolveDefault(defaultValue), data: original };
     }
+
+    rejectIllegalOffset(key);
 
     const obj = rootRecord(data) as Record<string, unknown>;
     const value = getObjectValue(obj, key);
@@ -4750,8 +4781,8 @@ export function shift<TValue, TKey extends PropertyKey = PropertyKey>(
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new object with the item set or the original object if the path is invalid.
- * @throws TypeError when the data is a plain object or a Map and the key is an array, a function, a `Date` or
- * another object without its own `toString`.
+ * @throws TypeError when the data is a plain object or a Map and the key is an array, a function or an object without
+ * its own `toString`.
  *
  * @example
  * set({ name: 'John', age: 30 }, 'age', 31); -> { name: 'John', age: 31 }
@@ -4812,7 +4843,7 @@ export function set<TValue, TKey extends PropertyKey = PropertyKey>(
  * to the object itself under the next integer key, mirroring Arr::push.
  * @param values - The values to push.
  * @returns A new object with the values pushed in.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  *
  * @example
@@ -4863,7 +4894,8 @@ export function push<TValue, TKey extends PropertyKey = PropertyKey>(
         return setObjectValue({} as Record<TKey, TValue>, key, values);
     }
 
-    rejectIllegalKey(key);
+    // Read before the look-up below, which would miss a list held under the text of the key.
+    key = writtenKey(key);
 
     const obj = rootRecord(data) as Record<TKey, TValue>;
 
@@ -5838,6 +5870,8 @@ export function string<
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): string {
+    key = textOrSelf(key);
+
     const value = getObjectValue(data, key, defaultValue);
 
     if (!isString(value)) {

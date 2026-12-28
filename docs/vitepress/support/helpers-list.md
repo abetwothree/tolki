@@ -7,11 +7,16 @@ import {
   e,
   filled,
   pregReplaceArray,
+  withTimezone,
 } from "@tolki/support";
 
 // The playground takes the pattern as text, since a RegExp can't be typed into a field.
 const pregReplaceArrayDemo = (pattern, replacements, subject) =>
   pregReplaceArray(new RegExp(pattern), replacements, subject);
+
+// withTimezone takes a callback, so the playground writes one fixed date in the chosen zone.
+const withTimezoneDemo = (timezone) =>
+  withTimezone(timezone, () => e(new Date("2026-01-01T00:00:00Z")));
 </script>
 
 ## Helpers List
@@ -20,7 +25,7 @@ These are the helpers that can be used independently as single functions.
 
 <div class="collection-method-list" markdown="1">
 
-[blank](#blank) [classBasename](#classbasename) [e](#e) [filled](#filled) [optional](#optional) [pregReplaceArray](#pregreplacearray) [retry](#retry) [tap](#tap) [throwIf](#throwif) [throwUnless](#throwunless) [transform](#transform) [value](#value) [when](#when) [withValue](#withvalue)
+[blank](#blank) [classBasename](#classbasename) [defaultTimezone](#defaulttimezone) [e](#e) [filled](#filled) [optional](#optional) [pregReplaceArray](#pregreplacearray) [retry](#retry) [tap](#tap) [throwIf](#throwif) [throwUnless](#throwunless) [transform](#transform) [useTimezone](#usetimezone) [value](#value) [when](#when) [withTimezone](#withtimezone) [withValue](#withvalue)
 
 </div>
 
@@ -88,6 +93,20 @@ classBasename(Counter);
   :fn="classBasename"
   :args="[{ name: 'value', type: 'string', default: 'App\\Models\\User' }]"
 />
+
+### defaultTimezone
+
+Get the time zone that dates are written in. It is the one that you set with [useTimezone](#usetimezone), or else the one of the machine that runs the code, which is the user's own in a browser.
+
+```js
+import { defaultTimezone, withTimezone } from "@tolki/support";
+
+defaultTimezone();
+// e.g. "Europe/Madrid"
+
+withTimezone("America/New_York", () => defaultTimezone());
+// => "America/New_York"
+```
 
 ### e
 
@@ -370,6 +389,34 @@ transform(null, (n) => n * 2);
 // => null
 ```
 
+### useTimezone
+
+Set the time zone that dates are written in. Every `@tolki` package uses it where it gives a `Date` the text of a Laravel date, such as `2026-01-01 00:00:00`. [Dates](../arrays-objects/php-semantics.md#dates) shows the main places. [`toDate()`](../strings/stringable-utilities-list.md#todate) of `@tolki/str` reads such a text in this zone too.
+
+Call it once, when your app starts. If your rows hold such texts, set the zone of your Laravel app, which is UTC unless you changed `timezone` in `config/app.php`.
+
+```js
+import { useTimezone } from "@tolki/support";
+
+// Write dates in the time zone of the Laravel app.
+useTimezone("UTC");
+
+// Go back to the user's own time zone, which is the default.
+useTimezone(null);
+```
+
+The zone is `UTC`, a name such as `America/New_York`, or an offset such as `+02:00`. JavaScript does not know `Z` or `+2`, so write `UTC` or `+02:00` instead. An unknown zone throws an `Error` and changes nothing, and so does a value that is not text, such as a number. <!-- docs/php-parity/Php/carbon-text.json, "setTimezone-unknown" --> Only `undefined` throws nothing: it goes back to the user's own time zone, as `null` does. TypeScript refuses it, so write `null`.
+
+`@tolki/support` is installed with `@tolki/arr`, `@tolki/obj`, `@tolki/data`, `@tolki/collection`, `@tolki/str` and `@tolki/lang`. With pnpm or Yarn Plug'n'Play, also add it to the `package.json` of your app, or you cannot import from it.
+
+::: warning
+On a server, the setting is one for the whole process, which serves many users at once. One call at the start is right when all your rows are in one zone. For a zone that differs per user or per request, use [withTimezone](#withtimezone). If the browser renders the same page again, use the same zone there, or the two texts differ.
+:::
+
+::: info
+`useTimezone` changes the time zone for the whole page, so it has no live playground. Try [withTimezone](#withtimezone).
+:::
+
 ### value
 
 Return the value, or call it if it is a function and return the result. Extra arguments go to the function and are ignored for any other value. A class written with the `class` keyword is returned as is rather than called, as Laravel passes a class name through. A built-in constructor such as `Date` or `Array` is still called, and one that needs `new`, such as `Map`, throws.
@@ -419,6 +466,43 @@ when(
 );
 // => 20
 ```
+
+### withTimezone
+
+Run the callback with another time zone, and return its result. The previous zone comes back when the callback returns. Pass `null` for the time zone of the machine. An unknown zone throws an `Error`, and the callback does not run.
+
+```js
+import { collect } from "@tolki/collection";
+import { withTimezone } from "@tolki/support";
+
+const date = new Date("2026-01-01T00:00:00Z");
+
+withTimezone("UTC", () => collect(["From", date]).join(" "));
+// => "From 2026-01-01 00:00:00"
+
+withTimezone("America/New_York", () => collect(["From", date]).join(" "));
+// => "From 2025-12-31 19:00:00"
+```
+
+Use it on a server that renders pages when the zone differs per user or per request, because [useTimezone](#usetimezone) sets one zone for all users. If the browser renders the same page again, use the same zone there, or the two texts differ.
+
+The zone holds only until the callback returns. An `async` callback returns at its first `await`, so the code after that `await` runs in the previous zone. Load the data first, and keep the callback free of `await`:
+
+```js
+import { withTimezone } from "@tolki/support";
+
+const posts = await loadPosts();
+
+const recent = withTimezone("UTC", () =>
+  posts.where("published_at", ">", lastVisit),
+);
+```
+
+<FnTry
+  label='withTimezone(timezone, () => e(new Date("2026-01-01T00:00:00Z")))'
+  :fn="withTimezoneDemo"
+  :args="[{ name: 'timezone', type: 'string', default: 'America/New_York' }]"
+/>
 
 ### withValue
 

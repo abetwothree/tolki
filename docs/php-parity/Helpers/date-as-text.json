@@ -1,0 +1,414 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "data_get-utc",
+            "php": "$d = carbonDate('UTC'); data_get([$t => 1, 'x' => 2], $d)",
+            "value": 1
+        },
+        {
+            "label": "data_get-list-utc",
+            "php": "$d = carbonDate('UTC'); data_get([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "data_has-utc",
+            "php": "$d = carbonDate('UTC'); data_has([$t => 1, 'x' => 2], $d)",
+            "value": true
+        },
+        {
+            "label": "data_set-utc",
+            "php": "$d = carbonDate('UTC'); $a = []; data_set($a, $d, 1); $a",
+            "value": {
+                "2026-01-01 00:00:00": 1
+            }
+        },
+        {
+            "label": "data_fill-missing-utc",
+            "php": "$d = carbonDate('UTC'); $a = []; data_fill($a, $d, 9); $a",
+            "value": {
+                "2026-01-01 00:00:00": 9
+            }
+        },
+        {
+            "label": "data_fill-existing-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; data_fill($a, $d, 9); $a",
+            "value": {
+                "2026-01-01 00:00:00": 1,
+                "x": 2
+            }
+        },
+        {
+            "label": "data_forget-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; data_forget($a, $d); $a",
+            "value": {
+                "x": 2
+            }
+        },
+        {
+            "label": "e-utc",
+            "php": "$d = carbonDate('UTC'); e($d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "blank-utc",
+            "php": "$d = carbonDate('UTC'); blank($d)",
+            "value": false
+        },
+        {
+            "label": "filled-utc",
+            "php": "$d = carbonDate('UTC'); filled($d)",
+            "value": true
+        },
+        {
+            "label": "str-utc",
+            "php": "$d = carbonDate('UTC'); str($d)",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "preg_replace_array-replacement-utc",
+            "php": "$d = carbonDate('UTC'); preg_replace_array('/x/', [$d], 'a x')",
+            "value": "a 2026-01-01 00:00:00"
+        },
+        {
+            "label": "preg_replace_array-subject-utc",
+            "php": "$d = carbonDate('UTC'); preg_replace_array('/2026|2025/', ['y'], $d)",
+            "value": "y-01-01 00:00:00"
+        },
+        {
+            "label": "data_get-new-york",
+            "php": "$d = carbonDate('America/New_York'); data_get([$t => 1, 'x' => 2], $d)",
+            "value": 1
+        },
+        {
+            "label": "data_get-list-new-york",
+            "php": "$d = carbonDate('America/New_York'); data_get([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "data_has-new-york",
+            "php": "$d = carbonDate('America/New_York'); data_has([$t => 1, 'x' => 2], $d)",
+            "value": true
+        },
+        {
+            "label": "data_set-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = []; data_set($a, $d, 1); $a",
+            "value": {
+                "2025-12-31 19:00:00": 1
+            }
+        },
+        {
+            "label": "data_fill-missing-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = []; data_fill($a, $d, 9); $a",
+            "value": {
+                "2025-12-31 19:00:00": 9
+            }
+        },
+        {
+            "label": "data_fill-existing-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; data_fill($a, $d, 9); $a",
+            "value": {
+                "2025-12-31 19:00:00": 1,
+                "x": 2
+            }
+        },
+        {
+            "label": "data_forget-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; data_forget($a, $d); $a",
+            "value": {
+                "x": 2
+            }
+        },
+        {
+            "label": "e-new-york",
+            "php": "$d = carbonDate('America/New_York'); e($d)",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "blank-new-york",
+            "php": "$d = carbonDate('America/New_York'); blank($d)",
+            "value": false
+        },
+        {
+            "label": "filled-new-york",
+            "php": "$d = carbonDate('America/New_York'); filled($d)",
+            "value": true
+        },
+        {
+            "label": "str-new-york",
+            "php": "$d = carbonDate('America/New_York'); str($d)",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "preg_replace_array-replacement-new-york",
+            "php": "$d = carbonDate('America/New_York'); preg_replace_array('/x/', [$d], 'a x')",
+            "value": "a 2025-12-31 19:00:00"
+        },
+        {
+            "label": "preg_replace_array-subject-new-york",
+            "php": "$d = carbonDate('America/New_York'); preg_replace_array('/2026|2025/', ['y'], $d)",
+            "value": "y-12-31 19:00:00"
+        },
+        {
+            "label": "throw_if-message",
+            "php": "$d = carbonDate(); throw_if(true, RuntimeException::class, $d)",
+            "threw": "RuntimeException",
+            "message": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "throw_unless-message",
+            "php": "$d = carbonDate(); throw_unless(false, RuntimeException::class, $d)",
+            "threw": "RuntimeException",
+            "message": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "data_get-list-key",
+            "php": "data_get(['a' => ['b' => 1]], $key, 'none') for each $key of [['a', 'b'], ['a'], ['z'], []]",
+            "value": [
+                1,
+                {
+                    "b": 1
+                },
+                "none",
+                {
+                    "a": {
+                        "b": 1
+                    }
+                }
+            ]
+        },
+        {
+            "label": "data_get-stringable-key",
+            "php": "data_get(['a' => ['b' => 1]], $key, 'none') for each $key of [Str::of('a.b'), Str::of('a'), Str::of('z')]",
+            "value": [
+                1,
+                {
+                    "b": 1
+                },
+                "none"
+            ]
+        },
+        {
+            "label": "data_get-object-key",
+            "php": "data_get(['a' => ['b' => 1]], $key, 'none') for each $key of [new D4Point(1)]",
+            "value": [
+                [
+                    "TypeError",
+                    "explode(): Argument #2 ($string) must be of type string, D4Point given"
+                ]
+            ]
+        },
+        {
+            "label": "data_get-list-data",
+            "php": "data_get([['x']], $key, 'none') for each $key of [[0, 0], ['0'], Str::of('0.0'), [5]]",
+            "value": [
+                "x",
+                [
+                    "x"
+                ],
+                "x",
+                "none"
+            ]
+        },
+        {
+            "label": "data_get-collection-data",
+            "php": "data_get(collect(['a' => ['b' => 1]]), $key, 'none') for each $key of [['a', 'b'], Str::of('a.b'), ['z']]",
+            "value": [
+                1,
+                1,
+                "none"
+            ]
+        },
+        {
+            "label": "data_get-list-names",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "['a.b' => 1, 'a' => ['b' => 2]], ['a', 'b']": 2,
+                "['a' => ['b' => 1]], ['a.b']": "none",
+                "[1 => [5 => 'x']], [1.5]": "none",
+                "['users' => ['ann@x.io' => 7]], ['users', 'ann@x.io']": 7,
+                "[1 => 'x'], [true]": "x",
+                "['a' => null], ['a']": null,
+                "[null], [0]": null
+            }
+        },
+        {
+            "label": "data_get-list-marks",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "[['n' => 1], ['n' => 2], []], ['*', 'n']": [
+                    1,
+                    2,
+                    null
+                ],
+                "['a' => ['b' => 1]], ['a', null, 'b']": {
+                    "b": 1
+                },
+                "[[1], [2]], ['{last}', '{first}']": 2
+            }
+        },
+        {
+            "label": "data_get-list-refused",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "['a' => ['b' => 1]], [['a']]": [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                "['a' => ['b' => 1]], [Str::of('a'), 'b']": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                ],
+                "['a' => ['b' => 1]], ['a', $d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ],
+                "['a' => ['b' => 1]], [fn () => 'a']": [
+                    "TypeError",
+                    "Cannot access offset of type Closure on array"
+                ],
+                "['a' => ['b' => 1]], ['*', $d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ],
+                "[['x']], [[0]]": [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                "[['x']], [0, $d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ],
+                "collect(['a' => ['b' => 1]]), [$d]": [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+                ]
+            }
+        },
+        {
+            "label": "data_get-list-unreached",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "['a' => ['b' => 1]], ['x', $d]": "none",
+                "['a' => ['b' => 1]], ['a', 'b', $d]": "none",
+                "['a' => ['b' => 1]], ['a', null, $d]": {
+                    "b": 1
+                },
+                "['a' => new D4Point(1)], ['a', $d]": "none",
+                "['a' => $d], ['a', $d]": "none",
+                "[], ['*', $d]": [],
+                "[1], ['*', $d]": [
+                    null
+                ],
+                "null, [$d]": "none",
+                "5, [0]": "none"
+            }
+        },
+        {
+            "label": "data_get-list-unreached-each",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "[['a' => 1]], ['*', 'x', $d]": [
+                    null
+                ],
+                "[['a' => 1]], ['*', 'a', $d]": [
+                    null
+                ]
+            }
+        },
+        {
+            "label": "data_get-list-generator",
+            "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
+            "value": {
+                "(fn () => yield from [['n' => 1]])(), [0, 'n']": "none",
+                "['g' => (fn () => yield from [1, 2])()], ['g', '*', null]": [
+                    1,
+                    2
+                ]
+            }
+        },
+        {
+            "label": "data_get-list-empty",
+            "php": "[data_get($data, [], 'none') === $data, data_get($data, [null], 'none') === $data] for each key of the value",
+            "value": {
+                "['a' => ['b' => 1]]": [
+                    true,
+                    true
+                ],
+                "[['x']]": [
+                    true,
+                    true
+                ],
+                "collect(['a' => ['b' => 1]])": [
+                    true,
+                    true
+                ],
+                "new D4Point(1)": [
+                    true,
+                    true
+                ],
+                "null": [
+                    true,
+                    true
+                ],
+                "5": [
+                    true,
+                    true
+                ]
+            }
+        },
+        {
+            "label": "data_has-stringable-key",
+            "php": "data_has(['a' => ['b' => 1]], $key) for each $key of [Str::of('a.b'), Str::of('a'), Str::of('z')]",
+            "value": [
+                true,
+                true,
+                false
+            ]
+        },
+        {
+            "label": "data_forget-stringable-key",
+            "php": "$a = ['a' => ['b' => 1], 'x' => 2]; data_forget($a, $key); $a for each $key of [Str::of('a.b'), Str::of('a')]",
+            "value": [
+                {
+                    "a": [],
+                    "x": 2
+                },
+                {
+                    "x": 2
+                }
+            ]
+        },
+        {
+            "label": "data_has-list-data",
+            "php": "$d = carbonDate(); data_has([1, 2], $d)",
+            "value": false
+        },
+        {
+            "label": "data_has-list-key",
+            "php": "$d = carbonDate(); data_has([$t => 1], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "data_forget-list-data",
+            "php": "$d = carbonDate(); $a = [1, 2]; data_forget($a, $d); $a",
+            "value": [
+                1,
+                2
+            ]
+        },
+        {
+            "label": "data_forget-list-key",
+            "php": "$d = carbonDate(); $a = [$t => 1]; data_forget($a, [$d]); $a",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        }
+    ]
+}

@@ -31,6 +31,7 @@
         "@tolki/data": "workspace:^",
         "@tolki/enum": "workspace:^",
         "@tolki/path": "workspace:^",
+        "@tolki/support": "workspace:^",
         "@tolki/types": "workspace:^",
         "@tolki/utils": "workspace:^"
     },

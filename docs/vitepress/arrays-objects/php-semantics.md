@@ -1,6 +1,6 @@
 # PHP Semantics
 
-These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the six places it matters. The helpers behind them live in `@tolki/utils`.
+These packages port Laravel, so where JavaScript and PHP disagree about what is equal, what is true or what a key is, the port follows PHP. That keeps a result the same as the one Laravel gives. This page lists the seven places it matters. The helpers behind them live in `@tolki/utils`.
 
 ## Loose and strict comparison
 
@@ -94,7 +94,7 @@ A date, or an object of a class, does not stand for an array:
 - Two dates are equal when they hold the same time. <!-- docs/php-parity/Collection/loose-equality.json, "dates-same-instant", "dates-other-instant" -->
 - Two other objects are equal when their fields are equal. Some objects hide what they hold, such as a `URL` or an object with `#private` fields. Where such an object has a `toString()` of its own, that text tells two of them apart. <!-- docs/php-parity/Collection/loose-equality.json, "private-field-equal-values", "private-field-other-values" -->
 - An object of a class with its own `toString()` equals a string when its text does. Two numeric strings are compared as numbers, so an object with the text `"5"` equals `"5.0"`. <!-- docs/php-parity/Collection/loose-equality.json, "text-object-and-10", "text-object-and-1e1" -->
-- The text of a `Date` is the one that JavaScript gives it. So a `Date` never equals `"2026-01-01 00:00:00"`, where Laravel's Carbon date of that time does. <!-- docs/php-parity/Collection/loose-equality.json, "where-date-rows-and-laravel-date-text" -->
+- The text of a `Date` is the one that Laravel gives a date, such as `"2026-01-01 00:00:00"`: see [Dates](#dates). <!-- docs/php-parity/Collection/date-as-text.json, "contains-utc" -->
 
 ```js
 import { collect } from "@tolki/collection";
@@ -138,7 +138,7 @@ These results differ from PHP's:
 A sort can meet a number, a string and a list in one collection. So can `min()`, `max()`, `median()`, `whereBetween()`, and `where()` with an operator such as `<` or `>`. They all put the values in PHP's order:
 
 - An array comes after every number and every string. A list, a plain object, a `Map` and a `Set` are arrays here. <!-- docs/php-parity/Php/array-rank.json, "rank-array-and-number", "rank-array-and-text", "rank-empty-array-and-number", "rank-empty-array-and-text" -->
-- An object of a class comes after an array. Beside a string, it sorts as the text that its `toString()` gives, or after the string when its class has no `toString()`. In `where()`, `<` and `>` never match such an object with a number or an array. <!-- docs/php-parity/Php/array-rank.json, "rank-Carbon-and-list", "rank-Carbon-and-text", "rank-Carbon-and-smaller-text", "rank-stdClass-and-text", "rank-Closure-and-array"; docs/php-parity/Collection/loose-equality.json, "where-operators-array", "where-operators-5", "where-operators-uncomparable-array" -->
+- An object of a class comes after an array. Beside a string, it sorts as the text that its `toString()` gives, or after the string when its class has no `toString()`. A `Date` sorts as the text that Laravel gives a date: see [Dates](#dates). In `where()`, `<` and `>` never match such an object with a number or an array. <!-- docs/php-parity/Php/array-rank.json, "rank-Carbon-and-list", "rank-Carbon-and-text", "rank-Carbon-and-smaller-text", "rank-stdClass-and-text", "rank-Closure-and-array"; docs/php-parity/Collection/loose-equality.json, "where-operators-array", "where-operators-5", "where-operators-uncomparable-array" -->
 - Two dates are compared by their time. Two other objects of one class are compared by their fields, in order. When the fields are the same, the texts of their own `toString()` decide, as for two `URL`s, unless a field holds a date, a `Map`, a `Set` or an object of a class that each of the two made for itself. <!-- docs/php-parity/Php/spaceship.json, "spaceship on two DateTime objects, earlier on the left", "spaceship on two DateTime objects, later on the left", "spaceship on stdClass objects sharing a property", "spaceship on stdClass objects with equal properties" -->
 - When the first field that differs holds a function in both objects, such as an arrow function that each object makes for itself, the two have no order. `<` and `>` are both false, and a sort leaves them where Laravel leaves them. The same goes for two plain objects. <!-- docs/php-parity/Collection/uncomparable-sort.json, "objects-with-own-closure", "arrays-with-own-closure" -->
 - Of two arrays, the one with fewer items comes first. Two arrays of one size are compared item by item, up to the first difference. When that is a key that only one of them has, neither array is the smaller one: `<` and `>` are both false, and a sort leaves the two where Laravel leaves them. <!-- docs/php-parity/Php/spaceship.json, "spaceship on arrays of different length, shorter on the left", "spaceship on equal-length arrays differing in the last element", "spaceship on keyed arrays with disjoint keys", "spaceship on keyed arrays with disjoint keys, reversed"; docs/php-parity/Collection/loose-equality.json, "where-operators-uncomparable-array"; docs/php-parity/Collection/uncomparable-sort.json, "two-arrays", "three-arrays" -->
@@ -193,36 +193,11 @@ collect([[1], 5]).max();
 // => [1]
 ```
 
-Four results differ from PHP's:
+Three results differ from PHP's:
 
 - PHP reads an object beside a number as 1, with a notice, which a Laravel app turns into an exception. Here the object is compared as the number that JavaScript makes of it, such as the time of a date in milliseconds. An object that gives no number, or refuses to be one, such as a `Temporal` date, comes after every number. <!-- docs/php-parity/Php/array-rank.json, "rank-object-and-0-1-2", "rank-Carbon-and-5"; docs/php-parity/Collection/item-keys.json, "handleError-notice" -->
 - Apart from dates, PHP has no order for two objects of different classes, so sorting two of them always swaps them. Here they are compared by their fields, as two objects of one class are. <!-- docs/php-parity/Collection/uncomparable-sort.json, "objects-of-two-classes" -->
 - PHP throws an error when it compares two arrays that contain themselves. Here a sort, `<` and `>` treat two such arrays that hold the same as equal. `contains()` and `where()` throw a `RangeError` when they test such a pair for equality. The strict forms, such as `containsStrict()`, throw it too for two lists or two plain objects, and give `false` for two `Map`s or two `Set`s. <!-- docs/php-parity/Php/spaceship.json, "spaceship on two self-referencing arrays" -->
-- Beside a string, a date sorts as the text that JavaScript gives it, such as `Thu Jan 01 2026 …`. Laravel's text is `2026-01-01 00:00:00`, which starts with the year. So `where("published_at", ">", new Date(…))` and `whereBetween()` find the wrong rows when the rows hold date texts, as the JSON of a Laravel API does. A text to compare with rows that hold dates goes wrong too. <!-- docs/php-parity/Collection/loose-equality.json, "where-date-text-rows-and-date", "whereBetween-date-text-rows-and-dates", "where-date-rows-and-date-text" -->
-
-Make both sides dates in a callback, or both sides texts of one format:
-
-```js
-import { collect } from "@tolki/collection";
-
-const posts = collect([
-  { title: "Old", published_at: "2025-01-01" },
-  { title: "New", published_at: "2027-05-05T00:00:00Z" },
-]);
-const date = new Date("2026-01-01");
-
-posts.where("published_at", ">", date).all();
-// => []
-
-posts
-  .filter((post) => new Date(post.published_at) > date)
-  .pluck("title")
-  .all();
-// => ["New"]
-
-posts.where("published_at", ">", "2026-01-01").pluck("title").all();
-// => ["New"]
-```
 
 ## Truthiness
 
@@ -372,6 +347,113 @@ values(
 );
 // => ["b"]
 ```
+
+## Dates
+
+A JavaScript `Date` stands for Laravel's Carbon date. A Carbon date has a text of its own, such as `2026-01-01 00:00:00`, and Laravel uses that text in many places. The packages use the same text there, not JavaScript's `Thu Jan 01 2026 …`:
+
+- **Beside a string:** `where()`, `whereIn()`, `whereBetween()`, `contains()`, `search()`, `unique()`, `diff()`, `intersect()`, `min()`, `max()` and the functions that sort compare the text of the date with the string. <!-- docs/php-parity/Collection/date-as-text.json, "where-equal-datetime-texts-utc", "where-greater-datetime-texts-utc", "whereIn-utc", "whereBetween-datetime-texts-utc", "contains-utc", "search-utc", "unique-text-utc", "diff-utc", "intersect-utc", "min-utc", "max-utc", "sort-datetime-texts-utc" -->
+- **As a key:** `groupBy()`, `keyBy()`, `combine()`, `set()` on an object, and `pluck()` with a key, use the text as the key. <!-- docs/php-parity/Collection/date-as-text.json, "groupBy-utc", "keyBy-utc", "combine-utc", "pluck-key-utc"; docs/php-parity/Arr/date-as-text.json, "set-utc" -->
+- **In a `Map`:** a date that is a key of a `Map` counts as its text. `keys()` of `@tolki/obj` gives that text, and `get()`, `has()`, `set()` and `forget()` find the entry under it, as in `get(prices, "2026-01-01 00:00:00")`. An array in PHP cannot have a date as a key.
+- **Inside a text:** `join()`, `implode()`, `e()`, the lists of `toCssClasses()` and `toCssStyles()`, and the placeholders of a translation write the text. In `@tolki/str`, `of()`, `replace()` and `finish()` take a date, and `contains()` takes one as the text to look for. TypeScript refuses a `Date` in most functions of `@tolki/str`, so there it matters in plain JavaScript. <!-- docs/php-parity/Collection/date-as-text.json, "join-text-first-utc", "implode-text-first-utc"; docs/php-parity/Helpers/date-as-text.json, "e-utc"; docs/php-parity/Translator/date-as-text.json, "get-placeholder-utc"; docs/php-parity/Arr/date-as-text.json, "toCssClasses-utc", "toCssStyles-utc"; docs/php-parity/Str/date-as-text.json, "of-utc", "replace-utc", "finish-utc", "contains-utc" -->
+
+Two dates are compared by their time, not by their text. Only `diff()`, `intersect()` and their variants compare the texts of two dates. A strict comparison, such as `containsStrict()`, matches only the same `Date` object. <!-- docs/php-parity/Php/carbon-text.json, "compare-dates-of-two-zones"; docs/php-parity/Collection/loose-equality.json, "diff-dates-same-second" -->
+
+```js
+import { collect } from "@tolki/collection";
+import { withTimezone } from "@tolki/support";
+
+const date = new Date("2026-01-01T00:00:00Z");
+const posts = collect([
+  { id: 1, published_at: "2025-12-31 09:00:00" },
+  { id: 2, published_at: "2026-01-01 00:00:00" },
+  { id: 3, published_at: "2026-01-01 09:00:00" },
+]);
+
+withTimezone("UTC", () =>
+  posts.where("published_at", ">=", date).pluck("id").all(),
+);
+// => [2, 3]
+
+withTimezone("UTC", () =>
+  collect([{ id: 1, date }])
+    .pluck("id", "date")
+    .all(),
+);
+// => { "2026-01-01 00:00:00": 1 }
+
+withTimezone("UTC", () => collect(["From", date]).join(" "));
+// => "From 2026-01-01 00:00:00"
+```
+
+### The time zone of a date
+
+A Carbon date has a time zone of its own. A JavaScript `Date` has none, so its text is in the time zone of the machine that runs the code. In a browser, that is the user's own. To choose another zone for all dates, call [`useTimezone()`](../support/helpers-list.md#usetimezone) once, when your app starts:
+
+<!-- docs/php-parity/Php/carbon-text.json, "string-utc", "string-new-york" -->
+
+```js
+import { useTimezone } from "@tolki/support";
+
+useTimezone("UTC");
+```
+
+Do this when your rows hold texts such as `2026-01-01 00:00:00`. They are in the time zone of your Laravel app, which is UTC unless you changed `timezone` in `config/app.php`. If the two zones differ, a `Date` does not match the row of the same moment.
+
+[`toDate()`](../strings/stringable-utilities-list.md#todate) of `@tolki/str` turns a text back into a `Date`. It reads `2026-01-01 00:00:00`, or a day alone such as `2026-01-01`, in the zone that you set, as Laravel reads them in the zone of your app. If you set no zone, JavaScript's own rules apply: a text with a time is in the zone of the machine, but a day alone is midnight in UTC. <!-- docs/php-parity/Str/date-as-text.json, "toDate-round-trip-utc", "toDate-round-trip-new-york", "toDate-day" -->
+
+`@tolki/support` is installed with these packages. With pnpm or Yarn Plug'n'Play, also add it to the `package.json` of your app, because they let you import only what that file lists.
+
+On a server that renders pages, the setting is one for all users. When all your rows are in one zone, one call of `useTimezone()` at the start is right there too. For a zone that differs per user or per request, use [`withTimezone()`](../support/helpers-list.md#withtimezone). If the browser renders the same page again, use the same zone there, or the two texts differ.
+
+### Dates in the rows of a Laravel API
+
+By default, the JSON of a Laravel model holds each date as an ISO 8601 text, such as `2026-01-01T00:00:00.000000Z`. That is not the text of a date, here or in Laravel. So a `Date` never equals such a text, and the text counts as later than every `Date` of the same day. To find the right rows, compare the times in a callback:
+
+<!-- docs/php-parity/Collection/date-as-text.json, "toJson-utc", "where-equal-iso-texts-utc", "where-greater-iso-texts-utc"; docs/php-parity/Php/carbon-text.json, "compare-iso-text-utc" -->
+
+```js
+import { collect } from "@tolki/collection";
+import { withTimezone } from "@tolki/support";
+
+const noon = new Date("2026-01-01T12:00:00Z");
+const posts = collect([
+  { id: 1, published_at: "2026-01-01T09:00:00.000000Z" },
+  { id: 2, published_at: "2026-01-02T09:00:00.000000Z" },
+]);
+
+withTimezone("UTC", () =>
+  posts.where("published_at", ">", noon).pluck("id").all(),
+);
+// => [1, 2]
+
+posts
+  .filter((post) => new Date(post.published_at) > noon)
+  .pluck("id")
+  .all();
+// => [2]
+```
+
+### What does not work with dates
+
+A `Date` has these limits here:
+
+- Its text has no milliseconds, so `groupBy()` and `keyBy()` put two dates of the same second under one key. <!-- docs/php-parity/Collection/date-as-text.json, "groupBy-other-milliseconds-utc", "keyBy-shared-text-utc" -->
+- A `Map` can have two dates of the same second as its keys. `keys()` of `@tolki/obj` then gives their text twice. `get()` gives the value of the last one, and `forget()` removes both. When the `Map` is inside the data, `set()` changes the last one and keeps the other. When the `Map` is the data itself, `set()` of `@tolki/obj` and `dataSet()` give a plain object, which holds that text once: `set(new Map([[first, 1], [second, 2]]), "2026-01-01 00:00:00", 9)` gives `{ "2026-01-01 00:00:00": 9 }`.
+- `query()` and `dataQuery()` leave out a date, as Laravel's `Arr::query()` does, so `query({ since: date, a: 1 })` gives `a=1`. To keep the date, pass its text, as in `query({ since: of(date).toString(), a: 1 })`. <!-- docs/php-parity/Arr/date-as-text.json, "query-beside-utc" -->
+- When the clocks go back, one hour of the day comes twice. Two dates that are an hour apart can then have the same text. In UTC this never happens. <!-- docs/php-parity/Php/carbon-text.json, "string-repeated-hour-first", "string-repeated-hour-second", "compare-repeated-hour" -->
+- A string without a time, such as `"2026-01-01"`, equals no date. It counts as earlier than every time of that day, midnight too. <!-- docs/php-parity/Collection/date-as-text.json, "where-equal-date-texts-utc", "where-less-date-texts-utc" -->
+- `implode(", ")` and `join(", ")` of a collection give an empty text when its first item is a date, as in Laravel. Write `implode((date) => date, ", ")`. <!-- docs/php-parity/Collection/date-as-text.json, "implode-date-first-utc", "join-date-first-utc", "implode-callback-utc" -->
+- `countBy()`, `mode()`, `sum()` and `avg()` throw an error for items that are dates, as in Laravel. <!-- docs/php-parity/Collection/date-as-text.json, "countBy-utc", "mode-utc", "sum-utc" -->
+- A date as the key throws an error in `add()`, `pull()`, `prepend()`, `except()` and `forget()` of arrays and objects, in `get()` of an object, and in methods of a collection such as `get()`, `has()`, `put()`, `pull()` and `prepend()`, as in Laravel. Pass the text itself, such as `groups.get("2026-01-01 00:00:00")`. `string()`, `integer()`, `float()`, `boolean()` and `objectItem()` of an object do take a date, and look for its text. So do `dataGet()`, `dataHas()` and `dataForget()`, as in Laravel. <!-- docs/php-parity/Arr/date-as-text.json, "add-utc", "get-utc", "pull-utc", "prepend-date-key-utc", "except-utc", "forget-utc", "string-date-key", "integer-date-key", "float-date-key", "boolean-date-key", "array-date-key"; docs/php-parity/Helpers/date-as-text.json, "data_get-utc", "data_has-utc", "data_forget-utc"; docs/php-parity/Collection/date-as-text.json, "get-date-key", "has-utc", "put-utc", "pull-utc", "prepend-date-key-utc" -->
+- Some functions of arrays and objects give an answer where Laravel throws an error. With a date as the key, `get()` of an array gives the default, and `exists()` gives `false`. `has()` gives `false` for a list of keys such as `[date]`. For the date alone, `has()` gives `false` in Laravel too. <!-- docs/php-parity/Arr/date-as-text.json, "get-utc", "exists-utc", "has-list-utc", "has-utc" -->
+- The items of a list have only the numbers 0, 1, 2 and so on as keys, so a date cannot be the key of an item. `push()` and `dataPush()` of a list give the list back without the value. `set()` and `dataSet()` of a list that has items keep the value on the list, but it is not an item. You can still read it with `list["2026-01-01 00:00:00"]`, and `Object.entries(list)` shows it. A loop with `for...of`, `list.length`, `JSON.stringify(list)`, `collect(list)`, and functions here such as `get()`, `has()` and `values()` do not see it. Laravel stores the value under the text of the date. For that, use an object instead of the list, with `dataSet()` or with `set()` of `@tolki/obj`, and write the text yourself, as in `dataSet({}, "2026-01-01 00:00:00", 1)`. <!-- docs/php-parity/Arr/date-as-text.json, "set-utc", "push-date-key"; docs/php-parity/Helpers/date-as-text.json, "data_set-utc" -->
+- `forget(date)` of a collection removes nothing. Laravel keeps the key that is the date's text too, but it removes the key that is the ISO text of the date, such as `2026-01-01T00:00:00.000000Z`. Pass the text itself. <!-- docs/php-parity/Collection/date-as-text.json, "forget-utc", "forget-iso-text-key-utc" -->
+- Some calls throw nothing and leave the date out. `only([date])` and `flip()` skip the date, where PHP also gives a warning. <!-- docs/php-parity/Collection/date-as-text.json, "only-utc", "flip-utc" -->
+- Most functions of `@tolki/str` that change or read one string do not take a `Date` as that string. `upper(date)` throws an error and `ucfirst(date)` gives an empty text, where Laravel gives the text of the date. Write `of(date).upper()`, which gives a text such as `2026-01-01 00:00:00`. <!-- docs/php-parity/Str/date-as-text.json, "upper-utc", "length-utc", "slug-utc", "of-utc" -->
+- `trim()`, `ltrim()` and `rtrim()` of `@tolki/str` throw an error for a `Date` as the characters to remove, where Laravel uses its text, so write `trim(value, of(date).toString())`. <!-- docs/php-parity/Str/date-as-text.json, "trim", "ltrim", "rtrim" -->
+- `collect(date)` is an empty collection. Laravel gives a collection with the ISO text of the date. Write `collect([date])`. <!-- docs/php-parity/Collection/date-as-text.json, "collect-date-utc" -->
+- A date object of Luxon, Moment or Day.js is not a `Date`, so it keeps the text of its own `toString()`. Pass a `Date` instead: Luxon has `toJSDate()`, and Moment and Day.js have `toDate()`.
 
 ## Missing indexes
 

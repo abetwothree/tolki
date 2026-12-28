@@ -98,7 +98,8 @@ export type ObjectKey<T> = PhpArrayKey<keyof T>;
 
 /**
  * The key `@tolki/obj` reports for a Map key: the key PHP stores for it, since a Map stands for a PHP array.
- * A key that is not a string, number, boolean, `null` or `undefined` is stringified, typed `string | number`.
+ * A `Date` gives its text, which is never an integer, so it is typed `string`. Any other key that is not a string,
+ * number, boolean, `null` or `undefined` is stringified, typed `string | number`.
  *
  * @remarks An integer key, or a float's truncation, outside the safe integer range reaches callbacks and
  * `keys()` as its decimal string, yet is typed `number`.
@@ -110,6 +111,7 @@ export type ObjectKey<T> = PhpArrayKey<keyof T>;
  * MapArrayKey<1.5>       // number
  * MapArrayKey<true>      // 1
  * MapArrayKey<null>      // ""
+ * MapArrayKey<Date>      // string
  * MapArrayKey<object>    // string | number
  */
 export type MapArrayKey<K> = K extends string
@@ -124,22 +126,24 @@ export type MapArrayKey<K> = K extends string
             : 0
         : K extends null | undefined
           ? ""
-          : string | number;
+          : K extends Date
+            ? string
+            : string | number;
 
 /**
- * An object `keyBy()` can file an item under: an enum case, or one with its own `toString()`. An array, a `Date`, a
- * `Map` and a `Set` can only throw there, so the members that tell them apart are ruled out.
+ * An object `keyBy()` can file an item under: an enum case, a `Date`, or another one with its own `toString()`. An
+ * array, a `Map` and a `Set` can only throw there, so the members that tell them apart are ruled out.
  *
  * @remarks A `ReadonlyMap` and a `ReadonlySet` have no member of their own, so any object with all of `size`, `has`
  * and `forEach` counts as one.
  *
  * @example
  * { toString: () => string } extends ItemKeyObject // true
- * Date extends ItemKeyObject                       // false
+ * Date extends ItemKeyObject                       // true
+ * Map<string, number> extends ItemKeyObject        // false
  */
 export type ItemKeyObject = object & {
     readonly [Symbol.unscopables]?: never;
-    readonly getTimezoneOffset?: never;
 } & (
         | { readonly size?: never }
         | { readonly has?: never }

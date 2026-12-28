@@ -159,10 +159,6 @@ describe("makeReplacements", () => {
                 "mb_ucfirst(): Argument #1 ($string) must be of type string, LangOpaque given",
             ),
         );
-        // JS-only: a Date stands for PHP's DateTime, which has no __toString.
-        expect(() => makeReplacements(":a", { a: new Date(0) })).toThrow(
-            TypeError,
-        );
     });
 
     // docs/php-parity/Translator/stringable.json,
@@ -202,32 +198,24 @@ describe("makeReplacements", () => {
         );
     });
 
-    it("gives no subclass of Date to the handler of Date", () => {
+    it("gives no subclass of Date to the handler of Date, but writes its text", () => {
         // docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass"
         // JS-only: PHP has no realms; the last two come from another one, and one of them is named Date as well.
         class DueDate extends Date {}
 
         const handlers = new Map([[Date, (): string => "handled"]]);
 
-        for (const [value, type] of [
-            [new DueDate(0), "DueDate"],
-            [
-                vm.runInNewContext("new (class DueDate extends Date {})(0)"),
-                "DueDate",
-            ],
-            [
-                vm.runInNewContext(
-                    "const Base = Date; new (class Date extends Base {})(0)",
-                ),
-                "Date",
-            ],
-        ] as [Date, string][]) {
-            expect(() =>
-                makeReplacements("Due :value", { value }, handlers),
-            ).toThrow(
-                new TypeError(
-                    `mb_ucfirst(): Argument #1 ($string) must be of type string, ${type} given`,
-                ),
+        for (const value of [
+            new DueDate(2026, 0, 1),
+            vm.runInNewContext(
+                "new (class DueDate extends Date {})(2026, 0, 1)",
+            ),
+            vm.runInNewContext(
+                "const Base = Date; new (class Date extends Base {})(2026, 0, 1)",
+            ),
+        ] as Date[]) {
+            expect(makeReplacements("Due :value", { value }, handlers)).toBe(
+                "Due 2026-01-01 00:00:00",
             );
         }
     });
@@ -359,25 +347,23 @@ describe("makeReplacements", () => {
         expect(Reflect.apply(makeReplacements, undefined, [5, {}])).toBe(5);
     });
 
-    it("throws for a Date or a plain object of another realm", () => {
+    it("writes the text of a Date of another realm, and throws for a plain object of one", () => {
+        // docs/php-parity/Translator/date-as-text.json, "get-placeholder-utc"
         // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
-        for (const [source, type] of [
-            ["new Date(0)", "Date"],
-            ["({ b: 1 })", "array"],
-        ] as const) {
-            const value: unknown = vm.runInNewContext(source);
+        const [date, plain] = vm.runInNewContext(
+            "[new Date(2026, 0, 1), { b: 1 }]",
+        ) as unknown[];
+        const replaced = (value: unknown): unknown =>
+            Reflect.apply(makeReplacements, undefined, [
+                "Due :value",
+                { value },
+            ]);
 
-            expect(
-                () =>
-                    Reflect.apply(makeReplacements, undefined, [
-                        "Due :value",
-                        { value },
-                    ]) as string,
-            ).toThrow(
-                new TypeError(
-                    `mb_ucfirst(): Argument #1 ($string) must be of type string, ${type} given`,
-                ),
-            );
-        }
+        expect(replaced(date)).toBe("Due 2026-01-01 00:00:00");
+        expect(() => replaced(plain)).toThrow(
+            new TypeError(
+                "mb_ucfirst(): Argument #1 ($string) must be of type string, array given",
+            ),
+        );
     });
 });

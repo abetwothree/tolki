@@ -31,11 +31,14 @@ import {
     MAX_UNDOT_INDEX,
     pushWithPath,
     rejectIllegalKey,
+    rejectIllegalOffset,
     setMixed,
     setMixedImmutable,
     sortSpecsComparator,
     storedItems,
+    textOrSelf,
     undotExpandArray,
+    writtenKey,
 } from "@tolki/path";
 import { finish, randomInt } from "@tolki/str";
 import type {
@@ -78,6 +81,7 @@ import {
     arrayableValues,
     arrayValueMessage,
     castableToArray,
+    castToText,
     className,
     closeGaps,
     cssListItemToString,
@@ -611,6 +615,8 @@ export function arrayItem<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): unknown[] {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isArray(value)) {
@@ -655,6 +661,8 @@ export function boolean<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): boolean {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isBoolean(value)) {
@@ -1812,6 +1820,8 @@ export function float<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     // Accept both integers and floats as valid numbers
@@ -1923,7 +1933,7 @@ function fromItems(items: unknown): unknown[] | Record<string, unknown> {
         const out: Record<string, unknown> = {};
 
         for (const [k, v] of items as Map<PropertyKey, unknown>) {
-            defineKey(out, String(k), v);
+            defineKey(out, String(textOrSelf(k)), v);
         }
 
         return out;
@@ -2354,6 +2364,8 @@ export function integer<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): number {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isInteger(value)) {
@@ -2404,7 +2416,7 @@ export function join<TValue>(
     const items = values.map((value) => phpStringCast(value));
 
     if (finalGlue === "") {
-        return items.join(glue);
+        return items.join(textOrSelf(glue));
     }
 
     const length = items.length;
@@ -2416,10 +2428,10 @@ export function join<TValue>(
         return items[0] as string;
     }
 
-    const head = items.slice(0, -1).join(glue);
+    const head = items.slice(0, -1).join(textOrSelf(glue));
     const tail = items[length - 1] as string;
 
-    return head + finalGlue + tail;
+    return head + textOrSelf(finalGlue) + tail;
 }
 
 /**
@@ -2431,7 +2443,7 @@ export function join<TValue>(
  * @param keyBy - The path to key by, or a callback function that receives each item and its index.
  * @returns A new object keyed by the specified path or callback result.
  * @throws TypeError for a key that is an array, a Map, or a plain object without its own `toString`, enum cases aside.
- * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -2505,6 +2517,8 @@ export function keyBy<TValue extends object>(
  * @param data - The array to process.
  * @param prependWith - The string to prepend to each key.
  * @returns A new array with transformed string-based indices.
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or a class
+ * instance without its own `toString`.
  *
  * @example
  *
@@ -2536,7 +2550,8 @@ export function prependKeysWith<TValue>(
             continue;
         }
 
-        result[prependWith + i] = value;
+        // The callback of Arr::prependKeysWith() casts the prefix for each item, so an empty list takes any prefix.
+        result[castToText(prependWith) + i] = value;
     }
 
     return result;
@@ -2669,7 +2684,7 @@ export function select<TValue extends object>(
  * @param key - Optional key path to use as keys in result, or callback function.
  * @returns A new array of plucked values, or a record keyed by the
  *   resolved `key` values when a key is given.
- * @throws TypeError when an item's key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when an item's key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -3124,6 +3139,7 @@ export function mapSpread<TMapReturn>(
  * `Arr::prepend` does with two arguments. `[$key => $value] + $list` stays a list only for key 0, which replaces the
  * first item; any other key makes the result an object, as PHP's array is then keyed.
  * @returns A new array with the value prepended, or the object PHP's keyed array becomes.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -3189,6 +3205,7 @@ export function prepend<TValue>(
  * @param key - The key or dot-notated path of the item to pull.
  * @param defaultValue - The default value if key is not found, or if a dot-notated path ends at `undefined`.
  * @returns An object containing the pulled value (or default) and the updated array.
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -3248,6 +3265,8 @@ export function pull<TValue, TDefault = null>(
             data: original as TValue[],
         };
     }
+
+    rejectIllegalOffset(key);
 
     const root = castableToArray(data)!;
     const { found, value } = getRaw(root, key as number | string);
@@ -3605,7 +3624,7 @@ function dropLeadingGaps(list: unknown[]): void {
  * @param  key - The key or dot-notated path of the item to set.
  * @param  value - The value to set.
  * @returns - A new array with the item set, or the value itself when key is null/undefined.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  * set(['a', 'b', 'c'], 1, 'x'); -> ['a', 'x', 'c']
@@ -3684,7 +3703,7 @@ export function set(
  * @param key - The key or dot-notated path of the array to push into. If null, push into root.
  * @param values - The values to push.
  * @returns The array with the values pushed into the array, object or Map at the key.
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  * @throws InvalidArgumentException if the value at the key is not an array, object or Map.
  */
 // Overload: typed array → element type preserved (including unions)
@@ -3706,8 +3725,8 @@ export function push<TValue>(
     key: PathKey,
     ...values: TValue[]
 ): TValue[] {
-    // Checked before the copy, which reads the key as text.
-    rejectIllegalKey(key);
+    // Read before the copy, which walks the path to it.
+    key = writtenKey(key);
 
     // pushWithPath appends in place, into the array, object or Map AT the key, so
     // the list and every container along the path are copied before it runs.
@@ -4373,6 +4392,8 @@ export function string<TValue, TDefault = null>(
     key: PathKey,
     defaultValue: TDefault | (() => TDefault) | null = null,
 ): string {
+    key = textOrSelf(key);
+
     const value = readValue(data, key, defaultValue);
 
     if (!isString(value)) {

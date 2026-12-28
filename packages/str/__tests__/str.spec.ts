@@ -6,7 +6,7 @@ import type MarkdownIt from "markdown-it";
 import type { PluginSimple, PluginWithOptions } from "markdown-it";
 import { describe, expect, it } from "vitest";
 
-/** Stands in for a @tolki/collection Collection: all() holds the items, and iterating yields their values. */
+/** Stands in for a @tolki/collection Collection: all() holds the items, iterating yields them, its text is JSON. */
 class FakeCollection<T> {
     constructor(private readonly items: T[] | Record<string, T>) {}
 
@@ -17,7 +17,14 @@ class FakeCollection<T> {
     *[Symbol.iterator](): Generator<T> {
         yield* Object.values(this.items);
     }
+
+    toString(): string {
+        return JSON.stringify(this.items);
+    }
 }
+
+/** A class without a text, as PHP's DateTime; a JS Date has the text of Laravel's Carbon. */
+class DateTime {}
 
 describe("Str tests", () => {
     describe("of", () => {
@@ -497,6 +504,16 @@ describe("Str tests", () => {
                     expected,
                 );
             });
+        });
+
+        it("reads a collection as a list, though it has a text", () => {
+            // docs/php-parity/Str/date-as-text.json, "contains-collection"
+            expect(Str.contains("taylor", new FakeCollection(["ylo"]))).toBe(
+                true,
+            );
+            expect(Str.contains("taylor", new FakeCollection(["x"]))).toBe(
+                false,
+            );
         });
 
         it("contains with iterable input", () => {
@@ -1002,17 +1019,16 @@ describe("Str tests", () => {
             ).toBe("a/");
         });
 
-        it("throws for a Date of another realm", () => {
+        it("reads a Date of another realm as its text", () => {
+            // docs/php-parity/Str/date-as-text.json, "finish-utc"
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
-            const date: unknown = vm.runInNewContext("new Date(0)");
+            const date: unknown = vm.runInNewContext("new Date(2026, 0, 1)");
 
-            expect(
-                () =>
-                    Reflect.apply(Str.finish, undefined, [date, "/"]) as string,
-            ).toThrow(
-                new Error(
-                    "Object of class Date could not be converted to string",
-                ),
+            expect(Reflect.apply(Str.finish, undefined, ["a", date])).toBe(
+                "a2026-01-01 00:00:00",
+            );
+            expect(Reflect.apply(Str.finish, undefined, [date, "/"])).toBe(
+                "2026-01-01 00:00:00/",
             );
         });
     });
@@ -1058,6 +1074,14 @@ describe("Str tests", () => {
     });
 
     describe("is", () => {
+        it("reads a collection as a list, though it has a text", () => {
+            // docs/php-parity/Str/date-as-text.json, "is-collection"
+            const patterns = new FakeCollection(["foo*"]);
+
+            expect(Str.is(patterns, "foobar")).toBe(true);
+            expect(Str.is(patterns, "bar")).toBe(false);
+        });
+
         it("Laravel tests", () => {
             expect(Str.is("/", "/")).toBe(true);
             expect(Str.is("/", " /")).toBe(false);
@@ -2068,6 +2092,13 @@ describe("Str tests", () => {
             // Pattern that doesn't start with / uses whole pattern as source
             expect(Str.match("test", "test test")).toBe("test");
         });
+
+        it("reads a RegExp by its text, flags included", () => {
+            // JS-only: PHP has no RegExp, whose text is a pattern between delimiters.
+            expect(
+                Reflect.apply(Str.match, undefined, [/BAR/i, "foo bar"]),
+            ).toBe("bar");
+        });
     });
 
     describe("isMatch", () => {
@@ -2907,6 +2938,17 @@ describe("Str tests", () => {
             expect(Str.replace(["a", "b"], "X", "A b c", false)).toBe("X X c");
         });
 
+        it("reads a collection as a list, though it has a text", () => {
+            // docs/php-parity/Str/date-as-text.json, "replace-collections"
+            expect(
+                Str.replace(
+                    new FakeCollection(["?1", "?2"]),
+                    new FakeCollection(["a", "b"]),
+                    "?1 ?2",
+                ),
+            ).toBe("a b");
+        });
+
         it("replace with iterable search, replacement and subject", () => {
             // Mirrors Laravel's all-collection assertion in testReplace
             expect(
@@ -3095,7 +3137,11 @@ describe("Str tests", () => {
         );
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "1", "Closure"],
         ])("throws for %s as an item of the subject", (_kind, item, type) => {
             // docs/php-parity/Str/replace-items.json, "replace-item-that-is-an-object",
@@ -4175,7 +4221,11 @@ describe("Str tests", () => {
         });
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "x", "Closure"],
         ])(
             "throws for %s in a list of replacements, a match or not",
@@ -4203,12 +4253,12 @@ describe("Str tests", () => {
             expect(() =>
                 Reflect.apply(Str.replaceMatches, undefined, [
                     "/(a)/",
-                    new Date(0),
+                    new DateTime(),
                     "a",
                 ]),
             ).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    "Object of class DateTime could not be converted to string",
                 ),
             );
         });
@@ -4236,7 +4286,11 @@ describe("Str tests", () => {
         );
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "x", "Closure"],
         ])("throws when a callback gives %s", (_kind, value, type) => {
             // docs/php-parity/Str/replaceMatches.json, "callback-gives-an-object", "callback-gives-a-closure"
@@ -4401,7 +4455,11 @@ describe("Str tests", () => {
         });
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "1", "Closure"],
         ])("throws for %s as an item of the subject", (_kind, item, type) => {
             // docs/php-parity/Str/replaceMatches.json, "subject-item-that-is-an-object",
@@ -4454,13 +4512,13 @@ describe("Str tests", () => {
             // docs/php-parity/Str/replaceMatches.json, "pattern-list-with-an-object"
             expect(() =>
                 Reflect.apply(Str.replaceMatches, undefined, [
-                    [new Date(0)],
+                    [new DateTime()],
                     "X",
                     "ab",
                 ]),
             ).toThrow(
                 new Error(
-                    "Object of class Date could not be converted to string",
+                    "Object of class DateTime could not be converted to string",
                 ),
             );
         });
@@ -4742,7 +4800,11 @@ describe("Str tests", () => {
         );
 
         it.each([
-            ["an object without its own toString()", new Date(0), "Date"],
+            [
+                "an object without its own toString()",
+                new DateTime(),
+                "DateTime",
+            ],
             ["a function", () => "1", "Closure"],
         ])("throws for %s as an item of the subject", (_kind, item, type) => {
             // docs/php-parity/Str/remove-items.json, "remove-item-that-is-an-object",

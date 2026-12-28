@@ -148,20 +148,34 @@ makeReplacements("<b>hi</b>", { b: (text) => `<i>${text}</i>` });
 
 ## Objects need a handler
 
-PHP can print an object that has `__toString`, an enum case, and a Carbon date. In JavaScript only an object with its own `toString` and an `@tolki/enum` case can. A `Date`, or any object without its own `toString`, throws `TypeError`, as PHP throws for a `DateTime`, unless `stringable(Class, handler)` covers its class. A handler runs for exact instances of the class, so register a subclass too. The handler of `Date` also gets a `Date` from another frame, such as an iframe. <!-- docs/php-parity/Translator/makeReplacements.json, "replace-opaque-object-throws"; docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
+PHP can print an object that has `__toString`, an enum case, and a Carbon date. In JavaScript an object with its own `toString()`, an `@tolki/enum` case and a `Date` can be printed. A `Date` is written as Laravel writes a date, such as `1970-01-01 00:00:00`: see [Dates](../arrays-objects/php-semantics.md#dates). Any other object throws a `TypeError`, as PHP throws for a `DateTime`, unless `stringable(Class, handler)` covers its class. <!-- docs/php-parity/Translator/date-as-text.json, "get-placeholder-utc"; docs/php-parity/Translator/makeReplacements.json, "replace-opaque-object-throws" -->
+
+To write a date in another format, register a handler for `Date`. In Laravel, the handler gets a date that keeps its own time zone. A JavaScript `Date` has none: its `getFullYear()` and `getHours()` read the time zone of the machine, not the one that you set with [`useTimezone()`](../support/helpers-list.md#usetimezone). To read that one, pass `defaultTimezone()` as the `timeZone` of an `Intl.DateTimeFormat`. <!-- docs/php-parity/Translator/date-as-text.json, "stringable-handler-new-york" -->
+
+A handler runs for exact instances of the class, so register a subclass too. The handler of `Date` also gets a `Date` from another frame, such as an iframe. <!-- docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass" -->
 
 ```js
 import { Translator } from "@tolki/lang";
+import { defaultTimezone, withTimezone } from "@tolki/support";
 
 const translator = new Translator({ en: {} }, "en");
+const date = new Date("2026-01-01T00:00:00Z");
 
-translator.get("Due :date", { date: new Date(0) });
+translator.get("Hi :user", { user: { name: "Ann" } });
 // => throws TypeError
 
-translator.stringable(Date, (date) => date.toISOString().slice(0, 10));
+withTimezone("UTC", () => translator.get("Due :date", { date }));
+// => "Due 2026-01-01 00:00:00"
 
-translator.get("Due :date", { date: new Date(0) });
-// => "Due 1970-01-01"
+translator.stringable(Date, (value) =>
+  value.toLocaleDateString("en", {
+    dateStyle: "long",
+    timeZone: defaultTimezone(),
+  }),
+);
+
+withTimezone("UTC", () => translator.get("Due :date", { date }));
+// => "Due January 1, 2026"
 ```
 
 A class itself, passed as a value, is written as its source code, where Laravel writes the name of the class. A JavaScript bundler may rename a class, so pass the name as a string to write it. <!-- docs/php-parity/Translator/countable-and-closures.json, "get-class-name-replacement" -->

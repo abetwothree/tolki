@@ -177,7 +177,12 @@ import {
     where as objWhere,
     whereNotNull as objWhereNotNull,
 } from "@tolki/obj";
-import { isKeyedCollection } from "@tolki/path";
+import {
+    isKeyedCollection,
+    readItemPath,
+    rejectIllegalOffset,
+    textOrSelf,
+} from "@tolki/path";
 import type {
     ArrayItems,
     DataItems,
@@ -195,14 +200,18 @@ import type {
 } from "@tolki/types";
 import {
     isArray,
+    isIllegalOffset,
+    isIterable,
     isMap,
     isNull,
+    isPhpAccessible,
     isPhpFalsy,
     isUndefined,
     keyedEntries,
     listItems,
     looseEqual,
     phpArrayKey,
+    resolveDefault,
     strictEqual,
     useAsCallable,
 } from "@tolki/utils";
@@ -216,6 +225,9 @@ import {
     toKeyedData,
     toPositionalBacking,
 } from "./dispatch.js";
+
+/** What reading a list of names answers when the data does not hold the item. */
+const absent = /* @__PURE__ */ Symbol("absent");
 
 /**
  * A note on most of the `as` casts below: each function here dispatches a loose
@@ -1059,7 +1071,7 @@ function dataFloatImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * Remove keys from data.
  *
  * @param data - The data to remove from
- * @param keys - Keys to remove
+ * @param keys - Keys to remove. Without types, an object that has a text is read by that text
  * @returns Data with keys removed, matching the delegate's own result
  *
  * @example
@@ -1074,12 +1086,13 @@ export const dataForget = dataForgetImpl as unknown as Dispatched<
 
 /** Forwards `dataForget` to its delegate. */
 /* @__NO_SIDE_EFFECTS__ */
-function dataForgetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
+function dataForgetImpl(data: unknown, keys: unknown): unknown {
     return forwardData(
         arrForget,
         objForget,
         data,
-        rest,
+        // data_forget() reads an object by its text, where Arr::forget() throws for one.
+        [textOrSelf(keys)],
         toPositionalBacking,
         toKeyedData,
     );
@@ -1122,9 +1135,13 @@ function dataFromImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * Get a value from data by key.
  *
  * @param data - The data to get from
- * @param key - The key to get
+ * @param key - The key to get. Without types, an array is read as the names on the path to the value, one each, and an
+ * object that has a text by that text
  * @param defaultValue - Default value if key doesn't exist
  * @returns The value or default, matching the delegate's own result
+ * @throws TypeError when an array as the key holds an array, an object or a function, and the path reaches it or a `*`
+ * comes before it. When the data is an object or a Map, also for an object without a text as the key.
+ * @throws InvalidArgumentException when `{first}` or `{last}` in an array as the key meets a scalar or null.
  *
  * @example
  *
@@ -1136,24 +1153,69 @@ export const dataGet = dataGetImpl as unknown as Dispatched<
     typeof objGet
 >;
 
-/** Forwards `dataGet` to its delegate. */
+/** Reads a list as the key itself, and forwards any other `dataGet` to its delegate. */
 /* @__NO_SIDE_EFFECTS__ */
-function dataGetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
+function dataGetImpl(
+    data: unknown,
+    key: unknown,
+    defaultValue: unknown,
+): unknown {
+    if (isArray(key)) {
+        const item = readNamedItem(data, key);
+
+        return item === absent ? resolveDefault(defaultValue) : item;
+    }
+
     return forwardData(
         arrGet,
         objGet,
         data,
-        rest,
+        [textOrSelf(key), defaultValue],
         toPositionalBacking,
         toKeyedData,
     );
 }
 
 /**
+ * Get the item that a list of keys leads to, as `data_get()` reads a list, which `Arr::get()` refuses.
+ *
+ * @param data - The data to get from
+ * @param names - The keys from the outside in, each one plain name. `*`, `{first}`, `{last}` and null mean more
+ * @returns The item, or `absent` when the data does not hold it
+ * @throws TypeError when the path has to read an array or an object as the key of an array or a collection.
+ */
+function readNamedItem(data: unknown, names: readonly unknown[]): unknown {
+    // A null ends the path, so a list that starts with one, or with nothing, names the data itself.
+    if (isNull(names[0] ?? null)) {
+        return data;
+    }
+
+    const target =
+        isIterable(data) && !isMap(data) ? toPositionalBacking(data) : data;
+    const end = names.findIndex(
+        (name) => isNull(name ?? null) || isIllegalOffset(name),
+    );
+
+    // No key is refused before the end of the list or its null. A generator gives its items once, so this reads once.
+    if (isNull(names[end] ?? null)) {
+        return readItemPath(target, names, absent);
+    }
+
+    const reached = readItemPath(target, names.slice(0, end), absent);
+
+    // Laravel throws for a key that no array can hold only once the path is at an array.
+    if (isPhpAccessible(reached) || isKeyedCollection(reached)) {
+        rejectIllegalOffset(names[end]);
+    }
+
+    return absent;
+}
+
+/**
  * Check if data has specified keys.
  *
  * @param data - The data to check
- * @param keys - Keys to check for
+ * @param keys - Keys to check for. Without types, an object that has a text is read by that text
  * @returns True if has keys
  *
  * @example
@@ -1168,12 +1230,13 @@ export const dataHas = dataHasImpl as unknown as Dispatched<
 
 /** Forwards `dataHas` to its delegate. */
 /* @__NO_SIDE_EFFECTS__ */
-function dataHasImpl(data: unknown, ...rest: readonly unknown[]): unknown {
+function dataHasImpl(data: unknown, keys: unknown): unknown {
     return forwardData(
         arrHas,
         objHas,
         data,
-        rest,
+        // data_has() reads a date by its text, where Arr::has() finds nothing.
+        [textOrSelf(keys)],
         toPositionalBacking,
         toKeyedData,
     );
@@ -1372,7 +1435,7 @@ function dataJoinImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param keyBy - Path (dot-notated or its segments) or callback to key by; a callback receives each item and its key
  * @returns Keyed data, matching the delegate's own result
  * @throws TypeError for a key that is an array, a Map, or a plain object without its own `toString`, enum cases aside.
- * @throws Error when an item's key is a function or a class instance without its own `toString`, a `Date` included.
+ * @throws Error when an item's key is a function or a class instance without its own `toString`.
  * @throws InvalidArgumentException when `{first}` or `{last}` meets a scalar or a null that is not an instance's field.
  *
  * @example
@@ -1402,6 +1465,8 @@ function dataKeyByImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param data - The data to prepend keys to
  * @param prependWith - The prefix to prepend
  * @returns Data with prepended keys, matching the delegate's own result
+ * @throws Error `Object of class X could not be converted to string` for a prefix that is a function or a class
+ * instance without its own `toString`.
  *
  * @example
  *
@@ -1652,7 +1717,7 @@ export function dataMapWithKeys<
         const mapped = callback(value, key);
 
         return isArray(mapped)
-            ? ({ [mapped[0]]: mapped[1] } as Record<
+            ? ({ [textOrSelf(mapped[0])]: mapped[1] } as Record<
                   TMapWithKeysKey,
                   TMapWithKeysValue
               >)
@@ -1754,6 +1819,7 @@ function dataMapSpreadImpl(
  * @param key - The key; omit it to unshift under key 0, as `Arr::prepend` does with two arguments.
  * A list given any key but 0 comes back as an object, as PHP's `[$key => $value] + $list` is keyed
  * @returns Data with prepended value, matching the delegate's own result
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -1779,6 +1845,7 @@ function dataPrependImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to pull
  * @param defaultValue - Default value if key doesn't exist
  * @returns Object with the pulled value and modified data, matching the delegate's own result
+ * @throws TypeError when the key is an array, an object or a function that is no class, which no array can hold.
  *
  * @example
  *
@@ -2158,8 +2225,8 @@ function dataShiftImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to set
  * @param value - The value to set
  * @returns Data with the value set, matching the delegate's own result
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`, unless
- * the data is a non-iterable class instance, such as a Date, which gives `{}`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`, unless the data is a
+ * non-iterable class instance, such as a Date, which gives `{}`.
  *
  * @example
  *
@@ -2191,7 +2258,7 @@ function dataSetImpl(data: unknown, ...rest: readonly unknown[]): unknown {
  * @param key - The key to push to (for objects)
  * @param values - The values to push
  * @returns Data with pushed values, matching the delegate's own result
- * @throws TypeError when the key is an array, a function, a `Date` or another object without its own `toString`.
+ * @throws TypeError when the key is an array, a function or an object without its own `toString`.
  *
  * @example
  *

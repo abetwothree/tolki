@@ -1,0 +1,937 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "get-utc",
+            "php": "$d = carbonDate('UTC'); Arr::get([$t => 1, 'x' => 2], $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "has-utc",
+            "php": "$d = carbonDate('UTC'); Arr::has([$t => 1, 'x' => 2], $d)",
+            "value": false
+        },
+        {
+            "label": "has-list-utc",
+            "php": "$d = carbonDate('UTC'); Arr::has([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "hasAll-utc",
+            "php": "$d = carbonDate('UTC'); [Arr::hasAll([$t => 1, 'x' => 2], $d), Arr::hasAll([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
+        },
+        {
+            "label": "hasAny-utc",
+            "php": "$d = carbonDate('UTC'); [Arr::hasAny([$t => 1, 'x' => 2], $d), Arr::hasAny([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
+        },
+        {
+            "label": "exists-utc",
+            "php": "$d = carbonDate('UTC'); Arr::exists([$t => 1, 'x' => 2], $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "set-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; Arr::set($a, $d, 9); $a",
+            "value": {
+                "2026-01-01 00:00:00": 9,
+                "x": 2
+            }
+        },
+        {
+            "label": "add-utc",
+            "php": "$d = carbonDate('UTC'); Arr::add([], $d, 1)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "pull-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; [Arr::pull($a, $d), $a]",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "prepend-date-key-utc",
+            "php": "$d = carbonDate('UTC'); Arr::prepend(['a' => 1], 2, $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "forget-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; Arr::forget($a, $d); $a",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "forget-list-utc",
+            "php": "$d = carbonDate('UTC'); $a = [$t => 1, 'x' => 2]; Arr::forget($a, [$d]); $a",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "only-utc",
+            "php": "$d = carbonDate('UTC'); Arr::only([$t => 1, 'x' => 2], [$d])",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "array_flip(): Can only flip string and integer values, entry skipped"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "except-utc",
+            "php": "$d = carbonDate('UTC'); Arr::except([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "keyBy-utc",
+            "php": "$d = carbonDate('UTC'); Arr::keyBy([['d' => $d, 'v' => 1]], 'd')",
+            "value": {
+                "2026-01-01 00:00:00": {
+                    "d": "Carbon(2026-01-01 00:00:00)",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "label": "keyBy-callback-utc",
+            "php": "$d = carbonDate('UTC'); Arr::keyBy([['d' => $d, 'v' => 1]], fn ($r) => $r['d'])",
+            "value": {
+                "2026-01-01 00:00:00": {
+                    "d": "Carbon(2026-01-01 00:00:00)",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "label": "pluck-key-utc",
+            "php": "$d = carbonDate('UTC'); Arr::pluck([['d' => $d, 'v' => 1]], 'v', 'd')",
+            "value": {
+                "2026-01-01 00:00:00": 1
+            }
+        },
+        {
+            "label": "pluck-key-callback-utc",
+            "php": "$d = carbonDate('UTC'); Arr::pluck([['d' => $d, 'v' => 1]], 'v', fn ($r) => $r['d'])",
+            "value": {
+                "2026-01-01 00:00:00": 1
+            }
+        },
+        {
+            "label": "select-utc",
+            "php": "$d = carbonDate('UTC'); Arr::select([[$t => 1, 'x' => 2]], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "prependKeysWith-utc",
+            "php": "$d = carbonDate('UTC'); Arr::prependKeysWith(['a' => 1], $d)",
+            "value": {
+                "2026-01-01 00:00:00a": 1
+            }
+        },
+        {
+            "label": "toCssClasses-utc",
+            "php": "$d = carbonDate('UTC'); Arr::toCssClasses([$d])",
+            "value": "2026-01-01 00:00:00"
+        },
+        {
+            "label": "toCssStyles-utc",
+            "php": "$d = carbonDate('UTC'); Arr::toCssStyles([$d])",
+            "value": "2026-01-01 00:00:00;"
+        },
+        {
+            "label": "mapWithKeys-utc",
+            "php": "$d = carbonDate('UTC'); Arr::mapWithKeys([1], fn () => [(string) $d => 1])",
+            "value": {
+                "2026-01-01 00:00:00": 1
+            }
+        },
+        {
+            "label": "sort-utc",
+            "php": "$d = carbonDate('UTC'); Arr::sort(['2026-01-01 00:00:01', $d])",
+            "value": {
+                "1": "Carbon(2026-01-01 00:00:00)",
+                "0": "2026-01-01 00:00:01"
+            }
+        },
+        {
+            "label": "wrap-utc",
+            "php": "$d = carbonDate('UTC'); Arr::wrap($d)",
+            "value": [
+                "Carbon(2026-01-01 00:00:00)"
+            ]
+        },
+        {
+            "label": "string-utc",
+            "php": "$d = carbonDate('UTC'); Arr::string(['a' => $d], 'a')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [a] must be a string, object found."
+        },
+        {
+            "label": "query-utc",
+            "php": "$d = carbonDate('UTC'); Arr::query(['d' => $d])",
+            "value": {
+                "result": "",
+                "notices": [
+                    [
+                        "E_DEPRECATED",
+                        "http_build_query(): object values within argument #1 $data to http_build_query() being interpreted as arrays is deprecated, instead the $data argument should be preprocessed with get_object_vars()"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "query-beside-utc",
+            "php": "$d = carbonDate('UTC'); Arr::query(['since' => $d, 'a' => 1])",
+            "value": {
+                "result": "a=1",
+                "notices": [
+                    [
+                        "E_DEPRECATED",
+                        "http_build_query(): object values within argument #1 $data to http_build_query() being interpreted as arrays is deprecated, instead the $data argument should be preprocessed with get_object_vars()"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "dot-utc",
+            "php": "$d = carbonDate('UTC'); Arr::dot(['a' => $d])",
+            "value": {
+                "a": "Carbon(2026-01-01 00:00:00)"
+            }
+        },
+        {
+            "label": "join-utc",
+            "php": "$d = carbonDate('UTC'); Arr::join([$d, $d], ', ')",
+            "value": "2026-01-01 00:00:00, 2026-01-01 00:00:00"
+        },
+        {
+            "label": "join-final-glue-utc",
+            "php": "$d = carbonDate('UTC'); Arr::join([$d, $d], ', ', ' and ')",
+            "value": "2026-01-01 00:00:00 and 2026-01-01 00:00:00"
+        },
+        {
+            "label": "join-final-glue-one-item-utc",
+            "php": "$d = carbonDate('UTC'); Arr::join([$d], ', ', ' and ')",
+            "value": "Carbon(2026-01-01 00:00:00)"
+        },
+        {
+            "label": "join-text-first-utc",
+            "php": "$d = carbonDate('UTC'); Arr::join(['a', $d], ', ')",
+            "value": "a, 2026-01-01 00:00:00"
+        },
+        {
+            "label": "get-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::get([$t => 1, 'x' => 2], $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "has-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::has([$t => 1, 'x' => 2], $d)",
+            "value": false
+        },
+        {
+            "label": "has-list-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::has([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "hasAll-new-york",
+            "php": "$d = carbonDate('America/New_York'); [Arr::hasAll([$t => 1, 'x' => 2], $d), Arr::hasAll([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
+        },
+        {
+            "label": "hasAny-new-york",
+            "php": "$d = carbonDate('America/New_York'); [Arr::hasAny([$t => 1, 'x' => 2], $d), Arr::hasAny([$t => 1, 'x' => 2], [$d])]",
+            "value": [
+                false,
+                false
+            ]
+        },
+        {
+            "label": "exists-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::exists([$t => 1, 'x' => 2], $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "set-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; Arr::set($a, $d, 9); $a",
+            "value": {
+                "2025-12-31 19:00:00": 9,
+                "x": 2
+            }
+        },
+        {
+            "label": "add-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::add([], $d, 1)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "pull-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; [Arr::pull($a, $d), $a]",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "prepend-date-key-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::prepend(['a' => 1], 2, $d)",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "forget-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; Arr::forget($a, $d); $a",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "forget-list-new-york",
+            "php": "$d = carbonDate('America/New_York'); $a = [$t => 1, 'x' => 2]; Arr::forget($a, [$d]); $a",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "only-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::only([$t => 1, 'x' => 2], [$d])",
+            "value": {
+                "result": [],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "array_flip(): Can only flip string and integer values, entry skipped"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "except-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::except([$t => 1, 'x' => 2], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "keyBy-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::keyBy([['d' => $d, 'v' => 1]], 'd')",
+            "value": {
+                "2025-12-31 19:00:00": {
+                    "d": "Carbon(2025-12-31 19:00:00)",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "label": "keyBy-callback-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::keyBy([['d' => $d, 'v' => 1]], fn ($r) => $r['d'])",
+            "value": {
+                "2025-12-31 19:00:00": {
+                    "d": "Carbon(2025-12-31 19:00:00)",
+                    "v": 1
+                }
+            }
+        },
+        {
+            "label": "pluck-key-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::pluck([['d' => $d, 'v' => 1]], 'v', 'd')",
+            "value": {
+                "2025-12-31 19:00:00": 1
+            }
+        },
+        {
+            "label": "pluck-key-callback-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::pluck([['d' => $d, 'v' => 1]], 'v', fn ($r) => $r['d'])",
+            "value": {
+                "2025-12-31 19:00:00": 1
+            }
+        },
+        {
+            "label": "select-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::select([[$t => 1, 'x' => 2]], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
+            "label": "prependKeysWith-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::prependKeysWith(['a' => 1], $d)",
+            "value": {
+                "2025-12-31 19:00:00a": 1
+            }
+        },
+        {
+            "label": "toCssClasses-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::toCssClasses([$d])",
+            "value": "2025-12-31 19:00:00"
+        },
+        {
+            "label": "toCssStyles-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::toCssStyles([$d])",
+            "value": "2025-12-31 19:00:00;"
+        },
+        {
+            "label": "mapWithKeys-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::mapWithKeys([1], fn () => [(string) $d => 1])",
+            "value": {
+                "2025-12-31 19:00:00": 1
+            }
+        },
+        {
+            "label": "sort-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::sort(['2026-01-01 00:00:01', $d])",
+            "value": {
+                "1": "Carbon(2025-12-31 19:00:00)",
+                "0": "2026-01-01 00:00:01"
+            }
+        },
+        {
+            "label": "wrap-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::wrap($d)",
+            "value": [
+                "Carbon(2025-12-31 19:00:00)"
+            ]
+        },
+        {
+            "label": "string-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::string(['a' => $d], 'a')",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [a] must be a string, object found."
+        },
+        {
+            "label": "query-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::query(['d' => $d])",
+            "value": {
+                "result": "",
+                "notices": [
+                    [
+                        "E_DEPRECATED",
+                        "http_build_query(): object values within argument #1 $data to http_build_query() being interpreted as arrays is deprecated, instead the $data argument should be preprocessed with get_object_vars()"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "query-beside-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::query(['since' => $d, 'a' => 1])",
+            "value": {
+                "result": "a=1",
+                "notices": [
+                    [
+                        "E_DEPRECATED",
+                        "http_build_query(): object values within argument #1 $data to http_build_query() being interpreted as arrays is deprecated, instead the $data argument should be preprocessed with get_object_vars()"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "dot-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::dot(['a' => $d])",
+            "value": {
+                "a": "Carbon(2025-12-31 19:00:00)"
+            }
+        },
+        {
+            "label": "join-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::join([$d, $d], ', ')",
+            "value": "2025-12-31 19:00:00, 2025-12-31 19:00:00"
+        },
+        {
+            "label": "join-final-glue-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::join([$d, $d], ', ', ' and ')",
+            "value": "2025-12-31 19:00:00 and 2025-12-31 19:00:00"
+        },
+        {
+            "label": "join-final-glue-one-item-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::join([$d], ', ', ' and ')",
+            "value": "Carbon(2025-12-31 19:00:00)"
+        },
+        {
+            "label": "join-text-first-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::join(['a', $d], ', ')",
+            "value": "a, 2025-12-31 19:00:00"
+        },
+        {
+            "label": "has-stringable-key",
+            "php": "[Arr::has(['a'], Str::of('0')), Arr::has(['a'], Str::of('1')), Arr::has(['b' => 1], Str::of('b')), Arr::has(['b' => 1], Str::of('c'))]",
+            "value": [
+                true,
+                false,
+                true,
+                false
+            ]
+        },
+        {
+            "label": "prepend-stringable-key",
+            "php": "Arr::prepend(['a' => 1], 2, Str::of('k'))",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+        },
+        {
+            "label": "prepend-array-key",
+            "php": "Arr::prepend(['a' => 1], 2, [1])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
+        },
+        {
+            "label": "prepend-object-key",
+            "php": "Arr::prepend(['a' => 1], 2, new D4Point(1))",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type D4Point on array"
+        },
+        {
+            "label": "prepend-closure-key",
+            "php": "Arr::prepend(['a' => 1], 2, fn () => 'k')",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Closure on array"
+        },
+        {
+            "label": "join-glue",
+            "php": "$d = carbonDate(); [Arr::join(['a', 'b'], $d), Arr::join(['a', 'b', 'c'], $d, ' and '), Arr::join(['a', 'b'], ', ', $d)]",
+            "value": [
+                "a2026-01-01 00:00:00b",
+                "a2026-01-01 00:00:00b and c",
+                "a2026-01-01 00:00:00b"
+            ]
+        },
+        {
+            "label": "dot-prepend-list",
+            "php": "$d = carbonDate(); Arr::dot(['a', ['b'], ['c' => 1]], $d)",
+            "value": {
+                "2026-01-01 00:00:000": "a",
+                "2026-01-01 00:00:001.0": "b",
+                "2026-01-01 00:00:002.c": 1
+            }
+        },
+        {
+            "label": "dot-prepend-keyed",
+            "php": "$d = carbonDate(); Arr::dot(['a' => 1, 'b' => ['c' => 2]], $d)",
+            "value": {
+                "2026-01-01 00:00:00a": 1,
+                "2026-01-01 00:00:00b.c": 2
+            }
+        },
+        {
+            "label": "join-unread-glue",
+            "php": "[Arr::join([], new Gh201Mute, ' and '), Arr::join(['a'], new Gh201Mute, ' and '), Arr::join([], ', ', new Gh201Mute), Arr::join(['a'], ', ', new Gh201Mute)]",
+            "value": [
+                "",
+                "a",
+                "",
+                "a"
+            ]
+        },
+        {
+            "label": "prependKeysWith-other-types",
+            "php": "[Arr::prependKeysWith(['a' => 1], true), Arr::prependKeysWith(['a' => 1], null), Arr::prependKeysWith(['a' => 1], [])]",
+            "value": {
+                "result": [
+                    {
+                        "1a": 1
+                    },
+                    {
+                        "a": 1
+                    },
+                    {
+                        "Arraya": 1
+                    }
+                ],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Array to string conversion"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "prependKeysWith-list-other-types",
+            "php": "[Arr::prependKeysWith([1], true), Arr::prependKeysWith([1], null), Arr::prependKeysWith([1], [])]",
+            "value": {
+                "result": [
+                    {
+                        "10": 1
+                    },
+                    [
+                        1
+                    ],
+                    {
+                        "Array0": 1
+                    }
+                ],
+                "notices": [
+                    [
+                        "E_WARNING",
+                        "Array to string conversion"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "prependKeysWith-closure",
+            "php": "Arr::prependKeysWith([1], fn () => 'a')",
+            "threw": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "label": "prependKeysWith-reads-each-time",
+            "php": "[Arr::prependKeysWith(['a', 'b'], new Gh201Reads), Arr::prependKeysWith(['x' => 'a', 'y' => 'b'], new Gh201Reads)]",
+            "value": [
+                {
+                    "1-0": "a",
+                    "2-1": "b"
+                },
+                {
+                    "1-x": "a",
+                    "2-y": "b"
+                }
+            ]
+        },
+        {
+            "label": "prependKeysWith-no-items",
+            "php": "Arr::prependKeysWith([], new Gh201Mute)",
+            "value": []
+        },
+        {
+            "label": "get-no-array",
+            "php": "array_map(fn ($key) => Arr::get(5, $key, 'none'), [carbonDate(), Str::of('k'), new D4Point(1), [1], [], fn () => 'k'])",
+            "value": [
+                "none",
+                "none",
+                "none",
+                "none",
+                "none",
+                "none"
+            ]
+        },
+        {
+            "label": "string-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'string'], [[$t => 'x']], [$d])",
+            "value": [
+                "x"
+            ]
+        },
+        {
+            "label": "string-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'string'], [['x' => 'x']], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be a string, NULL found."
+        },
+        {
+            "label": "integer-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'integer'], [[$t => 5]], [$d])",
+            "value": [
+                5
+            ]
+        },
+        {
+            "label": "integer-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'integer'], [['x' => 5]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be an integer, NULL found."
+        },
+        {
+            "label": "float-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'float'], [[$t => 1.5]], [$d])",
+            "value": [
+                1.5
+            ]
+        },
+        {
+            "label": "float-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'float'], [['x' => 1.5]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be a float, NULL found."
+        },
+        {
+            "label": "boolean-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'boolean'], [[$t => true]], [$d])",
+            "value": [
+                true
+            ]
+        },
+        {
+            "label": "boolean-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'boolean'], [['x' => true]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be a boolean, NULL found."
+        },
+        {
+            "label": "array-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'array'], [[$t => ['a']]], [$d])",
+            "value": [
+                [
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "array-missing-date-key",
+            "php": "$d = carbonDate(); array_map([Arr::class, 'array'], [['x' => ['a']]], [$d])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be an array, NULL found."
+        },
+        {
+            "label": "typed-stringable-key",
+            "php": "array_map([Arr::class, $name], [['a' => ['b' => $value]]], [Str::of('a.b')]) for each of the five functions and a value of its type",
+            "value": [
+                "x",
+                5,
+                1.5,
+                true,
+                [
+                    "a"
+                ]
+            ]
+        },
+        {
+            "label": "push-date-key",
+            "php": "$a = ['x' => 1]; (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&$a, carbonDate(), 9])",
+            "value": {
+                "x": 1,
+                "2026-01-01 00:00:00": [
+                    9
+                ]
+            }
+        },
+        {
+            "label": "push-held-date-key",
+            "php": "$a = [$t => [1], 'x' => 1]; (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&$a, carbonDate(), 9])",
+            "value": {
+                "2026-01-01 00:00:00": [
+                    1,
+                    9
+                ],
+                "x": 1
+            }
+        },
+        {
+            "label": "push-text-under-date-key",
+            "php": "$a = [$t => 'a']; (new ReflectionMethod(Arr::class, 'push'))->invokeArgs(null, [&$a, carbonDate(), 9])",
+            "threw": "InvalidArgumentException",
+            "message": "Array value for key [2026-01-01 00:00:00] must be an array, string found."
+        },
+        {
+            "label": "get-array-key",
+            "php": "Arr::get(['a'], ['a']) and Arr::get(['b' => 1], ['a'], 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-array-key",
+            "php": "Arr::pull($a, ['a']) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-empty-array-key",
+            "php": "Arr::get(['a'], []) and Arr::get(['b' => 1], [], 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type array on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-empty-array-key",
+            "php": "Arr::pull($a, []) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type array on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-stringable-key",
+            "php": "Arr::get(['a'], Str::of('0')) and Arr::get(['b' => 1], Str::of('0'), 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-stringable-key",
+            "php": "Arr::pull($a, Str::of('0')) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Illuminate\\Support\\Stringable on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-object-key",
+            "php": "Arr::get(['a'], new D4Point(1)) and Arr::get(['b' => 1], new D4Point(1), 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type D4Point on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type D4Point on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-object-key",
+            "php": "Arr::pull($a, new D4Point(1)) and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type D4Point on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type D4Point on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        },
+        {
+            "label": "get-closure-key",
+            "php": "Arr::get(['a'], fn () => '0') and Arr::get(['b' => 1], fn () => '0', 'none')",
+            "value": [
+                [
+                    "TypeError",
+                    "Cannot access offset of type Closure on array"
+                ],
+                [
+                    "TypeError",
+                    "Cannot access offset of type Closure on array"
+                ]
+            ]
+        },
+        {
+            "label": "pull-closure-key",
+            "php": "Arr::pull($a, fn () => '0') and what it leaves, for $a = ['a', 'b'] and for $a = ['a' => 1, 'b' => 2]",
+            "value": [
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Closure on array"
+                    ],
+                    [
+                        "a",
+                        "b"
+                    ]
+                ],
+                [
+                    [
+                        "TypeError",
+                        "Cannot access offset of type Closure on array"
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            ]
+        }
+    ]
+}

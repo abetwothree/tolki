@@ -3,6 +3,8 @@
  * matches neither Vitest include pattern, so it is never collected as a test.
  */
 
+import { objectText } from "@tolki/utils";
+
 import { transcript } from "./transcript.js";
 
 /** An object with a __toString() of PHP. */
@@ -29,9 +31,18 @@ export class Hidden {
 }
 
 /** An object whose __toString() throws, as `Gh201Mute` of the probes. */
-class Mute {
+export class Mute {
     toString(): string {
         throw new Error("no text");
+    }
+}
+
+/** An object that counts how often its text is read, and gives the number as the text. */
+export class Reads {
+    #count = 0;
+
+    toString(): string {
+        return `${++this.#count}-`;
     }
 }
 
@@ -52,8 +63,7 @@ const pairs: [label: string, left: unknown, right: unknown][] = [
     ["diff-dates-same-second", epoch, new Date(0)],
     ["diff-dates-other-milliseconds", epoch, new Date(500)],
     ["diff-dates-later-second", epoch, new Date(5000)],
-    // JS-only: the text of a Date is that of its own toString(), where Carbon writes "1970-01-01 00:00:00".
-    ["diff-date-and-its-text", epoch, String(epoch)],
+    ["diff-date-and-its-text", epoch, objectText(epoch)],
     ["diff-two-text-objects", new Text("1e1"), new Text("1e1")],
     ["diff-text-objects-of-equal-numbers", new Text("1e1"), new Text("10")],
 ];

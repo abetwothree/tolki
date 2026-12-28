@@ -1,0 +1,69 @@
+{
+    "meta": {
+        "php": "8.6.0",
+        "icu": "79.1",
+        "laravel": "v13.48.0-28-ga244cf95cb"
+    },
+    "probes": [
+        {
+            "label": "get-placeholder-utc",
+            "php": "$d = carbonDate('UTC'); $t->get('m.d', ['d' => $d]) over 'at :d'",
+            "value": "at 2026-01-01 00:00:00"
+        },
+        {
+            "label": "get-upper-case-placeholder-utc",
+            "php": "$d = carbonDate('UTC'); $t->get('m.D', ['d' => $d]) over 'at :D'",
+            "value": "at 2026-01-01 00:00:00"
+        },
+        {
+            "label": "get-upper-first-placeholder-utc",
+            "php": "$d = carbonDate('UTC'); $t->get('m.Dd', ['dd' => $d]) over 'at :Dd'",
+            "value": "at 2026-01-01 00:00:00"
+        },
+        {
+            "label": "choice-placeholder-utc",
+            "php": "$d = carbonDate('UTC'); $t->choice('m.count', 2, ['d' => $d]) over '{0} none|[1,*] :count :d'",
+            "value": "2 2026-01-01 00:00:00"
+        },
+        {
+            "label": "stringable-handler-utc",
+            "php": "$d = carbonDate('UTC'); $t->stringable(fn (Carbon $c) => 'handled ' . $c->year); $t->get('m.d', ['d' => $d])",
+            "value": "at handled 2026"
+        },
+        {
+            "label": "stringable-handler-upper-case-utc",
+            "php": "$d = carbonDate('UTC'); $t->stringable(fn (Carbon $c) => 'handled ' . $c->year); $t->get('m.D', ['d' => $d])",
+            "value": "at HANDLED 2026"
+        },
+        {
+            "label": "get-placeholder-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t->get('m.d', ['d' => $d]) over 'at :d'",
+            "value": "at 2025-12-31 19:00:00"
+        },
+        {
+            "label": "get-upper-case-placeholder-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t->get('m.D', ['d' => $d]) over 'at :D'",
+            "value": "at 2025-12-31 19:00:00"
+        },
+        {
+            "label": "get-upper-first-placeholder-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t->get('m.Dd', ['dd' => $d]) over 'at :Dd'",
+            "value": "at 2025-12-31 19:00:00"
+        },
+        {
+            "label": "choice-placeholder-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t->choice('m.count', 2, ['d' => $d]) over '{0} none|[1,*] :count :d'",
+            "value": "2 2025-12-31 19:00:00"
+        },
+        {
+            "label": "stringable-handler-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t->stringable(fn (Carbon $c) => 'handled ' . $c->year); $t->get('m.d', ['d' => $d])",
+            "value": "at handled 2025"
+        },
+        {
+            "label": "stringable-handler-upper-case-new-york",
+            "php": "$d = carbonDate('America/New_York'); $t->stringable(fn (Carbon $c) => 'handled ' . $c->year); $t->get('m.D', ['d' => $d])",
+            "value": "at HANDLED 2025"
+        }
+    ]
+}

@@ -59,6 +59,10 @@
             "./collections-helpers": {
                 "types": "./dist/collections-helpers.d.ts",
                 "default": "./dist/collections-helpers.js"
+            },
+            "./timezone": {
+                "types": "./dist/timezone.d.ts",
+                "default": "./dist/timezone.js"
             }
         }
     },

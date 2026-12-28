@@ -1,5 +1,7 @@
 import { isFunction } from "@tolki/utils";
 
+import { textOrSelf } from "../text/index.js";
+
 /**
  * Convert the given string to Base64 encoding.
  *
@@ -10,6 +12,8 @@ import { isFunction } from "@tolki/utils";
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function toBase64(value: string): string {
+    value = textOrSelf(value);
+
     const g = getGlobal() as unknown as {
         Buffer?: {
             from(
@@ -99,7 +103,7 @@ export function fromBase64(
         TextDecoder?: typeof TextDecoder;
     };
 
-    let input = String(value);
+    let input = String(textOrSelf(value));
 
     if (strict) {
         // Only allow valid Base64 alphabet with correct padding when strict.

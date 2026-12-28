@@ -1756,7 +1756,7 @@ describe("Translator", () => {
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
             const translator = new Translator({}, "en");
             const [date, dueDate] = vm.runInNewContext(
-                "[new Date(0), new (class DueDate extends Date {})(0)]",
+                "[new Date(0), new (class DueDate extends Date {})(2026, 0, 1)]",
             ) as [Date, Date];
 
             translator.stringable(Date, (d) => d.toISOString().slice(0, 10));
@@ -1764,12 +1764,9 @@ describe("Translator", () => {
             expect(translator.get("Due :date", { date })).toBe(
                 "Due 1970-01-01",
             );
-            expect(() =>
-                translator.get("Due :date", { date: dueDate }),
-            ).toThrow(
-                new TypeError(
-                    "mb_ucfirst(): Argument #1 ($string) must be of type string, DueDate given",
-                ),
+            // docs/php-parity/Translator/stringable.json, "stringable-handler-skips-a-subclass"
+            expect(translator.get("Due :date", { date: dueDate })).toBe(
+                "Due 2026-01-01 00:00:00",
             );
         });
     });

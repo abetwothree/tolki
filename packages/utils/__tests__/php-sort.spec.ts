@@ -4,14 +4,17 @@ import {
     compareValues,
     looseEqual,
     newValueTest,
+    objectText,
     phpSortBy,
     phpSortComparator,
     phpSortUsing,
     phpUniqueIndexes,
+    setDateTimezone,
     strictEqual,
 } from "@tolki/utils";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { carbon, dateZones } from "./date-rows.js";
 import { transcript } from "./transcript.js";
 
 type Uasorted = { input: number[]; order: string; pairs: string };
@@ -37,6 +40,34 @@ type Repeated = { places: number[]; "unique()": number[] };
 
 const zendSort = transcript("Php/zend-sort");
 const uncomparable = transcript("Collection/uncomparable-sort");
+const dateRows = transcript("Collection/date-as-text");
+
+/** The texts of the `sort-*-texts` rows, which stand behind the date there in reverse. */
+const dateTexts: [kind: string, texts: string[]][] = [
+    [
+        "datetime",
+        [
+            "2025-12-31 19:00:00",
+            "2025-12-31 23:59:59",
+            "2026-01-01 00:00:00",
+            "2026-01-01 00:00:01",
+        ],
+    ],
+    ["date", ["2025-12-31", "2026-01-01", "2026-01-02"]],
+    [
+        "iso",
+        [
+            "2025-12-31T09:00:00.000000Z",
+            "2025-12-31T23:59:59.000000Z",
+            "2026-01-01T00:00:00.000000Z",
+            "2026-01-01T09:00:00.000000Z",
+            "2026-01-02T00:00:00.000000Z",
+        ],
+    ],
+];
+
+// The tests of a worker share the setting.
+afterEach(() => setDateTimezone(null));
 
 /** mulberry32, the generator that the probes draw their inputs from. */
 function mulberry32(seed: number): () => number {
@@ -322,6 +353,40 @@ describe("phpSortBy", () => {
             }
         },
     );
+
+    describe.each(dateZones)(
+        "of a Date among texts, in $timezone",
+        ({ timezone, suffix, text }) => {
+            it.each(dateTexts)("sorts it among %s texts", (kind, texts) => {
+                const items = [carbon, ...texts.toReversed()];
+
+                setDateTimezone(timezone);
+
+                // docs/php-parity/Collection/date-as-text.json, "sort-datetime-texts-utc", "sort-date-texts-utc",
+                // "sort-iso-texts-utc" and the same rows of New York
+                expect(
+                    phpSortBy(items, items).map((item) => {
+                        return item === carbon ? `Carbon(${text})` : item;
+                    }),
+                ).toEqual(dateRows.get(`sort-${kind}-texts-${suffix}`));
+            });
+
+            it("keeps the order of a Date and its own text", () => {
+                const early = "2025-12-31 23:59:59";
+                const keys = ["2026-01-01 00:00:01", carbon, early, text];
+
+                setDateTimezone(timezone);
+
+                // docs/php-parity/Collection/date-as-text.json, "sortBy-mixed-utc" and "sortBy-mixed-new-york", whose
+                // order of integer keys is lost once the row is an object of JavaScript
+                expect(phpSortBy(places(keys), keys)).toEqual(
+                    text < early ? [1, 3, 2, 0] : [2, 1, 3, 0],
+                );
+                // The same file, "sortBy-date-and-its-text-utc" and "sortBy-date-and-its-text-new-york"
+                expect(phpSortBy([0, 1], [text, carbon])).toEqual([0, 1]);
+            });
+        },
+    );
 });
 
 describe("phpUniqueIndexes", () => {
@@ -389,6 +454,18 @@ describe("phpUniqueIndexes", () => {
         // JS-only: PHP sorts every list; these are the ones that the port sorts too.
         expect(phpUniqueIndexes(values)).toEqual(kept);
     });
+
+    it.each(dateZones)(
+        "drops the text that a Date has in $timezone",
+        ({ timezone, suffix, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Collection/date-as-text.json, "unique-text-utc" and "unique-text-new-york"
+            expect(dateRows.get(`unique-text-${suffix}`)).toHaveLength(1);
+            expect(phpUniqueIndexes([carbon, text])).toEqual([0]);
+            expect(phpUniqueIndexes([text, carbon])).toEqual([0]);
+        },
+    );
 
     it("keeps each NaN, which equals nothing", () => {
         // docs/php-parity/Php/spaceship.json, "spaceship on NAN and NAN"
@@ -661,7 +738,7 @@ describe("newValueTest", () => {
             new Date(500),
             new Date(NaN),
             new Date(NaN),
-            String(new Date(0)),
+            objectText(new Date(0)),
             "Invalid Date",
         ],
         bigints: [0n, 1n, -1n, 2n ** 53n, 2n ** 53n + 1n, 10n ** 400n],
@@ -782,8 +859,27 @@ describe("newValueTest", () => {
         expect(isNew(date)).toBe(false);
     });
 
+    it.each(dateZones)(
+        "finds a Date by the text that it has in $timezone, and the text by the Date",
+        ({ timezone, suffix, text }) => {
+            setDateTimezone(timezone);
+
+            // docs/php-parity/Collection/date-as-text.json, "duplicates-date-then-text-utc",
+            // "duplicates-text-then-date-utc" and the same rows of New York
+            expect(dateRows.get(`duplicates-date-then-text-${suffix}`)).toEqual(
+                { 1: text },
+            );
+            expect(acceptedIndexes([carbon, text], false)).toEqual([0]);
+            expect(dateRows.get(`duplicates-text-then-date-${suffix}`)).toEqual(
+                { 1: `Carbon(${text})` },
+            );
+            expect(acceptedIndexes([text, carbon], false)).toEqual([0]);
+            expect(acceptedIndexes([text, carbon], true)).toEqual([0, 1]);
+        },
+    );
+
     it("finds an accepted date by the text it has by then", () => {
-        // JS-only: the text of a Date is that of its own toString().
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-item"
         const date = new Date(1000);
         const isNew = newValueTest(false);
 
@@ -792,8 +888,8 @@ describe("newValueTest", () => {
         date.setTime(5000);
 
         expect(isNew(new Date(1000))).toBe(true);
-        expect(isNew(String(date))).toBe(false);
-        expect(isNew(String(new Date(1000)))).toBe(false);
+        expect(isNew(objectText(date))).toBe(false);
+        expect(isNew(objectText(new Date(1000)))).toBe(false);
     });
 
     it.each([
@@ -802,7 +898,7 @@ describe("newValueTest", () => {
     ])(
         "finds each accepted date of a text, also after the %s one changed",
         (_kind, changed) => {
-            // JS-only: the text of a Date has no milliseconds, so these two share one.
+            // docs/php-parity/Php/carbon-text.json, "string-microseconds-utc": two dates of one second share a text.
             const pair = [new Date(1000), new Date(1500)];
             const isNew = newValueTest(false);
 
@@ -811,12 +907,11 @@ describe("newValueTest", () => {
 
             pair[changed]?.setTime(5000);
 
-            expect(isNew(String(new Date(1000)))).toBe(false);
+            expect(isNew(objectText(new Date(1000)))).toBe(false);
         },
     );
 
     it("takes the old text of a changed date for a new value", () => {
-        // JS-only: the text of a Date is that of its own toString().
         const date = new Date(1000);
         const isNew = newValueTest(false);
 
@@ -825,7 +920,8 @@ describe("newValueTest", () => {
 
         date.setTime(5000);
 
-        expect(isNew(String(new Date(1000)))).toBe(true);
+        // docs/php-parity/Collection/uncomparable-sort.json, "unique-callback-changes-kept-item"
+        expect(isNew(objectText(new Date(1000)))).toBe(true);
     });
 
     it("compares an object with every number and text that shares a key", () => {

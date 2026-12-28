@@ -11,6 +11,7 @@ import {
     isPlainObject,
     isString,
     isUndefined,
+    objectText,
     phpIntArgument,
     phpLtrim,
     phpRtrim,
@@ -23,6 +24,7 @@ import {
 import { title, upper } from "./convertcase/index.js";
 import { randomInt, randomString } from "./random/index.js";
 import { substr } from "./replacer/index.js";
+import { textOrSelf } from "./text/index.js";
 import { ltrim, rtrim, trim } from "./trimmer/index.js";
 import { createUlidsNormally } from "./ulid/index.js";
 import { createUuidsNormally } from "./uuid/index.js";
@@ -63,7 +65,7 @@ export function after(subject: string, search: string | number): string {
         return subject;
     }
 
-    const needle = String(search);
+    const needle = String(textOrSelf(search));
     const index = subject.indexOf(needle);
 
     if (index === -1) {
@@ -88,13 +90,14 @@ export function afterLast(subject: string, search: string | number): string {
         return subject;
     }
 
-    const position = subject.lastIndexOf(String(search));
+    const needle = String(textOrSelf(search));
+    const position = subject.lastIndexOf(needle);
 
     if (position === -1) {
         return subject;
     }
 
-    return subject.slice(position + String(search).length);
+    return subject.slice(position + needle.length);
 }
 
 /**
@@ -112,7 +115,7 @@ export function before(subject: string, search: string | number): string {
         return subject;
     }
 
-    const result = subject.indexOf(String(search));
+    const result = subject.indexOf(String(textOrSelf(search)));
 
     return result === -1 ? subject : subject.slice(0, result);
 }
@@ -132,7 +135,7 @@ export function beforeLast(subject: string, search: string | number): string {
         return subject;
     }
 
-    const pos = subject.lastIndexOf(String(search));
+    const pos = subject.lastIndexOf(String(textOrSelf(search)));
 
     if (pos === -1) {
         return subject;
@@ -197,6 +200,8 @@ export function betweenFirst(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function camel(value: string): string {
+    value = textOrSelf(value);
+
     if (camelCache.has(value)) {
         return camelCache.get(value)!;
     }
@@ -247,7 +252,9 @@ export function charAt(subject: string, index: number): string | false {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function chopStart(subject: string, needle: string | string[]): string {
-    for (const n of isArray(needle) ? needle : [needle]) {
+    for (const item of isArray(needle) ? needle : [needle]) {
+        const n = textOrSelf(item);
+
         if (n !== "" && subject.startsWith(n)) {
             // Use spread operator to properly handle multibyte characters
             const chars = [...subject];
@@ -270,7 +277,9 @@ export function chopStart(subject: string, needle: string | string[]): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function chopEnd(subject: string, needle: string | string[]): string {
-    for (const n of isArray(needle) ? needle : [needle]) {
+    for (const item of isArray(needle) ? needle : [needle]) {
+        const n = textOrSelf(item);
+
         if (n !== "" && subject.endsWith(n)) {
             // Use spread operator to properly handle multibyte characters
             const chars = [...subject];
@@ -301,6 +310,8 @@ export function contains(
         haystack = haystack.toLowerCase();
     }
 
+    needles = textOrSelf(needles);
+
     let needlesArray: string[];
     if (typeof needles === "string") {
         needlesArray = [needles];
@@ -309,6 +320,8 @@ export function contains(
     }
 
     for (let needle of needlesArray) {
+        needle = textOrSelf(needle);
+
         if (ignoreCase) {
             needle = needle.toLowerCase();
         }
@@ -339,8 +352,8 @@ export function excerpt(
 ): string | null {
     const { radius = 100, omission = "..." } = options;
 
-    const subject = String(text ?? "");
-    const phraseStr = phrase ?? "";
+    const subject = String(textOrSelf(text) ?? "");
+    const phraseStr = textOrSelf(phrase) ?? "";
 
     // Build a unicode & case-insensitive regex matching first occurrence of the phrase
     const pattern = new RegExp(`^(.*?)(${escapeRegExp(phraseStr)})(.*)$`, "iu");
@@ -364,7 +377,7 @@ export function excerpt(
     const startSlice = substr(rawStart, Math.max(startLen - radius, 0), radius);
     let startOut = ltrim(startSlice);
     if (startOut !== rawStart) {
-        startOut = omission + startOut;
+        startOut = textOrSelf(omission) + startOut;
     }
 
     // Right segment after phrase
@@ -372,7 +385,7 @@ export function excerpt(
     const endSlice = substr(rawEnd, 0, radius);
     let endOut = rtrim(endSlice);
     if (endOut !== rawEnd) {
-        endOut = endOut + omission;
+        endOut = endOut + textOrSelf(omission);
     }
 
     // Middle phrase (may be empty string when phrase is empty)
@@ -441,25 +454,15 @@ export function doesntContain(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function deduplicate(value: string, character: string | string[] = " ") {
-    if (isArray(character)) {
-        character.forEach((char) => {
-            value = value.replace(
-                new RegExp(`${escapeRegExp(char)}+`, "gu"),
-                () => {
-                    return char;
-                },
-            );
+    const characters = isArray(character) ? character : [character];
+
+    return characters.reduce((carry, item) => {
+        const char = textOrSelf(item);
+
+        return carry.replace(new RegExp(`${escapeRegExp(char)}+`, "gu"), () => {
+            return char;
         });
-
-        return value;
-    }
-
-    return value.replace(
-        new RegExp(`${escapeRegExp(character)}+`, "gu"),
-        () => {
-            return character;
-        },
-    );
+    }, value);
 }
 
 /**
@@ -480,15 +483,17 @@ export function endsWith(
         return false;
     }
 
-    haystack = String(haystack);
+    haystack = String(textOrSelf(haystack));
 
     if (!isArray(needles)) {
-        needles = [String(needles)];
+        needles = [String(textOrSelf(needles))];
     } else {
         needles = Array.from(needles) as string[];
     }
 
-    for (const needle of needles) {
+    for (const item of needles) {
+        const needle = textOrSelf(item);
+
         if (needle !== "" && haystack.endsWith(needle)) {
             return true;
         }
@@ -560,7 +565,7 @@ export function wrap(
     before: string,
     after: string | null = null,
 ): string {
-    return before + value + (after ?? before);
+    return textOrSelf(before) + textOrSelf(value) + textOrSelf(after ?? before);
 }
 
 /**
@@ -580,11 +585,11 @@ export function unwrap(
     after: string | null = null,
 ): string {
     if (startsWith(value, before)) {
-        value = substr(value, length(before));
+        value = substr(textOrSelf(value), length(textOrSelf(before)));
     }
 
     if (endsWith(value, (after ??= before))) {
-        value = substr(value, 0, -length(after));
+        value = substr(textOrSelf(value), 0, -length(textOrSelf(after)));
     }
 
     return value;
@@ -606,7 +611,8 @@ export function is(
     value: string | number,
     ignoreCase: boolean = false,
 ): boolean {
-    value = String(value);
+    value = String(textOrSelf(value));
+    pattern = textOrSelf(pattern);
 
     let patterns: string[];
     if (typeof pattern === "string") {
@@ -616,7 +622,7 @@ export function is(
     }
 
     for (let pattern of patterns) {
-        pattern = String(pattern);
+        pattern = String(textOrSelf(pattern));
 
         // If the given value is an exact match we can of course return true right
         // from the beginning. Otherwise, we will translate asterisks and do an
@@ -823,6 +829,8 @@ export function limit(
         return value;
     }
 
+    end = textOrSelf(end);
+
     if (!preserveWords) {
         return phpRtrim(strimWidth(value, limit)) + end;
     }
@@ -883,7 +891,7 @@ export function words(
         return value;
     }
 
-    return phpRtrim(matches[0]) + end;
+    return phpRtrim(matches[0]) + textOrSelf(end);
 }
 
 /**
@@ -926,7 +934,7 @@ export function mask(
     const segmentLen = Array.from(segment).length;
     const end = substr(value, startIndex + segmentLen);
 
-    return start + substr(character, 0, 1).repeat(segmentLen) + end;
+    return start + substr(textOrSelf(character), 0, 1).repeat(segmentLen) + end;
 }
 
 /**
@@ -944,6 +952,8 @@ export function match(pattern: string, subject: string): string {
     // - Accept PCRE-style patterns delimited with slashes (e.g. /foo (.*)/i)
     // - Return the first captured group if it exists; otherwise the full match
     // - Return empty string when there is no match or pattern invalid
+    pattern = textOrSelf(pattern);
+
     let flags = "u"; // always use unicode like Laravel's 'u' modifier
     let source = pattern;
 
@@ -981,7 +991,7 @@ export function match(pattern: string, subject: string): string {
 
     try {
         const regex = new RegExp(source, flags);
-        const matches = regex.exec(subject);
+        const matches = regex.exec(textOrSelf(subject));
         if (!matches) {
             return "";
         }
@@ -1005,12 +1015,15 @@ export function isMatch(
     pattern: string | Iterable<string>,
     value: string,
 ): boolean {
-    value = String(value);
+    value = String(textOrSelf(value));
+    pattern = textOrSelf(pattern);
 
     const patterns: string[] =
         typeof pattern === "string" ? [pattern] : Array.from(pattern);
 
-    for (const p of patterns) {
+    for (const item of patterns) {
+        const p = textOrSelf(item);
+
         if (typeof p !== "string" || p === "") continue;
 
         let flags = "u";
@@ -1069,6 +1082,9 @@ export function isMatch(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function matchAll(pattern: string, subject: string): string[] {
+    pattern = textOrSelf(pattern);
+    subject = textOrSelf(subject);
+
     let flags = "u"; // always unicode
     let source = pattern;
 
@@ -1161,6 +1177,8 @@ export function padBoth(
     length: number,
     pad: string = " ",
 ): string {
+    pad = textOrSelf(pad);
+
     const total = paddingNeeded(value, length, pad);
     const left = Math.floor(total / 2);
     const right = total - left; // right gets the extra char when odd (Laravel / PHP str_pad behavior)
@@ -1186,6 +1204,8 @@ export function padLeft(
     length: number,
     pad: string = " ",
 ): string {
+    pad = textOrSelf(pad);
+
     return makePad(pad, paddingNeeded(value, length, pad)) + value;
 }
 
@@ -1207,6 +1227,8 @@ export function padRight(
     length: number,
     pad: string = " ",
 ): string {
+    pad = textOrSelf(pad);
+
     return value + makePad(pad, paddingNeeded(value, length, pad));
 }
 
@@ -1451,6 +1473,8 @@ export function position(
     needle: string,
     offset: number = 0,
 ): number | false {
+    needle = textOrSelf(needle);
+
     const haystackPoints = Array.from(haystack);
     const needlePoints = Array.from(needle);
 
@@ -1555,7 +1579,7 @@ export function createRandomStringsUsingSequence(
 
     createRandomStringsUsing((length: number): string => {
         if (next < sequence.length) {
-            return String(sequence[next++]);
+            return String(textOrSelf(sequence[next++]));
         }
 
         return missingHandler(length);
@@ -1618,6 +1642,8 @@ export function replaceArray(
             : Array.from(replace);
     }
 
+    search = textOrSelf(search);
+
     const segments = subject.split(search);
 
     if (segments.length === 1) {
@@ -1627,7 +1653,9 @@ export function replaceArray(
     let result = segments[0];
 
     for (let i = 1; i < segments.length; i++) {
-        const next = replacements.length ? replacements.shift()! : search;
+        const next = replacements.length
+            ? textOrSelf(replacements.shift()!)
+            : search;
         result += next + segments[i];
     }
 
@@ -1648,7 +1676,7 @@ export function replaceArray(
 /* @__NO_SIDE_EFFECTS__ */
 export function toStringOr(value: unknown, fallback: string): string {
     try {
-        const str = String(value);
+        const str = String(textOrSelf(value));
         if (str.length) {
             return str;
         }
@@ -1673,8 +1701,7 @@ export function toStringOr(value: unknown, fallback: string): string {
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
  * @throws TypeError when the search term is a string but the replacement is a list, mirroring PHP's str_replace
- * @throws Error when an item of a list or of the subject is a function, a Date or an instance without a toString() of
- * its own
+ * @throws Error when an item of a list or of the subject is a function or an instance without a toString() of its own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replace
  */
@@ -1685,6 +1712,9 @@ export function replace<TSubject extends StringSubject<TSubject>>(
     subject: TSubject,
     caseSensitive = true,
 ): StringSubjectResult<TSubject> {
+    search = textOrSelf(search);
+    replacement = textOrSelf(replacement);
+
     if (isString(search) && !isString(replacement)) {
         throw new TypeError(
             "The replacement must be a string when the search term is a string.",
@@ -1813,7 +1843,7 @@ function mapSubject(
 
     // PHP casts a Stringable subject that is not Traversable to a string
     if (hasOwnToString(subject)) {
-        return transform(String(subject));
+        return transform(objectText(subject));
     }
 
     if (isObject(subject)) {
@@ -1839,7 +1869,7 @@ export function replaceFirst(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
@@ -1850,7 +1880,7 @@ export function replaceFirst(
     if (position !== -1) {
         return (
             subject.slice(0, position) +
-            replace +
+            textOrSelf(replace) +
             subject.slice(position + search.length)
         );
     }
@@ -1874,14 +1904,14 @@ export function replaceStart(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
     }
 
     if (startsWith(subject, search)) {
-        return replaceFirst(search, replace, subject);
+        return replaceFirst(search, replace, textOrSelf(subject));
     }
 
     return subject;
@@ -1903,7 +1933,7 @@ export function replaceLast(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
@@ -1914,7 +1944,7 @@ export function replaceLast(
     if (position !== -1) {
         return (
             subject.slice(0, position) +
-            replace +
+            textOrSelf(replace) +
             subject.slice(position + search.length)
         );
     }
@@ -1938,14 +1968,14 @@ export function replaceEnd(
     replace: string,
     subject: string,
 ): string {
-    search = String(search);
+    search = String(textOrSelf(search));
 
     if (search === "") {
         return subject;
     }
 
     if (endsWith(subject, search)) {
-        return replaceLast(search, replace, subject);
+        return replaceLast(search, replace, textOrSelf(subject));
     }
 
     return subject;
@@ -1959,8 +1989,8 @@ export function replaceEnd(
  * @param subject - The string, or the strings in a list, object, Map, collection or iterable
  * @param limit - The maximum number of replacements per pattern in each string (-1 for no limit)
  * @returns The resulting string, the strings in the subject's shape as replace() gives them, or null on error
- * @throws Error when a Date or an instance without a toString() of its own has to become text, or a function that is
- * neither the callback nor a pattern
+ * @throws Error when an instance without a toString() of its own has to become text, or a function that is neither the
+ * callback nor a pattern
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#replacematches
  */
@@ -2189,8 +2219,8 @@ export function stripTags(value: string): string {
  * @param caseSensitive - Whether the search should be case-sensitive (default: true)
  * @returns The resulting string, or the strings in the subject's shape: a list for a list or iterable, an object for an
  * object, a Map for a Map, and what all() holds for a collection
- * @throws Error when an item of the search or of the subject is a function, a Date or an instance without a toString()
- * of its own
+ * @throws Error when an item of the search or of the subject is a function or an instance without a toString() of its
+ * own
  *
  * @see https://tolki.abe.dev/strings/string-utilities-list.html#remove
  */
@@ -2255,7 +2285,7 @@ export function start(value: string, prefix: string): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function headline(value: string): string {
-    const trimmed = String(value).trim();
+    const trimmed = String(textOrSelf(value)).trim();
     if (trimmed === "") {
         return "";
     }
@@ -2408,6 +2438,8 @@ export function apa(value: string): string {
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function snake(value: string, delimiter: string = "_"): string {
+    delimiter = textOrSelf(delimiter);
+
     const key = value;
     const cacheKey = `${key}|${delimiter}`;
 
@@ -2481,14 +2513,14 @@ export function startsWith(
         list = [needles as string | number | null];
     }
 
-    const hay = String(haystack);
+    const hay = String(textOrSelf(haystack));
 
     for (const raw of list) {
         if (raw == null) {
             continue; // skip null entries in iterable
         }
 
-        const needle = String(raw);
+        const needle = String(textOrSelf(raw));
         if (needle !== "" && hay.startsWith(needle)) {
             return true;
         }
@@ -2525,10 +2557,10 @@ export function doesntStartWith(
  */
 /* @__NO_SIDE_EFFECTS__ */
 export function studly(value: string, normalize: boolean = false): string {
-    let transformed = value;
+    let transformed = textOrSelf(value);
 
     if (normalize) {
-        transformed = value.replace(
+        transformed = transformed.replace(
             /(^|[-_ \s])([A-Z]+)(?=[-_ \s]|$)/gu,
             (_, sep: string, word: string) => sep + word.toLowerCase(),
         );
@@ -2599,7 +2631,7 @@ export function swap(map: Record<string, string>, subject: string): string {
     const pattern = new RegExp(keys.map(escape).join("|"), "gu");
 
     // Match will always be a key from the map since the regex is built from keys
-    return subject.replace(pattern, (match) => map[match]!);
+    return subject.replace(pattern, (match) => textOrSelf(map[match]!));
 }
 
 /**
@@ -2681,7 +2713,9 @@ export function ucwords(
     separators: string | string[] = " \t\r\n\f\v",
 ): string {
     // Build a character class of separators, similar to PHP's preg_quote behavior.
-    const sepStr = isArray(separators) ? separators.join("") : separators;
+    const sepStr = isArray(separators)
+        ? separators.map((separator) => textOrSelf(separator)).join("")
+        : textOrSelf(separators);
     const escapeForCharClass = (s: string) =>
         s.replace(/[-\\^$*+?.()|[\]{}]/g, "\\$&");
 
@@ -2709,6 +2743,8 @@ export function wordCount(
     value: string,
     characters: string | null = null,
 ): number {
+    characters = textOrSelf(characters);
+
     // Emulate PHP's str_word_count($string, 0, $characters) using Unicode-aware regex.
     const extra =
         characters && characters.length > 0
@@ -2913,7 +2949,7 @@ export function wordWrap(
         }
     }
 
-    return out.join(breakStr);
+    return out.join(textOrSelf(breakStr));
 }
 
 /**

@@ -1,10 +1,17 @@
 import vm from "node:vm";
 
 import * as Utils from "@tolki/utils";
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { farList } from "../../arr/__tests__/missing-index-rows.js";
+import { carbon, dateZones } from "./date-rows.js";
 import { mutes, Text, textRows } from "./text-rows.js";
+import { transcript } from "./transcript.js";
+
+const dateRows = transcript("Collection/date-as-text");
+
+// The tests of a worker share the setting.
+afterEach(() => Utils.setDateTimezone(null));
 
 describe("Utils", () => {
     describe("isArray", () => {
@@ -520,36 +527,107 @@ describe("Utils", () => {
         });
     });
 
-    describe("hasCustomToString", () => {
-        it("is true for an object with a text of its own", () => {
-            // docs/php-parity/Collection/loose-equality.json, "text-object-and-1e1" and "diff-date-and-its-text"
-            expect(Utils.hasCustomToString(new Text("a"))).toBe(true);
-            expect(Utils.hasCustomToString(new Date(0))).toBe(true);
-            // JS-only: a RegExp and an object of another realm have no counterpart in PHP.
-            expect(Utils.hasCustomToString(/a/)).toBe(true);
+    describe("isFluentString", () => {
+        /** The members that tell the Stringable of @tolki/str from any other object with a text. */
+        const members = {
+            toString: () => "a",
+            afterLast: () => "a",
+            beforeLast: () => "a",
+            squish: () => "a",
+        };
+
+        it("is true for an object with the members of a Stringable", () => {
+            // JS-only: PHP asks instanceof, where a second installed copy of @tolki/str has another class.
+            expect(Utils.isFluentString(members)).toBe(true);
+        });
+
+        it.each(Object.keys(members))("is false without %s()", (member) => {
             expect(
-                Utils.hasCustomToString(vm.runInNewContext("new Date(0)")),
-            ).toBe(true);
+                Utils.isFluentString({ ...members, [member]: undefined }),
+            ).toBe(false);
+        });
+
+        it("is false for any other value", () => {
+            for (const value of ["a", 1, null, undefined, ["a"], new Date(0)]) {
+                expect(Utils.isFluentString(value)).toBe(false);
+            }
+
+            expect(Utils.isFluentString(new Text("a"))).toBe(false);
+        });
+    });
+
+    describe("hasOwnToString", () => {
+        it("is true for an object with a toString() of its own, as PHP casts one with __toString()", () => {
+            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces"
+            expect(Utils.hasOwnToString(new Text("a"))).toBe(true);
+            expect(Utils.hasOwnToString({ toString: () => "a" })).toBe(true);
+            // JS-only: a RegExp has no counterpart in PHP.
+            expect(Utils.hasOwnToString(/a/)).toBe(true);
+        });
+
+        it("is true for a Date, which stands for Laravel's Carbon", () => {
+            // docs/php-parity/Php/carbon-text.json, "string-utc"
+            expect(Utils.hasOwnToString(new Date(0))).toBe(true);
+            // JS-only: Carbon has no invalid date, and PHP has no Symbol.toStringTag for a class to set.
+            class Stamp extends Date {
+                readonly [Symbol.toStringTag] = "Stamp";
+            }
+
+            expect(Utils.hasOwnToString(new Date(NaN))).toBe(true);
+            expect(Utils.hasOwnToString(new Stamp(0))).toBe(true);
         });
 
         it("is false for any other value", () => {
             class Textless {}
 
+            // docs/php-parity/Collection/implode.json, "C32-H-implode-object-pieces" for an object without a text.
             for (const value of [
                 new Textless(),
                 { a: 1 },
                 { toString: "a" },
                 Object.create(null),
-                vm.runInNewContext("({})"),
                 new Map(),
                 [1],
                 () => "a",
                 "a",
+                1,
                 null,
                 undefined,
             ]) {
-                expect(Utils.hasCustomToString(value)).toBe(false);
+                expect(Utils.hasOwnToString(value)).toBe(false);
             }
+        });
+
+        it("gives an object of another realm the same answer", () => {
+            // JS-only: PHP has no realms; an iframe or Node's vm gives an object other built-ins than this one's.
+            for (const [source, answer] of [
+                ["({})", false],
+                ["new (class Bare {})()", false],
+                ["new Date(0)", true],
+                ["({ toString() { return 'a'; } })", true],
+                ["new (class { toString() { return 'a'; } })()", true],
+            ] as const) {
+                expect(Utils.hasOwnToString(vm.runInNewContext(source))).toBe(
+                    answer,
+                );
+            }
+        });
+
+        it("is true for a toString() on an object that inherits nothing", () => {
+            // JS-only: PHP has no prototypes, so only a JS object can hold a method and inherit nothing.
+            const bare = Object.assign(Object.create(null), {
+                toString: () => "a",
+            }) as object;
+
+            expect(Utils.hasOwnToString(bare)).toBe(true);
+            expect(Utils.hasOwnToString(Object.create(bare))).toBe(true);
+        });
+
+        it("is true for a toString() that itself inherits nothing", () => {
+            // JS-only: PHP has no prototypes, so a method there cannot lose its own.
+            const toString: unknown = Object.setPrototypeOf(() => "a", null);
+
+            expect(Utils.hasOwnToString({ toString })).toBe(true);
         });
     });
 
@@ -1089,6 +1167,19 @@ describe("Utils", () => {
                 // docs/php-parity/Collection/loose-equality.json, the row of each label: diff() drops what matches.
                 expect(Utils.phpValueMatch(left, right)).toBe(kept[0] === 0);
                 expect(Utils.phpValueMatch(right, left)).toBe(kept[0] === 0);
+            },
+        );
+
+        it.each(dateZones)(
+            "matches a Date with its text in $timezone",
+            ({ timezone, suffix, text }) => {
+                Utils.setDateTimezone(timezone);
+
+                // docs/php-parity/Collection/date-as-text.json, "intersect-utc", "diff-utc" and the rows of New York
+                expect(dateRows.get(`intersect-${suffix}`)).toEqual([text]);
+                expect(dateRows.get(`diff-${suffix}`)).toEqual([]);
+                expect(Utils.phpValueMatch(text, carbon)).toBe(true);
+                expect(Utils.phpValueMatch(carbon, `${text}.000`)).toBe(false);
             },
         );
 

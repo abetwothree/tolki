@@ -13,6 +13,8 @@ import {
 } from "@tolki/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { Text } from "../../utils/__tests__/text-rows.js";
+
 /**
  * Wrap items in the smallest Collection-like operand, which arr unwraps through `all()` as Laravel does.
  *
@@ -3665,6 +3667,26 @@ describe("Arr", () => {
     });
 
     describe("pull", () => {
+        it.each([
+            ["an array", ["a"], "array"],
+            ["a plain object", {}, "array"],
+            ["an object with a text", new Text("0"), "Text"],
+            ["an object without a text", new (class Point {})(), "Point"],
+            ["a closure", () => 1, "Closure"],
+        ])("throws for %s as the key", (_kind, key, type) => {
+            // docs/php-parity/Arr/date-as-text.json, "pull-array-key", "pull-empty-array-key", "pull-stringable-key",
+            // "pull-object-key", "pull-closure-key"
+            // JS-only: the message names the class that the key has in JavaScript, such as Text for a Stringable.
+            const data = ["a", "b"];
+
+            expect(() =>
+                Reflect.apply(Arr.pull, undefined, [data, key]),
+            ).toThrow(
+                new TypeError(`Cannot access offset of type ${type} on array`),
+            );
+            expect(data).toEqual(["a", "b"]);
+        });
+
         it("pulls a key out of a Map row", () => {
             // docs/php-parity/Arr/pull.json, "pull-nested-keeps-other-keys"
             const rows = [
@@ -5842,6 +5864,33 @@ describe("Arr", () => {
                 Arr.prependKeysWith("abc" as unknown as unknown[], "prefix_"),
             ).toEqual({});
         });
+
+        it("casts a prefix of another type as PHP does", () => {
+            // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-list-other-types"
+            for (const [prefix, text] of [
+                [true, "1"],
+                [null, ""],
+                [{}, "Array"],
+            ]) {
+                expect(
+                    Reflect.apply(Arr.prependKeysWith, undefined, [
+                        [1],
+                        prefix,
+                    ]),
+                ).toEqual({ [`${String(text)}0`]: 1 });
+            }
+        });
+
+        it("throws for a function as the prefix", () => {
+            // docs/php-parity/Arr/date-as-text.json, "prependKeysWith-closure"
+            expect(() => {
+                Reflect.apply(Arr.prependKeysWith, undefined, [[1], () => "a"]);
+            }).toThrow(
+                new Error(
+                    "Object of class Closure could not be converted to string",
+                ),
+            );
+        });
     });
 
     describe("map", () => {
@@ -6238,8 +6287,9 @@ describe("Arr", () => {
 
         it("throws for a key PHP cannot store", () => {
             // docs/php-parity/Collection/pluck.json, "C32-E-pluck-array-key",
-            // "C32-E-pluck-assoc-key" and "C32-E-pluck-date-key": a JS Date names its own class,
-            // where PHP's message names DateTime.
+            // "C32-E-pluck-assoc-key" and "C32-E-pluck-date-key": a DateTime of PHP has no text.
+            class DateTime {}
+
             const rows = [{ v: 1 }];
 
             expect(() => Arr.pluck(rows, "v", () => [1, 2])).toThrow(
@@ -6248,8 +6298,8 @@ describe("Arr", () => {
             expect(() => Arr.pluck(rows, "v", () => ({ a: 1 }))).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
-            expect(() => Arr.pluck(rows, "v", () => new Date(0))).toThrow(
-                new TypeError("Cannot access offset of type Date on array"),
+            expect(() => Arr.pluck(rows, "v", () => new DateTime())).toThrow(
+                new TypeError("Cannot access offset of type DateTime on array"),
             );
         });
 
@@ -6280,15 +6330,16 @@ describe("Arr", () => {
             ).toEqual(["x"]);
         });
 
-        it("throws for a Date or a plain object of another realm as the key of an item", () => {
+        it("keys an item by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Arr/date-as-text.json, "pluck-key-utc"
             // JS-only: PHP has no realms, so the keys come from Node's vm.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => Arr.pluck([{ k: date, v: 1 }], "v", "k")).toThrow(
-                new TypeError("Cannot access offset of type Date on array"),
-            );
+            expect(Arr.pluck([{ k: date, v: 1 }], "v", "k")).toEqual({
+                "2026-01-01 00:00:00": 1,
+            });
             expect(() => Arr.pluck([{ k: plain, v: 1 }], "v", "k")).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );
@@ -6502,17 +6553,16 @@ describe("Arr", () => {
             expect(Arr.keyBy(rows, "m.n")).toEqual({ 2: rows[0], 1: rows[1] });
         });
 
-        it("throws for a Date or a plain object of another realm under the key", () => {
+        it("keys by the text of a Date of another realm, and throws for a plain object of one", () => {
+            // docs/php-parity/Arr/date-as-text.json, "keyBy-utc"
             // JS-only: PHP has no realms; an iframe or Node's vm makes objects with built-ins of their own.
             const [date, plain] = vm.runInNewContext(
-                "[new Date(0), { b: 1 }]",
+                "[new Date(2026, 0, 1), { b: 1 }]",
             ) as unknown[];
 
-            expect(() => Arr.keyBy([{ k: date }], "k")).toThrow(
-                new Error(
-                    "Object of class Date could not be converted to string",
-                ),
-            );
+            expect(Arr.keyBy([{ k: date }], "k")).toEqual({
+                "2026-01-01 00:00:00": { k: date },
+            });
             expect(() => Arr.keyBy([{ k: plain }], "k")).toThrow(
                 new TypeError("Cannot access offset of type array on array"),
             );

@@ -10,6 +10,7 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Jsonable;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Number;
@@ -894,6 +895,17 @@ class Gh201Mute
     }
 }
 
+/** A class that counts how often its text is read, and gives the number as the text. */
+class Gh201Reads
+{
+    private int $count = 0;
+
+    public function __toString(): string
+    {
+        return ++$this->count . '-';
+    }
+}
+
 enum SupportTestEnum: string
 {
     case A = 'a';
@@ -1614,4 +1626,47 @@ function gh201WhereKeys(array $rows, mixed $value, bool $strict = false): array
         ),
         $operators,
     ));
+}
+
+/** 2026-01-01 00:00:00 UTC as the Carbon date that Laravel hands out, in $timezone. */
+function carbonDate(string $timezone = 'UTC'): Carbon
+{
+    return Carbon::parse('2026-01-01T00:00:00Z')->setTimezone($timezone);
+}
+
+/** $value with each Carbon date as `Carbon(<its text>)`, since emit() would write every zone as UTC. */
+function carbonShown(mixed $value): mixed
+{
+    return match (true) {
+        $value instanceof Carbon => "Carbon({$value})",
+        $value instanceof Collection => carbonShown($value->all()),
+        $value instanceof Stringable => (string) $value,
+        is_array($value) => array_map(carbonShown(...), $value),
+        default => $value,
+    };
+}
+
+/** What `Str::of($value)->toDate()` gives in an app whose zone is $timezone, as ISO text in UTC. */
+function toDateIn(string $timezone, string|Carbon $value): string
+{
+    $before = date_default_timezone_get();
+    date_default_timezone_set($timezone);
+
+    try {
+        return Str::of($value)->toDate()->utc()->format('Y-m-d\TH:i:s.v\Z');
+    } finally {
+        date_default_timezone_set($before);
+    }
+}
+
+/** gh201Noted() without Carbon's own spl_object_hash() deprecation, which says nothing about the answer. */
+function carbonNoted(Closure $run): mixed
+{
+    $noted = gh203WithNotices($run);
+    $notices = array_values(array_filter(
+        $noted['notices'],
+        fn (array $notice) => ! str_contains($notice[1], 'spl_object_hash'),
+    ));
+
+    return $notices === [] ? $noted['result'] : ['result' => $noted['result'], 'notices' => $notices];
 }

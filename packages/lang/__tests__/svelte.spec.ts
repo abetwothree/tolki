@@ -1,6 +1,8 @@
 import { render } from "@testing-library/svelte";
 import { createLang, langContext } from "@tolki/lang/svelte";
+import { setDateTimezone } from "@tolki/utils";
 import { flushSync, hydrate, unmount } from "svelte";
+import { SvelteDate } from "svelte/reactivity";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import Greeting from "./fixtures/Greeting.svelte";
@@ -20,6 +22,8 @@ function paragraphs(container: HTMLElement): string[] {
 
 afterEach(() => {
     vi.restoreAllMocks();
+    // The tests of a worker share the setting.
+    setDateTimezone(null);
 });
 
 describe("langContext", () => {
@@ -114,6 +118,24 @@ describe("getLang", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
 
         expect(() => render(Greeting)).toThrow(/setLang|langContext/);
+    });
+});
+
+describe("__", () => {
+    it("writes a SvelteDate as any other date, also after it changed", () => {
+        const lang = createLang({ locale: "en", lines: { en: {} } });
+        const date = new SvelteDate("2026-01-01T00:00:00Z");
+
+        setDateTimezone("America/New_York");
+
+        // docs/php-parity/Php/carbon-text.json, "string-new-york" and "string-repeated-hour-first"
+        expect(lang.__("Due :date", { date })).toBe("Due 2025-12-31 19:00:00");
+
+        date.setTime(Date.parse("2026-11-01T05:30:00Z"));
+
+        expect(lang.__("Due :date", { date })).toBe("Due 2026-11-01 01:30:00");
+        // The server's half of Svelte exports the plain Date under this name.
+        expect(SvelteDate).not.toBe(Date);
     });
 });
 
