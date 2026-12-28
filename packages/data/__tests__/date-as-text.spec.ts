@@ -230,12 +230,38 @@ describe("dataGet", () => {
             [["x", carbon], "none"],
             [["a", "b", carbon], "none"],
             [["a", null, carbon], nested.a],
+            // JS-only: PHP has no undefined, which ends a path here as null does.
+            [["a", undefined, carbon], nested.a],
         ]) {
             expect(apply(Data.dataGet, nested, key, "none")).toBe(found);
         }
 
         expect(apply(Data.dataGet, null, [carbon], "none")).toBe("none");
         expect(apply(Data.dataGet, 5, [0], "none")).toBe("none");
+    });
+
+    it("ends at an object that is no array", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-unreached"
+        // JS-only: PHP has no Set, which has no keys to read here.
+        class Point {}
+
+        for (const held of [new Point(), carbon, new Set([1])]) {
+            expect(
+                apply(Data.dataGet, { a: held }, ["a", carbon], "none"),
+            ).toBe("none");
+        }
+    });
+
+    it("reads the items of a Set or a generator by position", () => {
+        // JS-only: PHP has no Set, and data_get() gives the default for a generator that is the data itself, as
+        // docs/php-parity/Helpers/date-as-text.json, "data_get-list-generator" shows.
+        const rows = function* () {
+            yield { n: 1 };
+        };
+
+        for (const data of [new Set([{ n: 1 }]), rows()]) {
+            expect(apply(Data.dataGet, data, [0, "n"], "none")).toBe(1);
+        }
     });
 
     it("throws for a date anywhere after a *, also where no array has to hold it", () => {
@@ -291,6 +317,16 @@ describe("dataHas", () => {
         },
     );
 
+    it("is false for a date in a list of keys", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_has-list-key"
+        // JS-only: PHP throws, where has() here finds nothing under a key that no array can hold.
+        const data = { [text]: 1, [String(carbon)]: 1 };
+
+        for (const given of [data, new Map(Object.entries(data))]) {
+            expect(apply(Data.dataHas, given, [carbon])).toBe(false);
+        }
+    });
+
     it("finds the text of any other object", () => {
         const data = { a: { b: 1 } };
 
@@ -318,6 +354,18 @@ describe("dataForget", () => {
             expect(apply(Data.dataForget, [1, 2], carbon)).toEqual([1, 2]);
         },
     );
+
+    it("throws for a date in a list of keys", () => {
+        // docs/php-parity/Helpers/date-as-text.json, "data_forget-list-key"
+        // JS-only: the message is the one of forget().
+        const data = { [text]: 1, [String(carbon)]: 1 };
+
+        for (const given of [data, new Map(Object.entries(data))]) {
+            expect(() => apply(Data.dataForget, given, [carbon])).toThrow(
+                keyError,
+            );
+        }
+    });
 
     it("removes the text of any other object", () => {
         const data = { a: { b: 1 }, x: 2 };

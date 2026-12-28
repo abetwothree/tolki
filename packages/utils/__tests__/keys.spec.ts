@@ -919,6 +919,15 @@ describe("Utils", () => {
             ]);
         });
 
+        it("never matches a function key", () => {
+            // JS-only: no PHP array holds a function as its key.
+            const key = () => 1;
+
+            expect(
+                Utils.readMapKey(new Map([[key, "f"]]), String(key)),
+            ).toEqual({ found: false });
+        });
+
         it("never matches an object or a symbol key", () => {
             expect(
                 Utils.readMapKey(new Map([[{}, "o"]]), "[object Object]"),

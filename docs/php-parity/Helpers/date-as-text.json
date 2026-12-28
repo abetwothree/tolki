@@ -300,6 +300,8 @@
                 "['a' => ['b' => 1]], ['a', null, $d]": {
                     "b": 1
                 },
+                "['a' => new D4Point(1)], ['a', $d]": "none",
+                "['a' => $d], ['a', $d]": "none",
                 "[], ['*', $d]": [],
                 "[1], ['*', $d]": [
                     null
@@ -324,6 +326,7 @@
             "label": "data_get-list-generator",
             "php": "$d = carbonDate(); data_get(<each key of the value>, 'none')",
             "value": {
+                "(fn () => yield from [['n' => 1]])(), [0, 'n']": "none",
                 "['g' => (fn () => yield from [1, 2])()], ['g', '*', null]": [
                     1,
                     2
@@ -388,12 +391,24 @@
             "value": false
         },
         {
+            "label": "data_has-list-key",
+            "php": "$d = carbonDate(); data_has([$t => 1], [$d])",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type Illuminate\\Support\\Carbon on array"
+        },
+        {
             "label": "data_forget-list-data",
             "php": "$d = carbonDate(); $a = [1, 2]; data_forget($a, $d); $a",
             "value": [
                 1,
                 2
             ]
+        },
+        {
+            "label": "data_forget-list-key",
+            "php": "$d = carbonDate(); $a = [$t => 1]; data_forget($a, [$d]); $a",
+            "threw": "TypeError",
+            "message": "Cannot access offset of type array on array"
         }
     ]
 }

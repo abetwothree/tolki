@@ -172,6 +172,8 @@ $lists = [
         "['a' => ['b' => 1]], ['x', \$d]" => [$nested, ['x', $date]],
         "['a' => ['b' => 1]], ['a', 'b', \$d]" => [$nested, ['a', 'b', $date]],
         "['a' => ['b' => 1]], ['a', null, \$d]" => [$nested, ['a', null, $date]],
+        "['a' => new D4Point(1)], ['a', \$d]" => [['a' => new D4Point(1)], ['a', $date]],
+        "['a' => \$d], ['a', \$d]" => [['a' => $date], ['a', $date]],
         "[], ['*', \$d]" => [[], ['*', $date]],
         "[1], ['*', \$d]" => [[1], ['*', $date]],
         'null, [$d]' => [null, [$date]],
@@ -182,6 +184,7 @@ $lists = [
         "[['a' => 1]], ['*', 'a', \$d]" => [[['a' => 1]], ['*', 'a', $date]],
     ],
     'generator' => [
+        "(fn () => yield from [['n' => 1]])(), [0, 'n']" => [(fn () => yield from [['n' => 1]])(), [0, 'n']],
         "['g' => (fn () => yield from [1, 2])()], ['g', '*', null]" => [['g' => (fn () => yield from [1, 2])()], ['g', '*', null]],
     ],
 ];
@@ -232,11 +235,26 @@ probe(
     fn () => data_has([1, 2], $date),
 );
 probe(
+    'data_has-list-key',
+    '$d = carbonDate(); data_has([$t => 1], [$d])',
+    fn () => data_has([(string) $date => 1], [$date]),
+);
+probe(
     'data_forget-list-data',
     '$d = carbonDate(); $a = [1, 2]; data_forget($a, $d); $a',
     function () use ($date) {
         $target = [1, 2];
         data_forget($target, $date);
+
+        return $target;
+    },
+);
+probe(
+    'data_forget-list-key',
+    '$d = carbonDate(); $a = [$t => 1]; data_forget($a, [$d]); $a',
+    function () use ($date) {
+        $target = [(string) $date => 1];
+        data_forget($target, [$date]);
 
         return $target;
     },
