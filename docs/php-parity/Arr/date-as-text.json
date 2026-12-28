@@ -200,6 +200,19 @@
             }
         },
         {
+            "label": "query-beside-utc",
+            "php": "$d = carbonDate('UTC'); Arr::query(['since' => $d, 'a' => 1])",
+            "value": {
+                "result": "a=1",
+                "notices": [
+                    [
+                        "E_DEPRECATED",
+                        "http_build_query(): object values within argument #1 $data to http_build_query() being interpreted as arrays is deprecated, instead the $data argument should be preprocessed with get_object_vars()"
+                    ]
+                ]
+            }
+        },
+        {
             "label": "dot-utc",
             "php": "$d = carbonDate('UTC'); Arr::dot(['a' => $d])",
             "value": {
@@ -412,6 +425,19 @@
             "php": "$d = carbonDate('America/New_York'); Arr::query(['d' => $d])",
             "value": {
                 "result": "",
+                "notices": [
+                    [
+                        "E_DEPRECATED",
+                        "http_build_query(): object values within argument #1 $data to http_build_query() being interpreted as arrays is deprecated, instead the $data argument should be preprocessed with get_object_vars()"
+                    ]
+                ]
+            }
+        },
+        {
+            "label": "query-beside-new-york",
+            "php": "$d = carbonDate('America/New_York'); Arr::query(['since' => $d, 'a' => 1])",
+            "value": {
+                "result": "a=1",
                 "notices": [
                     [
                         "E_DEPRECATED",

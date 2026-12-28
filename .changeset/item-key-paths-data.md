@@ -25,7 +25,7 @@ Functions that look inside each item by key now read that key the way Laravel's 
 - TypeScript accepts a `dataKeyBy()` callback that returns a boolean, an enum case, a `Date`, or another object that defines `toString()`. It still refuses one that returns an array, a `Map` or a `Set`.
 - A key can go through a collection or an object that answers like one, such as `dataContains(orders, "items.total", 5)` where `items` is a collection.
 - A path such as `"orders.7.total"` finds item `7` of a nested collection even when that collection is your own subclass and its `all()` leaves the item out, as in Laravel.
-- In a nested `Map`, a path finds an entry whose key is a `Date`, under its text, such as `"2026-01-01 00:00:00"`. `dataGet()`, `dataHas()` and `dataForget()` found nothing there, and `dataSet()` added a second entry. For two dates of the same second, `dataGet()` gives the value of the last one, `dataSet()` changes the last one and keeps the other, and `dataForget()` removes both.
+- In a nested `Map`, a path finds an entry whose key is a `Date` under its text, such as `"2026-01-01 00:00:00"`. `dataGet()`, `dataHas()` and `dataForget()` found nothing there, and `dataSet()` added a second entry. For two dates of the same second, `dataGet()` gives the value of the last one, and `dataForget()` removes both. In a `Map` inside the data, `dataSet()` changes the last one and keeps the other. When the `Map` is the data itself, `dataSet()` gives a plain object, which holds that text once.
 - `"\\*"` reads a key that is spelled `*`.
 - A `*` over a keyed collection gives its items in the order they were stored, not sorted by a numeric key.
 - `dataJoin()` writes a `Date` as text, and `dataPluck()` takes one as the key of an item. Both threw an error.

@@ -144,6 +144,10 @@ foreach (['utc' => 'UTC', 'new-york' => 'America/New_York'] as $zone => $timezon
             'Arr::query([\'d\' => $d])',
             fn () => Arr::query(['d' => $date]),
         ],
+        'query-beside' => [
+            'Arr::query([\'since\' => $d, \'a\' => 1])',
+            fn () => Arr::query(['since' => $date, 'a' => 1]),
+        ],
         'dot' => [
             'Arr::dot([\'a\' => $d])',
             fn () => Arr::dot(['a' => $date]),

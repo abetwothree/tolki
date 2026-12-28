@@ -428,6 +428,11 @@ describe("query", () => {
         // docs/php-parity/Arr/date-as-text.json, "query-utc"
         expect(apply(Arr.query, { d: carbon })).toBe("");
     });
+
+    it("leaves a date out beside another value", () => {
+        // docs/php-parity/Arr/date-as-text.json, "query-beside-utc"
+        expect(apply(Arr.query, { since: carbon, a: 1 })).toBe("a=1");
+    });
 });
 
 describe("dot", () => {
